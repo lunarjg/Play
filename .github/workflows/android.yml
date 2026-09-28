@@ -54,3 +54,17 @@ jobs:
             --notes "브랜치: ${GITHUB_REF_NAME} · 커밋: ${GITHUB_SHA::7}
 
           휴대폰에서 NoteViewer.apk를 눌러 받은 뒤 설치하세요. (처음 한 번 '출처를 알 수 없는 앱 설치' 허용 필요)"
+
+      # Also keep the latest APK on a single-commit "apk" branch (handy for git-based downloads).
+      - name: Update apk branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir apkbranch
+          cp NoteViewer.apk apkbranch/
+          cd apkbranch
+          git init -q -b apk
+          git add NoteViewer.apk
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com \
+            commit -q -m "NoteViewer APK from ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" apk
