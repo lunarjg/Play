@@ -19,6 +19,36 @@ iPad 굿노트 ──(자동 백업, PDF)──▶ Google 드라이브 ──(�
 - 즐겨찾기, 다크 모드, 휴대폰에 있는 PDF 직접 가져오기
 - 홈 화면에 설치하면 일반 앱처럼 전체 화면으로 실행
 
+## 📱 안드로이드 앱으로 쓰기 (추천)
+
+웹사이트를 따로 올릴 필요 없이 APK를 설치해서 쓰는 방법입니다. `android/` 폴더가 이 웹앱을 그대로 담은 안드로이드 앱이고,
+GitHub Actions가 코드가 바뀔 때마다 APK를 자동으로 빌드해 **Releases → "노트 뷰어 APK (최신)"** 에 올립니다.
+
+1. **iPad 굿노트:** 설정 → 클라우드 및 백업 → 자동 백업 → Google 드라이브, 형식 **PDF**
+2. **APK 설치:** 휴대폰에서 GitHub에 로그인 → 이 저장소의 **Releases** → `NoteViewer.apk` 받기 → 설치
+   (처음 한 번 "출처를 알 수 없는 앱 설치"를 허용해야 합니다)
+3. **Google Cloud에 앱 등록 (무료, PC에서 하는 것이 편함)**
+   1. [새 프로젝트 만들기](https://console.cloud.google.com/projectcreate)
+   2. [Google Drive API](https://console.cloud.google.com/apis/library/drive.googleapis.com) → **사용**
+   3. [OAuth 동의 화면](https://console.cloud.google.com/auth/branding) → 대상 **외부** → 테스트 사용자에 본인 Gmail 추가
+      (7일마다 다시 연결하기 싫다면 **프로덕션으로 게시**)
+   4. [클라이언트](https://console.cloud.google.com/auth/clients) → **클라이언트 만들기** → 유형 **Android**
+      - 패키지 이름: `io.github.lunarjg.noteviewer`
+      - SHA-1 인증서 지문: `BA:0D:3D:03:53:F2:0F:D5:79:B5:B7:DC:FA:9A:A2:97:53:48:64:49`
+4. 앱 실행 → **연결** → Google 계정 선택 → 끝. 굿노트 백업 폴더가 자동으로 선택됩니다.
+
+앱에서는 추가로 다음이 됩니다.
+- 로그인이 자동으로 유지됨 (1시간마다 조용히 갱신, 화면 이동 없음)
+- 파일 앱·드라이브·카카오톡 등에서 PDF를 **공유 / 다른 앱으로 열기 → 노트 뷰어**로 바로 열기
+- **PDF로 저장**하면 휴대폰의 다운로드 폴더에 저장
+- 뒤로 가기 버튼이 시트/대화상자부터 닫음
+
+> 서명 키(`android/app/noteviewer.keystore`)는 SHA-1이 항상 같도록 저장소에 들어 있습니다.
+> 개인용으로 직접 설치하는 앱이라서 괜찮지만, 저장소를 공개로 바꿀 거라면 새 키를 만들고 Google Cloud의 SHA-1도 바꾸세요.
+> 직접 빌드: `cd android && ./gradlew assembleRelease` (Android SDK 필요)
+
+## 🌐 웹앱으로 쓰기 (PWA)
+
 ## 설정 (처음 한 번, 약 10분)
 
 ### 1. iPad 굿노트: 자동 백업 켜기
@@ -75,6 +105,9 @@ goodnotes-viewer/
 ├── sw.js, manifest.webmanifest   오프라인/홈 화면 설치
 ├── vendor/pdfjs/         PDF.js 4.10 (Apache-2.0)
 └── demo/                 샘플 노트 PDF
+
+android/                  위 폴더를 그대로 담는 안드로이드 앱 (WebView + Google 로그인)
+.github/workflows/android.yml   APK 자동 빌드 → Releases
 ```
 
 로컬에서 실행: `npx http-server goodnotes-viewer` 후 `http://localhost:8080` (드라이브 연결을 테스트하려면 이 주소도 OAuth 클라이언트의 원본/리디렉션 URI에 추가).
