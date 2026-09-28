@@ -1,6 +1,9 @@
 /* GoodNotes-like look: iOS system styling, blue accent, grey page canvas. */
 
 :root {
+  /* Safe areas; the Android app overrides these with the real system-bar sizes. */
+  --sat: env(safe-area-inset-top, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
   --accent: #2f6bff;
   --accent-tint: rgba(47, 107, 255, .12);
   --bg: #f4f4f7;
@@ -112,7 +115,7 @@ mark { background: rgba(255, 214, 10, .45); color: inherit; border-radius: 3px; 
   -webkit-backdrop-filter: saturate(180%) blur(20px);
   backdrop-filter: saturate(180%) blur(20px);
   border-top: .5px solid var(--sep);
-  padding-bottom: env(safe-area-inset-bottom);
+  padding-bottom: var(--sab);
   flex: none;
 }
 .tabbar a {
@@ -127,8 +130,8 @@ mark { background: rgba(255, 214, 10, .45); color: inherit; border-radius: 3px; 
 .lhead { display: contents; }
 .lhead-bar {
   position: sticky; top: 0; z-index: 5;
-  height: calc(46px + env(safe-area-inset-top)); align-items: center;
-  padding: env(safe-area-inset-top) 8px 0;
+  height: calc(46px + var(--sat)); align-items: center;
+  padding: var(--sat) 8px 0;
 }
 .lhead-bar { display: grid; grid-template-columns: 1fr auto 1fr; transition: background .2s, border-color .2s; border-bottom: .5px solid transparent; }
 .lhead-bar > :first-child { justify-self: start; }
@@ -358,7 +361,7 @@ button.glist-row:active, a.glist-row:active, label.glist-row:active { background
 }
 .vbar {
   flex: none; position: relative; z-index: 3;
-  padding-top: env(safe-area-inset-top);
+  padding-top: var(--sat);
   background: var(--bar);
   -webkit-backdrop-filter: saturate(180%) blur(20px);
   backdrop-filter: saturate(180%) blur(20px);
@@ -377,7 +380,7 @@ button.glist-row:active, a.glist-row:active, label.glist-row:active { background
 .vsearch { display: flex; align-items: center; gap: 4px; height: 50px; padding: 0 6px 0 10px; }
 .vsearch-count { font-size: 13px; color: var(--text2); min-width: 28px; text-align: center; }
 .vsearch-results {
-  position: absolute; left: 0; right: 0; top: calc(50px + env(safe-area-inset-top)); z-index: 4;
+  position: absolute; left: 0; right: 0; top: calc(50px + var(--sat)); z-index: 4;
   max-height: 60%; overflow-y: auto; background: var(--surface);
   box-shadow: 0 10px 30px rgba(0, 0, 0, .18); border-radius: 0 0 14px 14px;
 }
@@ -401,7 +404,7 @@ button.glist-row:active, a.glist-row:active, label.glist-row:active { background
 .plink { position: absolute; display: block; border-radius: 3px; z-index: 1; }
 .plink:active { background: rgba(47, 107, 255, .18); }
 .pagepill {
-  position: absolute; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+  position: absolute; left: 50%; bottom: calc(18px + var(--sab)); transform: translateX(-50%);
   background: rgba(40, 40, 42, .72); color: #fff; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums;
   padding: 6px 13px; border-radius: 999px; opacity: 0; transition: opacity .3s; pointer-events: none;
   -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
@@ -423,12 +426,12 @@ button.glist-row:active, a.glist-row:active, label.glist-row:active { background
 .sheet.open { transform: none; }
 .sheet-head {
   flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
-  padding: env(safe-area-inset-top) 8px 0; height: calc(56px + env(safe-area-inset-top));
+  padding: var(--sat) 8px 0; height: calc(56px + var(--sat));
   border-bottom: .5px solid var(--sep); background: var(--bar);
 }
 .sheet-head .seg { grid-column: 2; }
 .sheet-head .textbtn { grid-column: 3; justify-self: end; }
-.sheet-body { flex: 1; overflow-y: auto; padding-bottom: env(safe-area-inset-bottom); }
+.sheet-body { flex: 1; overflow-y: auto; padding-bottom: var(--sab); }
 .thumbgrid {
   display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
   gap: 20px 16px; padding: 18px 18px 30px; align-items: end;
@@ -451,7 +454,7 @@ button.glist-row:active, a.glist-row:active, label.glist-row:active { background
 .ov.open .ov-backdrop { opacity: 1; }
 
 .asheet {
-  position: absolute; left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom));
+  position: absolute; left: 8px; right: 8px; bottom: calc(8px + var(--sab));
   max-width: 420px; margin: 0 auto;
   transform: translateY(115%); transition: transform .28s cubic-bezier(.2, .8, .2, 1);
   display: flex; flex-direction: column; gap: 8px;
@@ -496,7 +499,7 @@ button.glist-row:active, a.glist-row:active, label.glist-row:active { background
 .alert-btns .danger { color: var(--danger); font-weight: 600; }
 
 .mpage {
-  position: absolute; left: 0; right: 0; bottom: 0; top: calc(10px + env(safe-area-inset-top));
+  position: absolute; left: 0; right: 0; bottom: 0; top: calc(10px + var(--sat));
   max-width: 680px; margin: 0 auto;
   background: var(--bg); border-radius: 14px 14px 0 0; display: flex; flex-direction: column; overflow: hidden;
   transform: translateY(100%); transition: transform .3s cubic-bezier(.2, .8, .2, 1);
@@ -509,7 +512,7 @@ button.glist-row:active, a.glist-row:active, label.glist-row:active { background
 .mpage-head b { font-size: 17px; }
 .mpage-head > :last-child { justify-self: end; }
 .mpage-head > :first-child { justify-self: start; }
-.mpage-body { flex: 1; overflow-y: auto; padding-bottom: calc(30px + env(safe-area-inset-bottom)); }
+.mpage-body { flex: 1; overflow-y: auto; padding-bottom: calc(30px + var(--sab)); }
 
 .crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 14px 20px 0; font-size: 14px; }
 .crumbs button { color: var(--accent); padding: 4px 2px; }
@@ -538,7 +541,7 @@ button.glist-row:active, a.glist-row:active, label.glist-row:active { background
 
 /* ---------------------------------------------------------------- toast */
 #toast {
-  position: fixed; left: 50%; bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 200;
+  position: fixed; left: 50%; bottom: calc(76px + var(--sab)); z-index: 200;
   transform: translate(-50%, 20px); opacity: 0; pointer-events: none;
   display: flex; align-items: center; gap: 14px; width: max-content; max-width: calc(100vw - 32px);
   padding: 11px 16px; border-radius: 14px; font-size: 14px;
@@ -547,7 +550,7 @@ button.glist-row:active, a.glist-row:active, label.glist-row:active { background
 }
 #toast.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
 #toast button { color: #7aa5ff; font-weight: 600; white-space: nowrap; }
-body.in-viewer #toast { bottom: calc(60px + env(safe-area-inset-bottom)); }
+body.in-viewer #toast { bottom: calc(60px + var(--sab)); }
 
 @media (min-width: 700px) {
   .items.grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 34px 28px; padding: 6px 32px 32px; }

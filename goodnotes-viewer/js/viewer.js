@@ -112,6 +112,13 @@ export class Viewer {
 
   get isOpen() { return !this.root.hidden; }
 
+  /** Close in-viewer panels (for the Android back button). Returns true when something closed. */
+  handleBack() {
+    if (!this.sheet.hidden) { this.closeSheet(); return true; }
+    if (!this.searchBar.hidden) { this.closeSearch(); return true; }
+    return false;
+  }
+
   saveState() {
     if (this.meta && this.current >= 0) updateDocState(this.meta.id, { lastPage: this.current + 1 });
   }
@@ -753,9 +760,19 @@ export class Viewer {
 
   savePdf() {
     if (!this.blob) return;
+    const name = this.meta.name.replace(/[\\/:*?"<>|]/g, '_') + '.pdf';
+    if (window.GNVNative) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const ok = window.GNVNative.savePdf(String(reader.result).split(',')[1], name);
+        toast(ok ? `다운로드 폴더에 ‘${name}’을 저장했습니다` : '저장하지 못했습니다');
+      };
+      reader.readAsDataURL(this.blob);
+      return;
+    }
     const a = document.createElement('a');
     a.href = URL.createObjectURL(this.blob);
-    a.download = this.meta.name.replace(/[\\/:*?"<>|]/g, '_') + '.pdf';
+    a.download = name;
     document.body.appendChild(a);
     a.click();
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);

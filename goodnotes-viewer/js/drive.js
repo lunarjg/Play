@@ -10,6 +10,45 @@ const FOLDER = 'application/vnd.google-apps.folder';
 
 export class AuthError extends Error {}
 
+/** Set when running inside the Android app (see /android); sign-in then goes through Play services. */
+export const native = typeof window !== 'undefined' && window.GNVNative ? window.GNVNative : null;
+
+const nativeWaiters = new Map();
+let nativeSeq = 0;
+let silentInFlight = null;
+window.__gnvAuthResult = (id, json) => {
+  const done = nativeWaiters.get(id);
+  nativeWaiters.delete(id);
+  if (done) done(JSON.parse(json));
+};
+
+/**
+ * Ask the Android app for a Drive token. interactive=false never shows UI.
+ * Resolves to {ok, error, needsInteraction}.
+ */
+export function nativeAuthorize(interactive) {
+  if (!native) return Promise.resolve({ ok: false, error: 'not_native' });
+  if (!interactive && silentInFlight) return silentInFlight;
+  const p = new Promise((resolve) => {
+    const id = String(++nativeSeq);
+    nativeWaiters.set(id, resolve);
+    native.authorize(!!interactive, id);
+  }).then((r) => {
+    if (r.token) {
+      // Play services doesn't report the lifetime; tokens last ≥ 1h, renew a bit early.
+      kv.set('token', { accessToken: r.token, expiresAt: Date.now() + 45 * 60_000 });
+      kv.set('connected', true);
+      return { ok: true };
+    }
+    return { ok: false, error: r.error || 'failed', needsInteraction: !!r.needsInteraction };
+  });
+  if (!interactive) {
+    silentInFlight = p;
+    p.finally(() => { silentInFlight = null; });
+  }
+  return p;
+}
+
 export function redirectUri() {
   return location.origin + location.pathname.replace(/index\.html$/, '');
 }
@@ -78,7 +117,9 @@ export function consumeAuthResponse() {
 
 export function disconnect() {
   const t = token();
-  if (t) {
+  if (t && native) {
+    native.clearToken(t.accessToken);
+  } else if (t) {
     // Best effort revoke; ignore failures (offline, already expired).
     fetch('https://oauth2.googleapis.com/revoke?token=' + encodeURIComponent(t.accessToken), {
       method: 'POST',
@@ -90,14 +131,25 @@ export function disconnect() {
   kv.set('account', null);
 }
 
-async function request(url, { signal } = {}) {
-  if (!hasValidToken()) throw new AuthError('token_expired');
+async function request(url, { signal } = {}, retried = false) {
+  if (!hasValidToken()) {
+    // In the app a fresh token is one silent call away; on the web it needs a redirect.
+    if (!native || !isConnected()) throw new AuthError('token_expired');
+    const r = await nativeAuthorize(false);
+    if (!r.ok) throw new AuthError(r.error);
+  }
   const res = await fetch(url, {
     headers: { Authorization: 'Bearer ' + token().accessToken },
     signal,
   });
   if (res.status === 401) {
+    const stale = token();
     kv.set('token', null);
+    if (native && !retried) {
+      if (stale) native.clearToken(stale.accessToken);
+      const r = await nativeAuthorize(false);
+      if (r.ok) return request(url, { signal }, true);
+    }
     throw new AuthError('unauthorized');
   }
   if (!res.ok) {

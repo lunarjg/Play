@@ -1,0 +1,56 @@
+name: Android APK
+
+on:
+  push:
+    paths:
+      - 'android/**'
+      - 'goodnotes-viewer/**'
+      - '.github/workflows/android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease
+
+      - name: Collect APK
+        run: cp android/app/build/outputs/apk/release/app-release.apk NoteViewer.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NoteViewer-apk
+          path: NoteViewer.apk
+
+      # Always-current download link: Releases → "노트 뷰어 APK (최신)"
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete apk-latest --yes --cleanup-tag || true
+          gh release create apk-latest NoteViewer.apk \
+            --target "${GITHUB_SHA}" \
+            --title "노트 뷰어 APK (최신)" \
+            --notes "브랜치: ${GITHUB_REF_NAME} · 커밋: ${GITHUB_SHA::7}
+
+          휴대폰에서 NoteViewer.apk를 눌러 받은 뒤 설치하세요. (처음 한 번 '출처를 알 수 없는 앱 설치' 허용 필요)"

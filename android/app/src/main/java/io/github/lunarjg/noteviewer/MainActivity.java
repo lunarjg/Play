@@ -1,0 +1,522 @@
+package io.github.lunarjg.noteviewer;
+
+import android.app.PendingIntent;
+import android.content.ActivityNotFoundException;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.ContentValues;
+import android.content.Intent;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.content.pm.Signature;
+import android.database.Cursor;
+import android.net.Uri;
+import android.os.Bundle;
+import android.provider.MediaStore;
+import android.provider.OpenableColumns;
+import android.util.Base64;
+import android.view.View;
+import android.view.ViewGroup;
+import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
+
+import androidx.activity.ComponentActivity;
+import androidx.activity.EdgeToEdge;
+import androidx.activity.OnBackPressedCallback;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.IntentSenderRequest;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
+
+import com.google.android.gms.auth.GoogleAuthUtil;
+import com.google.android.gms.auth.api.identity.AuthorizationRequest;
+import com.google.android.gms.auth.api.identity.AuthorizationResult;
+import com.google.android.gms.auth.api.identity.Identity;
+import com.google.android.gms.common.api.ApiException;
+import com.google.android.gms.common.api.Scope;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.security.MessageDigest;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+/**
+ * Hosts the bundled web app (assets = /goodnotes-viewer) in a WebView and provides the few
+ * things a web page can't do inside an app: Google sign-in, saving files, clipboard, system bars.
+ */
+public class MainActivity extends ComponentActivity {
+    private static final String HOST = "appassets.androidplatform.net";
+    private static final String ORIGIN = "https://" + HOST;
+    private static final String START_URL = ORIGIN + "/assets/index.html";
+    private static final Scope DRIVE_READONLY = new Scope("https://www.googleapis.com/auth/drive.readonly");
+
+    private WebView web;
+    private FrameLayout root;
+    private String pendingAuthCallback;
+    private ValueCallback<Uri[]> fileCallback;
+    private final List<Uri> sharedUris = new ArrayList<>();
+    private int insetTopCss;
+    private int insetBottomCss;
+
+    private final ActivityResultLauncher<IntentSenderRequest> authLauncher =
+            registerForActivityResult(new ActivityResultContracts.StartIntentSenderForResult(), res -> {
+                String cb = pendingAuthCallback;
+                pendingAuthCallback = null;
+                if (cb == null) return;
+                if (res.getResultCode() != RESULT_OK || res.getData() == null) {
+                    sendAuth(cb, null, "canceled", false);
+                    return;
+                }
+                try {
+                    AuthorizationResult r = Identity.getAuthorizationClient(this)
+                            .getAuthorizationResultFromIntent(res.getData());
+                    deliverAuth(cb, r);
+                } catch (ApiException e) {
+                    sendAuth(cb, null, errorName(e), false);
+                }
+            });
+
+    private final ActivityResultLauncher<Intent> fileLauncher =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), res -> {
+                if (fileCallback == null) return;
+                Uri[] result = null;
+                Intent data = res.getData();
+                if (res.getResultCode() == RESULT_OK && data != null) {
+                    ClipData clip = data.getClipData();
+                    if (clip != null && clip.getItemCount() > 0) {
+                        result = new Uri[clip.getItemCount()];
+                        for (int i = 0; i < clip.getItemCount(); i++) result[i] = clip.getItemAt(i).getUri();
+                    } else if (data.getData() != null) {
+                        result = new Uri[] {data.getData()};
+                    }
+                }
+                fileCallback.onReceiveValue(result);
+                fileCallback = null;
+            });
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        EdgeToEdge.enable(this);
+        super.onCreate(savedInstanceState);
+
+        root = new FrameLayout(this);
+        web = new WebView(this);
+        root.addView(web, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        setContentView(root);
+
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setAllowFileAccess(false);
+        s.setSupportZoom(false);
+        s.setBuiltInZoomControls(false);
+        s.setTextZoom(100);
+        s.setSupportMultipleWindows(false);
+        web.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        web.addJavascriptInterface(new Bridge(), "GNVNative");
+
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {
+                Uri u = req.getUrl();
+                if (!HOST.equals(u.getHost()) || u.getPath() == null) return null;
+                String path = u.getPath();
+                if (path.startsWith("/assets/")) return serveAsset(path.substring("/assets/".length()));
+                if (path.startsWith("/shared/")) return serveShared(path.substring("/shared/".length()));
+                return notFound();
+            }
+
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
+                Uri u = req.getUrl();
+                if (HOST.equals(u.getHost())) return false;
+                openExternal(u);
+                return true;
+            }
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                pushInsets();
+            }
+        });
+
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> cb, FileChooserParams params) {
+                if (fileCallback != null) fileCallback.onReceiveValue(null);
+                fileCallback = cb;
+                Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.setType("application/pdf");
+                i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);
+                try {
+                    fileLauncher.launch(i);
+                } catch (ActivityNotFoundException e) {
+                    fileCallback = null;
+                    return false;
+                }
+                return true;
+            }
+        });
+
+        // Draw edge-to-edge; the page pads itself with --sat / --sab (like safe-area insets).
+        ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
+            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+            Insets ime = insets.getInsets(WindowInsetsCompat.Type.ime());
+            float d = getResources().getDisplayMetrics().density;
+            boolean imeVisible = ime.bottom > bars.bottom;
+            insetTopCss = Math.round(bars.top / d);
+            insetBottomCss = imeVisible ? 0 : Math.round(bars.bottom / d);
+            v.setPadding(bars.left, 0, bars.right, imeVisible ? ime.bottom : 0);
+            pushInsets();
+            return WindowInsetsCompat.CONSUMED;
+        });
+
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                // Let the page close sheets/dialogs first, then walk its history, then leave.
+                web.evaluateJavascript("window.__gnvBack ? window.__gnvBack() : false", handled -> {
+                    if ("true".equals(handled)) return;
+                    if (web.canGoBack()) web.goBack();
+                    else finish();
+                });
+            }
+        });
+
+        handleShareIntent(getIntent());
+        if (savedInstanceState != null) web.restoreState(savedInstanceState);
+        else web.loadUrl(START_URL);
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        if (handleShareIntent(intent)) {
+            web.evaluateJavascript("window.__gnvShares && window.__gnvShares()", null);
+        }
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        web.saveState(outState);
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (web != null) {
+            root.removeView(web);
+            web.destroy();
+        }
+        super.onDestroy();
+    }
+
+    // ------------------------------------------------------------------ assets
+
+    private WebResourceResponse serveAsset(String path) {
+        try {
+            InputStream in = getAssets().open(path);
+            return ok(mimeFor(path), in);
+        } catch (IOException e) {
+            return notFound();
+        }
+    }
+
+    private WebResourceResponse serveShared(String index) {
+        try {
+            int i = Integer.parseInt(index);
+            Uri uri;
+            synchronized (sharedUris) {
+                uri = sharedUris.get(i);
+            }
+            InputStream in = getContentResolver().openInputStream(uri);
+            if (in == null) return notFound();
+            return ok("application/pdf", in);
+        } catch (Exception e) {
+            return notFound();
+        }
+    }
+
+    private static WebResourceResponse ok(String mime, InputStream in) {
+        boolean text = mime.startsWith("text/") || mime.endsWith("json");
+        Map<String, String> headers = new HashMap<>();
+        headers.put("Cache-Control", "no-cache");
+        return new WebResourceResponse(mime, text ? "utf-8" : null, 200, "OK", headers, in);
+    }
+
+    private static WebResourceResponse notFound() {
+        return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", new HashMap<>(), null);
+    }
+
+    private static String mimeFor(String path) {
+        String p = path.toLowerCase(Locale.ROOT);
+        if (p.endsWith(".html")) return "text/html";
+        if (p.endsWith(".js") || p.endsWith(".mjs")) return "text/javascript";
+        if (p.endsWith(".css")) return "text/css";
+        if (p.endsWith(".json") || p.endsWith(".webmanifest")) return "application/json";
+        if (p.endsWith(".png")) return "image/png";
+        if (p.endsWith(".svg")) return "image/svg+xml";
+        if (p.endsWith(".pdf")) return "application/pdf";
+        return "application/octet-stream";
+    }
+
+    // ------------------------------------------------------------------ sharing / opening PDFs
+
+    @SuppressWarnings("deprecation") // typed getParcelableExtra needs API 33
+    private boolean handleShareIntent(Intent intent) {
+        if (intent == null || intent.getAction() == null) return false;
+        List<Uri> uris = new ArrayList<>();
+        String action = intent.getAction();
+        if (Intent.ACTION_VIEW.equals(action) && intent.getData() != null) {
+            uris.add(intent.getData());
+        } else if (Intent.ACTION_SEND.equals(action)) {
+            Object u = intent.getParcelableExtra(Intent.EXTRA_STREAM);
+            if (u instanceof Uri) uris.add((Uri) u);
+        } else if (Intent.ACTION_SEND_MULTIPLE.equals(action)) {
+            ArrayList<Uri> list = intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
+            if (list != null) uris.addAll(list);
+        }
+        if (uris.isEmpty()) return false;
+        synchronized (sharedUris) {
+            sharedUris.addAll(uris);
+        }
+        return true;
+    }
+
+    private String displayName(Uri uri) {
+        try (Cursor c = getContentResolver().query(uri, new String[] {OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            if (c != null && c.moveToFirst()) {
+                String n = c.getString(0);
+                if (n != null) return n;
+            }
+        } catch (Exception ignored) {
+            // fall through
+        }
+        String last = uri.getLastPathSegment();
+        return last != null ? last : "document.pdf";
+    }
+
+    // ------------------------------------------------------------------ Google authorization
+
+    private void authorize(boolean interactive, String cb) {
+        AuthorizationRequest req = AuthorizationRequest.builder()
+                .setRequestedScopes(Collections.singletonList(DRIVE_READONLY))
+                .build();
+        Identity.getAuthorizationClient(this).authorize(req)
+                .addOnSuccessListener(r -> {
+                    if (!r.hasResolution()) {
+                        deliverAuth(cb, r);
+                        return;
+                    }
+                    if (!interactive) {
+                        sendAuth(cb, null, "interaction_required", true);
+                        return;
+                    }
+                    PendingIntent pi = r.getPendingIntent();
+                    if (pi == null) {
+                        sendAuth(cb, null, "no_resolution", false);
+                        return;
+                    }
+                    if (pendingAuthCallback != null) sendAuth(pendingAuthCallback, null, "superseded", false);
+                    pendingAuthCallback = cb;
+                    authLauncher.launch(new IntentSenderRequest.Builder(pi.getIntentSender()).build());
+                })
+                .addOnFailureListener(e -> sendAuth(cb, null, errorName(e), false));
+    }
+
+    private void deliverAuth(String cb, AuthorizationResult r) {
+        String token = r.getAccessToken();
+        if (token == null) sendAuth(cb, null, "no_token", false);
+        else sendAuth(cb, token, null, false);
+    }
+
+    private static String errorName(Exception e) {
+        if (e instanceof ApiException) {
+            int code = ((ApiException) e).getStatusCode();
+            switch (code) {
+                case 10: return "developer_error"; // package name / SHA-1 not registered
+                case 7: return "network_error";
+                case 16: return "canceled";
+                default: return "api_error_" + code;
+            }
+        }
+        return "error_" + e.getClass().getSimpleName();
+    }
+
+    private void sendAuth(String cb, String token, String error, boolean needsInteraction) {
+        try {
+            JSONObject o = new JSONObject();
+            if (token != null) o.put("token", token);
+            if (error != null) o.put("error", error);
+            o.put("needsInteraction", needsInteraction);
+            String js = "window.__gnvAuthResult && window.__gnvAuthResult(" + JSONObject.quote(cb) + ","
+                    + JSONObject.quote(o.toString()) + ")";
+            runOnUiThread(() -> web.evaluateJavascript(js, null));
+        } catch (Exception ignored) {
+            // JSONObject.put with a String key never throws here
+        }
+    }
+
+    // ------------------------------------------------------------------ misc
+
+    private void pushInsets() {
+        if (web == null) return;
+        String js = "(function(s){s.setProperty('--sat','" + insetTopCss + "px');s.setProperty('--sab','"
+                + insetBottomCss + "px')})(document.documentElement.style)";
+        web.evaluateJavascript(js, null);
+    }
+
+    private void openExternal(Uri u) {
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, u));
+        } catch (ActivityNotFoundException ignored) {
+            // nothing can open it
+        }
+    }
+
+    private void applyBars(boolean dark) {
+        WindowInsetsControllerCompat c = WindowCompat.getInsetsController(getWindow(), web);
+        c.setAppearanceLightStatusBars(!dark);
+        c.setAppearanceLightNavigationBars(!dark);
+        int bg = dark ? 0xFF000000 : 0xFFF4F4F7;
+        web.setBackgroundColor(bg);
+        getWindow().getDecorView().setBackgroundColor(bg);
+    }
+
+    private String signingSha1() {
+        try {
+            PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), PackageManager.GET_SIGNING_CERTIFICATES);
+            Signature[] sigs = pi.signingInfo.getApkContentsSigners();
+            byte[] digest = MessageDigest.getInstance("SHA-1").digest(sigs[0].toByteArray());
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < digest.length; i++) {
+                if (i > 0) sb.append(':');
+                sb.append(String.format(Locale.ROOT, "%02X", digest[i]));
+            }
+            return sb.toString();
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    /** Methods callable from JavaScript as window.GNVNative.*. They run on a background thread. */
+    private class Bridge {
+        @JavascriptInterface
+        public void authorize(boolean interactive, String callbackId) {
+            runOnUiThread(() -> MainActivity.this.authorize(interactive, callbackId));
+        }
+
+        @JavascriptInterface
+        public void clearToken(String token) {
+            try {
+                GoogleAuthUtil.clearToken(getApplicationContext(), token);
+            } catch (Exception ignored) {
+                // already invalid
+            }
+        }
+
+        @JavascriptInterface
+        public String packageName() {
+            return getPackageName();
+        }
+
+        @JavascriptInterface
+        public String signingSha1() {
+            return MainActivity.this.signingSha1();
+        }
+
+        @JavascriptInterface
+        public void setTheme(boolean dark) {
+            runOnUiThread(() -> applyBars(dark));
+        }
+
+        @JavascriptInterface
+        public void copy(String text) {
+            runOnUiThread(() -> {
+                ClipboardManager cm = getSystemService(ClipboardManager.class);
+                if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("text", text));
+            });
+        }
+
+        @JavascriptInterface
+        public void openExternal(String url) {
+            runOnUiThread(() -> MainActivity.this.openExternal(Uri.parse(url)));
+        }
+
+        /** Saves a PDF into the phone's Download folder. Returns true on success. */
+        @JavascriptInterface
+        public boolean savePdf(String base64, String name) {
+            try {
+                byte[] bytes = Base64.decode(base64, Base64.DEFAULT);
+                ContentValues v = new ContentValues();
+                v.put(MediaStore.Downloads.DISPLAY_NAME, name);
+                v.put(MediaStore.Downloads.MIME_TYPE, "application/pdf");
+                v.put(MediaStore.Downloads.IS_PENDING, 1);
+                Uri uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+                if (uri == null) return false;
+                try (OutputStream os = getContentResolver().openOutputStream(uri)) {
+                    if (os == null) return false;
+                    os.write(bytes);
+                }
+                v.clear();
+                v.put(MediaStore.Downloads.IS_PENDING, 0);
+                getContentResolver().update(uri, v, null, null);
+                return true;
+            } catch (Exception e) {
+                return false;
+            }
+        }
+
+        /** PDFs shared/opened into the app that the page hasn't imported yet: [{name,url}]. */
+        @JavascriptInterface
+        public String takeShares() {
+            JSONArray arr = new JSONArray();
+            synchronized (sharedUris) {
+                for (int i = 0; i < sharedUris.size(); i++) {
+                    Uri u = sharedUris.get(i);
+                    if (u == null) continue;
+                    try {
+                        JSONObject o = new JSONObject();
+                        o.put("index", i);
+                        o.put("name", displayName(u));
+                        o.put("url", ORIGIN + "/shared/" + i);
+                        arr.put(o);
+                    } catch (Exception ignored) {
+                        // skip
+                    }
+                }
+            }
+            return arr.toString();
+        }
+
+        /** Called by the page once it has read /shared/i, so the grant can be dropped. */
+        @JavascriptInterface
+        public void doneShare(int index) {
+            synchronized (sharedUris) {
+                if (index >= 0 && index < sharedUris.size()) sharedUris.set(index, null);
+            }
+        }
+    }
+}

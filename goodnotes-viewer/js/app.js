@@ -10,6 +10,12 @@ import { $, $$, esc, toast, actionSheet, dialog, modalPage, fmtDate, fmtAgo, fmt
 
 if (!settings.clientId && DEFAULT_CLIENT_ID) saveSettings({ clientId: DEFAULT_CLIENT_ID });
 
+// Inside the Android app (android/) sign-in goes through Play services: no web client ID needed.
+const NATIVE = drive.native;
+const PACKAGE = NATIVE ? NATIVE.packageName() : '';
+const configured = () => !!NATIVE || !!settings.clientId;
+const driveUsable = () => navigator.onLine && drive.isConnected() && (drive.hasValidToken() || !!NATIVE);
+
 const ROOT = 'root';
 const LOCAL_FOLDER = 'v:local';
 const DEMO_FOLDER = 'v:demo';
@@ -109,7 +115,7 @@ async function getPdf(f, onProgress) {
     if (b) return b;
   }
   const cachedInfo = cache.info(f.id);
-  if (navigator.onLine && drive.hasValidToken()) {
+  if (driveUsable()) {
     try {
       const blob = await drive.download(f.id, { size: f.size, onProgress });
       await cache.putPdf(f.id, blob, f.modifiedTime);
@@ -204,13 +210,13 @@ async function fillCover(cell, f) {
 // ====================================================================== background download
 let prefetching = false;
 async function prefetch() {
-  if (prefetching || !drive.hasValidToken() || !navigator.onLine) return;
+  if (prefetching || !driveUsable()) return;
   prefetching = true;
   try {
     const files = sortItems(Object.values(snapshot().files));
     for (const f of files) {
       if (cache.isFresh(f)) { queueCover(f); continue; }
-      if (!canAutoDownload() || !drive.hasValidToken() || !navigator.onLine) continue;
+      if (!canAutoDownload() || !driveUsable()) continue;
       status.detail = `노트 받는 중 · ${f.name}`;
       renderStatus();
       try {
@@ -237,6 +243,14 @@ function markReauth(v) {
 }
 
 function trySilentAuth() {
+  if (NATIVE) {
+    drive.nativeAuthorize(false).then((r) => {
+      markReauth(!r.ok);
+      if (r.ok) sync();
+      else renderStatus();
+    });
+    return true;
+  }
   // Avoid redirect loops: at most one silent attempt every 2 minutes.
   const last = Number(sessionStorage.getItem('gnv.silentAt') || 0);
   if (Date.now() - last < 120_000) return false;
@@ -247,10 +261,10 @@ function trySilentAuth() {
 
 async function sync({ manual = false } = {}) {
   if (status.syncing) return;
-  if (!settings.clientId) { if (manual) openSetupGuide(); return; }
+  if (!configured()) { if (manual) openSetupGuide(); return; }
   if (!drive.isConnected()) { if (manual) connectDrive(); return; }
   if (!navigator.onLine) { if (manual) toast('오프라인 상태입니다'); renderStatus(); return; }
-  if (!drive.hasValidToken()) {
+  if (!drive.hasValidToken() && !NATIVE) {
     if (viewer.isOpen && !manual) return; // don't yank the reader away with a redirect
     if (manual) sessionStorage.removeItem('gnv.silentAt');
     if (!trySilentAuth() && manual) connectDrive();
@@ -315,9 +329,32 @@ async function pickRootAutomatically() {
   }
 }
 
+const AUTH_ERRORS = {
+  developer_error: '앱이 Google Cloud에 등록되지 않았습니다. 설정 방법의 패키지 이름과 SHA-1을 확인하세요.',
+  network_error: '네트워크 오류로 연결하지 못했습니다',
+  canceled: '',
+  superseded: '',
+};
+
 function connectDrive() {
-  if (!settings.clientId) { openSetupGuide(); return; }
+  if (!configured()) { openSetupGuide(); return; }
   if (!navigator.onLine) { toast('인터넷에 연결되어 있지 않습니다'); return; }
+  if (NATIVE) {
+    drive.nativeAuthorize(true).then((r) => {
+      if (r.ok) {
+        markReauth(false);
+        toast('Google 드라이브에 연결했습니다');
+        drive.fetchAccount().then(() => currentRoute && currentRoute.tab === 'settings' && render({ keepScroll: true })).catch(() => {});
+        render({ keepScroll: true });
+        sync();
+        return;
+      }
+      const msg = r.error in AUTH_ERRORS ? AUTH_ERRORS[r.error] : '연결하지 못했습니다: ' + r.error;
+      if (msg) toast(msg);
+      if (r.error === 'developer_error') openSetupGuide();
+    });
+    return;
+  }
   drive.startAuth({ silent: false, returnTo: location.hash || '#/docs' });
 }
 
@@ -373,7 +410,7 @@ function render({ keepScroll = false } = {}) {
 
 // ====================================================================== library screens
 function statusLine() {
-  if (!settings.clientId) return `<span class="warn">${icon('cloudOff')} Google 드라이브 연결 전</span>`;
+  if (!configured()) return `<span class="warn">${icon('cloudOff')} Google 드라이브 연결 전</span>`;
   if (status.syncing) return `<span class="spinner sm"></span> ${esc(status.detail || '동기화 중…')}`;
   if (!navigator.onLine) return `${icon('cloudOff')} 오프라인 · 저장된 노트만 볼 수 있어요`;
   if (!drive.isConnected()) return `${icon('cloudOff')} Google 드라이브 연결 안 됨`;
@@ -392,7 +429,7 @@ function renderStatus() {
 }
 
 function bannerHTML() {
-  if (!settings.clientId) {
+  if (!configured()) {
     return `<div class="banner">
       <div class="banner-ic">${icon('google')}</div>
       <div class="banner-txt"><b>iPad 굿노트와 연결하기</b><p>굿노트 자동 백업(Google 드라이브)을 연결하면 노트가 자동으로 동기화됩니다.</p></div>
@@ -633,7 +670,7 @@ function renderSettings() {
     <div class="settings">
       <h3 class="sechead">Google 드라이브</h3>
       <div class="glist">
-        ${settings.clientId ? `
+        ${configured() ? `
         <div class="glist-row">
           <span class="glist-ic g">${icon('google')}</span>
           <span class="glist-label">${connected ? esc(acc ? acc.email : '연결됨') : '연결 안 됨'}${connected && acc && acc.name ? `<small>${esc(acc.name)}</small>` : ''}</span>
@@ -709,6 +746,15 @@ function renderSettings() {
 
       <h3 class="sechead">고급</h3>
       <div class="glist">
+        ${NATIVE ? `
+        <button class="glist-row" data-a="copy" data-copy="${esc(PACKAGE)}">
+          <span class="glist-label">패키지 이름<small class="mono">${esc(PACKAGE)}</small></span>
+          <span class="glist-value">복사</span>
+        </button>
+        <button class="glist-row" data-a="copy" data-copy="${esc(NATIVE.signingSha1())}">
+          <span class="glist-label">SHA-1 인증서 지문<small class="mono">${esc(NATIVE.signingSha1())}</small></span>
+          <span class="glist-value">복사</span>
+        </button>` : `
         <button class="glist-row" data-a="clientid">
           <span class="glist-label">OAuth 클라이언트 ID</span>
           <span class="glist-value mono">${settings.clientId ? esc(settings.clientId.slice(0, 14)) + '…' : '없음'}</span>${icon('chevronRight', 'chev')}
@@ -716,7 +762,7 @@ function renderSettings() {
         <button class="glist-row" data-a="copyredirect">
           <span class="glist-label">리디렉션 URI<small class="mono">${esc(drive.redirectUri())}</small></span>
           <span class="glist-value">복사</span>
-        </button>
+        </button>`}
         <button class="glist-row" data-a="setup">
           <span class="glist-label">연결 설정 방법 보기</span>${icon('chevronRight', 'chev')}
         </button>
@@ -740,7 +786,49 @@ function renderSettings() {
 }
 
 // ====================================================================== setup guide & folder picker
+const GUIDE_BACKUP = `
+        <section><h4><i>1</i> iPad 굿노트에서 자동 백업 켜기</h4>
+        <ol><li>굿노트 <b>설정</b> → <b>클라우드 및 백업</b></li>
+        <li><b>자동 백업</b> 켜기 → 백업 위치 <b>Google 드라이브</b> 선택 후 로그인</li>
+        <li>파일 형식을 <b>PDF</b>로 선택 (또는 PDF와 GoodNotes 둘 다)</li></ol>
+        <p class="muted small">굿노트는 노트를 수정하면 몇 분 안에 드라이브에 PDF를 다시 올립니다. 이 뷰어는 그 PDF를 읽습니다. 추가 요금이 필요 없습니다.</p></section>`;
+
+function openNativeSetupGuide() {
+  const sha1 = NATIVE.signingSha1();
+  const { el, close } = modalPage({
+    title: '연결 설정',
+    body: `
+      <div class="guide">
+        <p class="lead">처음 한 번만 설정하면, 이후에는 iPad에서 필기한 내용이 자동으로 이 휴대폰에 나타납니다.</p>
+        ${GUIDE_BACKUP}
+        <section><h4><i>2</i> Google Cloud에 이 앱 등록하기 (무료)</h4>
+        <ol>
+          <li><a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener">Google Cloud 콘솔</a>에서 새 프로젝트 만들기</li>
+          <li><a href="https://console.cloud.google.com/apis/library/drive.googleapis.com" target="_blank" rel="noopener">Google Drive API</a> → <b>사용</b></li>
+          <li><a href="https://console.cloud.google.com/auth/branding" target="_blank" rel="noopener">OAuth 동의 화면</a> 구성 → 대상 <b>외부</b>, 테스트 사용자에 본인 Gmail 추가</li>
+          <li><a href="https://console.cloud.google.com/auth/clients" target="_blank" rel="noopener">클라이언트</a> → <b>클라이언트 만들기</b> → 유형 <b>Android</b></li>
+          <li>패키지 이름: <code class="copy" data-copy="${esc(PACKAGE)}">${esc(PACKAGE)}</code></li>
+          <li>SHA-1 인증서 지문: <code class="copy" data-copy="${esc(sha1)}">${esc(sha1)}</code></li>
+          <li><b>만들기</b>를 누르면 끝 (클라이언트 ID를 복사할 필요 없음)</li>
+        </ol>
+        <p class="muted small">코드를 누르면 복사됩니다. 콘솔은 PC에서 여는 것이 편합니다. ‘테스트’ 상태의 앱은 7일마다 다시 연결해야 할 수 있으니, OAuth 동의 화면에서 <b>프로덕션으로 게시</b>하는 것을 권장합니다.</p></section>
+
+        <section><h4><i>3</i> 연결</h4>
+          <button class="primary-btn" id="nconnect">${icon('google')} Google 드라이브 연결</button>
+          <p class="muted small">굿노트 백업 폴더가 자동으로 선택됩니다.</p>
+        </section>
+
+        <p class="muted small center"><button class="linkbtn" id="justdemo">지금은 샘플 노트로 둘러보기</button></p>
+      </div>`,
+  });
+  hydrateIcons(el);
+  $$('.copy', el).forEach((c) => { c.onclick = () => copyText(c.dataset.copy); });
+  $('#justdemo', el).onclick = () => { close(); go('#/docs/' + DEMO_FOLDER); };
+  $('#nconnect', el).onclick = () => { close(); connectDrive(); };
+}
+
 function openSetupGuide() {
+  if (NATIVE) { openNativeSetupGuide(); return; }
   const origin = location.origin;
   const redirect = drive.redirectUri();
   const { el, close } = modalPage({
@@ -748,12 +836,7 @@ function openSetupGuide() {
     body: `
       <div class="guide">
         <p class="lead">처음 한 번만 설정하면, 이후에는 iPad에서 필기한 내용이 자동으로 이 휴대폰에 나타납니다.</p>
-
-        <section><h4><i>1</i> iPad 굿노트에서 자동 백업 켜기</h4>
-        <ol><li>굿노트 <b>설정</b> → <b>클라우드 및 백업</b></li>
-        <li><b>자동 백업</b> 켜기 → 백업 위치 <b>Google 드라이브</b> 선택 후 로그인</li>
-        <li>파일 형식을 <b>PDF</b>로 선택 (또는 PDF와 GoodNotes 둘 다)</li></ol>
-        <p class="muted small">굿노트는 노트를 수정하면 몇 분 안에 드라이브에 PDF를 다시 올립니다. 이 뷰어는 그 PDF를 읽습니다. 추가 요금이 필요 없습니다.</p></section>
+        ${GUIDE_BACKUP}
 
         <section><h4><i>2</i> Google OAuth 클라이언트 ID 만들기 (무료)</h4>
         <ol>
@@ -847,6 +930,7 @@ function openFolderPicker(candidates = null) {
 }
 
 function copyText(t) {
+  if (NATIVE) { NATIVE.copy(t); toast('복사했습니다'); return; }
   (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject())
     .then(() => toast('복사했습니다'))
     .catch(() => dialog({ title: '복사', input: t, cancelText: '' }));
@@ -894,7 +978,7 @@ function toggleFav(id) {
 }
 
 async function downloadOne(f) {
-  if (!drive.hasValidToken()) { toast('Google 드라이브에 다시 연결해 주세요'); return; }
+  if (!driveUsable()) { toast('Google 드라이브에 다시 연결해 주세요'); return; }
   toast(`‘${f.name}’ 받는 중…`);
   try {
     const blob = await drive.download(f.id, { size: f.size });
@@ -1072,6 +1156,7 @@ document.addEventListener('click', (e) => {
       render();
     });
   } else if (act === 'copyredirect') copyText(drive.redirectUri());
+  else if (act === 'copy') copyText(a.dataset.copy);
   else if (act === 'fulltext') runFullText();
 });
 
@@ -1095,15 +1180,51 @@ document.addEventListener('visibilitychange', () => {
   if (Date.now() - (lib.syncedAt || 0) > 60_000) sync();
 });
 setInterval(() => {
-  if (document.visibilityState === 'visible' && drive.hasValidToken()) sync();
+  if (document.visibilityState === 'visible' && driveUsable()) sync();
   else renderStatus();
 }, Math.max(1, settings.syncMinutes) * 60_000);
 
+const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
 function applyTheme() {
   const t = settings.theme;
   if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
   else delete document.documentElement.dataset.theme;
+  if (NATIVE) NATIVE.setTheme(t === 'dark' || (t === 'system' && darkQuery.matches));
 }
+darkQuery.addEventListener('change', applyTheme);
+
+// ====================================================================== Android app hooks
+/** Android back button: close the top-most sheet/dialog first. Returns true when handled. */
+window.__gnvBack = () => {
+  const ovs = $$('#overlay .ov');
+  if (ovs.length) {
+    const top = ovs[ovs.length - 1];
+    const btn = top.querySelector('.asheet-cancel, [data-mp=close], [data-r=cancel], [data-r=ok]');
+    if (btn) btn.click(); else top.remove();
+    return true;
+  }
+  return viewer.isOpen && viewer.handleBack();
+};
+
+/** PDFs opened or shared into the app from other apps (Files, Drive, KakaoTalk…). */
+window.__gnvShares = async () => {
+  if (!NATIVE) return;
+  let shares = [];
+  try { shares = JSON.parse(NATIVE.takeShares()); } catch { return; }
+  const files = [];
+  for (const sh of shares) {
+    try {
+      const res = await fetch(sh.url);
+      if (!res.ok) throw new Error(res.status);
+      const blob = await res.blob();
+      files.push(new File([blob], sh.name, { type: 'application/pdf', lastModified: Date.now() }));
+    } catch (e) {
+      toast(`‘${sh.name}’ 파일을 열지 못했습니다`);
+    }
+    NATIVE.doneShare(sh.index);
+  }
+  if (files.length) importFiles(files);
+};
 
 // ====================================================================== boot
 function boot() {
@@ -1132,9 +1253,10 @@ function boot() {
   }
   if (!location.hash || location.hash === '#') history.replaceState(null, '', '#/docs');
   onRoute();
-  if (drive.hasValidToken()) sync();
+  if (driveUsable()) sync();
   else prefetchCoversOnly();
-  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  if (NATIVE) window.__gnvShares();
+  else if ('serviceWorker' in navigator && location.protocol === 'https:') {
     navigator.serviceWorker.register('sw.js').catch((e) => console.warn('SW', e));
   }
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});

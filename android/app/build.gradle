@@ -1,0 +1,59 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'io.github.lunarjg.noteviewer'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'io.github.lunarjg.noteviewer'
+        minSdk 29
+        targetSdk 35
+        versionCode 1
+        versionName '1.0.0'
+    }
+
+    // One fixed key for every build so the SHA-1 registered in Google Cloud never changes
+    // and new versions install over old ones. Personal sideloaded app only.
+    signingConfigs {
+        shared {
+            storeFile file('noteviewer.keystore')
+            storePassword 'noteviewer'
+            keyAlias 'noteviewer'
+            keyPassword 'noteviewer'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.shared
+        }
+        debug {
+            signingConfig signingConfigs.shared
+        }
+    }
+
+    // The web app in /goodnotes-viewer is bundled as-is and served from inside the APK.
+    sourceSets {
+        main {
+            assets.srcDirs = ['../../goodnotes-viewer']
+        }
+    }
+
+    androidResources {
+        noCompress 'pdf', 'bcmap', 'mjs'
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.activity:activity:1.9.3'
+    implementation 'androidx.core:core:1.15.0'
+    implementation 'com.google.android.gms:play-services-auth:21.3.0'
+}
