@@ -1,0 +1,763 @@
+// GoodNotes-style reader: continuous vertical pages on a grey canvas, pinch/double-tap zoom,
+// page thumbnails / bookmarks / outline sheet, in-document search, working PDF links.
+
+import { openPdf, renderToCanvas, extractText } from './pdf.js';
+import { docState, updateDocState } from './store.js';
+import { $, $$, esc, toast, dialog, actionSheet, fmtDate, fmtSize } from './ui.js';
+import { hydrateIcons } from './icons.js';
+
+const PAD = 10; // side/top padding at zoom 1 (CSS px)
+const GAP = 14; // gap between pages at zoom 1
+const MAX_PAGE_W = 920; // pages never get wider than this at zoom 1 (tablets / desktop)
+const MIN_ZOOM = 1;
+const MAX_ZOOM = 5;
+const MAX_CANVAS_PX = 12e6; // pixel budget per page canvas (memory safety on phones)
+
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+export class Viewer {
+  constructor(root, { onBack, onMenu }) {
+    this.root = root;
+    this.onBack = onBack;
+    this.onMenu = onMenu;
+    this.scroller = $('.scroller', root);
+    this.sizer = $('.sizer', root);
+    this.pagesEl = $('.pages', root);
+    this.pill = $('.pagepill', root);
+    this.loading = $('.vloading', root);
+    this.sheet = $('.thumbsheet', root);
+    this.searchBar = $('.vsearch', root);
+    this.searchInput = $('.vsearch input', root);
+    this.searchResults = $('.vsearch-results', root);
+    this.zoom = 1;
+    this.gen = 0;
+    this.pages = [];
+    this.bindEvents();
+  }
+
+  // ------------------------------------------------------------------ lifecycle
+  showLoading(text, progress) {
+    this.loading.hidden = false;
+    $('.vloading-text', this.loading).textContent = text || '불러오는 중…';
+    const bar = $('.progress', this.loading);
+    bar.hidden = progress == null;
+    if (progress != null) $('i', bar).style.width = Math.round(progress * 100) + '%';
+  }
+
+  prepare(meta) {
+    this.close();
+    this.meta = meta;
+    this.root.hidden = false;
+    document.body.classList.add('in-viewer');
+    $('.vtitle-text', this.root).textContent = meta.name;
+    this.updateBookmarkButton();
+    this.showLoading('불러오는 중…');
+  }
+
+  async open(meta, blob, { page } = {}) {
+    if (!this.meta || this.meta.id !== meta.id) this.prepare(meta);
+    this.meta = meta;
+    const gen = ++this.gen;
+    this.showLoading('페이지 준비 중…');
+    const doc = await openPdf(blob);
+    if (gen !== this.gen) { doc.destroy(); return; }
+    this.doc = doc;
+    this.blob = blob;
+    this.texts = null;
+    const sizes = await Promise.all(Array.from({ length: doc.numPages }, (_, i) =>
+      doc.getPage(i + 1).then((p) => {
+        const v = p.getViewport({ scale: 1 });
+        return { w: v.width, h: v.height };
+      })));
+    if (gen !== this.gen) return;
+    this.pages = sizes.map((s, i) => ({ i, ...s, el: null, canvas: null, scale: 0, links: false }));
+    this.buildPages();
+    this.zoom = 1;
+    this.layout();
+    this.loading.hidden = true;
+    const st = docState(meta.id);
+    const start = clamp((page || st.lastPage || 1) - 1, 0, this.pages.length - 1);
+    this.goToPage(start, { instant: true });
+    this.current = -1;
+    this.update();
+    updateDocState(meta.id, { lastOpened: Date.now(), seenModified: meta.modifiedTime, pages: doc.numPages });
+  }
+
+  /** Replace the document with a newer version, keeping the reading position. */
+  async reload(meta, blob) {
+    const page = this.current + 1;
+    const scrollFrac = this.scroller.scrollTop / Math.max(1, this.sizer.offsetHeight);
+    await this.open(meta, blob, { page });
+    this.scroller.scrollTop = scrollFrac * this.sizer.offsetHeight;
+  }
+
+  close() {
+    this.gen++;
+    this.closeSheet();
+    this.closeSearch();
+    if (this.doc) {
+      this.saveState();
+      this.doc.destroy();
+    }
+    for (const p of this.pages) this.releasePage(p);
+    this.pages = [];
+    this.pagesEl.innerHTML = '';
+    this.doc = null;
+    this.blob = null;
+    this.meta = null;
+    this.thumbCache = null;
+    this.root.hidden = true;
+    document.body.classList.remove('in-viewer');
+  }
+
+  get isOpen() { return !this.root.hidden; }
+
+  saveState() {
+    if (this.meta && this.current >= 0) updateDocState(this.meta.id, { lastPage: this.current + 1 });
+  }
+
+  // ------------------------------------------------------------------ layout
+  buildPages() {
+    const frag = document.createDocumentFragment();
+    for (const p of this.pages) {
+      const el = document.createElement('div');
+      el.className = 'page';
+      el.dataset.i = p.i;
+      p.el = el;
+      frag.appendChild(el);
+    }
+    this.pagesEl.innerHTML = '';
+    this.pagesEl.appendChild(frag);
+  }
+
+  baseWidth() {
+    const W = this.scroller.clientWidth;
+    return Math.min(W - 2 * PAD, MAX_PAGE_W);
+  }
+
+  layout() {
+    const W = this.scroller.clientWidth;
+    const z = this.zoom;
+    const bw = this.baseWidth();
+    const pw = bw * z;
+    let y = PAD * z;
+    this.tops = [];
+    for (const p of this.pages) {
+      const h = pw * (p.h / p.w);
+      p.top = y;
+      p.height = h;
+      p.el.style.cssText = `top:${y}px;left:${PAD * z}px;width:${pw}px;height:${h}px`;
+      this.tops.push(y);
+      y += h + GAP * z;
+    }
+    const contentW = (bw + 2 * PAD) * z;
+    const contentH = y - GAP * z + PAD * z + 60; // room for the page pill
+    const left = Math.max(0, (W - contentW) / 2);
+    this.pagesEl.style.width = contentW + 'px';
+    this.pagesEl.style.height = contentH + 'px';
+    this.pagesEl.style.left = left + 'px';
+    this.sizer.style.width = Math.max(W, Math.ceil(contentW)) + 'px';
+    this.sizer.style.height = contentH + 'px';
+    this.pagesLeft = left;
+    this.pageWidth = pw;
+  }
+
+  pageAt(y) {
+    const t = this.tops;
+    let lo = 0;
+    let hi = t.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (t[mid] <= y) lo = mid; else hi = mid - 1;
+    }
+    return lo;
+  }
+
+  goToPage(i, { instant = false } = {}) {
+    if (!this.pages.length) return;
+    i = clamp(i, 0, this.pages.length - 1);
+    const top = Math.max(0, this.pages[i].top - PAD * this.zoom);
+    this.scroller.scrollTo({ top, behavior: instant ? 'instant' : 'smooth' });
+    if (instant) this.update();
+  }
+
+  // ------------------------------------------------------------------ rendering
+  scheduleUpdate() {
+    if (this.raf) return;
+    this.raf = requestAnimationFrame(() => { this.raf = 0; this.update(); });
+  }
+
+  update() {
+    if (!this.pages.length) return;
+    const top = this.scroller.scrollTop;
+    const h = this.scroller.clientHeight;
+    this.first = this.pageAt(top);
+    this.last = this.pageAt(top + h);
+    const cur = this.pageAt(top + h * 0.4);
+    if (cur !== this.current) {
+      this.current = cur;
+      this.updateBookmarkButton();
+      clearTimeout(this.saveTimer);
+      this.saveTimer = setTimeout(() => this.saveState(), 800);
+    }
+    this.showPill();
+    // free canvases far from the viewport
+    for (const p of this.pages) {
+      if (p.canvas && (p.i < this.first - 3 || p.i > this.last + 3)) this.releasePage(p);
+    }
+    this.pump();
+  }
+
+  targetScale(p) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    let s = (this.pageWidth * dpr) / p.w;
+    const px = p.w * p.h * s * s;
+    if (px > MAX_CANVAS_PX) s *= Math.sqrt(MAX_CANVAS_PX / px);
+    return s;
+  }
+
+  needsRender(i) {
+    const p = this.pages[i];
+    return p && p.scale < this.targetScale(p) * 0.92;
+  }
+
+  nextToRender() {
+    const order = [];
+    for (let i = this.first; i <= this.last; i++) order.push(i);
+    order.push(this.last + 1, this.first - 1, this.last + 2);
+    for (const i of order) if (i >= 0 && i < this.pages.length && this.needsRender(i)) return i;
+    return -1;
+  }
+
+  async pump() {
+    if (this.rendering || this.pinch) return;
+    this.rendering = true;
+    const gen = this.gen;
+    try {
+      for (;;) {
+        if (gen !== this.gen || this.pinch) break;
+        const i = this.nextToRender();
+        if (i < 0) break;
+        await this.renderPage(this.pages[i], gen);
+      }
+    } catch (e) {
+      if (gen === this.gen) console.error(e);
+    } finally {
+      this.rendering = false;
+    }
+  }
+
+  async renderPage(p, gen) {
+    const page = await this.doc.getPage(p.i + 1);
+    if (gen !== this.gen) return;
+    const scale = this.targetScale(p);
+    const vp = page.getViewport({ scale });
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.floor(vp.width));
+    canvas.height = Math.max(1, Math.floor(vp.height));
+    const ctx = canvas.getContext('2d', { alpha: false });
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    const task = page.render({ canvasContext: ctx, viewport: vp });
+    p.task = task;
+    try {
+      await task.promise;
+    } catch (e) {
+      canvas.width = canvas.height = 0;
+      if (e && e.name === 'RenderingCancelledException') return;
+      throw e;
+    } finally {
+      p.task = null;
+    }
+    if (gen !== this.gen) { canvas.width = canvas.height = 0; return; }
+    if (p.canvas) { p.canvas.replaceWith(canvas); p.canvas.width = p.canvas.height = 0; } else p.el.prepend(canvas);
+    p.canvas = canvas;
+    p.scale = scale;
+    if (!p.links) { p.links = true; this.addLinks(p, page); }
+  }
+
+  releasePage(p) {
+    if (p.task) { p.task.cancel(); p.task = null; }
+    if (p.canvas) {
+      p.canvas.width = p.canvas.height = 0;
+      p.canvas.remove();
+      p.canvas = null;
+    }
+    p.scale = 0;
+  }
+
+  async addLinks(p, page) {
+    let annots;
+    try { annots = await page.getAnnotations({ intent: 'display' }); } catch { return; }
+    const vp = page.getViewport({ scale: 1 });
+    for (const a of annots) {
+      if (a.subtype !== 'Link' || (!a.url && !a.dest)) continue;
+      const [x1, y1, x2, y2] = vp.convertToViewportRectangle(a.rect);
+      const el = document.createElement('a');
+      el.className = 'plink';
+      el.style.left = (Math.min(x1, x2) / vp.width) * 100 + '%';
+      el.style.top = (Math.min(y1, y2) / vp.height) * 100 + '%';
+      el.style.width = (Math.abs(x2 - x1) / vp.width) * 100 + '%';
+      el.style.height = (Math.abs(y2 - y1) / vp.height) * 100 + '%';
+      if (a.url) {
+        el.href = a.url;
+        el.target = '_blank';
+        el.rel = 'noopener noreferrer';
+      } else {
+        el.href = '#';
+        el.onclick = (e) => { e.preventDefault(); this.goToDest(a.dest); };
+      }
+      p.el.appendChild(el);
+    }
+  }
+
+  async resolveDest(dest) {
+    const explicit = typeof dest === 'string' ? await this.doc.getDestination(dest) : dest;
+    if (!Array.isArray(explicit)) return -1;
+    const ref = explicit[0];
+    if (typeof ref === 'number') return ref;
+    return this.doc.getPageIndex(ref);
+  }
+
+  async goToDest(dest) {
+    try {
+      const i = await this.resolveDest(dest);
+      if (i >= 0) this.goToPage(i);
+    } catch (e) {
+      console.warn('bad link', e);
+    }
+  }
+
+  // ------------------------------------------------------------------ zoom
+  /** Commit a zoom change so that content point under viewport point (fx, fy) stays put. */
+  applyZoom(z, fx, fy) {
+    z = clamp(z, MIN_ZOOM, MAX_ZOOM);
+    const s = z / this.zoom;
+    const cx = this.scroller.scrollLeft + fx - this.pagesLeft;
+    const cy = this.scroller.scrollTop + fy;
+    this.zoom = z;
+    this.layout();
+    this.scroller.scrollLeft = cx * s + this.pagesLeft - fx;
+    this.scroller.scrollTop = cy * s - fy;
+    this.scheduleUpdate();
+  }
+
+  animateZoom(z, fx, fy) {
+    z = clamp(z, MIN_ZOOM, MAX_ZOOM);
+    const s = z / this.zoom;
+    const cx = this.scroller.scrollLeft + fx - this.pagesLeft;
+    const cy = this.scroller.scrollTop + fy;
+    const el = this.pagesEl;
+    el.style.transformOrigin = `${cx}px ${cy}px`;
+    el.style.transition = 'transform .22s ease';
+    el.style.transform = `scale(${s})`;
+    this.pinch = { animating: true };
+    setTimeout(() => {
+      el.style.transition = '';
+      el.style.transform = '';
+      el.style.transformOrigin = '';
+      this.pinch = null;
+      this.applyZoom(z, fx, fy);
+    }, 230);
+  }
+
+  resetZoom() {
+    if (this.zoom === 1) return;
+    const h = this.scroller.clientHeight;
+    this.animateZoom(1, 0, h / 2);
+  }
+
+  localPoint(clientX, clientY) {
+    const r = this.scroller.getBoundingClientRect();
+    return { x: clientX - r.left, y: clientY - r.top };
+  }
+
+  onTouchStart(e) {
+    if (e.touches.length === 2 && !this.pinch) {
+      const [a, b] = e.touches;
+      const f = this.localPoint((a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2);
+      this.pinch = {
+        d0: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1,
+        f0: f,
+        f1: f,
+        s: 1,
+        sx: this.scroller.scrollLeft,
+        sy: this.scroller.scrollTop,
+        left: this.pagesLeft,
+        z0: this.zoom,
+      };
+      this.pagesEl.style.transformOrigin = '0 0';
+      this.tap = null;
+      e.preventDefault();
+    } else if (e.touches.length === 1) {
+      const t = e.touches[0];
+      this.touchStart = { x: t.clientX, y: t.clientY, time: Date.now(), moved: false };
+    }
+  }
+
+  onTouchMove(e) {
+    const pz = this.pinch;
+    if (pz && !pz.animating && e.touches.length === 2) {
+      e.preventDefault();
+      const [a, b] = e.touches;
+      const d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+      pz.s = clamp(d / pz.d0, MIN_ZOOM / pz.z0 * 0.85, MAX_ZOOM / pz.z0 * 1.1);
+      pz.f1 = this.localPoint((a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2);
+      // Keep the content point that was under the initial midpoint under the current midpoint.
+      const cx = pz.sx + pz.f0.x - pz.left;
+      const cy = pz.sy + pz.f0.y;
+      const tx = pz.f1.x + pz.sx - pz.left - cx * pz.s;
+      const ty = pz.f1.y + pz.sy - cy * pz.s;
+      this.pagesEl.style.transform = `translate(${tx}px, ${ty}px) scale(${pz.s})`;
+    } else if (this.touchStart && e.touches.length === 1) {
+      const t = e.touches[0];
+      if (Math.hypot(t.clientX - this.touchStart.x, t.clientY - this.touchStart.y) > 10) this.touchStart.moved = true;
+    }
+  }
+
+  onTouchEnd(e) {
+    const pz = this.pinch;
+    if (pz && !pz.animating && e.touches.length < 2) {
+      const z1 = clamp(pz.z0 * pz.s, MIN_ZOOM, MAX_ZOOM);
+      const s = z1 / pz.z0;
+      const cx = pz.sx + pz.f0.x - pz.left;
+      const cy = pz.sy + pz.f0.y;
+      this.pagesEl.style.transform = '';
+      this.pinch = null;
+      this.zoom = z1;
+      this.layout();
+      this.scroller.scrollLeft = cx * s + this.pagesLeft - pz.f1.x;
+      this.scroller.scrollTop = cy * s - pz.f1.y;
+      this.touchStart = null;
+      this.scheduleUpdate();
+      return;
+    }
+    // double tap → toggle zoom
+    const ts = this.touchStart;
+    this.touchStart = null;
+    if (!ts || ts.moved || e.touches.length || Date.now() - ts.time > 300) return;
+    if (e.target.closest && e.target.closest('.plink')) return;
+    const now = Date.now();
+    if (this.lastTap && now - this.lastTap.time < 320 && Math.hypot(ts.x - this.lastTap.x, ts.y - this.lastTap.y) < 40) {
+      this.lastTap = null;
+      e.preventDefault();
+      const f = this.localPoint(ts.x, ts.y);
+      this.animateZoom(this.zoom > 1.05 ? 1 : 2.2, f.x, f.y);
+    } else {
+      this.lastTap = { time: now, x: ts.x, y: ts.y };
+    }
+  }
+
+  // ------------------------------------------------------------------ chrome
+  showPill() {
+    if (!this.pages.length) return;
+    this.pill.textContent = `${this.current + 1} / ${this.pages.length}`;
+    this.pill.classList.add('show');
+    clearTimeout(this.pillTimer);
+    this.pillTimer = setTimeout(() => this.pill.classList.remove('show'), 1600);
+  }
+
+  updateBookmarkButton() {
+    if (!this.meta) return;
+    const bms = docState(this.meta.id).bookmarks || [];
+    const on = bms.includes(this.current + 1);
+    const b = $('[data-act=bookmark] span', this.root);
+    b.dataset.icon = on ? 'bookmarkFill' : 'bookmark';
+    b.parentElement.classList.toggle('active', on);
+    hydrateIcons(b.parentElement);
+  }
+
+  toggleBookmark() {
+    if (!this.meta || this.current < 0) return;
+    const n = this.current + 1;
+    const bms = new Set(docState(this.meta.id).bookmarks || []);
+    if (bms.has(n)) { bms.delete(n); toast(`${n}페이지 책갈피를 해제했습니다`); } else { bms.add(n); toast(`${n}페이지에 책갈피를 추가했습니다`); }
+    updateDocState(this.meta.id, { bookmarks: [...bms].sort((a, b) => a - b) });
+    this.updateBookmarkButton();
+  }
+
+  async askPage() {
+    if (!this.pages.length) return;
+    const v = await dialog({
+      title: '페이지로 이동',
+      message: `1 – ${this.pages.length}`,
+      input: String(this.current + 1),
+      okText: '이동',
+    });
+    const n = parseInt(v, 10);
+    if (n) this.goToPage(n - 1);
+  }
+
+  showInfo() {
+    const m = this.meta;
+    if (!m) return;
+    dialog({
+      title: m.name,
+      message: [
+        `${this.pages.length}페이지`,
+        m.size || this.blob ? fmtSize(m.size || this.blob.size) : '',
+        m.modifiedTime ? `수정: ${fmtDate(m.modifiedTime)}` : '',
+        m.path ? `위치: ${m.path}` : '',
+      ].filter(Boolean).join('\n'),
+      cancelText: '',
+    });
+  }
+
+  // ------------------------------------------------------------------ thumbnails sheet
+  openSheet(tab = 'thumbs') {
+    if (!this.doc) return;
+    this.sheet.hidden = false;
+    requestAnimationFrame(() => this.sheet.classList.add('open'));
+    this.showSheetTab(tab);
+  }
+
+  closeSheet() {
+    if (this.thumbObserver) { this.thumbObserver.disconnect(); this.thumbObserver = null; }
+    this.sheet.classList.remove('open');
+    this.sheet.hidden = true;
+    $('.sheet-body', this.sheet).innerHTML = '';
+  }
+
+  showSheetTab(tab) {
+    $$('.seg button', this.sheet).forEach((b) => b.classList.toggle('on', b.dataset.seg === tab));
+    const body = $('.sheet-body', this.sheet);
+    if (this.thumbObserver) { this.thumbObserver.disconnect(); this.thumbObserver = null; }
+    body.scrollTop = 0;
+    if (tab === 'outline') { this.renderOutline(body); return; }
+    const all = this.pages.map((p) => p.i + 1);
+    const nums = tab === 'bookmarks' ? (docState(this.meta.id).bookmarks || []).filter((n) => n <= this.pages.length) : all;
+    if (!nums.length) {
+      body.innerHTML = `<div class="empty small"><span data-icon="bookmark"></span><b>책갈피 없음</b><p>페이지를 보면서 오른쪽 위 책갈피 버튼을 누르면 여기에 모입니다.</p></div>`;
+      hydrateIcons(body);
+      return;
+    }
+    body.innerHTML = `<div class="thumbgrid">${nums.map((n) => {
+      const p = this.pages[n - 1];
+      return `<button class="thumb ${n - 1 === this.current ? 'current' : ''}" data-n="${n}">
+        <div class="thumb-img" style="aspect-ratio:${p.w}/${p.h}"></div>
+        <span>${n}</span></button>`;
+    }).join('')}</div>`;
+    this.thumbCache = this.thumbCache || new Map();
+    this.thumbObserver = new IntersectionObserver((entries) => {
+      for (const en of entries) {
+        if (!en.isIntersecting) continue;
+        this.thumbObserver.unobserve(en.target);
+        this.fillThumb(en.target);
+      }
+    }, { root: body, rootMargin: '200px' });
+    $$('.thumb', body).forEach((b) => {
+      this.thumbObserver.observe(b);
+      b.onclick = () => { this.closeSheet(); this.goToPage(+b.dataset.n - 1, { instant: true }); };
+    });
+    const cur = $('.thumb.current', body);
+    if (cur) cur.scrollIntoView({ block: 'center' });
+  }
+
+  async fillThumb(btn) {
+    const n = +btn.dataset.n;
+    const holder = $('.thumb-img', btn);
+    let url = this.thumbCache.get(n);
+    if (!url) {
+      const gen = this.gen;
+      try {
+        const page = await this.doc.getPage(n);
+        const c = await renderToCanvas(page, 150);
+        if (gen !== this.gen) return;
+        url = c.toDataURL('image/jpeg', 0.8);
+        c.width = c.height = 0;
+        this.thumbCache.set(n, url);
+      } catch { return; }
+    }
+    holder.style.backgroundImage = `url(${url})`;
+    holder.classList.add('loaded');
+  }
+
+  async renderOutline(body) {
+    body.innerHTML = '<div class="empty small"><div class="spinner"></div></div>';
+    let outline = null;
+    try { outline = await this.doc.getOutline(); } catch { /* ignore */ }
+    if (!outline || !outline.length) {
+      body.innerHTML = `<div class="empty small"><span data-icon="outline"></span><b>개요 없음</b><p>굿노트에서 페이지에 개요를 추가하면 PDF 백업에 포함되어 여기에 표시됩니다.</p></div>`;
+      hydrateIcons(body);
+      return;
+    }
+    const rows = [];
+    const walk = (items, depth) => {
+      for (const it of items) {
+        rows.push({ title: it.title, dest: it.dest, depth });
+        if (it.items && it.items.length) walk(it.items, depth + 1);
+      }
+    };
+    walk(outline, 0);
+    const pagesOf = await Promise.all(rows.map((r) => this.resolveDest(r.dest).catch(() => -1)));
+    body.innerHTML = `<div class="glist outline">${rows.map((r, k) => `
+      <button class="glist-row" data-k="${k}" style="padding-left:${16 + r.depth * 18}px">
+        <span class="glist-label">${esc(r.title)}</span>
+        <span class="glist-value">${pagesOf[k] >= 0 ? pagesOf[k] + 1 : ''}</span>
+      </button>`).join('')}</div>`;
+    $$('.glist-row', body).forEach((b) => {
+      b.onclick = () => {
+        const i = pagesOf[+b.dataset.k];
+        if (i >= 0) { this.closeSheet(); this.goToPage(i, { instant: true }); }
+      };
+    });
+  }
+
+  // ------------------------------------------------------------------ search
+  openSearch() {
+    if (!this.doc) return;
+    this.searchBar.hidden = false;
+    $('.vbar-row', this.root).hidden = true;
+    this.searchInput.value = this.lastQuery || '';
+    this.searchInput.focus();
+    this.updateSearchNav();
+  }
+
+  closeSearch() {
+    this.searchBar.hidden = true;
+    this.searchResults.hidden = true;
+    $('.vbar-row', this.root).hidden = false;
+    this.hits = null;
+  }
+
+  async runSearch(q) {
+    q = q.trim();
+    this.lastQuery = q;
+    if (!q) { this.searchResults.hidden = true; this.hits = null; this.updateSearchNav(); return; }
+    this.searchResults.hidden = false;
+    if (!this.texts) {
+      this.searchResults.innerHTML = '<div class="sr-empty"><div class="spinner"></div></div>';
+      const gen = this.gen;
+      const texts = await extractText(this.doc);
+      if (gen !== this.gen) return;
+      this.texts = texts;
+    }
+    const needle = q.toLowerCase();
+    const hits = [];
+    this.texts.forEach((t, i) => {
+      const low = t.toLowerCase();
+      let at = low.indexOf(needle);
+      while (at >= 0) {
+        const s = Math.max(0, at - 24);
+        hits.push({ page: i, before: t.slice(s, at), match: t.slice(at, at + q.length), after: t.slice(at + q.length, at + q.length + 40) });
+        at = low.indexOf(needle, at + needle.length);
+      }
+    });
+    this.hits = hits;
+    this.hitIndex = -1;
+    this.updateSearchNav();
+    if (!hits.length) {
+      this.searchResults.innerHTML = `<div class="sr-empty">‘${esc(q)}’에 대한 결과가 없습니다.<small>손글씨는 PDF에 텍스트로 저장되지 않아 검색되지 않을 수 있습니다.</small></div>`;
+      return;
+    }
+    this.searchResults.innerHTML = `<div class="sr-head">${hits.length}개 결과</div>` + hits.slice(0, 300).map((h, k) => `
+      <button class="sr-row" data-k="${k}"><b>${h.page + 1}페이지</b>
+      <span>…${esc(h.before)}<mark>${esc(h.match)}</mark>${esc(h.after)}…</span></button>`).join('');
+    $$('.sr-row', this.searchResults).forEach((b) => {
+      b.onclick = () => this.gotoHit(+b.dataset.k);
+    });
+  }
+
+  gotoHit(k) {
+    if (!this.hits || !this.hits.length) return;
+    this.hitIndex = (k + this.hits.length) % this.hits.length;
+    this.searchResults.hidden = true;
+    this.searchInput.blur();
+    this.goToPage(this.hits[this.hitIndex].page);
+    this.updateSearchNav();
+  }
+
+  updateSearchNav() {
+    const c = $('.vsearch-count', this.root);
+    if (!this.hits) c.textContent = '';
+    else if (!this.hits.length) c.textContent = '0';
+    else c.textContent = this.hitIndex >= 0 ? `${this.hitIndex + 1}/${this.hits.length}` : `${this.hits.length}`;
+  }
+
+  // ------------------------------------------------------------------ events
+  bindEvents() {
+    this.scroller.addEventListener('scroll', () => this.scheduleUpdate(), { passive: true });
+    this.scroller.addEventListener('touchstart', (e) => this.onTouchStart(e), { passive: false });
+    this.scroller.addEventListener('touchmove', (e) => this.onTouchMove(e), { passive: false });
+    this.scroller.addEventListener('touchend', (e) => this.onTouchEnd(e), { passive: false });
+    this.scroller.addEventListener('touchcancel', (e) => this.onTouchEnd(e), { passive: false });
+    // desktop: ctrl/⌘ + wheel or trackpad pinch
+    this.scroller.addEventListener('wheel', (e) => {
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      const f = this.localPoint(e.clientX, e.clientY);
+      this.applyZoom(this.zoom * Math.exp(-e.deltaY * 0.01), f.x, f.y);
+    }, { passive: false });
+    this.scroller.addEventListener('dblclick', (e) => {
+      if (e.target.closest('.plink')) return;
+      const f = this.localPoint(e.clientX, e.clientY);
+      this.animateZoom(this.zoom > 1.05 ? 1 : 2.2, f.x, f.y);
+    });
+    new ResizeObserver(() => {
+      if (!this.pages.length || this.pinch) return;
+      const cur = this.current;
+      this.layout();
+      if (cur >= 0) this.goToPage(cur, { instant: true });
+      this.scheduleUpdate();
+    }).observe(this.scroller);
+
+    this.pill.onclick = () => this.askPage();
+    this.root.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-act]');
+      if (!b) return;
+      const act = b.dataset.act;
+      if (act === 'back') this.onBack();
+      else if (act === 'thumbs') this.openSheet('thumbs');
+      else if (act === 'thumbs-close') this.closeSheet();
+      else if (act === 'bookmark') this.toggleBookmark();
+      else if (act === 'menu') this.openMenu();
+      else if (act === 'search') this.openSearch();
+      else if (act === 'search-close') this.closeSearch();
+      else if (act === 'search-next') this.gotoHit(this.hitIndex + 1);
+      else if (act === 'search-prev') this.gotoHit(this.hitIndex - 1);
+    });
+    $$('.seg button', this.sheet).forEach((b) => { b.onclick = () => this.showSheetTab(b.dataset.seg); });
+    let searchTimer;
+    this.searchInput.addEventListener('input', () => {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => this.runSearch(this.searchInput.value), 250);
+    });
+    this.searchInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { clearTimeout(searchTimer); this.runSearch(this.searchInput.value).then(() => this.gotoHit(0)); }
+    });
+    this.searchInput.addEventListener('focus', () => { if (this.hits) this.searchResults.hidden = false; });
+    document.addEventListener('keydown', (e) => {
+      if (!this.isOpen || e.target.matches('input')) return;
+      if (e.key === 'ArrowRight' || e.key === 'PageDown') { this.goToPage(this.current + 1); e.preventDefault(); }
+      if (e.key === 'ArrowLeft' || e.key === 'PageUp') { this.goToPage(this.current - 1); e.preventDefault(); }
+      if (e.key === 'Escape') this.onBack();
+    });
+  }
+
+  openMenu() {
+    if (!this.meta) return;
+    const extra = this.onMenu ? this.onMenu(this.meta) : [];
+    actionSheet({
+      title: this.meta.name,
+      subtitle: this.pages.length ? `${this.pages.length}페이지 · 현재 ${this.current + 1}페이지` : '',
+      items: [
+        { label: '페이지로 이동…', icon: 'page', onClick: () => this.askPage() },
+        { label: '페이지 목록 보기', icon: 'grid', onClick: () => this.openSheet('thumbs') },
+        { label: '화면 너비에 맞추기', icon: 'zoomFit', disabled: this.zoom === 1, onClick: () => this.resetZoom() },
+        ...extra,
+        { label: 'PDF로 저장', icon: 'download', disabled: !this.blob, onClick: () => this.savePdf() },
+        { label: '정보', icon: 'info', onClick: () => this.showInfo() },
+      ],
+    });
+  }
+
+  savePdf() {
+    if (!this.blob) return;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(this.blob);
+    a.download = this.meta.name.replace(/[\\/:*?"<>|]/g, '_') + '.pdf';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+}

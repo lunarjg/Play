@@ -1,0 +1,145 @@
+// Small UI helpers: toast, iOS-style action sheets and dialogs, formatting.
+
+import { icon, hydrateIcons } from './icons.js';
+
+export const $ = (sel, root = document) => root.querySelector(sel);
+export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+
+export function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+let toastTimer;
+export function toast(msg, { action, onAction, duration = 2600 } = {}) {
+  const el = $('#toast');
+  el.innerHTML = `<span>${esc(msg)}</span>${action ? `<button>${esc(action)}</button>` : ''}`;
+  if (action) {
+    el.querySelector('button').onclick = () => { hide(); onAction && onAction(); };
+  }
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  const hide = () => el.classList.remove('show');
+  toastTimer = setTimeout(hide, action ? Math.max(duration, 6000) : duration);
+}
+
+function mountOverlay(html, cls) {
+  const root = $('#overlay');
+  const wrap = document.createElement('div');
+  wrap.className = 'ov ' + cls;
+  wrap.innerHTML = `<div class="ov-backdrop"></div>${html}`;
+  root.appendChild(wrap);
+  hydrateIcons(wrap);
+  requestAnimationFrame(() => wrap.classList.add('open'));
+  const close = () => {
+    wrap.classList.remove('open');
+    setTimeout(() => wrap.remove(), 250);
+  };
+  return { wrap, close };
+}
+
+/**
+ * Bottom action sheet (phone) / popover-ish card (wide screens).
+ * items: [{label, icon, danger, disabled, onClick}] ; returns a close fn.
+ */
+export function actionSheet({ title, subtitle, items }) {
+  const html = `
+    <div class="asheet" role="dialog">
+      ${title ? `<div class="asheet-head"><b>${esc(title)}</b>${subtitle ? `<small>${esc(subtitle)}</small>` : ''}</div>` : ''}
+      <div class="asheet-group">
+        ${items.map((it, i) => `
+          <button class="asheet-item ${it.danger ? 'danger' : ''}" data-i="${i}" ${it.disabled ? 'disabled' : ''}>
+            <span>${esc(it.label)}</span>${it.icon ? icon(it.icon) : ''}
+          </button>`).join('')}
+      </div>
+      <button class="asheet-cancel">취소</button>
+    </div>`;
+  const { wrap, close } = mountOverlay(html, 'ov-sheet');
+  wrap.querySelector('.ov-backdrop').onclick = close;
+  wrap.querySelector('.asheet-cancel').onclick = close;
+  wrap.querySelectorAll('.asheet-item').forEach((b) => {
+    b.onclick = () => { close(); const it = items[+b.dataset.i]; it.onClick && it.onClick(); };
+  });
+  return close;
+}
+
+/** iOS alert-style dialog. Resolves to the input value (prompt), true (confirm) or null. */
+export function dialog({ title, message, input, placeholder, okText = '확인', cancelText = '취소', danger = false }) {
+  return new Promise((resolve) => {
+    const html = `
+      <div class="alert" role="alertdialog">
+        <div class="alert-body">
+          ${title ? `<b>${esc(title)}</b>` : ''}
+          ${message ? `<p>${esc(message)}</p>` : ''}
+          ${input !== undefined ? `<input class="alert-input" value="${esc(input)}" placeholder="${esc(placeholder || '')}" />` : ''}
+        </div>
+        <div class="alert-btns">
+          ${cancelText ? `<button data-r="cancel">${esc(cancelText)}</button>` : ''}
+          <button data-r="ok" class="${danger ? 'danger' : 'strong'}">${esc(okText)}</button>
+        </div>
+      </div>`;
+    const { wrap, close } = mountOverlay(html, 'ov-alert');
+    const inp = wrap.querySelector('input');
+    const done = (ok) => {
+      close();
+      resolve(ok ? (inp ? inp.value : true) : null);
+    };
+    wrap.querySelectorAll('[data-r]').forEach((b) => { b.onclick = () => done(b.dataset.r === 'ok'); });
+    if (inp) {
+      setTimeout(() => { inp.focus(); inp.select(); }, 50);
+      inp.onkeydown = (e) => { if (e.key === 'Enter') done(true); };
+    }
+  });
+}
+
+/** Full-height modal page (used for folder picker / setup guide). Returns {el, close}. */
+export function modalPage({ title, body, onClose, rightButton }) {
+  const html = `
+    <div class="mpage" role="dialog">
+      <header class="mpage-head">
+        <button class="textbtn" data-mp="close">닫기</button>
+        <b>${esc(title)}</b>
+        ${rightButton ? `<button class="textbtn strong" data-mp="right">${esc(rightButton.label)}</button>` : '<span></span>'}
+      </header>
+      <div class="mpage-body">${body}</div>
+    </div>`;
+  const { wrap, close } = mountOverlay(html, 'ov-page');
+  const doClose = () => { close(); onClose && onClose(); };
+  wrap.querySelector('[data-mp=close]').onclick = doClose;
+  if (rightButton) wrap.querySelector('[data-mp=right]').onclick = () => rightButton.onClick(doClose);
+  return { el: wrap.querySelector('.mpage-body'), wrap, close: doClose };
+}
+
+export function fmtDate(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  const now = new Date();
+  const sameDay = d.toDateString() === now.toDateString();
+  if (sameDay) return `오늘 ${d.getHours() < 12 ? '오전' : '오후'} ${((d.getHours() + 11) % 12) + 1}:${String(d.getMinutes()).padStart(2, '0')}`;
+  const y = new Date(now); y.setDate(now.getDate() - 1);
+  if (d.toDateString() === y.toDateString()) return '어제';
+  return `${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()}.`;
+}
+
+export function fmtAgo(ts) {
+  if (!ts) return '';
+  const s = Math.round((Date.now() - ts) / 1000);
+  if (s < 45) return '방금 전';
+  if (s < 3600) return `${Math.round(s / 60)}분 전`;
+  if (s < 86400) return `${Math.round(s / 3600)}시간 전`;
+  return `${Math.round(s / 86400)}일 전`;
+}
+
+export function fmtSize(bytes) {
+  if (!bytes) return '0 KB';
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  if (bytes < 1024 ** 3) return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+  return `${(bytes / 1024 ** 3).toFixed(2)} GB`;
+}
+
+/** Deterministic pastel cover color for notebooks that have no cover yet. */
+export function coverColor(name) {
+  const palette = ['#5B8DEF', '#F2994A', '#6FCF97', '#EB5757', '#9B51E0', '#2D9CDB', '#F2C94C', '#56CCF2', '#BB6BD9', '#27AE60'];
+  let h = 0;
+  for (const ch of name) h = (h * 31 + ch.codePointAt(0)) >>> 0;
+  return palette[h % palette.length];
+}

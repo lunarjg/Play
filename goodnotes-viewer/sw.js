@@ -1,0 +1,52 @@
+// Offline support: app shell and PDF.js are cached; Google APIs always go to the network.
+const VERSION = 'gnv-1.0.0';
+const SHELL = [
+  './',
+  'index.html',
+  'manifest.webmanifest',
+  'css/app.css',
+  'js/app.js',
+  'js/config.js',
+  'js/drive.js',
+  'js/icons.js',
+  'js/pdf.js',
+  'js/store.js',
+  'js/ui.js',
+  'js/viewer.js',
+  'vendor/pdfjs/pdf.min.mjs',
+  'vendor/pdfjs/pdf.worker.min.mjs',
+  'icons/icon-192.png',
+  'icons/favicon.png',
+];
+
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', (e) => {
+  e.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim()),
+  );
+});
+
+self.addEventListener('fetch', (e) => {
+  const req = e.request;
+  const url = new URL(req.url);
+  if (req.method !== 'GET' || url.origin !== location.origin) return;
+  // Stale-while-revalidate for our own files: instant start, updates on next launch.
+  const work = caches.open(VERSION).then(async (cache) => {
+    const key = url.origin + url.pathname;
+    const cached = await cache.match(key);
+    const network = fetch(req)
+      .then(async (res) => {
+        if (res.ok && res.type === 'basic') await cache.put(key, res.clone());
+        return res;
+      })
+      .catch(() => cached || Response.error());
+    return { cached, network };
+  });
+  e.respondWith(work.then(({ cached, network }) => cached || network));
+  e.waitUntil(work.then(({ network }) => network.catch(() => {})));
+});

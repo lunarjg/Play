@@ -1,0 +1,17 @@
+{
+  "name": "노트 뷰어 – 굿노트 동기화",
+  "short_name": "노트 뷰어",
+  "description": "iPad 굿노트 자동 백업을 휴대폰에서 보는 뷰어",
+  "lang": "ko",
+  "start_url": "./#/docs",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f4f4f7",
+  "theme_color": "#f7f7f9",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

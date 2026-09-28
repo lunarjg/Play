@@ -1,0 +1,222 @@
+// Google Drive access with the browser-only OAuth 2.0 token flow (no server needed).
+// The token lives ~1 hour; after that we renew it with a silent redirect (prompt=none),
+// which returns immediately while the phone's browser is still signed in to Google.
+
+import { settings, kv } from './store.js';
+
+const SCOPE = 'https://www.googleapis.com/auth/drive.readonly';
+const API = 'https://www.googleapis.com/drive/v3';
+const FOLDER = 'application/vnd.google-apps.folder';
+
+export class AuthError extends Error {}
+
+export function redirectUri() {
+  return location.origin + location.pathname.replace(/index\.html$/, '');
+}
+
+function token() {
+  return kv.get('token', null);
+}
+export function hasValidToken() {
+  const t = token();
+  return !!t && t.expiresAt - Date.now() > 60_000;
+}
+export function isConnected() {
+  return !!kv.get('connected', false);
+}
+export function account() {
+  return kv.get('account', null);
+}
+
+export function startAuth({ silent = false, returnTo = location.hash } = {}) {
+  if (!settings.clientId) throw new Error('클라이언트 ID가 설정되지 않았습니다.');
+  const state = Math.random().toString(36).slice(2) + Date.now().toString(36);
+  sessionStorage.setItem('gnv.oauth', JSON.stringify({ state, returnTo, silent }));
+  const p = new URLSearchParams({
+    client_id: settings.clientId,
+    redirect_uri: redirectUri(),
+    response_type: 'token',
+    scope: SCOPE,
+    include_granted_scopes: 'true',
+    state,
+  });
+  const acc = account();
+  if (acc && acc.email) p.set('login_hint', acc.email);
+  if (silent) p.set('prompt', 'none');
+  location.assign('https://accounts.google.com/o/oauth2/v2/auth?' + p);
+}
+
+/**
+ * If the page was loaded as the OAuth redirect target, consume the response.
+ * Returns null when there is nothing to handle, otherwise {ok, error, silent, returnTo}.
+ */
+export function consumeAuthResponse() {
+  const h = location.hash.slice(1);
+  if (!/(^|&)(access_token|error)=/.test(h)) return null;
+  const p = new URLSearchParams(h);
+  let saved = {};
+  try { saved = JSON.parse(sessionStorage.getItem('gnv.oauth') || '{}'); } catch { /* ignore */ }
+  sessionStorage.removeItem('gnv.oauth');
+  const returnTo = saved.returnTo && !saved.returnTo.includes('access_token') ? saved.returnTo : '#/docs';
+  history.replaceState(null, '', location.pathname + location.search + returnTo);
+
+  if (!saved.state || p.get('state') !== saved.state) {
+    return { ok: false, error: 'state_mismatch', silent: !!saved.silent, returnTo };
+  }
+  if (p.get('error')) return { ok: false, error: p.get('error'), silent: !!saved.silent, returnTo };
+  const granted = (p.get('scope') || '').split(' ');
+  if (!granted.includes(SCOPE)) {
+    return { ok: false, error: 'scope_denied', silent: !!saved.silent, returnTo };
+  }
+  kv.set('token', {
+    accessToken: p.get('access_token'),
+    expiresAt: Date.now() + Number(p.get('expires_in') || 3600) * 1000,
+  });
+  kv.set('connected', true);
+  return { ok: true, silent: !!saved.silent, returnTo };
+}
+
+export function disconnect() {
+  const t = token();
+  if (t) {
+    // Best effort revoke; ignore failures (offline, already expired).
+    fetch('https://oauth2.googleapis.com/revoke?token=' + encodeURIComponent(t.accessToken), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    }).catch(() => {});
+  }
+  kv.set('token', null);
+  kv.set('connected', false);
+  kv.set('account', null);
+}
+
+async function request(url, { signal } = {}) {
+  if (!hasValidToken()) throw new AuthError('token_expired');
+  const res = await fetch(url, {
+    headers: { Authorization: 'Bearer ' + token().accessToken },
+    signal,
+  });
+  if (res.status === 401) {
+    kv.set('token', null);
+    throw new AuthError('unauthorized');
+  }
+  if (!res.ok) {
+    let msg = res.status + ' ' + res.statusText;
+    try { msg = (await res.json()).error.message || msg; } catch { /* ignore */ }
+    throw new Error('Google 드라이브 오류: ' + msg);
+  }
+  return res;
+}
+
+async function api(path, params = {}) {
+  const res = await request(API + path + '?' + new URLSearchParams(params));
+  return res.json();
+}
+
+export async function fetchAccount() {
+  const r = await api('/about', { fields: 'user(displayName,emailAddress,photoLink)' });
+  const acc = { name: r.user.displayName, email: r.user.emailAddress, photo: r.user.photoLink };
+  kv.set('account', acc);
+  return acc;
+}
+
+async function listAll(q, fields) {
+  const out = [];
+  let pageToken;
+  do {
+    const r = await api('/files', {
+      q,
+      fields: `nextPageToken,files(${fields})`,
+      pageSize: '1000',
+      spaces: 'drive',
+      ...(pageToken ? { pageToken } : {}),
+    });
+    out.push(...r.files);
+    pageToken = r.nextPageToken;
+  } while (pageToken);
+  return out;
+}
+
+const esc = (s) => s.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+
+export async function listFolders(parentId) {
+  const files = await listAll(
+    `'${esc(parentId)}' in parents and mimeType='${FOLDER}' and trashed=false`,
+    'id,name,modifiedTime',
+  );
+  return files.sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+}
+
+/** Folders whose name looks like a GoodNotes backup folder. */
+export async function findGoodNotesFolders() {
+  const files = await listAll(
+    `mimeType='${FOLDER}' and name contains 'goodnotes' and trashed=false`,
+    'id,name,parents,modifiedTime',
+  );
+  return files.filter((f) => /good\s*notes/i.test(f.name));
+}
+
+export async function getFolder(id) {
+  return api('/files/' + encodeURIComponent(id), { fields: 'id,name' });
+}
+
+/**
+ * Walk the backup folder breadth-first and return every sub-folder and PDF.
+ */
+export async function listTree(rootId, onProgress) {
+  const folders = {};
+  const files = {};
+  let queue = [rootId];
+  let scanned = 0;
+  while (queue.length) {
+    const next = [];
+    // A few folders at a time keeps things fast without hitting rate limits.
+    for (let i = 0; i < queue.length; i += 4) {
+      const batch = queue.slice(i, i + 4);
+      const results = await Promise.all(batch.map((id) => listAll(
+        `'${esc(id)}' in parents and trashed=false and (mimeType='${FOLDER}' or mimeType='application/pdf')`,
+        'id,name,mimeType,modifiedTime,size,thumbnailLink',
+      ).then((items) => ({ id, items }))));
+      for (const { id, items } of results) {
+        for (const it of items) {
+          if (it.mimeType === FOLDER) {
+            folders[it.id] = { id: it.id, name: it.name, parent: id, modifiedTime: it.modifiedTime };
+            next.push(it.id);
+          } else {
+            files[it.id] = {
+              id: it.id,
+              name: it.name.replace(/\.pdf$/i, ''),
+              parent: id,
+              modifiedTime: it.modifiedTime,
+              size: Number(it.size || 0),
+              thumb: it.thumbnailLink || '',
+              source: 'drive',
+            };
+          }
+        }
+        scanned++;
+        onProgress && onProgress(scanned);
+      }
+    }
+    queue = next;
+  }
+  return { folders, files };
+}
+
+/** Download a file's bytes, reporting progress as a 0..1 fraction. */
+export async function download(fileId, { size = 0, onProgress, signal } = {}) {
+  const res = await request(`${API}/files/${encodeURIComponent(fileId)}?alt=media`, { signal });
+  const total = Number(res.headers.get('content-length')) || size;
+  if (!res.body || !total || !onProgress) return res.blob();
+  const reader = res.body.getReader();
+  const chunks = [];
+  let got = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value);
+    got += value.length;
+    onProgress(Math.min(1, got / total));
+  }
+  return new Blob(chunks, { type: 'application/pdf' });
+}
