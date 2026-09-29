@@ -10,8 +10,8 @@ android {
         applicationId 'io.github.lunarjg.noteviewer'
         minSdk 29
         targetSdk 35
-        versionCode 3
-        versionName '1.2.0'
+        versionCode 4
+        versionName '1.3.0'
     }
 
     // One fixed key for every build so the SHA-1 registered in Google Cloud never changes

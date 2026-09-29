@@ -667,6 +667,102 @@ async function confirmDelete(ids) {
   return true;
 }
 
+/** Items currently hidden with 삭제 (Drive notes/folders still in the backup, plus the samples). */
+function hiddenEntries() {
+  const lib = snapshot();
+  const hidden = hiddenMap();
+  const out = [];
+  for (const [id, v] of Object.entries(hidden)) {
+    const folder = lib.folders[id];
+    const file = lib.files[id];
+    if (folder && v === true) out.push({ id, kind: 'folder', name: folder.name, parent: folder.parent, modifiedTime: folder.modifiedTime });
+    else if (file && isHiddenItem(file, hidden)) out.push({ id, kind: 'file', name: file.name, parent: file.parent, modifiedTime: file.modifiedTime });
+  }
+  if (kv.get('hideDemo', false) && !drive.isConnected()) out.push({ id: DEMO_FOLDER, kind: 'demo', name: '샘플 노트', parent: ROOT });
+  return out.sort((a, b) => a.name.localeCompare(b.name, 'ko', { numeric: true }));
+}
+
+/** Folder path using every Drive folder, including hidden ones. */
+function rawPath(folderId) {
+  const folders = snapshot().folders;
+  const names = [];
+  for (let f = folders[folderId], guard = 0; f && guard < 60; f = folders[f.parent], guard++) names.unshift(f.name);
+  return names;
+}
+
+function restoreHidden(ids) {
+  const hidden = hiddenMap();
+  for (const id of ids) {
+    if (id === DEMO_FOLDER) kv.set('hideDemo', false);
+    else delete hidden[id];
+  }
+  kv.set('hidden', hidden);
+}
+
+function openHiddenList() {
+  // Forget entries for notes that were removed from Drive or reappeared after an edit.
+  if (snapshot().syncedAt) {
+    const keep = new Set(hiddenEntries().map((e) => e.id));
+    const hidden = hiddenMap();
+    for (const id of Object.keys(hidden)) if (!keep.has(id)) delete hidden[id];
+    kv.set('hidden', hidden);
+  }
+  const { el } = modalPage({
+    title: '삭제한 항목',
+    body: '<div class="hiddenlist"></div>',
+    rightButton: {
+      label: '모두 복구',
+      onClick: (done) => {
+        const ids = hiddenEntries().map((e) => e.id);
+        if (!ids.length) { done(); return; }
+        restoreHidden(ids);
+        toast(`${ids.length}개 항목을 복구했습니다`);
+        done();
+      },
+    },
+    onClose: () => render({ keepScroll: true }),
+  });
+  const box = $('.hiddenlist', el);
+  const draw = () => {
+    const entries = hiddenEntries();
+    if (!entries.length) {
+      box.innerHTML = `<div class="empty">${icon('check')}<b>삭제한 항목 없음</b><p>모두 복구되었습니다.</p></div>`;
+      return;
+    }
+    const hidden = hiddenMap();
+    box.innerHTML = `
+      <p class="muted small pad">목록에서만 삭제된 항목입니다. Google 드라이브 원본은 그대로 있으며, 복구하면 문서 목록에 다시 나타납니다.</p>
+      <div class="glist">${entries.map((e) => {
+        const path = e.kind === 'demo' ? '연결 전 둘러보기용' : ['문서', ...rawPath(e.parent)].join(' › ');
+        const parentHidden = e.kind !== 'demo' && rawPathIds(e.parent).some((pid) => hidden[pid] === true);
+        return `<div class="glist-row">
+          <span class="glist-ic ${e.kind === 'file' ? 'blue' : 'orange'}">${icon(e.kind === 'file' ? 'page' : 'folder')}</span>
+          <span class="glist-label">${esc(e.name)}<small>${esc(path)}${e.modifiedTime && e.kind === 'file' ? ' · ' + esc(fmtDate(e.modifiedTime)) : ''}${parentHidden ? ' · 상위 폴더도 삭제됨' : ''}</small></span>
+          <button class="pill-btn" data-restore="${esc(e.id)}">복구</button>
+        </div>`;
+      }).join('')}</div>`;
+    $$('[data-restore]', box).forEach((b) => {
+      b.onclick = () => {
+        const e = entries.find((x) => x.id === b.dataset.restore);
+        restoreHidden([e.id]);
+        const blocked = e.kind !== 'demo' && rawPathIds(e.parent).find((pid) => hiddenMap()[pid] === true);
+        toast(blocked
+          ? `‘${e.name}’ 항목을 복구했습니다. 상위 폴더 ‘${snapshot().folders[blocked].name}’도 복구해야 보입니다`
+          : `‘${e.name}’ 항목을 복구했습니다`);
+        draw();
+      };
+    });
+  };
+  draw();
+}
+
+function rawPathIds(folderId) {
+  const folders = snapshot().folders;
+  const ids = [];
+  for (let f = folders[folderId], guard = 0; f && guard < 60; f = folders[f.parent], guard++) ids.push(f.id);
+  return ids;
+}
+
 async function deleteItems(items) {
   const hidden = hiddenMap();
   const locals = localFiles.get();
@@ -822,7 +918,7 @@ async function runFullText() {
 
 // ---------------------------------------------------------------------- settings tab
 function renderSettings() {
-  const hiddenCount = Object.keys(hiddenMap()).length + (kv.get('hideDemo', false) ? 1 : 0);
+  const hiddenCount = hiddenEntries().length;
   const acc = drive.account();
   const connected = drive.isConnected();
   const theme = settings.theme;
@@ -880,9 +976,10 @@ function renderSettings() {
           <span class="glist-label">오프라인 사본 모두 삭제</span>
         </button>
         ${hiddenCount ? `
-        <button class="glist-row" data-a="unhide">
+        <button class="glist-row" data-a="hiddenlist">
           <span class="glist-ic gray">${icon('refresh')}</span>
-          <span class="glist-label">삭제한 항목 다시 보이기<small>목록에서 삭제한 드라이브 노트·폴더 ${hiddenCount}개</small></span>
+          <span class="glist-label">삭제한 항목<small>목록에서 삭제한 노트·폴더를 골라서 복구합니다</small></span>
+          <span class="glist-value">${hiddenCount}개</span>${icon('chevronRight', 'chev')}
         </button>` : ''}
       </div>
 
@@ -1298,12 +1395,7 @@ document.addEventListener('click', (e) => {
   if (act === 'sync') sync({ manual: true });
   else if (act === 'select') setSelecting(true);
   else if (act === 'selectdone') setSelecting(false);
-  else if (act === 'unhide') {
-    kv.set('hidden', {});
-    kv.set('hideDemo', false);
-    toast('삭제한 항목을 다시 표시합니다');
-    render({ keepScroll: true });
-  }
+  else if (act === 'hiddenlist') openHiddenList();
   else if (act === 'viewmenu') viewMenu();
   else if (act === 'setup') openSetupGuide();
   else if (act === 'connect') { sessionStorage.removeItem('gnv.silentAt'); connectDrive(); }
