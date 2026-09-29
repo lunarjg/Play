@@ -452,6 +452,20 @@ public class MainActivity extends ComponentActivity {
             runOnUiThread(() -> applyBars(dark));
         }
 
+        /** Immersive reading: hide status + navigation bars; a swipe from the edge peeks them. */
+        @JavascriptInterface
+        public void setFullscreen(boolean on) {
+            runOnUiThread(() -> {
+                WindowInsetsControllerCompat c = WindowCompat.getInsetsController(getWindow(), web);
+                if (on) {
+                    c.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                    c.hide(WindowInsetsCompat.Type.systemBars());
+                } else {
+                    c.show(WindowInsetsCompat.Type.systemBars());
+                }
+            });
+        }
+
         @JavascriptInterface
         public void copy(String text) {
             runOnUiThread(() -> {

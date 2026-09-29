@@ -2,7 +2,7 @@
 // page thumbnails / bookmarks / outline sheet, in-document search, working PDF links.
 
 import { openPdf, renderToCanvas, extractText } from './pdf.js';
-import { docState, updateDocState } from './store.js';
+import { docState, updateDocState, settings, saveSettings } from './store.js';
 import { $, $$, esc, toast, dialog, actionSheet, fmtDate, fmtSize } from './ui.js';
 import { hydrateIcons } from './icons.js';
 
@@ -75,6 +75,7 @@ export class Viewer {
     this.zoom = 1;
     this.layout();
     this.loading.hidden = true;
+    if (settings.viewerFullscreen && !this.fullscreen) this.setFullscreen(true, { remember: false });
     const st = docState(meta.id);
     const start = clamp((page || st.lastPage || 1) - 1, 0, this.pages.length - 1);
     this.goToPage(start, { instant: true });
@@ -93,6 +94,7 @@ export class Viewer {
 
   close() {
     this.gen++;
+    if (this.fullscreen) this.setFullscreen(false, { remember: false });
     this.closeSheet();
     this.closeSearch();
     if (this.doc) {
@@ -116,7 +118,39 @@ export class Viewer {
   handleBack() {
     if (!this.sheet.hidden) { this.closeSheet(); return true; }
     if (!this.searchBar.hidden) { this.closeSearch(); return true; }
+    if (this.fullscreen) { this.setFullscreen(false); return true; }
     return false;
+  }
+
+  // ------------------------------------------------------------------ fullscreen
+  /** Hide the toolbar (and the phone's status/navigation bars). Tap the page to peek the toolbar. */
+  setFullscreen(on, { remember = true } = {}) {
+    this.fullscreen = on;
+    this.root.classList.toggle('fs', on);
+    this.showChrome(false);
+    const b = $('[data-act=fullscreen]', this.root);
+    b.firstElementChild.dataset.icon = on ? 'compress' : 'expand';
+    b.setAttribute('aria-label', on ? '전체화면 끝내기' : '전체화면');
+    hydrateIcons(b);
+    if (remember) saveSettings({ viewerFullscreen: on });
+    if (window.GNVNative && window.GNVNative.setFullscreen) {
+      window.GNVNative.setFullscreen(on);
+    } else if (on && document.fullscreenEnabled && !document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(() => {});
+    } else if (!on && document.fullscreenElement) {
+      document.exitFullscreen().catch(() => {});
+    }
+    if (on && remember) toast('화면을 한 번 탭하면 도구 막대가 나타납니다');
+  }
+
+  showChrome(on) {
+    clearTimeout(this.chromeTimer);
+    this.root.classList.toggle('chrome', !!on && !!this.fullscreen);
+  }
+
+  onSingleTap() {
+    if (!this.fullscreen) return;
+    this.showChrome(!this.root.classList.contains('chrome'));
   }
 
   saveState() {
@@ -208,6 +242,9 @@ export class Viewer {
       this.saveTimer = setTimeout(() => this.saveState(), 800);
     }
     this.showPill();
+    // In fullscreen, scrolling tucks the peeked toolbar away again (unless searching).
+    if (this.fullscreen && this.searchBar.hidden && Math.abs(top - (this.lastTop || 0)) > 24) this.showChrome(false);
+    this.lastTop = top;
     // free canvases far from the viewport
     for (const p of this.pages) {
       if (p.canvas && (p.i < this.first - 3 || p.i > this.last + 3)) this.releasePage(p);
@@ -445,13 +482,17 @@ export class Viewer {
     if (!ts || ts.moved || e.touches.length || Date.now() - ts.time > 300) return;
     if (e.target.closest && e.target.closest('.plink')) return;
     const now = Date.now();
+    this.lastTouch = now;
     if (this.lastTap && now - this.lastTap.time < 320 && Math.hypot(ts.x - this.lastTap.x, ts.y - this.lastTap.y) < 40) {
       this.lastTap = null;
+      clearTimeout(this.tapTimer);
       e.preventDefault();
       const f = this.localPoint(ts.x, ts.y);
       this.animateZoom(this.zoom > 1.05 ? 1 : 2.2, f.x, f.y);
     } else {
       this.lastTap = { time: now, x: ts.x, y: ts.y };
+      clearTimeout(this.tapTimer);
+      this.tapTimer = setTimeout(() => this.onSingleTap(), 330);
     }
   }
 
@@ -613,6 +654,7 @@ export class Viewer {
   // ------------------------------------------------------------------ search
   openSearch() {
     if (!this.doc) return;
+    this.showChrome(true);
     this.searchBar.hidden = false;
     $('.vbar-row', this.root).hidden = true;
     this.searchInput.value = this.lastQuery || '';
@@ -695,16 +737,26 @@ export class Viewer {
       const f = this.localPoint(e.clientX, e.clientY);
       this.applyZoom(this.zoom * Math.exp(-e.deltaY * 0.01), f.x, f.y);
     }, { passive: false });
+    this.scroller.addEventListener('click', (e) => {
+      if (Date.now() - (this.lastTouch || 0) < 800 || e.target.closest('.plink') || e.detail > 1) return;
+      clearTimeout(this.tapTimer);
+      this.tapTimer = setTimeout(() => this.onSingleTap(), 280);
+    });
     this.scroller.addEventListener('dblclick', (e) => {
+      clearTimeout(this.tapTimer);
       if (e.target.closest('.plink')) return;
       const f = this.localPoint(e.clientX, e.clientY);
       this.animateZoom(this.zoom > 1.05 ? 1 : 2.2, f.x, f.y);
     });
     new ResizeObserver(() => {
       if (!this.pages.length || this.pinch) return;
-      const cur = this.current;
+      // Keep the same spot of the same page in view (rotation, fullscreen toggle, keyboard).
+      const i = this.pageAt(this.scroller.scrollTop);
+      const p = this.pages[i];
+      const frac = p.height ? (this.scroller.scrollTop - p.top) / p.height : 0;
+      const oldWidth = this.pageWidth;
       this.layout();
-      if (cur >= 0) this.goToPage(cur, { instant: true });
+      if (this.pageWidth !== oldWidth) this.scroller.scrollTop = p.top + frac * p.height;
       this.scheduleUpdate();
     }).observe(this.scroller);
 
@@ -717,6 +769,7 @@ export class Viewer {
       else if (act === 'thumbs') this.openSheet('thumbs');
       else if (act === 'thumbs-close') this.closeSheet();
       else if (act === 'bookmark') this.toggleBookmark();
+      else if (act === 'fullscreen') this.setFullscreen(!this.fullscreen);
       else if (act === 'menu') this.openMenu();
       else if (act === 'search') this.openSearch();
       else if (act === 'search-close') this.closeSearch();
@@ -737,7 +790,8 @@ export class Viewer {
       if (!this.isOpen || e.target.matches('input')) return;
       if (e.key === 'ArrowRight' || e.key === 'PageDown') { this.goToPage(this.current + 1); e.preventDefault(); }
       if (e.key === 'ArrowLeft' || e.key === 'PageUp') { this.goToPage(this.current - 1); e.preventDefault(); }
-      if (e.key === 'Escape') this.onBack();
+      if (e.key === 'f') this.setFullscreen(!this.fullscreen);
+      if (e.key === 'Escape') { if (this.fullscreen) this.setFullscreen(false); else this.onBack(); }
     });
   }
 
@@ -750,6 +804,7 @@ export class Viewer {
       items: [
         { label: '페이지로 이동…', icon: 'page', onClick: () => this.askPage() },
         { label: '페이지 목록 보기', icon: 'grid', onClick: () => this.openSheet('thumbs') },
+        { label: this.fullscreen ? '전체화면 끝내기' : '전체화면', icon: this.fullscreen ? 'compress' : 'expand', onClick: () => this.setFullscreen(!this.fullscreen) },
         { label: '화면 너비에 맞추기', icon: 'zoomFit', disabled: this.zoom === 1, onClick: () => this.resetZoom() },
         ...extra,
         { label: 'PDF로 저장', icon: 'download', disabled: !this.blob, onClick: () => this.savePdf() },

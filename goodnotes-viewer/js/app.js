@@ -39,9 +39,31 @@ function demoVisible() {
   return !drive.isConnected() && !kv.get('hideDemo', false);
 }
 
+/**
+ * Drive notes/folders deleted from the list: {id: modifiedTime | true}. The Drive original is
+ * untouched (read-only access). A hidden note that gets edited again on the iPad shows up again.
+ */
+function hiddenMap() {
+  return kv.get('hidden', {});
+}
+function isHiddenItem(item, hidden = hiddenMap()) {
+  const v = hidden[item.id];
+  return v === true || (v !== undefined && v === item.modifiedTime);
+}
+
 function allFolders() {
   const lib = snapshot();
-  const out = { ...lib.folders };
+  const hidden = hiddenMap();
+  const visible = {};
+  const reachable = (id, depth = 0) => {
+    if (id === ROOT) return true;
+    if (id in visible) return visible[id];
+    const f = lib.folders[id];
+    visible[id] = !!f && depth < 60 && !isHiddenItem(f, hidden) && reachable(f.parent, depth + 1);
+    return visible[id];
+  };
+  const out = {};
+  for (const id of Object.keys(lib.folders)) if (reachable(id)) out[id] = lib.folders[id];
   if (Object.keys(localFiles.get()).length) out[LOCAL_FOLDER] = { id: LOCAL_FOLDER, name: '이 기기에서 가져옴', parent: ROOT, virtual: true };
   if (demoVisible()) out[DEMO_FOLDER] = { id: DEMO_FOLDER, name: '샘플 노트', parent: ROOT, virtual: true };
   return out;
@@ -49,7 +71,12 @@ function allFolders() {
 
 function allFiles() {
   const lib = snapshot();
-  const out = { ...lib.files };
+  const hidden = hiddenMap();
+  const folders = allFolders();
+  const out = {};
+  for (const f of Object.values(lib.files)) {
+    if (!isHiddenItem(f, hidden) && (f.parent === ROOT || folders[f.parent])) out[f.id] = f;
+  }
   for (const f of Object.values(localFiles.get())) out[f.id] = { ...f, parent: LOCAL_FOLDER, source: 'local' };
   if (demoVisible()) for (const d of DEMOS) out[d.id] = { ...d, parent: DEMO_FOLDER, source: 'demo' };
   return out;
@@ -213,7 +240,7 @@ async function prefetch() {
   if (prefetching || !driveUsable()) return;
   prefetching = true;
   try {
-    const files = sortItems(Object.values(snapshot().files));
+    const files = sortItems(Object.values(allFiles()).filter((f) => f.source === 'drive'));
     for (const f of files) {
       if (cache.isFresh(f)) { queueCover(f); continue; }
       if (!canAutoDownload() || !driveUsable()) continue;
@@ -391,6 +418,7 @@ function onRoute() {
   }
   if (currentRoute && !currentRoute.doc) scrollMemory.set(routeKey(currentRoute), main.scrollTop);
   const same = currentRoute && routeKey(currentRoute) === routeKey(r);
+  if (selecting && !same) { selecting = false; selected.clear(); document.body.classList.remove('selecting'); renderSelbar(); }
   currentRoute = r;
   if (!same) render();
   main.scrollTop = scrollMemory.get(routeKey(r)) || 0;
@@ -472,8 +500,8 @@ function folderSVG(color = 'var(--folder)') {
 function folderCell(f) {
   const n = countIn(f.id);
   const special = f.id === LOCAL_FOLDER ? icon('phone') : f.id === DEMO_FOLDER ? icon('star') : '';
-  return `<a class="item folder" href="#/docs/${encodeURIComponent(f.id)}">
-    <div class="thumb">${folderSVG(f.id === DEMO_FOLDER ? 'var(--folder-demo)' : 'var(--folder)')}${special ? `<span class="folder-badge">${special}</span>` : ''}</div>
+  return `<a class="item folder ${selected.has(f.id) ? 'sel' : ''}" data-fid="${esc(f.id)}" href="#/docs/${encodeURIComponent(f.id)}">
+    <div class="thumb"><span class="selmark">${icon('check')}</span>${folderSVG(f.id === DEMO_FOLDER ? 'var(--folder-demo)' : 'var(--folder)')}${special ? `<span class="folder-badge">${special}</span>` : ''}</div>
     <div class="name"><span>${esc(f.name)}</span></div>
     <div class="meta">${n}개 항목</div>
   </a>`;
@@ -489,8 +517,9 @@ function fileBadges(f) {
 function docCell(f, { showPath = false } = {}) {
   const b = fileBadges(f);
   const path = showPath ? folderPath(f.parent).join(' › ') : '';
-  return `<div class="item doc" data-id="${esc(f.id)}">
+  return `<div class="item doc ${selected.has(f.id) ? 'sel' : ''}" data-id="${esc(f.id)}">
     <a class="thumb" href="#/doc/${encodeURIComponent(f.id)}" data-open>
+      <span class="selmark">${icon('check')}</span>
       <div class="cover" style="--c:${coverColor(f.name)}">
         <img alt="" decoding="async" onload="this.parentNode.classList.add('has-img')" onerror="this.removeAttribute('src')">
         <div class="cover-ph"></div>
@@ -531,9 +560,125 @@ function refreshCells(id) {
 }
 
 function libActions() {
+  if (selecting) return `<button class="textbtn strong" data-a="selectdone">완료</button>`;
   return `
     <button class="ibtn" data-a="sync" aria-label="동기화">${icon('sync')}</button>
+    <button class="textbtn" data-a="select">선택</button>
     <button class="ibtn" data-a="viewmenu" aria-label="보기 옵션">${icon('more')}</button>`;
+}
+
+// ---------------------------------------------------------------------- selection mode (선택)
+let selecting = false;
+const selected = new Set();
+
+function setSelecting(on, firstId) {
+  selecting = on;
+  selected.clear();
+  if (on && firstId) selected.add(firstId);
+  document.body.classList.toggle('selecting', on);
+  render({ keepScroll: true });
+  renderSelbar();
+}
+
+function toggleSelected(id) {
+  if (selected.has(id)) selected.delete(id); else selected.add(id);
+  $$('.item', main).forEach((el) => {
+    const iid = el.dataset.id || el.dataset.fid;
+    el.classList.toggle('sel', selected.has(iid));
+  });
+  renderSelbar();
+}
+
+function renderSelbar() {
+  let bar = $('#selbar');
+  if (!bar) {
+    bar = document.createElement('nav');
+    bar.id = 'selbar';
+    bar.className = 'selbar';
+    $('#app').appendChild(bar);
+    bar.addEventListener('click', onSelbarClick);
+  }
+  bar.hidden = !selecting;
+  if (!selecting) return;
+  const n = selected.size;
+  const docsInView = $$('.item', main).length;
+  bar.innerHTML = `
+    <button class="textbtn" data-s="all">${n && n === docsInView ? '선택 해제' : '전체 선택'}</button>
+    <span class="selcount">${n ? `${n}개 선택됨` : '항목 선택'}</span>
+    <div class="selbar-actions">
+      <button class="ibtn" data-s="fav" ${n ? '' : 'disabled'} aria-label="즐겨찾기">${icon('star')}</button>
+      <button class="ibtn danger" data-s="delete" ${n ? '' : 'disabled'} aria-label="삭제">${icon('trash')}</button>
+    </div>`;
+}
+
+function onSelbarClick(e) {
+  const b = e.target.closest('[data-s]');
+  if (!b) return;
+  const act = b.dataset.s;
+  if (act === 'all') {
+    const ids = $$('.item', main).map((el) => el.dataset.id || el.dataset.fid);
+    const all = selected.size === ids.length;
+    selected.clear();
+    if (!all) ids.forEach((id) => selected.add(id));
+    $$('.item', main).forEach((el) => el.classList.toggle('sel', !all));
+    renderSelbar();
+  } else if (act === 'fav') {
+    const files = allFiles();
+    const docs = [...selected].filter((id) => files[id]);
+    if (!docs.length) { toast('노트만 즐겨찾기에 추가할 수 있습니다'); return; }
+    const makeFav = docs.some((id) => !docState(id).fav);
+    docs.forEach((id) => updateDocState(id, { fav: makeFav }));
+    toast(makeFav ? `${docs.length}개를 즐겨찾기에 추가했습니다` : `${docs.length}개를 즐겨찾기에서 제거했습니다`);
+    setSelecting(false);
+  } else if (act === 'delete') {
+    confirmDelete([...selected]).then((done) => { if (done) setSelecting(false); });
+  }
+}
+
+/** Ask, then delete: imported PDFs are removed from the phone, Drive items are hidden from the list. */
+async function confirmDelete(ids) {
+  const files = allFiles();
+  const folders = allFolders();
+  const items = ids.map((id) => files[id] || folders[id]).filter(Boolean);
+  if (!items.length) return false;
+  const isLocal = (x) => x.source === 'local' || x.id === LOCAL_FOLDER;
+  const isDrive = (x) => x.source === 'drive' || (!x.virtual && !x.source);
+  const lines = [];
+  if (items.some(isLocal)) lines.push('휴대폰에서 가져온 PDF는 완전히 삭제됩니다.');
+  if (items.some(isDrive)) lines.push('Google 드라이브 노트는 이 앱 목록에서만 사라지고 드라이브 원본은 그대로 남습니다. (설정 → 삭제한 항목 다시 보이기)');
+  const title = items.length === 1 ? `‘${items[0].name}’ 삭제` : `${items.length}개 항목 삭제`;
+  if (!(await dialog({ title, message: lines.join('\n'), okText: '삭제', danger: true }))) return false;
+  await deleteItems(items);
+  return true;
+}
+
+async function deleteItems(items) {
+  const hidden = hiddenMap();
+  const locals = localFiles.get();
+  const files = Object.values(allFiles());
+  const insideFolder = (f, folderId) => {
+    const folders = snapshot().folders;
+    for (let p = f.parent, guard = 0; p && p !== ROOT && guard < 60; p = folders[p] && folders[p].parent, guard++) {
+      if (p === folderId) return true;
+    }
+    return false;
+  };
+  const dropLocal = async (id) => { await cache.remove(id); delete locals[id]; };
+  for (const it of items) {
+    if (it.source === 'local') await dropLocal(it.id);
+    else if (it.source === 'demo' || it.id === DEMO_FOLDER) kv.set('hideDemo', true);
+    else if (it.id === LOCAL_FOLDER) { for (const id of Object.keys(locals)) await dropLocal(id); }
+    else if (it.source === 'drive') { hidden[it.id] = it.modifiedTime; await cache.remove(it.id); }
+    else {
+      hidden[it.id] = true; // a Drive folder: hide it and drop offline copies inside
+      for (const f of files) if (f.source === 'drive' && insideFolder(f, it.id)) await cache.remove(f.id);
+    }
+    updateDocState(it.id, { fav: false });
+  }
+  kv.set('hidden', hidden);
+  localFiles.set(locals);
+  toast(items.length === 1 ? '삭제했습니다' : `${items.length}개 항목을 삭제했습니다`);
+  render({ keepScroll: true });
 }
 
 function renderDocs(folderId) {
@@ -662,6 +807,7 @@ async function runFullText() {
 
 // ---------------------------------------------------------------------- settings tab
 function renderSettings() {
+  const hiddenCount = Object.keys(hiddenMap()).length + (kv.get('hideDemo', false) ? 1 : 0);
   const acc = drive.account();
   const connected = drive.isConnected();
   const theme = settings.theme;
@@ -713,6 +859,11 @@ function renderSettings() {
           <span class="glist-ic red">${icon('trash')}</span>
           <span class="glist-label">오프라인 사본 모두 삭제</span>
         </button>
+        ${hiddenCount ? `
+        <button class="glist-row" data-a="unhide">
+          <span class="glist-ic gray">${icon('refresh')}</span>
+          <span class="glist-label">삭제한 항목 다시 보이기<small>목록에서 삭제한 드라이브 노트·폴더 ${hiddenCount}개</small></span>
+        </button>` : ''}
       </div>
 
       <h3 class="sechead">이 기기</h3>
@@ -951,19 +1102,7 @@ function itemMenu(id) {
     if (cache.isFresh(f)) items.push({ label: '오프라인 사본 삭제', icon: 'trash', onClick: async () => { await cache.remove(id); refreshCells(id); toast('오프라인 사본을 삭제했습니다'); } });
     else items.push({ label: '오프라인용으로 받기', icon: 'download', onClick: () => downloadOne(f) });
   }
-  if (f.source === 'local') {
-    items.push({
-      label: '이 기기에서 삭제', icon: 'trash', danger: true,
-      onClick: async () => {
-        if (!(await dialog({ title: `‘${f.name}’ 삭제`, message: '가져온 PDF를 이 기기에서 삭제합니다.', okText: '삭제', danger: true }))) return;
-        await cache.remove(id);
-        const all = localFiles.get();
-        delete all[id];
-        localFiles.set(all);
-        render({ keepScroll: true });
-      },
-    });
-  }
+  items.push({ label: '삭제', icon: 'trash', danger: true, onClick: () => confirmDelete([id]) });
   const path = folderPath(f.parent).join(' › ');
   actionSheet({
     title: f.name,
@@ -1112,7 +1251,17 @@ async function reloadOpenDoc(force = false) {
 }
 
 // ====================================================================== global events
+let suppressClick = false;
 document.addEventListener('click', (e) => {
+  if (suppressClick) { suppressClick = false; e.preventDefault(); e.stopPropagation(); return; }
+  if (selecting && main.contains(e.target)) {
+    const item = e.target.closest('.item');
+    if (item) {
+      e.preventDefault();
+      toggleSelected(item.dataset.id || item.dataset.fid);
+      return;
+    }
+  }
   const open = e.target.closest('[data-open]');
   if (open && main.contains(open)) {
     e.preventDefault();
@@ -1127,6 +1276,14 @@ document.addEventListener('click', (e) => {
   if (!a || !main.contains(a)) return;
   const act = a.dataset.a;
   if (act === 'sync') sync({ manual: true });
+  else if (act === 'select') setSelecting(true);
+  else if (act === 'selectdone') setSelecting(false);
+  else if (act === 'unhide') {
+    kv.set('hidden', {});
+    kv.set('hideDemo', false);
+    toast('삭제한 항목을 다시 표시합니다');
+    render({ keepScroll: true });
+  }
   else if (act === 'viewmenu') viewMenu();
   else if (act === 'setup') openSetupGuide();
   else if (act === 'connect') { sessionStorage.removeItem('gnv.silentAt'); connectDrive(); }
@@ -1160,6 +1317,39 @@ document.addEventListener('click', (e) => {
   } else if (act === 'copyredirect') copyText(drive.redirectUri());
   else if (act === 'copy') copyText(a.dataset.copy);
   else if (act === 'fulltext') runFullText();
+});
+
+// Long-press an item: select it (문서 tab) or show its menu (elsewhere), like GoodNotes.
+let pressTimer = null;
+let pressStart = null;
+function onLongPress(item) {
+  suppressClick = true;
+  setTimeout(() => { suppressClick = false; }, 700);
+  if (navigator.vibrate) navigator.vibrate(12);
+  const id = item.dataset.id || item.dataset.fid;
+  if (currentRoute.tab === 'docs') {
+    if (selecting) toggleSelected(id); else setSelecting(true, id);
+  } else if (item.dataset.id) itemMenu(id);
+}
+main.addEventListener('touchstart', (e) => {
+  const item = e.target.closest('.item');
+  if (!item || e.touches.length > 1) return;
+  const t = e.touches[0];
+  pressStart = { x: t.clientX, y: t.clientY };
+  clearTimeout(pressTimer);
+  pressTimer = setTimeout(() => { pressTimer = null; onLongPress(item); }, 480);
+}, { passive: true });
+main.addEventListener('touchmove', (e) => {
+  if (!pressTimer || !pressStart) return;
+  const t = e.touches[0];
+  if (Math.hypot(t.clientX - pressStart.x, t.clientY - pressStart.y) > 10) { clearTimeout(pressTimer); pressTimer = null; }
+}, { passive: true });
+['touchend', 'touchcancel'].forEach((ev) => main.addEventListener(ev, () => { clearTimeout(pressTimer); pressTimer = null; }, { passive: true }));
+main.addEventListener('contextmenu', (e) => {
+  const item = e.target.closest('.item');
+  if (!item) return;
+  e.preventDefault();
+  if (!suppressClick) onLongPress(item); // desktop right-click (touch long-press already handled)
 });
 
 $('#filepick').addEventListener('change', (e) => {
@@ -1198,6 +1388,7 @@ darkQuery.addEventListener('change', applyTheme);
 // ====================================================================== Android app hooks
 /** Android back button: close the top-most sheet/dialog first. Returns true when handled. */
 window.__gnvBack = () => {
+  if (selecting && !viewer.isOpen) { setSelecting(false); return true; }
   const ovs = $$('#overlay .ov');
   if (ovs.length) {
     const top = ovs[ovs.length - 1];

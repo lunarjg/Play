@@ -557,3 +557,38 @@ body.in-viewer #toast { bottom: calc(60px + var(--sab)); }
   .lhead h1, .syncline { padding-left: 32px; padding-right: 32px; }
   .glist, .items.list, .banner { margin-left: auto; margin-right: auto; max-width: 720px; }
 }
+
+/* ---------------------------------------------------------------- selection mode (선택) */
+.item { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.selmark {
+  position: absolute; bottom: 6px; right: 6px; z-index: 2; width: 24px; height: 24px; border-radius: 50%;
+  display: none; place-items: center; color: transparent;
+  background: rgba(255, 255, 255, .85); box-shadow: inset 0 0 0 1.5px rgba(0, 0, 0, .25), 0 1px 3px rgba(0, 0, 0, .2);
+}
+.selmark .ic { width: 15px; height: 15px; stroke-width: 3; }
+body.selecting .selmark { display: grid; }
+body.selecting .item.sel .selmark { background: var(--accent); color: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .25); }
+body.selecting .item .name .chev, body.selecting .item .badge { visibility: hidden; }
+body.selecting .item:not(.sel) .thumb { opacity: .78; }
+.items.list .selmark { bottom: -4px; right: -6px; width: 20px; height: 20px; }
+body.selecting .tabbar { display: none; }
+.selbar {
+  flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+  height: calc(54px + var(--sab)); padding: 0 8px var(--sab);
+  background: var(--bar); border-top: .5px solid var(--sep);
+  -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px);
+}
+.selbar > .textbtn { justify-self: start; font-size: 15px; }
+.selcount { font-size: 15px; font-weight: 600; }
+.selbar-actions { justify-self: end; display: flex; gap: 2px; }
+.selbar-actions .ibtn { color: var(--accent); }
+.selbar-actions .ibtn.danger { color: var(--danger); }
+.lhead-actions .textbtn { font-size: 16px; padding: 8px 6px; }
+
+/* ---------------------------------------------------------------- viewer fullscreen */
+.viewer.fs .vbar {
+  position: absolute; left: 0; right: 0; top: 0;
+  transform: translateY(-100%); transition: transform .22s ease;
+}
+.viewer.fs.chrome .vbar { transform: none; }
+.viewer.fs .pagepill { bottom: calc(14px + var(--sab)); }
