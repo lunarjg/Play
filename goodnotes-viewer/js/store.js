@@ -29,7 +29,7 @@ const DEFAULT_SETTINGS = {
   sort: 'date', // date | name
   view: 'grid', // grid | list
   syncMinutes: 5,
-  viewerFullscreen: false,
+  syncWifiOnly: false,
 };
 
 export const settings = Object.assign({}, DEFAULT_SETTINGS, readJSON('settings', {}));

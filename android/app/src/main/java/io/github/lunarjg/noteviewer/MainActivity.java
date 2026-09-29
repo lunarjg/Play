@@ -10,6 +10,9 @@ import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.Signature;
 import android.database.Cursor;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.MediaStore;
@@ -77,6 +80,7 @@ public class MainActivity extends ComponentActivity {
     private final List<Uri> sharedUris = new ArrayList<>();
     private int insetTopCss;
     private int insetBottomCss;
+    private ConnectivityManager.NetworkCallback netCallback;
 
     private final ActivityResultLauncher<IntentSenderRequest> authLauncher =
             registerForActivityResult(new ActivityResultContracts.StartIntentSenderForResult(), res -> {
@@ -205,6 +209,27 @@ public class MainActivity extends ComponentActivity {
             }
         });
 
+        // Tell the page when Wi‑Fi comes and goes (for "Wi‑Fi에서만 동기화").
+        ConnectivityManager cm = getSystemService(ConnectivityManager.class);
+        if (cm != null) {
+            netCallback = new ConnectivityManager.NetworkCallback() {
+                @Override
+                public void onCapabilitiesChanged(Network network, NetworkCapabilities caps) {
+                    notifyNetChange();
+                }
+
+                @Override
+                public void onLost(Network network) {
+                    notifyNetChange();
+                }
+            };
+            try {
+                cm.registerDefaultNetworkCallback(netCallback);
+            } catch (Exception e) {
+                netCallback = null;
+            }
+        }
+
         handleShareIntent(getIntent());
         if (savedInstanceState != null) web.restoreState(savedInstanceState);
         else web.loadUrl(START_URL);
@@ -226,6 +251,10 @@ public class MainActivity extends ComponentActivity {
 
     @Override
     protected void onDestroy() {
+        if (netCallback != null) {
+            ConnectivityManager cm = getSystemService(ConnectivityManager.class);
+            if (cm != null) cm.unregisterNetworkCallback(netCallback);
+        }
         if (web != null) {
             root.removeView(web);
             web.destroy();
@@ -388,6 +417,22 @@ public class MainActivity extends ComponentActivity {
         web.evaluateJavascript(js, null);
     }
 
+    private void notifyNetChange() {
+        runOnUiThread(() -> {
+            if (web != null) web.evaluateJavascript("window.__gnvNetChange && window.__gnvNetChange()", null);
+        });
+    }
+
+    private boolean isWifi() {
+        ConnectivityManager cm = getSystemService(ConnectivityManager.class);
+        if (cm == null) return true;
+        Network n = cm.getActiveNetwork();
+        if (n == null) return false;
+        NetworkCapabilities c = cm.getNetworkCapabilities(n);
+        return c != null && (c.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
+                || c.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET));
+    }
+
     private void openExternal(Uri u) {
         try {
             startActivity(new Intent(Intent.ACTION_VIEW, u));
@@ -435,6 +480,11 @@ public class MainActivity extends ComponentActivity {
             } catch (Exception ignored) {
                 // already invalid
             }
+        }
+
+        @JavascriptInterface
+        public boolean isWifi() {
+            return MainActivity.this.isWifi();
         }
 
         @JavascriptInterface

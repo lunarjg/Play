@@ -118,11 +118,19 @@ function countIn(folderId) {
 }
 
 // ====================================================================== PDF access
+/** True on Wi‑Fi (or wired). The app asks Android; browsers use the Network Information API. */
+function onWifi() {
+  if (NATIVE && NATIVE.isWifi) return NATIVE.isWifi();
+  const c = navigator.connection;
+  if (!c || !c.type || c.type === 'unknown' || c.type === 'other') return true; // can't tell
+  return c.type === 'wifi' || c.type === 'ethernet';
+}
+
 function canAutoDownload() {
   if (!settings.autoDownload) return false;
   const c = navigator.connection;
   if (c && c.saveData) return false;
-  if (settings.wifiOnly && c && c.type && !['wifi', 'ethernet', 'unknown', 'other'].includes(c.type)) return false;
+  if ((settings.wifiOnly || settings.syncWifiOnly) && !onWifi()) return false;
   return true;
 }
 
@@ -291,6 +299,12 @@ async function sync({ manual = false } = {}) {
   if (!configured()) { if (manual) openSetupGuide(); return; }
   if (!drive.isConnected()) { if (manual) connectDrive(); return; }
   if (!navigator.onLine) { if (manual) toast('오프라인 상태입니다'); renderStatus(); return; }
+  if (settings.syncWifiOnly && !onWifi()) {
+    if (!manual) { status.waitWifi = true; renderStatus(); return; }
+    const ok = await dialog({ title: 'Wi‑Fi에 연결되어 있지 않습니다', message: '모바일 데이터로 지금 동기화할까요?', okText: '동기화' });
+    if (!ok) return;
+  }
+  status.waitWifi = false;
   if (!drive.hasValidToken() && !NATIVE) {
     if (viewer.isOpen && !manual) return; // don't yank the reader away with a redirect
     if (manual) sessionStorage.removeItem('gnv.silentAt');
@@ -441,6 +455,7 @@ function statusLine() {
   if (!configured()) return `<span class="warn">${icon('cloudOff')} Google 드라이브 연결 전</span>`;
   if (status.syncing) return `<span class="spinner sm"></span> ${esc(status.detail || '동기화 중…')}`;
   if (!navigator.onLine) return `${icon('cloudOff')} 오프라인 · 저장된 노트만 볼 수 있어요`;
+  if (status.waitWifi && settings.syncWifiOnly && !onWifi()) return `${icon('wifi')} 모바일 데이터 · Wi‑Fi에 연결되면 동기화됩니다`;
   if (!drive.isConnected()) return `${icon('cloudOff')} Google 드라이브 연결 안 됨`;
   if (status.reauth) return `<span class="warn">${icon('cloudOff')} 다시 연결이 필요합니다</span>`;
   if (status.error) return `<span class="warn">${icon('cloudOff')} 동기화 실패</span>`;
@@ -838,8 +853,13 @@ function renderSettings() {
         </button>`}
       </div>
 
-      <h3 class="sechead">다운로드</h3>
+      <h3 class="sechead">동기화 및 다운로드</h3>
       <div class="glist">
+        <label class="glist-row">
+          <span class="glist-ic green">${icon('sync')}</span>
+          <span class="glist-label">Wi‑Fi에서만 동기화<small>모바일 데이터에서는 자동으로 동기화하지 않습니다</small></span>
+          <input type="checkbox" class="switch" data-set="syncWifiOnly" ${settings.syncWifiOnly ? 'checked' : ''}>
+        </label>
         <label class="glist-row">
           <span class="glist-ic orange">${icon('download')}</span>
           <span class="glist-label">새 노트 자동 다운로드<small>오프라인에서도 볼 수 있게 미리 받아 둡니다</small></span>
@@ -923,7 +943,7 @@ function renderSettings() {
   $$('[data-set]', main).forEach((inp) => {
     inp.onchange = () => {
       saveSettings({ [inp.dataset.set]: inp.checked });
-      if (inp.checked) prefetch();
+      if (inp.dataset.set === 'syncWifiOnly') { if (!inp.checked) sync(); } else if (inp.checked) prefetch();
     };
   });
   $$('.seg[data-seg] button', main).forEach((b) => {
@@ -1366,6 +1386,16 @@ main.addEventListener('scroll', () => {
 window.addEventListener('hashchange', onRoute);
 window.addEventListener('online', () => { renderStatus(); sync(); });
 window.addEventListener('offline', renderStatus);
+let netTimer = null;
+function onNetworkChange() {
+  clearTimeout(netTimer);
+  netTimer = setTimeout(() => {
+    renderStatus();
+    if (navigator.onLine && (!settings.syncWifiOnly || onWifi()) && (status.waitWifi || !snapshot().syncedAt || Date.now() - snapshot().syncedAt > 60_000)) sync();
+  }, 1500);
+}
+window.__gnvNetChange = onNetworkChange; // called by the Android app
+if (navigator.connection && navigator.connection.addEventListener) navigator.connection.addEventListener('change', onNetworkChange);
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') { viewer.saveState(); return; }
   const lib = snapshot();
