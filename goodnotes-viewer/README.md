@@ -30,9 +30,11 @@ GitHub Actions가 코드가 바뀔 때마다 APK를 자동으로 빌드해 **Rel
 3. **Google Cloud에 앱 등록 (무료, PC에서 하는 것이 편함)**
    1. [새 프로젝트 만들기](https://console.cloud.google.com/projectcreate)
    2. [Google Drive API](https://console.cloud.google.com/apis/library/drive.googleapis.com) → **사용**
-   3. [OAuth 동의 화면](https://console.cloud.google.com/auth/branding) → 대상 **외부** → 테스트 사용자에 본인 Gmail 추가
-      (7일마다 다시 연결하기 싫다면 **프로덕션으로 게시**)
-   4. [클라이언트](https://console.cloud.google.com/auth/clients) → **클라이언트 만들기** → 유형 **Android**
+   3. [OAuth 동의 화면](https://console.cloud.google.com/auth/branding) → 대상 **외부**
+   4. [대상(Audience)](https://console.cloud.google.com/auth/audience) → **테스트 사용자 → + Add users** → 휴대폰에서 쓰는 Gmail 추가 → 저장
+      (빠뜨리면 로그인할 때 "Access blocked: … has not completed the Google verification process" 오류가 납니다.
+      앱은 "테스트" 상태로 두고, 7일쯤 지나 연결이 풀리면 앱에서 **연결**만 다시 누르세요.)
+   5. [클라이언트](https://console.cloud.google.com/auth/clients) → **클라이언트 만들기** → 유형 **Android**
       - 패키지 이름: `io.github.lunarjg.noteviewer`
       - SHA-1 인증서 지문: `BA:0D:3D:03:53:F2:0F:D5:79:B5:B7:DC:FA:9A:A2:97:53:48:64:49`
 4. 앱 실행 → **연결** → Google 계정 선택 → 끝. 굿노트 백업 폴더가 자동으로 선택됩니다.
@@ -65,7 +67,7 @@ GitHub Actions가 코드가 바뀔 때마다 APK를 자동으로 빌드해 **Rel
 ### 3. Google OAuth 클라이언트 ID 만들기 (무료)
 1. [Google Cloud 콘솔](https://console.cloud.google.com/projectcreate)에서 새 프로젝트 만들기
 2. [Google Drive API](https://console.cloud.google.com/apis/library/drive.googleapis.com) → **사용**
-3. [OAuth 동의 화면](https://console.cloud.google.com/auth/branding) 구성 → 대상 **외부** → **테스트 사용자**에 본인 Gmail 추가
+3. [OAuth 동의 화면](https://console.cloud.google.com/auth/branding) 구성 → 대상 **외부** → [대상(Audience)](https://console.cloud.google.com/auth/audience)의 **테스트 사용자**에 본인 Gmail 추가
 4. [클라이언트](https://console.cloud.google.com/auth/clients) → **클라이언트 만들기** → 유형 **웹 애플리케이션**
    - 승인된 JavaScript 원본: `https://<GitHub아이디>.github.io`
    - 승인된 리디렉션 URI: `https://<GitHub아이디>.github.io/<저장소이름>/goodnotes-viewer/` (끝의 `/`까지 정확히)
@@ -73,7 +75,7 @@ GitHub Actions가 코드가 바뀔 때마다 APK를 자동으로 빌드해 **Rel
 
 > 앱 설정 → 고급 → **리디렉션 URI**를 누르면 정확한 주소를 복사할 수 있습니다.
 >
-> **7일마다 다시 로그인하기 싫다면:** OAuth 동의 화면에서 앱을 **프로덕션으로 게시**하세요. 본인만 쓰는 앱은 Google 심사가 없어도 되며, 로그인할 때 "확인되지 않은 앱" 경고가 나오면 **고급 → (앱 이름)(으)로 이동**을 누르면 됩니다.
+> 앱은 **테스트** 상태로 두세요. 드라이브 읽기 권한은 Google이 "제한된 범위"로 분류해서, 심사 없이 프로덕션으로 게시하면 오히려 막힐 수 있습니다. 7일쯤 지나 로그인이 풀리면 다시 연결하면 됩니다.
 
 ### 4. 휴대폰에서 연결
 1. 갤럭시의 Chrome(또는 삼성 인터넷)에서 위 주소 열기

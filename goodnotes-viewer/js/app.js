@@ -805,13 +805,14 @@ function openNativeSetupGuide() {
         <ol>
           <li><a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener">Google Cloud 콘솔</a>에서 새 프로젝트 만들기</li>
           <li><a href="https://console.cloud.google.com/apis/library/drive.googleapis.com" target="_blank" rel="noopener">Google Drive API</a> → <b>사용</b></li>
-          <li><a href="https://console.cloud.google.com/auth/branding" target="_blank" rel="noopener">OAuth 동의 화면</a> 구성 → 대상 <b>외부</b>, 테스트 사용자에 본인 Gmail 추가</li>
+          <li><a href="https://console.cloud.google.com/auth/branding" target="_blank" rel="noopener">OAuth 동의 화면</a> 구성 → 대상 <b>외부</b></li>
+          <li><a href="https://console.cloud.google.com/auth/audience" target="_blank" rel="noopener">대상(Audience)</a> → <b>테스트 사용자 → + Add users</b> → 휴대폰에서 쓰는 Gmail 주소 추가 → 저장 <b>(빠뜨리면 “Access blocked” 오류)</b></li>
           <li><a href="https://console.cloud.google.com/auth/clients" target="_blank" rel="noopener">클라이언트</a> → <b>클라이언트 만들기</b> → 유형 <b>Android</b></li>
           <li>패키지 이름: <code class="copy" data-copy="${esc(PACKAGE)}">${esc(PACKAGE)}</code></li>
           <li>SHA-1 인증서 지문: <code class="copy" data-copy="${esc(sha1)}">${esc(sha1)}</code></li>
           <li><b>만들기</b>를 누르면 끝 (클라이언트 ID를 복사할 필요 없음)</li>
         </ol>
-        <p class="muted small">코드를 누르면 복사됩니다. 콘솔은 PC에서 여는 것이 편합니다. ‘테스트’ 상태의 앱은 7일마다 다시 연결해야 할 수 있으니, OAuth 동의 화면에서 <b>프로덕션으로 게시</b>하는 것을 권장합니다.</p></section>
+        <p class="muted small">코드를 누르면 복사됩니다. 콘솔은 PC에서 여는 것이 편합니다. 앱은 ‘테스트’ 상태 그대로 두세요. 7일쯤 지나 연결이 풀리면 앱에서 <b>연결</b>만 다시 누르면 됩니다.</p></section>
 
         <section><h4><i>3</i> 연결</h4>
           <button class="primary-btn" id="nconnect">${icon('google')} Google 드라이브 연결</button>
@@ -842,13 +843,14 @@ function openSetupGuide() {
         <ol>
           <li><a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener">Google Cloud 콘솔</a>에서 새 프로젝트 만들기</li>
           <li><a href="https://console.cloud.google.com/apis/library/drive.googleapis.com" target="_blank" rel="noopener">Google Drive API</a> → <b>사용</b></li>
-          <li><a href="https://console.cloud.google.com/auth/branding" target="_blank" rel="noopener">OAuth 동의 화면</a> 구성 → 대상 <b>외부</b>, 테스트 사용자에 본인 Gmail 추가</li>
+          <li><a href="https://console.cloud.google.com/auth/branding" target="_blank" rel="noopener">OAuth 동의 화면</a> 구성 → 대상 <b>외부</b></li>
+          <li><a href="https://console.cloud.google.com/auth/audience" target="_blank" rel="noopener">대상(Audience)</a> → <b>테스트 사용자 → + Add users</b> → 휴대폰에서 쓰는 Gmail 주소 추가 → 저장 <b>(빠뜨리면 “Access blocked” 오류)</b></li>
           <li><a href="https://console.cloud.google.com/auth/clients" target="_blank" rel="noopener">클라이언트</a> → <b>클라이언트 만들기</b> → 유형 <b>웹 애플리케이션</b></li>
           <li>승인된 JavaScript 원본: <code class="copy" data-copy="${esc(origin)}">${esc(origin)}</code></li>
           <li>승인된 리디렉션 URI: <code class="copy" data-copy="${esc(redirect)}">${esc(redirect)}</code></li>
           <li>만들어진 <b>클라이언트 ID</b>를 아래에 붙여넣기</li>
         </ol>
-        <p class="muted small">‘테스트’ 상태의 앱은 7일마다 다시 로그인해야 할 수 있습니다. OAuth 동의 화면에서 앱을 <b>프로덕션으로 게시</b>하면 이 제한이 없어집니다(확인되지 않은 앱 경고가 나오면 ‘고급 → 이동’).</p></section>
+        <p class="muted small">앱은 ‘테스트’ 상태 그대로 두세요. 7일쯤 지나 로그인이 풀리면 <b>연결</b>만 다시 누르면 됩니다.</p></section>
 
         <section><h4><i>3</i> 연결</h4>
           <input class="field" id="cid" placeholder="123456-abc.apps.googleusercontent.com" value="${esc(settings.clientId)}" autocomplete="off" autocapitalize="off" spellcheck="false">
