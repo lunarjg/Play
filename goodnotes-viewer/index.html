@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -7,21 +7,22 @@
   <meta name="theme-color" content="#101312" media="(prefers-color-scheme: dark)">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="description" content="Google 드라이브에 백업된 PDF 노트를 휴대폰에서 보기 좋게 보는 뷰어">
-  <title>노트 뷰어</title>
+  <meta name="description" content="Read the PDF notes in your Google Drive beautifully on your phone">
+  <title>Note Viewer</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" href="icons/favicon.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
+  <!-- Text is filled in by js/i18n.js: data-i18n (text), data-i18n-aria (aria-label), data-i18n-ph (placeholder). -->
   <div id="app">
     <main id="main"></main>
 
     <nav class="dock" id="tabbar">
-      <a href="#/docs" data-tab="docs" aria-label="서재"><span data-icon="library"></span><b>서재</b></a>
-      <a href="#/search" data-tab="search" aria-label="검색"><span data-icon="search"></span><b>검색</b></a>
-      <a href="#/settings" data-tab="settings" aria-label="설정"><span data-icon="gear"></span><b>설정</b></a>
+      <a href="#/docs" data-tab="docs" data-i18n-aria="tabLibrary"><span data-icon="library"></span><b data-i18n="tabLibrary"></b></a>
+      <a href="#/search" data-tab="search" data-i18n-aria="tabSearch"><span data-icon="search"></span><b data-i18n="tabSearch"></b></a>
+      <a href="#/settings" data-tab="settings" data-i18n-aria="tabSettings"><span data-icon="gear"></span><b data-i18n="tabSettings"></b></a>
     </nav>
     <div class="ptr" aria-hidden="true"><span data-icon="sync"></span></div>
 
@@ -29,24 +30,24 @@
       <header class="vbar" id="vbar">
         <div class="vbar-row">
           <div class="vbar-left">
-            <button class="ibtn" data-act="back" aria-label="뒤로"><span data-icon="chevronLeft"></span></button>
+            <button class="ibtn" data-act="back" data-i18n-aria="back"><span data-icon="chevronLeft"></span></button>
           </div>
           <button class="vtitle" data-act="menu"><span class="vtitle-text"></span><span class="vtitle-sub"></span></button>
           <div class="vbar-right">
-            <button class="ibtn" data-act="search" aria-label="검색"><span data-icon="search"></span></button>
-            <button class="ibtn" data-act="bookmark" aria-label="책갈피"><span data-icon="bookmark"></span></button>
-            <button class="ibtn" data-act="menu" aria-label="더 보기"><span data-icon="more"></span></button>
+            <button class="ibtn" data-act="search" data-i18n-aria="tabSearch"><span data-icon="search"></span></button>
+            <button class="ibtn" data-act="bookmark" data-i18n-aria="bookmark"><span data-icon="bookmark"></span></button>
+            <button class="ibtn" data-act="menu" data-i18n-aria="more"><span data-icon="more"></span></button>
           </div>
         </div>
         <div class="vsearch" hidden>
           <div class="searchfield">
             <span data-icon="search"></span>
-            <input type="search" enterkeyhint="search" placeholder="이 노트에서 검색" autocomplete="off">
+            <input type="search" enterkeyhint="search" data-i18n-ph="searchInNote" autocomplete="off">
           </div>
           <span class="vsearch-count"></span>
-          <button class="ibtn sm" data-act="search-prev" aria-label="이전 결과"><span data-icon="chevronUp"></span></button>
-          <button class="ibtn sm" data-act="search-next" aria-label="다음 결과"><span data-icon="chevronDown"></span></button>
-          <button class="textbtn" data-act="search-close">취소</button>
+          <button class="ibtn sm" data-act="search-prev" data-i18n-aria="prevResult"><span data-icon="chevronUp"></span></button>
+          <button class="ibtn sm" data-act="search-next" data-i18n-aria="nextResult"><span data-icon="chevronDown"></span></button>
+          <button class="textbtn" data-act="search-close" data-i18n="cancel"></button>
         </div>
       </header>
       <div class="vsearch-results" hidden></div>
@@ -56,14 +57,14 @@
         </div>
         <div class="vloading" hidden>
           <div class="spinner"></div>
-          <div class="vloading-text">불러오는 중…</div>
+          <div class="vloading-text" data-i18n="loading"></div>
           <div class="progress"><i></i></div>
         </div>
-        <button class="pagepill" aria-label="페이지로 이동"></button>
+        <button class="pagepill" data-i18n-aria="goToPage"></button>
         <div class="vdock">
-          <button class="ibtn" data-act="thumbs" aria-label="페이지 목록"><span data-icon="grid"></span></button>
+          <button class="ibtn" data-act="thumbs" data-i18n-aria="pageList"><span data-icon="grid"></span></button>
           <div class="scrub">
-            <input type="range" min="1" max="1" value="1" step="1" aria-label="페이지 이동">
+            <input type="range" min="1" max="1" value="1" step="1" data-i18n-aria="goToPage">
             <span class="scrub-label"></span>
           </div>
           <span class="scrub-bubble"></span>
@@ -73,11 +74,11 @@
       <div class="sheet thumbsheet" hidden>
         <header class="sheet-head">
           <div class="seg" role="tablist">
-            <button data-seg="thumbs" class="on">썸네일</button>
-            <button data-seg="bookmarks">책갈피</button>
-            <button data-seg="outline">개요</button>
+            <button data-seg="thumbs" class="on" data-i18n="segThumbs"></button>
+            <button data-seg="bookmarks" data-i18n="segBookmarks"></button>
+            <button data-seg="outline" data-i18n="segOutline"></button>
           </div>
-          <button class="textbtn strong" data-act="thumbs-close">완료</button>
+          <button class="textbtn strong" data-act="thumbs-close" data-i18n="done"></button>
         </header>
         <div class="sheet-body"></div>
       </div>

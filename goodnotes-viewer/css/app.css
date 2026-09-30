@@ -111,12 +111,14 @@ mark { background: linear-gradient(transparent 45%, var(--marker) 45%); color: i
 }
 body.scrolled .hdr { background: var(--bar); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); box-shadow: 0 1px 0 var(--sep); }
 .hdr-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; }
-.brand { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 800; letter-spacing: -.02em; }
+.brand { display: flex; align-items: center; gap: 9px; min-width: 0; font-size: 18px; font-weight: 800; letter-spacing: -.02em; }
+.brand span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .brand-logo { width: 30px; height: 30px; flex: none; }
 .hdr-title { min-width: 0; }
 .hdr-title b { display: block; font-size: 20px; font-weight: 800; letter-spacing: -.02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hdr-title small { display: block; font-size: 12px; color: var(--text2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hdr-actions { display: flex; align-items: center; gap: 2px; flex: none; }
+.hdr-actions .ibtn[data-a=select] { color: var(--accent); }
 .hdr .back { margin-left: -8px; }
 .ibtn {
   width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center;
@@ -133,9 +135,9 @@ body.scrolled .hdr { background: var(--bar); -webkit-backdrop-filter: blur(18px)
 
 /* sync status chip (tap to sync) */
 .chip {
-  display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 999px;
+  display: inline-flex; align-items: center; gap: 5px; height: 32px; padding: 0 10px; border-radius: 999px;
   background: var(--surface); box-shadow: 0 0 0 .5px var(--sep); font-size: 12.5px; color: var(--text2); white-space: nowrap;
-  max-width: 46vw; overflow: hidden;
+  max-width: 30vw; overflow: hidden;
 }
 .chip .ic { width: 15px; height: 15px; }
 .chip .warn { color: var(--warn); display: inline-flex; gap: 6px; align-items: center; }

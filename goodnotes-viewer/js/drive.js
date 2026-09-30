@@ -3,6 +3,7 @@
 // which returns immediately while the phone's browser is still signed in to Google.
 
 import { settings, kv } from './store.js';
+import { t } from './i18n.js';
 
 const SCOPE = 'https://www.googleapis.com/auth/drive.readonly';
 const API = 'https://www.googleapis.com/drive/v3';
@@ -68,7 +69,7 @@ export function account() {
 }
 
 export function startAuth({ silent = false, returnTo = location.hash } = {}) {
-  if (!settings.clientId) throw new Error('클라이언트 ID가 설정되지 않았습니다.');
+  if (!settings.clientId) throw new Error(t('errNoClientId'));
   const state = Math.random().toString(36).slice(2) + Date.now().toString(36);
   sessionStorage.setItem('gnv.oauth', JSON.stringify({ state, returnTo, silent }));
   const p = new URLSearchParams({
@@ -155,7 +156,7 @@ async function request(url, { signal } = {}, retried = false) {
   if (!res.ok) {
     let msg = res.status + ' ' + res.statusText;
     try { msg = (await res.json()).error.message || msg; } catch { /* ignore */ }
-    throw new Error('Google 드라이브 오류: ' + msg);
+    throw new Error(t('errDrive', { msg }));
   }
   return res;
 }
@@ -215,7 +216,7 @@ export async function findNoteFolders() {
   const out = [];
   for (const f of files) {
     const app = NOTE_APPS.find((a) => a.re.test(f.name));
-    if (app) out.push({ id: f.id, name: f.name, hint: `${app.label} 폴더로 보여요` });
+    if (app) out.push({ id: f.id, name: f.name, hint: t('hintAppFolder', { app: app.label }) });
   }
   return out;
 }
@@ -253,7 +254,7 @@ export async function findPdfFolders(limit = 4) {
   const out = [];
   for (const [id, n] of ranked) {
     const f = await getInfo(id);
-    if (f) out.push({ id, name: f.name, hint: `최근 PDF ${n}개` });
+    if (f) out.push({ id, name: f.name, hint: t('hintRecentPdfs', { n }) });
   }
   return out;
 }

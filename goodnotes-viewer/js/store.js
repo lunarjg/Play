@@ -30,6 +30,7 @@ const DEFAULT_SETTINGS = {
   view: 'grid', // grid | list
   syncMinutes: 5,
   syncWifiOnly: false,
+  lang: 'auto', // auto | ko | en | ja | zh | es
 };
 
 export const settings = Object.assign({}, DEFAULT_SETTINGS, readJSON('settings', {}));

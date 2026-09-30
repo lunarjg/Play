@@ -1,6 +1,7 @@
 // Small UI helpers: toast, iOS-style action sheets and dialogs, formatting.
 
 import { icon, hydrateIcons } from './icons.js';
+import { t, locale } from './i18n.js';
 
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -51,7 +52,7 @@ export function actionSheet({ title, subtitle, items }) {
             <span>${esc(it.label)}</span>${it.icon ? icon(it.icon) : ''}
           </button>`).join('')}
       </div>
-      <button class="asheet-cancel">취소</button>
+      <button class="asheet-cancel">${esc(t('cancel'))}</button>
     </div>`;
   const { wrap, close } = mountOverlay(html, 'ov-sheet');
   wrap.querySelector('.ov-backdrop').onclick = close;
@@ -63,7 +64,7 @@ export function actionSheet({ title, subtitle, items }) {
 }
 
 /** iOS alert-style dialog. Resolves to the input value (prompt), true (confirm) or null. */
-export function dialog({ title, message, input, placeholder, okText = '확인', cancelText = '취소', danger = false }) {
+export function dialog({ title, message, input, placeholder, okText = t('ok'), cancelText = t('cancel'), danger = false }) {
   return new Promise((resolve) => {
     const html = `
       <div class="alert" role="alertdialog">
@@ -96,7 +97,7 @@ export function modalPage({ title, body, onClose, rightButton }) {
   const html = `
     <div class="mpage" role="dialog">
       <header class="mpage-head">
-        <button class="textbtn" data-mp="close">닫기</button>
+        <button class="textbtn" data-mp="close">${esc(t('close'))}</button>
         <b>${esc(title)}</b>
         ${rightButton ? `<button class="textbtn strong" data-mp="right">${esc(rightButton.label)}</button>` : '<span></span>'}
       </header>
@@ -113,20 +114,22 @@ export function fmtDate(iso) {
   if (!iso) return '';
   const d = new Date(iso);
   const now = new Date();
-  const sameDay = d.toDateString() === now.toDateString();
-  if (sameDay) return `오늘 ${d.getHours() < 12 ? '오전' : '오후'} ${((d.getHours() + 11) % 12) + 1}:${String(d.getMinutes()).padStart(2, '0')}`;
+  if (d.toDateString() === now.toDateString()) {
+    return `${t('today')} ${d.toLocaleTimeString(locale(), { hour: 'numeric', minute: '2-digit' })}`;
+  }
   const y = new Date(now); y.setDate(now.getDate() - 1);
-  if (d.toDateString() === y.toDateString()) return '어제';
-  return `${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()}.`;
+  if (d.toDateString() === y.toDateString()) return t('yesterday');
+  return d.toLocaleDateString(locale(), { year: 'numeric', month: 'numeric', day: 'numeric' });
 }
 
 export function fmtAgo(ts) {
   if (!ts) return '';
   const s = Math.round((Date.now() - ts) / 1000);
-  if (s < 45) return '방금 전';
-  if (s < 3600) return `${Math.round(s / 60)}분 전`;
-  if (s < 86400) return `${Math.round(s / 3600)}시간 전`;
-  return `${Math.round(s / 86400)}일 전`;
+  if (s < 45) return t('justNow');
+  const rtf = new Intl.RelativeTimeFormat(locale(), { numeric: 'auto' });
+  if (s < 3600) return rtf.format(-Math.max(1, Math.round(s / 60)), 'minute');
+  if (s < 86400) return rtf.format(-Math.round(s / 3600), 'hour');
+  return rtf.format(-Math.round(s / 86400), 'day');
 }
 
 export function fmtSize(bytes) {

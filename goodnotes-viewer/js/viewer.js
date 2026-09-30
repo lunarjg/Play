@@ -5,6 +5,7 @@ import { openPdf, renderToCanvas, extractText } from './pdf.js';
 import { docState, updateDocState, kv } from './store.js';
 import { $, $$, esc, toast, dialog, actionSheet, fmtDate, fmtSize } from './ui.js';
 import { hydrateIcons } from './icons.js';
+import { t } from './i18n.js';
 
 const PAD = 10; // side/top padding at zoom 1 (CSS px)
 const GAP = 14; // gap between pages at zoom 1
@@ -42,7 +43,7 @@ export class Viewer {
   // ------------------------------------------------------------------ lifecycle
   showLoading(text, progress) {
     this.loading.hidden = false;
-    $('.vloading-text', this.loading).textContent = text || '불러오는 중…';
+    $('.vloading-text', this.loading).textContent = text || t('loading');
     const bar = $('.progress', this.loading);
     bar.hidden = progress == null;
     if (progress != null) $('i', bar).style.width = Math.round(progress * 100) + '%';
@@ -56,7 +57,7 @@ export class Viewer {
     $('.vtitle-text', this.root).textContent = meta.name;
     this.subtitle.textContent = '';
     this.updateBookmarkButton();
-    this.showLoading('불러오는 중…');
+    this.showLoading(t('loading'));
   }
 
   async open(meta, blob, { page } = {}) {
@@ -64,7 +65,7 @@ export class Viewer {
     else if (this.doc) this.dropDocument(); // same note, newer version: free the old one first
     this.meta = meta;
     const gen = ++this.gen;
-    this.showLoading('페이지 준비 중…');
+    this.showLoading(t('preparingPages'));
     const doc = await openPdf(blob);
     if (gen !== this.gen) { doc.destroy(); return; }
     this.doc = doc;
@@ -84,7 +85,7 @@ export class Viewer {
     this.loading.hidden = true;
     if (!kv.get('tapHintShown', false)) {
       kv.set('tapHintShown', true);
-      toast('화면을 한 번 탭하면 메뉴가 숨겨집니다');
+      toast(t('tapHint'));
     }
     const st = docState(meta.id);
     const start = clamp((page || st.lastPage || 1) - 1, 0, this.pages.length - 1);
@@ -513,7 +514,7 @@ export class Viewer {
     const n = this.pages.length;
     if (!n) { this.subtitle.textContent = ''; return; }
     const cur = Math.max(0, this.current) + 1;
-    this.subtitle.textContent = `${cur} / ${n}쪽`;
+    this.subtitle.textContent = t('pageOfN', { cur, n });
     this.scrubLabel.innerHTML = `${cur}<small> / ${n}</small>`;
     if (this.scrubbing) return;
     this.scrub.max = String(n);
@@ -570,7 +571,7 @@ export class Viewer {
     if (!this.meta || this.current < 0) return;
     const n = this.current + 1;
     const bms = new Set(docState(this.meta.id).bookmarks || []);
-    if (bms.has(n)) { bms.delete(n); toast(`${n}페이지 책갈피를 해제했습니다`); } else { bms.add(n); toast(`${n}페이지에 책갈피를 추가했습니다`); }
+    if (bms.has(n)) { bms.delete(n); toast(t('bookmarkRemoved', { n })); } else { bms.add(n); toast(t('bookmarkAdded', { n })); }
     updateDocState(this.meta.id, { bookmarks: [...bms].sort((a, b) => a - b) });
     this.updateBookmarkButton();
   }
@@ -578,10 +579,10 @@ export class Viewer {
   async askPage() {
     if (!this.pages.length) return;
     const v = await dialog({
-      title: '페이지로 이동',
+      title: t('goToPage'),
       message: `1 – ${this.pages.length}`,
       input: String(this.current + 1),
-      okText: '이동',
+      okText: t('go'),
     });
     const n = parseInt(v, 10);
     if (n) this.goToPage(n - 1);
@@ -593,10 +594,10 @@ export class Viewer {
     dialog({
       title: m.name,
       message: [
-        `${this.pages.length}페이지`,
+        t('pagesCount', { n: this.pages.length }),
         m.size || this.blob ? fmtSize(m.size || this.blob.size) : '',
-        m.modifiedTime ? `수정: ${fmtDate(m.modifiedTime)}` : '',
-        m.path ? `위치: ${m.path}` : '',
+        m.modifiedTime ? t('modifiedAt', { d: fmtDate(m.modifiedTime) }) : '',
+        m.path ? t('locationAt', { p: m.path }) : '',
       ].filter(Boolean).join('\n'),
       cancelText: '',
     });
@@ -626,7 +627,7 @@ export class Viewer {
     const all = this.pages.map((p) => p.i + 1);
     const nums = tab === 'bookmarks' ? (docState(this.meta.id).bookmarks || []).filter((n) => n <= this.pages.length) : all;
     if (!nums.length) {
-      body.innerHTML = `<div class="empty small"><span data-icon="bookmark"></span><b>책갈피 없음</b><p>페이지를 보면서 오른쪽 위 책갈피 버튼을 누르면 여기에 모입니다.</p></div>`;
+      body.innerHTML = `<div class="empty small"><span data-icon="bookmark"></span><b>${t('noBookmarksTitle')}</b><p>${t('noBookmarksText')}</p></div>`;
       hydrateIcons(body);
       return;
     }
@@ -676,7 +677,7 @@ export class Viewer {
     let outline = null;
     try { outline = await this.doc.getOutline(); } catch { /* ignore */ }
     if (!outline || !outline.length) {
-      body.innerHTML = `<div class="empty small"><span data-icon="outline"></span><b>개요 없음</b><p>노트 앱에서 개요(목차)를 추가하면 PDF에 포함되어 여기에 표시됩니다.</p></div>`;
+      body.innerHTML = `<div class="empty small"><span data-icon="outline"></span><b>${t('noOutlineTitle')}</b><p>${t('noOutlineText')}</p></div>`;
       hydrateIcons(body);
       return;
     }
@@ -747,11 +748,11 @@ export class Viewer {
     this.hitIndex = -1;
     this.updateSearchNav();
     if (!hits.length) {
-      this.searchResults.innerHTML = `<div class="sr-empty">‘${esc(q)}’에 대한 결과가 없습니다.<small>손글씨는 PDF에 텍스트로 저장되지 않아 검색되지 않을 수 있습니다.</small></div>`;
+      this.searchResults.innerHTML = `<div class="sr-empty">${t('noResults', { q: esc(q) })}<small>${t('handwritingNote')}</small></div>`;
       return;
     }
-    this.searchResults.innerHTML = `<div class="sr-head">${hits.length}개 결과</div>` + hits.slice(0, 300).map((h, k) => `
-      <button class="sr-row" data-k="${k}"><b>${h.page + 1}페이지</b>
+    this.searchResults.innerHTML = `<div class="sr-head">${t('nResults', { n: hits.length })}</div>` + hits.slice(0, 300).map((h, k) => `
+      <button class="sr-row" data-k="${k}"><b>${t('pageN', { n: h.page + 1 })}</b>
       <span>…${esc(h.before)}<mark>${esc(h.match)}</mark>${esc(h.after)}…</span></button>`).join('');
     $$('.sr-row', this.searchResults).forEach((b) => {
       b.onclick = () => this.gotoHit(+b.dataset.k);
@@ -862,14 +863,14 @@ export class Viewer {
     const extra = this.onMenu ? this.onMenu(this.meta) : [];
     actionSheet({
       title: this.meta.name,
-      subtitle: this.pages.length ? `${this.pages.length}페이지 · 현재 ${this.current + 1}페이지` : '',
+      subtitle: this.pages.length ? t('menuSubtitle', { n: this.pages.length, cur: this.current + 1 }) : '',
       items: [
-        { label: '페이지로 이동…', icon: 'page', onClick: () => this.askPage() },
-        { label: '페이지 목록 보기', icon: 'grid', onClick: () => this.openSheet('thumbs') },
-        { label: '화면 너비에 맞추기', icon: 'zoomFit', disabled: this.zoom === 1, onClick: () => this.resetZoom() },
+        { label: t('goToPageMenu'), icon: 'page', onClick: () => this.askPage() },
+        { label: t('showPageList'), icon: 'grid', onClick: () => this.openSheet('thumbs') },
+        { label: t('fitWidth'), icon: 'zoomFit', disabled: this.zoom === 1, onClick: () => this.resetZoom() },
         ...extra,
-        { label: 'PDF로 저장', icon: 'download', disabled: !this.blob, onClick: () => this.savePdf() },
-        { label: '정보', icon: 'info', onClick: () => this.showInfo() },
+        { label: t('savePdf'), icon: 'download', disabled: !this.blob, onClick: () => this.savePdf() },
+        { label: t('info'), icon: 'info', onClick: () => this.showInfo() },
       ],
     });
   }
@@ -881,7 +882,7 @@ export class Viewer {
       const reader = new FileReader();
       reader.onload = () => {
         const ok = window.GNVNative.savePdf(String(reader.result).split(',')[1], name);
-        toast(ok ? `다운로드 폴더에 ‘${name}’을 저장했습니다` : '저장하지 못했습니다');
+        toast(ok ? t('savedToDownloads', { name }) : t('saveFailed'));
       };
       reader.readAsDataURL(this.blob);
       return;
