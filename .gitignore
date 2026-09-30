@@ -1,0 +1,3 @@
+# Play upload keys must never be committed (keep them in a password manager + GitHub Secrets).
+*.jks
+*.base64.txt

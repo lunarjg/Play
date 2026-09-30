@@ -1,7 +1,7 @@
 {
-  "name": "노트 뷰어 – 굿노트 동기화",
+  "name": "노트 뷰어",
   "short_name": "노트 뷰어",
-  "description": "iPad 굿노트 자동 백업을 휴대폰에서 보는 뷰어",
+  "description": "Google 드라이브의 PDF 노트를 보기 좋게 보는 뷰어",
   "lang": "ko",
   "start_url": "./#/docs",
   "scope": "./",

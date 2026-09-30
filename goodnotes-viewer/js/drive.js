@@ -199,13 +199,15 @@ export async function listFolders(parentId) {
   return files.sort((a, b) => a.name.localeCompare(b.name, 'ko'));
 }
 
-/** Folders whose name looks like a GoodNotes backup folder. */
-export async function findGoodNotesFolders() {
+/** Folders whose name looks like a note app's auto-backup folder (GoodNotes, Notability, Noteshelf…). */
+const NOTE_APPS = ['goodnotes', 'notability', 'noteshelf'];
+export async function findNoteFolders() {
+  const q = NOTE_APPS.map((n) => `name contains '${n}'`).join(' or ');
   const files = await listAll(
-    `mimeType='${FOLDER}' and name contains 'goodnotes' and trashed=false`,
+    `mimeType='${FOLDER}' and (${q}) and trashed=false`,
     'id,name,parents,modifiedTime',
   );
-  return files.filter((f) => /good\s*notes/i.test(f.name));
+  return files.filter((f) => /good\s*notes|notability|noteshelf/i.test(f.name));
 }
 
 export async function getFolder(id) {

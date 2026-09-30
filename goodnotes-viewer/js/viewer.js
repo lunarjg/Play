@@ -1,4 +1,4 @@
-// GoodNotes-style reader: continuous vertical pages on a grey canvas, pinch/double-tap zoom,
+// Notebook-style reader: continuous vertical pages on a grey canvas, pinch/double-tap zoom,
 // page thumbnails / bookmarks / outline sheet, in-document search, working PDF links.
 
 import { openPdf, renderToCanvas, extractText } from './pdf.js';
@@ -617,7 +617,7 @@ export class Viewer {
     let outline = null;
     try { outline = await this.doc.getOutline(); } catch { /* ignore */ }
     if (!outline || !outline.length) {
-      body.innerHTML = `<div class="empty small"><span data-icon="outline"></span><b>개요 없음</b><p>굿노트에서 페이지에 개요를 추가하면 PDF 백업에 포함되어 여기에 표시됩니다.</p></div>`;
+      body.innerHTML = `<div class="empty small"><span data-icon="outline"></span><b>개요 없음</b><p>노트 앱에서 개요(목차)를 추가하면 PDF에 포함되어 여기에 표시됩니다.</p></div>`;
       hydrateIcons(body);
       return;
     }

@@ -308,6 +308,7 @@ public class MainActivity extends ComponentActivity {
         if (p.endsWith(".png")) return "image/png";
         if (p.endsWith(".svg")) return "image/svg+xml";
         if (p.endsWith(".pdf")) return "application/pdf";
+        if (p.endsWith(".txt") || p.endsWith("/license")) return "text/plain";
         return "application/octet-stream";
     }
 

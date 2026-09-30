@@ -357,10 +357,10 @@ async function sync({ manual = false } = {}) {
 
 async function pickRootAutomatically() {
   try {
-    const found = await drive.findGoodNotesFolders();
+    const found = await drive.findNoteFolders();
     if (found.length === 1) {
       saveSettings({ rootId: found[0].id, rootName: found[0].name });
-      toast(`‘${found[0].name}’ 폴더를 백업 폴더로 선택했습니다`);
+      toast(`‘${found[0].name}’ 폴더를 노트 폴더로 선택했습니다`);
       return;
     }
     openFolderPicker(found);
@@ -475,13 +475,13 @@ function bannerHTML() {
   if (!configured()) {
     return `<div class="banner">
       <div class="banner-ic">${icon('google')}</div>
-      <div class="banner-txt"><b>iPad 굿노트와 연결하기</b><p>굿노트 자동 백업(Google 드라이브)을 연결하면 노트가 자동으로 동기화됩니다.</p></div>
+      <div class="banner-txt"><b>노트 폴더 연결하기</b><p>노트 앱의 PDF 자동 백업(Google 드라이브)을 연결하면 노트가 자동으로 동기화됩니다.</p></div>
       <button class="pill-btn" data-a="setup">설정</button></div>`;
   }
   if (!drive.isConnected()) {
     return `<div class="banner">
       <div class="banner-ic">${icon('google')}</div>
-      <div class="banner-txt"><b>Google 드라이브 연결</b><p>굿노트 백업 폴더를 읽기 전용으로 가져옵니다.</p></div>
+      <div class="banner-txt"><b>Google 드라이브 연결</b><p>노트가 있는 드라이브 폴더를 읽기 전용으로 가져옵니다.</p></div>
       <button class="pill-btn" data-a="connect">연결</button></div>`;
   }
   if (status.reauth) {
@@ -816,7 +816,7 @@ function renderDocs(folderId) {
 function emptyHTML(isRoot) {
   if (!isRoot) return `<div class="empty">${icon('folder')}<b>빈 폴더</b><p>이 폴더에는 노트가 없습니다.</p></div>`;
   if (drive.isConnected() && !snapshot().syncedAt) return `<div class="empty"><div class="spinner"></div><b>노트를 불러오는 중</b></div>`;
-  return `<div class="empty">${icon('docs')}<b>노트가 없습니다</b><p>iPad 굿노트에서 자동 백업을 켰는지, 백업 형식이 PDF인지 확인하세요.</p></div>`;
+  return `<div class="empty">${icon('docs')}<b>노트가 없습니다</b><p>노트 앱에서 Google 드라이브로 자동 백업을 켰는지, 백업 형식이 PDF인지 확인하세요.</p></div>`;
 }
 
 function renderFavorites() {
@@ -935,7 +935,7 @@ function renderSettings() {
         </div>
         <button class="glist-row" data-a="pickroot" ${connected ? '' : 'disabled'}>
           <span class="glist-ic blue">${icon('folder')}</span>
-          <span class="glist-label">백업 폴더</span>
+          <span class="glist-label">노트 폴더</span>
           <span class="glist-value">${esc(settings.rootName || '선택 안 됨')}</span>${icon('chevronRight', 'chev')}
         </button>
         <button class="glist-row" data-a="sync" ${connected ? '' : 'disabled'}>
@@ -987,7 +987,7 @@ function renderSettings() {
       <div class="glist">
         <button class="glist-row" data-a="import">
           <span class="glist-ic purple">${icon('plus')}</span>
-          <span class="glist-label">휴대폰의 PDF 가져오기<small>굿노트에서 내보낸 PDF를 직접 열 수 있어요</small></span>${icon('chevronRight', 'chev')}
+          <span class="glist-label">휴대폰의 PDF 가져오기<small>다른 앱에서 내보낸 PDF를 직접 열 수 있어요</small></span>${icon('chevronRight', 'chev')}
         </button>
       </div>
 
@@ -1035,7 +1035,20 @@ function renderSettings() {
           <span class="glist-label">연결 설정 방법 보기</span>${icon('chevronRight', 'chev')}
         </button>
       </div>
-      <p class="footnote">노트 뷰어 ${APP_VERSION} · 읽기 전용<br>노트는 Google 드라이브와 이 기기에만 저장되며 다른 서버로 전송되지 않습니다.</p>
+      <h3 class="sechead">정보</h3>
+      <div class="glist">
+        <button class="glist-row" data-a="doc" data-page="privacy.html" data-title="개인정보처리방침">
+          <span class="glist-label">개인정보처리방침</span>${icon('chevronRight', 'chev')}
+        </button>
+        <button class="glist-row" data-a="doc" data-page="licenses.html" data-title="오픈소스 라이선스">
+          <span class="glist-label">오픈소스 라이선스</span>${icon('chevronRight', 'chev')}
+        </button>
+        <div class="glist-row">
+          <span class="glist-label">버전</span>
+          <span class="glist-value">${APP_VERSION}</span>
+        </div>
+      </div>
+      <p class="footnote">노트 뷰어 · 읽기 전용<br>노트는 Google 드라이브와 이 기기에만 저장되며 개발자나 다른 서버로 전송되지 않습니다.<br>GoodNotes, Notability, Noteshelf는 각 소유자의 상표이며, 이 앱은 해당 회사들과 제휴 관계가 없습니다.</p>
     </div>`;
   $$('[data-set]', main).forEach((inp) => {
     inp.onchange = () => {
@@ -1055,11 +1068,10 @@ function renderSettings() {
 
 // ====================================================================== setup guide & folder picker
 const GUIDE_BACKUP = `
-        <section><h4><i>1</i> iPad 굿노트에서 자동 백업 켜기</h4>
-        <ol><li>굿노트 <b>설정</b> → <b>클라우드 및 백업</b></li>
-        <li><b>자동 백업</b> 켜기 → 백업 위치 <b>Google 드라이브</b> 선택 후 로그인</li>
-        <li>파일 형식을 <b>PDF</b>로 선택 (또는 PDF와 GoodNotes 둘 다)</li></ol>
-        <p class="muted small">굿노트는 노트를 수정하면 몇 분 안에 드라이브에 PDF를 다시 올립니다. 이 뷰어는 그 PDF를 읽습니다. 추가 요금이 필요 없습니다.</p></section>`;
+        <section><h4><i>1</i> 노트 앱에서 PDF 자동 백업 켜기</h4>
+        <ol><li>태블릿의 노트 앱 설정에서 <b>자동 백업</b>을 켭니다</li>
+        <li>백업 위치는 <b>Google 드라이브</b>, 파일 형식은 <b>PDF</b>로 선택합니다</li></ol>
+        <p class="muted small">예: GoodNotes는 <b>설정 → 클라우드 및 백업 → 자동 백업</b>에 있습니다. 노트를 수정하면 앱이 드라이브에 PDF를 다시 올리고, 이 뷰어가 그 PDF를 읽어 옵니다.</p></section>`;
 
 function openNativeSetupGuide() {
   const sha1 = NATIVE.signingSha1();
@@ -1084,7 +1096,7 @@ function openNativeSetupGuide() {
 
         <section><h4><i>3</i> 연결</h4>
           <button class="primary-btn" id="nconnect">${icon('google')} Google 드라이브 연결</button>
-          <p class="muted small">굿노트 백업 폴더가 자동으로 선택됩니다.</p>
+          <p class="muted small">노트 백업 폴더를 찾아 자동으로 선택합니다. 여러 개면 직접 고를 수 있어요.</p>
         </section>
 
         <p class="muted small center"><button class="linkbtn" id="justdemo">지금은 샘플 노트로 둘러보기</button></p>
@@ -1149,13 +1161,13 @@ function openSetupGuide() {
 function openFolderPicker(candidates = null) {
   const stack = [{ id: 'root', name: '내 드라이브' }];
   const { el, close } = modalPage({
-    title: '백업 폴더 선택',
+    title: '노트 폴더 선택',
     body: '<div class="picker"></div>',
     rightButton: {
       label: '선택',
       onClick: (done) => {
         const cur = stack[stack.length - 1];
-        if (cur.id === 'root') { toast('굿노트 백업 폴더를 열고 선택을 누르세요'); return; }
+        if (cur.id === 'root') { toast('노트가 있는 폴더를 열고 선택을 누르세요'); return; }
         choose(cur);
         done();
       },
@@ -1175,11 +1187,11 @@ function openFolderPicker(candidates = null) {
     box.innerHTML = `
       <div class="crumbs">${stack.map((s, i) => `<button data-i="${i}">${esc(s.name)}</button>`).join(`${icon('chevronRight')}`)}</div>
       ${candidates && candidates.length && stack.length === 1 ? `
-        <h3 class="sechead">추천 (굿노트 백업으로 보이는 폴더)</h3>
+        <h3 class="sechead">추천 (노트 앱 백업으로 보이는 폴더)</h3>
         <div class="glist">${candidates.map((c) => `<button class="glist-row" data-pick="${esc(c.id)}" data-name="${esc(c.name)}"><span class="glist-ic blue">${icon('folder')}</span><span class="glist-label">${esc(c.name)}</span><span class="pill-btn">선택</span></button>`).join('')}</div>` : ''}
       <h3 class="sechead">${esc(cur.name)}</h3>
       <div class="glist" id="plist"><div class="empty small"><div class="spinner"></div></div></div>
-      <p class="muted small pad">굿노트 자동 백업은 보통 드라이브의 <b>GoodNotes</b> 폴더에 저장됩니다. 폴더를 열고 오른쪽 위 <b>선택</b>을 누르세요.</p>`;
+      <p class="muted small pad">노트 앱의 자동 백업은 보통 앱 이름으로 된 폴더(예: <b>GoodNotes</b>)에 저장됩니다. 폴더를 열고 오른쪽 위 <b>선택</b>을 누르세요.</p>`;
     $$('.crumbs button', box).forEach((b) => { b.onclick = () => { stack.length = +b.dataset.i + 1; show(); }; });
     $$('[data-pick]', box).forEach((b) => { b.onclick = () => { choose({ id: b.dataset.pick, name: b.dataset.name }); close(); }; });
     try {
@@ -1197,6 +1209,11 @@ function openFolderPicker(candidates = null) {
     }
   }
   show();
+}
+
+/** Show a bundled static page (privacy policy, licenses) in a sheet. */
+function openDocPage(title, page) {
+  modalPage({ title, body: `<iframe class="docframe" src="${esc(page)}" title="${esc(title)}"></iframe>` });
 }
 
 function copyText(t) {
@@ -1396,6 +1413,7 @@ document.addEventListener('click', (e) => {
   else if (act === 'select') setSelecting(true);
   else if (act === 'selectdone') setSelecting(false);
   else if (act === 'hiddenlist') openHiddenList();
+  else if (act === 'doc') openDocPage(a.dataset.title, a.dataset.page);
   else if (act === 'viewmenu') viewMenu();
   else if (act === 'setup') openSetupGuide();
   else if (act === 'connect') { sessionStorage.removeItem('gnv.silentAt'); connectDrive(); }
@@ -1431,7 +1449,7 @@ document.addEventListener('click', (e) => {
   else if (act === 'fulltext') runFullText();
 });
 
-// Long-press an item: select it (문서 tab) or show its menu (elsewhere), like GoodNotes.
+// Long-press an item: select it (문서 tab) or show its menu (elsewhere).
 let pressTimer = null;
 let pressStart = null;
 function onLongPress(item) {
