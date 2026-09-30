@@ -34,6 +34,9 @@ Play에는 APK가 아니라 **AAB(App Bundle)**를 올리고, 업로드 키로 �
 - [ ] 이후 푸시하면 Actions가 APK와 함께 **`NoteViewer-play-bundle` (AAB)**도 만듭니다. 이 AAB를 Play Console에 올립니다.
 - 새 버전을 올릴 때마다 `android/app/build.gradle`의 `versionCode`를 1씩 올리세요.
 
+> **보안 주의:** 개발용 키(`android/app/noteviewer.keystore`)는 비밀번호와 함께 저장소에 들어 있습니다. 저장소를 볼 수 있는 사람은 이 키로 같은 앱인 척하는 APK를 만들 수 있습니다.
+> 저장소를 **공개하기 전에** 이 키를 저장소에서 빼고(GitHub Secrets로 옮기기), Google Cloud에 등록한 개발용 SHA-1도 새 키 것으로 바꾸세요. Play 버전은 업로드 키와 Play 앱 서명 키를 쓰므로 영향이 없습니다.
+>
 > 참고: 지금 휴대폰에 설치된 APK는 개발용 키로 서명돼 있어서, Play 버전과 서명이 다릅니다.
 > Play 버전으로 옮길 때는 기존 앱을 삭제하고 설치해야 합니다. 개인용 APK 빌드는 계속 개발용 키를 씁니다.
 

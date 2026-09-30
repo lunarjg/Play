@@ -61,12 +61,14 @@ export class Viewer {
 
   async open(meta, blob, { page } = {}) {
     if (!this.meta || this.meta.id !== meta.id) this.prepare(meta);
+    else if (this.doc) this.dropDocument(); // same note, newer version: free the old one first
     this.meta = meta;
     const gen = ++this.gen;
     this.showLoading('페이지 준비 중…');
     const doc = await openPdf(blob);
     if (gen !== this.gen) { doc.destroy(); return; }
     this.doc = doc;
+    this.docId = meta.id;
     this.blob = blob;
     this.texts = null;
     const sizes = await Promise.all(Array.from({ length: doc.numPages }, (_, i) =>
@@ -104,21 +106,28 @@ export class Viewer {
   close() {
     this.gen++;
     if (this.barsHidden) this.setBarsHidden(false);
-    this.closeSheet();
     this.closeSearch();
-    if (this.doc) {
-      this.saveState();
-      this.doc.destroy();
-    }
+    if (this.doc) this.saveState();
+    this.dropDocument();
+    this.blob = null;
+    this.meta = null;
+    this.root.hidden = true;
+    document.body.classList.remove('in-viewer');
+  }
+
+  /** Release the PDF, its page canvases, thumbnails and reading position. */
+  dropDocument() {
+    clearTimeout(this.saveTimer);
+    this.closeSheet();
     for (const p of this.pages) this.releasePage(p);
     this.pages = [];
     this.pagesEl.innerHTML = '';
+    if (this.doc) this.doc.destroy();
     this.doc = null;
-    this.blob = null;
-    this.meta = null;
+    this.docId = null;
+    this.texts = null;
     this.thumbCache = null;
-    this.root.hidden = true;
-    document.body.classList.remove('in-viewer');
+    this.current = -1;
   }
 
   get isOpen() { return !this.root.hidden; }
@@ -154,7 +163,10 @@ export class Viewer {
   }
 
   saveState() {
-    if (this.meta && this.current >= 0) updateDocState(this.meta.id, { lastPage: this.current + 1 });
+    // Only for the document actually on screen (not while a different note is still loading).
+    if (this.meta && this.doc && this.docId === this.meta.id && this.current >= 0) {
+      updateDocState(this.meta.id, { lastPage: this.current + 1 });
+    }
   }
 
   // ------------------------------------------------------------------ layout

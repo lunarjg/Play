@@ -11,9 +11,10 @@ on:
 permissions:
   contents: write
 
+# One run at a time across all branches: runs share the apk-latest release and the apk branch.
 concurrency:
-  group: android-apk-${{ github.ref }}
-  cancel-in-progress: true
+  group: android-apk
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -21,6 +22,8 @@ jobs:
     env:
       # Set the UPLOAD_* repository secrets (publishing/README.md) to also build the Play bundle.
       HAS_UPLOAD_KEY: ${{ secrets.UPLOAD_KEYSTORE_BASE64 != '' }}
+      # Only these branches may replace the shared "latest APK" download; others just build.
+      PUBLISH: ${{ github.ref == 'refs/heads/main' || github.ref == 'refs/heads/ccr-ff5c327f-uj60to' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -68,6 +71,7 @@ jobs:
 
       # Always-current download link: Releases → "노트 뷰어 APK (최신)"
       - name: Publish release
+        if: env.PUBLISH == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -81,6 +85,7 @@ jobs:
 
       # Also keep the latest APK on a single-commit "apk" branch (handy for git-based downloads).
       - name: Update apk branch
+        if: env.PUBLISH == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

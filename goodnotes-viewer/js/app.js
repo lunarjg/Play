@@ -277,8 +277,13 @@ function markReauth(v) {
   kv.set('needsReauth', v);
 }
 
+let lastNativeSilent = 0;
 function trySilentAuth() {
   if (NATIVE) {
+    // Same guard as the web redirect: at most one silent attempt every 2 minutes, so a token
+    // that Drive keeps rejecting can't cause a sync → 401 → re-auth → sync loop.
+    if (Date.now() - lastNativeSilent < 120_000) return false;
+    lastNativeSilent = Date.now();
     drive.nativeAuthorize(false).then((r) => {
       markReauth(!r.ok);
       if (r.ok) sync();
@@ -312,7 +317,7 @@ async function sync({ manual = false } = {}) {
     return;
   }
   if (!settings.rootId) {
-    await pickRootAutomatically();
+    if (!rootPickerOpen) await pickRootAutomatically();
     if (!settings.rootId) return;
   }
   status.syncing = true;
@@ -355,17 +360,22 @@ async function sync({ manual = false } = {}) {
   }
 }
 
+let rootPickerOpen = false;
 async function pickRootAutomatically() {
+  if (rootPickerOpen) return;
+  rootPickerOpen = true; // held until the picker below closes (or we picked a folder ourselves)
   try {
     const named = await drive.findNoteFolders();
     if (named.length === 1) {
       saveSettings({ rootId: named[0].id, rootName: named[0].name });
       toast(`‘${named[0].name}’ 폴더를 노트 폴더로 선택했습니다`);
+      rootPickerOpen = false;
       return;
     }
     // No (or several) note-app folders by name: also suggest the folders holding the most PDFs.
-    openFolderPicker(suggestFolders());
+    openFolderPicker(suggestFolders(), () => { rootPickerOpen = false; });
   } catch (e) {
+    rootPickerOpen = false;
     if (e instanceof drive.AuthError) markReauth(true);
     else toast(e.message);
   }
@@ -924,7 +934,8 @@ async function runFullText() {
   box.innerHTML = '<div class="empty small"><div class="spinner"></div><p>검색 중…</p></div>';
   const needle = q.toLowerCase();
   const results = [];
-  const files = Object.values(allFiles()).filter((f) => f.source !== 'drive' || cache.info(f.id));
+  // Only index up-to-date copies; a stale PDF would be stored under the new version's timestamp.
+  const files = Object.values(allFiles()).filter((f) => f.source !== 'drive' || cache.isFresh(f));
   for (const f of files) {
     try {
       let rec = await idb.get('texts', f.id);
@@ -1201,7 +1212,7 @@ async function suggestFolders() {
 }
 
 /** candidates: an array, or a promise of one (the picker opens right away and fills them in). */
-function openFolderPicker(candidates = null) {
+function openFolderPicker(candidates = null, onClosed = null) {
   const stack = [{ id: 'root', name: '내 드라이브' }];
   if (candidates && candidates.then) {
     candidates.then((c) => { candidates = c; if (stack.length === 1) show(); });
@@ -1209,6 +1220,7 @@ function openFolderPicker(candidates = null) {
   const { el, close } = modalPage({
     title: '노트 폴더 선택',
     body: '<div class="picker"></div>',
+    onClose: onClosed,
     rightButton: {
       label: '선택',
       onClick: (done) => {
@@ -1329,20 +1341,21 @@ function viewMenu() {
 
 // ====================================================================== import local PDFs
 async function importFiles(fileList) {
-  const all = localFiles.get();
   let last = null;
   for (const file of fileList) {
     if (!/pdf$/i.test(file.type) && !/\.pdf$/i.test(file.name)) continue;
     const id = 'local:' + Math.random().toString(36).slice(2, 10);
     const modifiedTime = new Date(file.lastModified || Date.now()).toISOString();
     await cache.putPdf(id, file, modifiedTime);
+    // Re-read right before writing so concurrent imports don't overwrite each other.
+    const all = localFiles.get();
     all[id] = { id, name: file.name.replace(/\.pdf$/i, ''), modifiedTime, size: file.size };
+    localFiles.set(all);
     last = id;
   }
-  localFiles.set(all);
   if (!last) { toast('PDF 파일만 가져올 수 있습니다'); return; }
   toast('가져왔습니다');
-  if (Object.keys(all).length && fileList.length === 1) openFromApp(last);
+  if (fileList.length === 1) openFromApp(last);
   else go('#/docs/' + LOCAL_FOLDER);
 }
 
@@ -1420,9 +1433,18 @@ async function reloadOpenDoc(force = false) {
   if (!f) return;
   f.path = meta.path;
   try {
-    if (force && f.source === 'drive') await cache.remove(f.id);
-    viewer.showLoading('최신 버전 받는 중…', 0);
-    const blob = await getPdf(f, (p) => viewer.showLoading('최신 버전 받는 중…', p));
+    let blob;
+    if (force && f.source === 'drive') {
+      // Fetch first and only then replace the cached copy, so a failed download keeps it.
+      if (!driveUsable()) throw new Error('인터넷 또는 Google 드라이브 연결을 확인해 주세요.');
+      viewer.showLoading('최신 버전 받는 중…', 0);
+      blob = await drive.download(f.id, { size: f.size, onProgress: (p) => viewer.showLoading('최신 버전 받는 중…', p) });
+      await cache.putPdf(f.id, blob, f.modifiedTime);
+      queueCover(f);
+    } else {
+      viewer.showLoading('최신 버전 받는 중…', 0);
+      blob = await getPdf(f, (p) => viewer.showLoading('최신 버전 받는 중…', p));
+    }
     await viewer.reload(f, blob);
     toast('최신 버전으로 업데이트했습니다');
   } catch (e) {
@@ -1620,8 +1642,24 @@ window.__gnvBack = () => {
 };
 
 /** PDFs opened or shared into the app from other apps (Files, Drive, KakaoTalk…). */
+// One import at a time: a second share arriving mid-import is picked up by a follow-up pass.
+let sharesBusy = false;
+let sharesAgain = false;
 window.__gnvShares = async () => {
   if (!NATIVE) return;
+  if (sharesBusy) { sharesAgain = true; return; }
+  sharesBusy = true;
+  try {
+    do {
+      sharesAgain = false;
+      await importShares();
+    } while (sharesAgain);
+  } finally {
+    sharesBusy = false;
+  }
+};
+
+async function importShares() {
   let shares = [];
   try { shares = JSON.parse(NATIVE.takeShares()); } catch { return; }
   const files = [];
@@ -1636,8 +1674,8 @@ window.__gnvShares = async () => {
     }
     NATIVE.doneShare(sh.index);
   }
-  if (files.length) importFiles(files);
-};
+  if (files.length) await importFiles(files);
+}
 
 // ====================================================================== boot
 function boot() {
@@ -1660,8 +1698,9 @@ function boot() {
       }[auth.error] || '연결 실패: ' + auth.error;
       toast(msg);
     }
-  } else if (settings.clientId && drive.isConnected() && !drive.hasValidToken() && navigator.onLine) {
-    // Renew the expired token before showing anything; this returns within a second.
+  } else if (!NATIVE && settings.clientId && drive.isConnected() && !drive.hasValidToken() && navigator.onLine) {
+    // Web: renew the expired token with a quick redirect before showing anything.
+    // (The Android app renews tokens in place, so it never needs to stop here.)
     if (trySilentAuth()) return;
   }
   if (!location.hash || location.hash === '#') history.replaceState(null, '', '#/docs');

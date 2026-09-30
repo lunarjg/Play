@@ -230,7 +230,11 @@ public class MainActivity extends ComponentActivity {
             }
         }
 
-        handleShareIntent(getIntent());
+        // Import a shared/opened PDF only on a fresh launch. When the activity is recreated
+        // (dark-mode switch, process restore) or reopened from Recents, Android hands us the
+        // original intent again and the PDF would be imported twice.
+        boolean fromHistory = (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0;
+        if (savedInstanceState == null && !fromHistory) handleShareIntent(getIntent());
         if (savedInstanceState != null) web.restoreState(savedInstanceState);
         else web.loadUrl(START_URL);
     }
