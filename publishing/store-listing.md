@@ -23,9 +23,15 @@
 노트 앱의 PDF 자동 백업 폴더를 한 번만 연결하면, 태블릿에서 노트를 수정할 때마다 휴대폰에도 새 버전이 나타납니다.
 Wi‑Fi에서만 동기화하도록 설정할 수 있습니다.
 
+■ 읽던 곳에서 바로
+· 홈 화면의 '이어 읽기'에서 마지막으로 본 페이지로 한 번에
+· 태블릿에서 고친 노트는 '새로 바뀐 노트'에 NEW 표시
+· 노트마다 얼마나 읽었는지 진행 막대로 표시
+
 ■ 노트북처럼 보기
 · 표지가 보이는 노트 목록과 폴더 구조
 · 세로로 이어지는 페이지, 두 손가락 확대와 두 번 탭 확대
+· 엄지로 넘기는 페이지 슬라이더
 · 화면을 한 번 탭하면 메뉴가 사라지는 전체화면 읽기
 · 페이지 썸네일, 책갈피, 목차(개요)
 · 플래너 PDF의 링크(탭) 이동 지원
@@ -34,6 +40,7 @@ Wi‑Fi에서만 동기화하도록 설정할 수 있습니다.
 받아 둔 노트는 인터넷 없이 볼 수 있습니다.
 
 ■ 정리와 검색
+· 아래로 당겨서 바로 동기화
 · 즐겨찾기, 여러 노트 선택과 삭제
 · 노트 이름 검색, PDF 본문 텍스트 검색
 · 다른 앱에서 공유한 PDF 바로 열기
@@ -67,9 +74,15 @@ Note Viewer is a read-only viewer that shows the PDF notes in your Google Drive 
 Connect your note app's PDF auto-backup folder once. Whenever you edit a note on your tablet, the new version shows up on your phone.
 You can limit syncing to Wi‑Fi.
 
+■ Pick up where you left off
+· 'Continue reading' on the home screen opens your last page in one tap
+· Notes edited on your tablet show up under 'Recently changed' with a NEW tag
+· Reading progress bar on every note
+
 ■ Reads like a notebook
 · Note library with covers and your folder structure
 · Continuous vertical pages, pinch and double-tap zoom
+· Thumb-friendly page slider
 · Tap once to hide the menu for full-screen reading
 · Page thumbnails, bookmarks and outline
 · Working links in planner PDFs
@@ -78,6 +91,7 @@ You can limit syncing to Wi‑Fi.
 Downloaded notes open without a connection.
 
 ■ Organize and search
+· Pull down to sync
 · Favorites, multi-select and delete
 · Search note names and PDF text
 · Open PDFs shared from other apps

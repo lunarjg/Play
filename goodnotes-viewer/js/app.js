@@ -5,7 +5,7 @@ import { settings, saveSettings, library, localFiles, docState, updateDocState, 
 import * as drive from './drive.js';
 import { makeCover, openPdf, extractText } from './pdf.js';
 import { Viewer } from './viewer.js';
-import { icon, hydrateIcons } from './icons.js';
+import { icon, hydrateIcons, LOGO } from './icons.js';
 import { $, $$, esc, toast, actionSheet, dialog, modalPage, fmtDate, fmtAgo, fmtSize, coverColor } from './ui.js';
 
 if (!settings.clientId && DEFAULT_CLIENT_ID) saveSettings({ clientId: DEFAULT_CLIENT_ID });
@@ -357,13 +357,14 @@ async function sync({ manual = false } = {}) {
 
 async function pickRootAutomatically() {
   try {
-    const found = await drive.findNoteFolders();
-    if (found.length === 1) {
-      saveSettings({ rootId: found[0].id, rootName: found[0].name });
-      toast(`‘${found[0].name}’ 폴더를 노트 폴더로 선택했습니다`);
+    const named = await drive.findNoteFolders();
+    if (named.length === 1) {
+      saveSettings({ rootId: named[0].id, rootName: named[0].name });
+      toast(`‘${named[0].name}’ 폴더를 노트 폴더로 선택했습니다`);
       return;
     }
-    openFolderPicker(found);
+    // No (or several) note-app folders by name: also suggest the folders holding the most PDFs.
+    openFolderPicker(suggestFolders());
   } catch (e) {
     if (e instanceof drive.AuthError) markReauth(true);
     else toast(e.message);
@@ -441,7 +442,8 @@ function onRoute() {
 function render({ keepScroll = false } = {}) {
   const r = currentRoute;
   const top = main.scrollTop;
-  $$('#tabbar a').forEach((a) => a.classList.toggle('on', a.dataset.tab === r.tab));
+  const tab = r.tab === 'fav' ? 'docs' : r.tab;
+  $$('#tabbar a').forEach((a) => a.classList.toggle('on', a.dataset.tab === tab));
   if (r.tab === 'docs') renderDocs(r.folder);
   else if (r.tab === 'fav') renderFavorites();
   else if (r.tab === 'search') renderSearch();
@@ -451,17 +453,18 @@ function render({ keepScroll = false } = {}) {
 }
 
 // ====================================================================== library screens
+/** Short sync state for the header chip (tap it to sync now). */
 function statusLine() {
-  if (!configured()) return `<span class="warn">${icon('cloudOff')} Google 드라이브 연결 전</span>`;
-  if (status.syncing) return `<span class="spinner sm"></span> ${esc(status.detail || '동기화 중…')}`;
-  if (!navigator.onLine) return `${icon('cloudOff')} 오프라인 · 저장된 노트만 볼 수 있어요`;
-  if (status.waitWifi && settings.syncWifiOnly && !onWifi()) return `${icon('wifi')} 모바일 데이터 · Wi‑Fi에 연결되면 동기화됩니다`;
-  if (!drive.isConnected()) return `${icon('cloudOff')} Google 드라이브 연결 안 됨`;
-  if (status.reauth) return `<span class="warn">${icon('cloudOff')} 다시 연결이 필요합니다</span>`;
-  if (status.error) return `<span class="warn">${icon('cloudOff')} 동기화 실패</span>`;
+  const warn = (ic, text) => `<span class="warn">${icon(ic)}<span>${esc(text)}</span></span>`;
+  if (!configured()) return warn('cloudOff', '연결 전');
+  if (status.syncing) return `<span class="spinner sm"></span><span>${status.detail ? '받는 중' : '동기화 중'}</span>`;
+  if (!navigator.onLine) return `${icon('cloudOff')}<span>오프라인</span>`;
+  if (status.waitWifi && settings.syncWifiOnly && !onWifi()) return `${icon('wifi')}<span>Wi‑Fi 대기</span>`;
+  if (!drive.isConnected()) return `${icon('cloudOff')}<span>연결 안 됨</span>`;
+  if (status.reauth) return warn('cloudOff', '다시 연결');
+  if (status.error) return warn('cloudOff', '동기화 실패');
   const lib = snapshot();
-  const base = lib.syncedAt ? `${fmtAgo(lib.syncedAt)} 동기화됨` : '아직 동기화하지 않음';
-  return `${icon('check')} ${esc(base)}${status.detail ? ` · ${esc(status.detail)}` : ''}`;
+  return `${icon('sync')}<span>${lib.syncedAt ? esc(fmtAgo(lib.syncedAt)) : '동기화'}</span>`;
 }
 
 function renderStatus() {
@@ -493,16 +496,12 @@ function bannerHTML() {
   return '';
 }
 
-function largeHeader({ title, back, actions = '' }) {
-  return `
-    <header class="lhead">
-      <div class="lhead-bar">
-        ${back ? `<a class="backlink" href="${back.href}">${icon('chevronLeft')}<span>${esc(back.label)}</span></a>` : '<span></span>'}
-        <span class="bar-title">${esc(title)}</span>
-        <div class="lhead-actions">${actions}</div>
-      </div>
-      <h1>${esc(title)}</h1>
-    </header>`;
+function largeHeader({ title, back, actions = '', brand = false, sub = '' }) {
+  const main = brand
+    ? `<div class="brand">${LOGO}<span>${esc(title)}</span></div>`
+    : `${back ? `<a class="ibtn back" href="${back.href}" aria-label="${esc(back.label)}">${icon('chevronLeft')}</a>` : ''}
+       <div class="hdr-title">${sub ? `<small>${esc(sub)}</small>` : ''}<b>${esc(title)}</b></div>`;
+  return `<header class="hdr"><div class="hdr-main">${main}</div><div class="hdr-actions">${actions}</div></header>`;
 }
 
 function folderSVG(color = 'var(--folder)') {
@@ -529,9 +528,12 @@ function fileBadges(f) {
   return { updated, notCached, fav: !!st.fav };
 }
 
-function docCell(f, { showPath = false } = {}) {
+function docCell(f, { showPath = false, variant = '' } = {}) {
   const b = fileBadges(f);
+  const st = docState(f.id);
   const path = showPath ? folderPath(f.parent).join(' › ') : '';
+  const pct = st.lastPage && st.pages ? Math.min(100, Math.round((st.lastPage / st.pages) * 100)) : 0;
+  const meta = variant === 'resume' && st.lastPage && st.pages ? `${st.lastPage} / ${st.pages}쪽 · ${fmtAgo(st.lastOpened)}` : (path || fmtDate(f.modifiedTime));
   return `<div class="item doc ${selected.has(f.id) ? 'sel' : ''}" data-id="${esc(f.id)}">
     <a class="thumb" href="#/doc/${encodeURIComponent(f.id)}" data-open>
       <span class="selmark">${icon('check')}</span>
@@ -539,11 +541,13 @@ function docCell(f, { showPath = false } = {}) {
         <img alt="" decoding="async" onload="this.parentNode.classList.add('has-img')" onerror="this.removeAttribute('src')">
         <div class="cover-ph"></div>
       </div>
+      ${b.updated ? '<span class="newtag">NEW</span>' : ''}
       ${b.notCached ? `<span class="badge cloud" title="아직 받지 않음">${icon('cloud')}</span>` : ''}
       ${b.fav ? `<span class="badge fav">${icon('starFill')}</span>` : ''}
     </a>
     <button class="name" data-menu="${esc(f.id)}">${b.updated ? '<i class="newdot" title="업데이트됨"></i>' : ''}<span>${esc(f.name)}</span>${icon('chevronDown', 'chev')}</button>
-    <div class="meta">${esc(path || fmtDate(f.modifiedTime))}<span class="pagecount"></span></div>
+    <div class="meta">${esc(meta)}${variant === 'resume' ? '' : '<span class="pagecount"></span>'}</div>
+    ${pct ? `<div class="progress-line" title="${pct}% 읽음"><i style="width:${pct}%"></i></div>` : ''}
   </div>`;
 }
 
@@ -567,7 +571,8 @@ function refreshCells(id) {
     const f = files[cell.dataset.id];
     if (!f) return;
     const tmp = document.createElement('div');
-    tmp.innerHTML = docCell(f, { showPath: cell.closest('[data-showpath]') !== null });
+    const shelf = cell.closest('[data-variant]');
+    tmp.innerHTML = docCell(f, { showPath: cell.closest('[data-showpath]') !== null, variant: shelf ? shelf.dataset.variant : '' });
     const fresh = tmp.firstElementChild;
     cell.replaceWith(fresh);
     fillCover(fresh, f);
@@ -577,7 +582,7 @@ function refreshCells(id) {
 function libActions() {
   if (selecting) return `<button class="textbtn strong" data-a="selectdone">완료</button>`;
   return `
-    <button class="ibtn" data-a="sync" aria-label="동기화">${icon('sync')}</button>
+    <button class="chip syncline" data-a="sync" aria-label="지금 동기화">${statusLine()}</button>
     <button class="textbtn" data-a="select">선택</button>
     <button class="ibtn" data-a="viewmenu" aria-label="보기 옵션">${icon('more')}</button>`;
 }
@@ -804,13 +809,43 @@ function renderDocs(folderId) {
   };
   const { folders: subs, files } = childrenOf(folderId);
   const empty = !subs.length && !files.length;
+  const desk = isRoot && !selecting ? homeSections() : '';
   main.innerHTML = `
-    ${largeHeader({ title: isRoot ? '문서' : folder.name, back, actions: libActions() })}
-    <div class="syncline">${statusLine()}</div>
+    ${isRoot
+      ? largeHeader({ title: '노트 뷰어', brand: true, actions: libActions() })
+      : largeHeader({ title: folder.name, back, sub: ['서재', ...folderPath(folder.parent)].join(' › '), actions: libActions() })}
     ${isRoot ? '<div class="banner-slot">' + bannerHTML() + '</div>' : ''}
+    ${desk}
+    ${desk && !empty ? '<div class="section-title"><span>모든 노트</span></div>' : ''}
     ${empty ? emptyHTML(isRoot) : itemsHTML(subs, files)}
   `;
   hydrateCovers();
+}
+
+/** Home "reading desk": continue reading, notes changed on the tablet, favorites. */
+function homeSections() {
+  const files = allFiles();
+  const states = allDocStates();
+  const recent = Object.entries(states)
+    .filter(([id, st]) => st.lastOpened && files[id])
+    .sort((a, b) => b[1].lastOpened - a[1].lastOpened)
+    .slice(0, 10)
+    .map(([id]) => files[id]);
+  const updated = Object.values(files)
+    .filter((f) => { const st = states[f.id] || {}; return f.source === 'drive' && st.seenModified && st.seenModified !== f.modifiedTime; })
+    .sort((a, b) => (b.modifiedTime || '').localeCompare(a.modifiedTime || ''))
+    .slice(0, 10);
+  const favs = sortItems(Object.values(files).filter((f) => (states[f.id] || {}).fav));
+  return [
+    recent.length ? shelfHTML('이어 읽기', recent, 'resume') : '',
+    updated.length ? shelfHTML('새로 바뀐 노트', updated, 'updated') : '',
+    favs.length ? shelfHTML('즐겨찾기', favs.slice(0, 12), 'fav', favs.length > 3 ? '#/fav' : '') : '',
+  ].join('');
+}
+
+function shelfHTML(title, files, variant, moreHref = '') {
+  return `<div class="section-title"><span>${esc(title)}<span class="count">${files.length}</span></span>${moreHref ? `<a href="${moreHref}">모두 보기</a>` : ''}</div>
+    <div class="items row" data-variant="${variant}">${files.map((f) => docCell(f, { variant })).join('')}</div>`;
 }
 
 function emptyHTML(isRoot) {
@@ -822,9 +857,9 @@ function emptyHTML(isRoot) {
 function renderFavorites() {
   const files = Object.values(allFiles()).filter((f) => docState(f.id).fav);
   main.innerHTML = `
-    ${largeHeader({ title: '즐겨찾기', actions: `<button class="ibtn" data-a="viewmenu" aria-label="보기 옵션">${icon('more')}</button>` })}
+    ${largeHeader({ title: '즐겨찾기', back: { href: '#/docs', label: '서재' }, actions: `<button class="ibtn" data-a="viewmenu" aria-label="보기 옵션">${icon('more')}</button>` })}
     ${files.length ? `<div data-showpath>${itemsHTML([], sortItems(files), { showPath: true })}</div>`
-      : `<div class="empty">${icon('star')}<b>즐겨찾기 없음</b><p>노트 이름 옆의 ⌄ 버튼을 눌러 즐겨찾기에 추가하세요.</p></div>`}
+      : `<div class="empty">${icon('star')}<b>즐겨찾기 없음</b><p>노트 이름을 누르거나 길게 눌러 즐겨찾기에 추가하세요.</p></div>`}
   `;
   hydrateCovers();
 }
@@ -1158,8 +1193,19 @@ function openSetupGuide() {
   };
 }
 
+/** Suggested note folders: known note-app names first, then folders with the most PDFs. */
+async function suggestFolders() {
+  const named = await drive.findNoteFolders().catch(() => []);
+  const dense = await drive.findPdfFolders().catch(() => []);
+  return [...named, ...dense.filter((d) => !named.some((n) => n.id === d.id))];
+}
+
+/** candidates: an array, or a promise of one (the picker opens right away and fills them in). */
 function openFolderPicker(candidates = null) {
   const stack = [{ id: 'root', name: '내 드라이브' }];
+  if (candidates && candidates.then) {
+    candidates.then((c) => { candidates = c; if (stack.length === 1) show(); });
+  }
   const { el, close } = modalPage({
     title: '노트 폴더 선택',
     body: '<div class="picker"></div>',
@@ -1186,9 +1232,10 @@ function openFolderPicker(candidates = null) {
     const cur = stack[stack.length - 1];
     box.innerHTML = `
       <div class="crumbs">${stack.map((s, i) => `<button data-i="${i}">${esc(s.name)}</button>`).join(`${icon('chevronRight')}`)}</div>
-      ${candidates && candidates.length && stack.length === 1 ? `
-        <h3 class="sechead">추천 (노트 앱 백업으로 보이는 폴더)</h3>
-        <div class="glist">${candidates.map((c) => `<button class="glist-row" data-pick="${esc(c.id)}" data-name="${esc(c.name)}"><span class="glist-ic blue">${icon('folder')}</span><span class="glist-label">${esc(c.name)}</span><span class="pill-btn">선택</span></button>`).join('')}</div>` : ''}
+      ${candidates && candidates.then && stack.length === 1 ? '<p class="muted small pad"><span class="spinner sm"></span> 추천 폴더를 찾는 중…</p>' : ''}
+      ${Array.isArray(candidates) && candidates.length && stack.length === 1 ? `
+        <h3 class="sechead">추천 폴더</h3>
+        <div class="glist">${candidates.map((c) => `<button class="glist-row" data-pick="${esc(c.id)}" data-name="${esc(c.name)}"><span class="glist-ic blue">${icon('folder')}</span><span class="glist-label">${esc(c.name)}${c.hint ? `<small>${esc(c.hint)}</small>` : ''}</span><span class="pill-btn">선택</span></button>`).join('')}</div>` : ''}
       <h3 class="sechead">${esc(cur.name)}</h3>
       <div class="glist" id="plist"><div class="empty small"><div class="spinner"></div></div></div>
       <p class="muted small pad">노트 앱의 자동 백업은 보통 앱 이름으로 된 폴더(예: <b>GoodNotes</b>)에 저장됩니다. 폴더를 열고 오른쪽 위 <b>선택</b>을 누르세요.</p>`;
@@ -1424,7 +1471,7 @@ document.addEventListener('click', (e) => {
       markReauth(false);
       render();
     });
-  } else if (act === 'pickroot') openFolderPicker();
+  } else if (act === 'pickroot') openFolderPicker(suggestFolders());
   else if (act === 'clearcache') {
     dialog({ title: '오프라인 사본 모두 삭제', message: 'Google 드라이브의 원본은 삭제되지 않습니다. 가져온 PDF도 함께 삭제됩니다.', okText: '삭제', danger: true }).then(async (ok) => {
       if (!ok) return;
@@ -1448,6 +1495,39 @@ document.addEventListener('click', (e) => {
   else if (act === 'copy') copyText(a.dataset.copy);
   else if (act === 'fulltext') runFullText();
 });
+
+// Pull down at the top of the library to sync now.
+const ptrEl = $('.ptr');
+let ptr = null;
+main.addEventListener('touchstart', (e) => {
+  if (main.scrollTop > 0 || e.touches.length !== 1 || selecting || !currentRoute || currentRoute.tab !== 'docs') return;
+  ptr = { y0: e.touches[0].clientY, d: 0 };
+}, { passive: true });
+main.addEventListener('touchmove', (e) => {
+  if (!ptr) return;
+  const dy = e.touches[0].clientY - ptr.y0;
+  if (dy <= 0 || main.scrollTop > 0) { ptr.d = 0; ptrEl.style.cssText = ''; ptrEl.classList.remove('ready'); return; }
+  ptr.d = Math.min(120, dy * 0.5);
+  ptrEl.style.transition = 'none';
+  ptrEl.style.opacity = String(Math.min(1, ptr.d / 50));
+  ptrEl.style.transform = `translateY(${ptr.d - 50}px) rotate(${ptr.d * 4}deg)`;
+  ptrEl.classList.toggle('ready', ptr.d >= 64);
+}, { passive: true });
+['touchend', 'touchcancel'].forEach((ev) => main.addEventListener(ev, () => {
+  if (!ptr) return;
+  const ready = ptrEl.classList.contains('ready');
+  ptr = null;
+  ptrEl.classList.remove('ready');
+  ptrEl.style.transition = 'transform .25s, opacity .25s';
+  if (!ready) { ptrEl.style.opacity = '0'; ptrEl.style.transform = 'translateY(-50px)'; return; }
+  ptrEl.style.transform = 'translateY(14px)';
+  ptrEl.firstElementChild.classList.add('spinning');
+  Promise.resolve(sync({ manual: true })).finally(() => {
+    ptrEl.firstElementChild.classList.remove('spinning');
+    ptrEl.style.opacity = '0';
+    ptrEl.style.transform = 'translateY(-50px)';
+  });
+}, { passive: true }));
 
 // Long-press an item: select it (문서 tab) or show its menu (elsewhere).
 let pressTimer = null;

@@ -138,7 +138,8 @@ export function fmtSize(bytes) {
 
 /** Deterministic pastel cover color for notebooks that have no cover yet. */
 export function coverColor(name) {
-  const palette = ['#5B8DEF', '#F2994A', '#6FCF97', '#EB5757', '#9B51E0', '#2D9CDB', '#F2C94C', '#56CCF2', '#BB6BD9', '#27AE60'];
+  // Muted, bookbinding-like cloth colors (fit the paper & ink palette).
+  const palette = ['#5f8f84', '#c9825a', '#7d6fa8', '#b85f5f', '#4f7ea6', '#b39449', '#3f6f6a', '#9b6a8c', '#6f8f4f', '#b3743e'];
   let h = 0;
   for (const ch of name) h = (h * 31 + ch.codePointAt(0)) >>> 0;
   return palette[h % palette.length];

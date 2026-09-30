@@ -446,7 +446,7 @@ public class MainActivity extends ComponentActivity {
         WindowInsetsControllerCompat c = WindowCompat.getInsetsController(getWindow(), web);
         c.setAppearanceLightStatusBars(!dark);
         c.setAppearanceLightNavigationBars(!dark);
-        int bg = dark ? 0xFF000000 : 0xFFF4F4F7;
+        int bg = dark ? 0xFF101312 : 0xFFF6F3EC;
         web.setBackgroundColor(bg);
         getWindow().getDecorView().setBackgroundColor(bg);
     }

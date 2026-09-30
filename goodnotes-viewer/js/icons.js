@@ -13,7 +13,8 @@ const P = {
   list: '<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.8" cy="6" r=".9" fill="currentColor"/><circle cx="4.8" cy="12" r=".9" fill="currentColor"/><circle cx="4.8" cy="18" r=".9" fill="currentColor"/>',
   bookmark: '<path d="M6.5 3.5h11v17L12 16.2l-5.5 4.3z"/>',
   bookmarkFill: '<path fill="currentColor" d="M6.5 3.5h11v17L12 16.2l-5.5 4.3z"/>',
-  more: '<circle cx="12" cy="12" r="9"/><circle cx="8" cy="12" r=".6" fill="currentColor"/><circle cx="12" cy="12" r=".6" fill="currentColor"/><circle cx="16" cy="12" r=".6" fill="currentColor"/>',
+  more: '<circle cx="5.5" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="1.4" fill="currentColor" stroke="none"/>',
+  library: '<rect x="4" y="4" width="4" height="16" rx="1"/><rect x="9.5" y="6" width="4" height="14" rx="1"/><path d="M15.4 7.3l3.7-1 3 12.8-3.7 1z"/>',
   sync: '<path d="M20 12a8 8 0 0 1-14 5.3M4 12a8 8 0 0 1 14-5.3"/><path d="M18.5 3v4h-4M5.5 21v-4h4"/>',
   sort: '<path d="M7 4v16M3.5 16.5L7 20l3.5-3.5M17 20V4M13.5 7.5L17 4l3.5 3.5"/>',
   cloud: '<path d="M7 18.5h10a4 4 0 0 0 .6-8 5.5 5.5 0 0 0-10.7 1A3.5 3.5 0 0 0 7 18.5z"/><path d="M12 11v5.5M9.8 14.3L12 16.5l2.2-2.2"/>',
@@ -38,6 +39,15 @@ const P = {
   link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
   outline: '<path d="M4 6h16M8 12h12M8 18h12M4 12h.01M4 18h.01"/>',
 };
+
+/** The app mark: a page with a folded corner and a marker stroke, on a teal tile. */
+export const LOGO = `<svg class="brand-logo" viewBox="0 0 32 32" aria-hidden="true">
+  <rect width="32" height="32" rx="9" fill="#0f766e"/>
+  <path d="M10 7h9l5 5v13H10z" fill="#fffdf8"/>
+  <path d="M19 7v5h5z" fill="#cfe6e1"/>
+  <path d="M12.5 17.5h9" stroke="#f5c542" stroke-width="3" stroke-linecap="round"/>
+  <path d="M12.5 21.5h6.5" stroke="#0f766e" stroke-width="1.6" stroke-linecap="round"/>
+</svg>`;
 
 export function icon(name, cls = '') {
   const body = P[name] || '';

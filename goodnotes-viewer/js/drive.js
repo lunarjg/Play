@@ -199,15 +199,63 @@ export async function listFolders(parentId) {
   return files.sort((a, b) => a.name.localeCompare(b.name, 'ko'));
 }
 
-/** Folders whose name looks like a note app's auto-backup folder (GoodNotes, Notability, Noteshelf…). */
-const NOTE_APPS = ['goodnotes', 'notability', 'noteshelf'];
+/** Note apps whose backup/export folders we recognise by name. */
+const NOTE_APPS = [
+  { term: 'goodnotes', re: /good\s*notes/i, label: 'GoodNotes' },
+  { term: 'notability', re: /notability/i, label: 'Notability' },
+  { term: 'noteshelf', re: /noteshelf/i, label: 'Noteshelf' },
+  { term: 'samsung', re: /samsung\s*notes/i, label: 'Samsung Notes' },
+  { term: '삼성', re: /삼성\s*노트/, label: '삼성 노트' },
+];
+
+/** Folders whose name looks like a note app's backup folder: [{id, name, hint}]. */
 export async function findNoteFolders() {
-  const q = NOTE_APPS.map((n) => `name contains '${n}'`).join(' or ');
-  const files = await listAll(
-    `mimeType='${FOLDER}' and (${q}) and trashed=false`,
-    'id,name,parents,modifiedTime',
-  );
-  return files.filter((f) => /good\s*notes|notability|noteshelf/i.test(f.name));
+  const q = NOTE_APPS.map((a) => `name contains '${a.term}'`).join(' or ');
+  const files = await listAll(`mimeType='${FOLDER}' and (${q}) and trashed=false`, 'id,name,parents,modifiedTime');
+  const out = [];
+  for (const f of files) {
+    const app = NOTE_APPS.find((a) => a.re.test(f.name));
+    if (app) out.push({ id: f.id, name: f.name, hint: `${app.label} 폴더로 보여요` });
+  }
+  return out;
+}
+
+/**
+ * Folders that hold the most recently modified PDFs, counting PDFs in sub-folders too, so a
+ * backup folder of any note app surfaces even if its name is unknown: [{id, name, hint}].
+ */
+export async function findPdfFolders(limit = 4) {
+  const r = await api('/files', {
+    q: "mimeType='application/pdf' and trashed=false",
+    fields: 'files(parents)',
+    pageSize: '500',
+    orderBy: 'modifiedTime desc',
+    spaces: 'drive',
+  });
+  const direct = new Map();
+  for (const f of r.files) for (const p of f.parents || []) direct.set(p, (direct.get(p) || 0) + 1);
+  const info = new Map(); // id -> {id, name, parents}
+  const getInfo = async (id) => {
+    if (!info.has(id)) info.set(id, api('/files/' + encodeURIComponent(id), { fields: 'id,name,parents' }).catch(() => null));
+    return info.get(id);
+  };
+  const totals = new Map();
+  const top = [...direct.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
+  await Promise.all(top.map(async ([id, n]) => {
+    // Credit the folder and up to three ancestors (My Drive itself has no parents and is skipped).
+    let cur = await getInfo(id);
+    for (let depth = 0; cur && cur.parents && depth < 4; depth++) {
+      totals.set(cur.id, (totals.get(cur.id) || 0) + n);
+      cur = await getInfo(cur.parents[0]);
+    }
+  }));
+  const ranked = [...totals.entries()].sort((a, b) => b[1] - a[1]).slice(0, limit);
+  const out = [];
+  for (const [id, n] of ranked) {
+    const f = await getInfo(id);
+    if (f) out.push({ id, name: f.name, hint: `최근 PDF ${n}개` });
+  }
+  return out;
 }
 
 export async function getFolder(id) {

@@ -24,6 +24,10 @@ export class Viewer {
     this.sizer = $('.sizer', root);
     this.pagesEl = $('.pages', root);
     this.pill = $('.pagepill', root);
+    this.scrub = $('.scrub input', root);
+    this.scrubLabel = $('.scrub-label', root);
+    this.bubble = $('.scrub-bubble', root);
+    this.subtitle = $('.vtitle-sub', root);
     this.loading = $('.vloading', root);
     this.sheet = $('.thumbsheet', root);
     this.searchBar = $('.vsearch', root);
@@ -50,6 +54,7 @@ export class Viewer {
     this.root.hidden = false;
     document.body.classList.add('in-viewer');
     $('.vtitle-text', this.root).textContent = meta.name;
+    this.subtitle.textContent = '';
     this.updateBookmarkButton();
     this.showLoading('불러오는 중…');
   }
@@ -84,6 +89,7 @@ export class Viewer {
     this.goToPage(start, { instant: true });
     this.current = -1;
     this.update();
+    this.updateScrub();
     updateDocState(meta.id, { lastOpened: Date.now(), seenModified: meta.modifiedTime, pages: doc.numPages });
   }
 
@@ -233,6 +239,7 @@ export class Viewer {
     if (cur !== this.current) {
       this.current = cur;
       this.updateBookmarkButton();
+      this.updateScrub();
       clearTimeout(this.saveTimer);
       this.saveTimer = setTimeout(() => this.saveState(), 800);
     }
@@ -489,6 +496,46 @@ export class Viewer {
   }
 
   // ------------------------------------------------------------------ chrome
+  /** Keep the page slider, its label and the title's page counter in step with the reading position. */
+  updateScrub() {
+    const n = this.pages.length;
+    if (!n) { this.subtitle.textContent = ''; return; }
+    const cur = Math.max(0, this.current) + 1;
+    this.subtitle.textContent = `${cur} / ${n}쪽`;
+    this.scrubLabel.innerHTML = `${cur}<small> / ${n}</small>`;
+    if (this.scrubbing) return;
+    this.scrub.max = String(n);
+    this.scrub.value = String(cur);
+    this.scrub.style.setProperty('--pct', n > 1 ? ((cur - 1) / (n - 1)) * 100 + '%' : '100%');
+  }
+
+  onScrubInput() {
+    const n = this.pages.length;
+    const v = Number(this.scrub.value);
+    this.scrubbing = true;
+    const frac = n > 1 ? (v - 1) / (n - 1) : 1;
+    this.scrub.style.setProperty('--pct', frac * 100 + '%');
+    // Float a big page number above the thumb while dragging.
+    const r = this.scrub.getBoundingClientRect();
+    const dock = this.bubble.parentElement.getBoundingClientRect();
+    this.bubble.textContent = `${v} / ${n}`;
+    this.bubble.style.left = `${r.left - dock.left + 11 + frac * (r.width - 22)}px`;
+    this.bubble.classList.add('show');
+    if (!this.scrubRaf) {
+      this.scrubRaf = requestAnimationFrame(() => {
+        this.scrubRaf = 0;
+        this.goToPage(Number(this.scrub.value) - 1, { instant: true });
+      });
+    }
+  }
+
+  onScrubEnd() {
+    this.scrubbing = false;
+    this.goToPage(Number(this.scrub.value) - 1, { instant: true });
+    setTimeout(() => this.bubble.classList.remove('show'), 350);
+    this.updateScrub();
+  }
+
   showPill() {
     if (!this.pages.length) return;
     this.pill.textContent = `${this.current + 1} / ${this.pages.length}`;
@@ -762,6 +809,9 @@ export class Viewer {
     }).observe(this.scroller);
 
     this.pill.onclick = () => this.askPage();
+    this.scrubLabel.onclick = () => this.askPage();
+    this.scrub.addEventListener('input', () => this.onScrubInput());
+    this.scrub.addEventListener('change', () => this.onScrubEnd());
     this.root.addEventListener('click', (e) => {
       const b = e.target.closest('[data-act]');
       if (!b) return;
