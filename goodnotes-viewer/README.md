@@ -22,10 +22,10 @@ iPad 굿노트 ──(자동 백업, PDF)──▶ Google 드라이브 ──(�
 ## 📱 안드로이드 앱으로 쓰기 (추천)
 
 웹사이트를 따로 올릴 필요 없이 APK를 설치해서 쓰는 방법입니다. `android/` 폴더가 이 웹앱을 그대로 담은 안드로이드 앱이고,
-GitHub Actions가 코드가 바뀔 때마다 APK를 자동으로 빌드해 **Releases → "노트 뷰어 APK (최신)"** 에 올립니다.
+GitHub Actions가 코드가 바뀔 때마다 APK를 자동으로 빌드해 저장소의 **`apk` 브랜치**에 올립니다 (GitHub 알림 메일이 가지 않도록 릴리스는 만들지 않습니다).
 
 1. **iPad 굿노트:** 설정 → 클라우드 및 백업 → 자동 백업 → Google 드라이브, 형식 **PDF**
-2. **APK 설치:** 휴대폰에서 GitHub에 로그인 → 이 저장소의 **Releases** → `NoteViewer.apk` 받기 → 설치
+2. **APK 설치:** 휴대폰에서 GitHub에 로그인 → 이 저장소의 브랜치를 **`apk`**로 바꾸고 → `NoteViewer.apk` → 다운로드 → 설치
    (처음 한 번 "출처를 알 수 없는 앱 설치"를 허용해야 합니다)
 3. **Google Cloud에 앱 등록 (무료, PC에서 하는 것이 편함)**
    1. [새 프로젝트 만들기](https://console.cloud.google.com/projectcreate)
@@ -109,7 +109,7 @@ goodnotes-viewer/
 └── demo/                 샘플 노트 PDF
 
 android/                  위 폴더를 그대로 담는 안드로이드 앱 (WebView + Google 로그인)
-.github/workflows/android.yml   APK 자동 빌드 → Releases
+.github/workflows/android.yml   APK 자동 빌드 → apk 브랜치
 ```
 
 로컬에서 실행: `npx http-server goodnotes-viewer` 후 `http://localhost:8080` (드라이브 연결을 테스트하려면 이 주소도 OAuth 클라이언트의 원본/리디렉션 URI에 추가).

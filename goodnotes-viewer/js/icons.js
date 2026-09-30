@@ -40,13 +40,13 @@ const P = {
   outline: '<path d="M4 6h16M8 12h12M8 18h12M4 12h.01M4 18h.01"/>',
 };
 
-/** The app mark: a page with a folded corner and a marker stroke, on a teal tile. */
+/** The app mark (same drawing as the launcher icon): a notebook with a pen stroke on a blue tile. */
 export const LOGO = `<svg class="brand-logo" viewBox="0 0 32 32" aria-hidden="true">
-  <rect width="32" height="32" rx="9" fill="#0f766e"/>
-  <path d="M10 7h9l5 5v13H10z" fill="#fffdf8"/>
-  <path d="M19 7v5h5z" fill="#cfe6e1"/>
-  <path d="M12.5 17.5h9" stroke="#f5c542" stroke-width="3" stroke-linecap="round"/>
-  <path d="M12.5 21.5h6.5" stroke="#0f766e" stroke-width="1.6" stroke-linecap="round"/>
+  <rect width="32" height="32" rx="7.2" fill="#2f6bff"/>
+  <rect x="7.7" y="6.4" width="17.3" height="19.3" rx="1.6" fill="#fff"/>
+  <path d="M9.3 6.4H10v19.3H9.3a1.6 1.6 0 0 1-1.6-1.6V8a1.6 1.6 0 0 1 1.6-1.6z" fill="#d2dfff"/>
+  <path d="M12 12.2h11.8M12 15h11.8M12 17.9h11.8M12 20.9h11.8" stroke="#aac3ff" stroke-width=".45"/>
+  <path d="M12.2 14.4c1.2-2 2.4-2 3.6 0s2.4 2 3.6 0 2.4-2 3.6 0" fill="none" stroke="#2f6bff" stroke-width=".95" stroke-linecap="round"/>
 </svg>`;
 
 export function icon(name, cls = '') {
