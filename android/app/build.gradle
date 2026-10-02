@@ -14,8 +14,8 @@ android {
         applicationId 'io.github.lunarjg.noteviewer'
         minSdk 29
         targetSdk 36
-        versionCode 9
-        versionName '1.6.0'
+        versionCode 10
+        versionName '1.7.0'
     }
 
     signingConfigs {
@@ -73,4 +73,6 @@ dependencies {
     implementation 'androidx.activity:activity:1.9.3'
     implementation 'androidx.core:core:1.15.0'
     implementation 'com.google.android.gms:play-services-auth:21.3.0'
+    // Periodic background check for updated notes (SyncWorker).
+    implementation 'androidx.work:work-runtime:2.9.1'
 }

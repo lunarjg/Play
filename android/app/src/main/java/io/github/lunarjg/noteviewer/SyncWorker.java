@@ -1,0 +1,412 @@
+package io.github.lunarjg.noteviewer;
+
+import android.Manifest;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.net.ConnectivityManager;
+import android.os.Build;
+import android.text.TextUtils;
+
+import androidx.annotation.NonNull;
+import androidx.work.Constraints;
+import androidx.work.ExistingPeriodicWorkPolicy;
+import androidx.work.NetworkType;
+import androidx.work.PeriodicWorkRequest;
+import androidx.work.WorkManager;
+import androidx.work.Worker;
+import androidx.work.WorkerParameters;
+
+import com.google.android.gms.auth.GoogleAuthUtil;
+import com.google.android.gms.auth.api.identity.AuthorizationRequest;
+import com.google.android.gms.auth.api.identity.AuthorizationResult;
+import com.google.android.gms.auth.api.identity.Identity;
+import com.google.android.gms.common.api.Scope;
+import com.google.android.gms.tasks.Tasks;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.TimeUnit;
+
+/**
+ * Background sync: about every 15 minutes (whenever Android lets it run) asks Google Drive what
+ * changed since last time, downloads updated PDFs from the notes folder into app storage and
+ * posts a notification. The page imports those files the next time the app opens.
+ */
+public class SyncWorker extends Worker {
+    static final String WORK_NAME = "drive-background-sync";
+    private static final String PREFS = "background-sync";
+    private static final String CHANNEL = "note-updates";
+    private static final int NOTIFICATION_ID = 1001;
+    private static final String API = "https://www.googleapis.com/drive/v3";
+    private static final String SCOPE = "https://www.googleapis.com/auth/drive.readonly";
+    private static final String FOLDER_MIME = "application/vnd.google-apps.folder";
+    private static final int MAX_DOWNLOADS_PER_RUN = 25;
+    private static final long MAX_FILE_BYTES = 80L * 1024 * 1024;
+
+    public SyncWorker(@NonNull Context context, @NonNull WorkerParameters params) {
+        super(context, params);
+    }
+
+    // ------------------------------------------------------------------ configuration (from the page)
+
+    static SharedPreferences prefs(Context ctx) {
+        return ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+    }
+
+    /** Store the page's settings and schedule (or cancel) the periodic check. */
+    static void configure(Context ctx, JSONObject cfg) {
+        SharedPreferences sp = prefs(ctx);
+        String root = cfg.optString("rootId", "");
+        boolean enabled = cfg.optBoolean("enabled", false) && !root.isEmpty();
+        boolean wifiOnly = cfg.optBoolean("syncWifiOnly", false);
+        JSONArray folders = cfg.optJSONArray("folderIds");
+
+        SharedPreferences.Editor e = sp.edit()
+                .putBoolean("enabled", enabled)
+                .putString("rootId", root)
+                .putString("folders", folders != null ? folders.toString() : "[]")
+                .putBoolean("download", cfg.optBoolean("download", true))
+                .putBoolean("downloadWifiOnly", cfg.optBoolean("downloadWifiOnly", true))
+                .putBoolean("notify", cfg.optBoolean("notify", true))
+                .putString("notifTitle", cfg.optString("notifTitle", "{n} notes updated"))
+                .putString("channelName", cfg.optString("channelName", "Note updates"));
+        if (!root.equals(sp.getString("rootId", ""))) e.remove("pageToken"); // new folder → new baseline
+        boolean scheduleChanged = enabled != sp.getBoolean("scheduled", false)
+                || wifiOnly != sp.getBoolean("scheduledWifiOnly", false);
+        e.putBoolean("scheduled", enabled).putBoolean("scheduledWifiOnly", wifiOnly).apply();
+
+        WorkManager wm = WorkManager.getInstance(ctx);
+        if (!enabled) {
+            wm.cancelUniqueWork(WORK_NAME);
+            return;
+        }
+        Constraints constraints = new Constraints.Builder()
+                .setRequiredNetworkType(wifiOnly ? NetworkType.UNMETERED : NetworkType.CONNECTED)
+                .build();
+        PeriodicWorkRequest req = new PeriodicWorkRequest.Builder(SyncWorker.class, 15, TimeUnit.MINUTES)
+                .setConstraints(constraints)
+                .build();
+        // KEEP leaves a running schedule alone; UPDATE only when the network rule changed.
+        wm.enqueueUniquePeriodicWork(WORK_NAME,
+                scheduleChanged ? ExistingPeriodicWorkPolicy.UPDATE : ExistingPeriodicWorkPolicy.KEEP, req);
+    }
+
+    // ------------------------------------------------------------------ results handed to the page
+
+    static File dir(Context ctx) {
+        File d = new File(ctx.getFilesDir(), "background-sync");
+        if (!d.exists()) d.mkdirs();
+        return d;
+    }
+
+    static synchronized JSONObject readIndex(Context ctx) {
+        try {
+            File f = new File(dir(ctx), "index.json");
+            if (!f.exists()) return new JSONObject();
+            return new JSONObject(new String(readAll(new java.io.FileInputStream(f)), StandardCharsets.UTF_8));
+        } catch (Exception e) {
+            return new JSONObject();
+        }
+    }
+
+    static synchronized void writeIndex(Context ctx, JSONObject index) {
+        File tmp = new File(dir(ctx), "index.json.tmp");
+        try (OutputStream os = new FileOutputStream(tmp)) {
+            os.write(index.toString().getBytes(StandardCharsets.UTF_8));
+        } catch (IOException e) {
+            return;
+        }
+        //noinspection ResultOfMethodCallIgnored
+        tmp.renameTo(new File(dir(ctx), "index.json"));
+    }
+
+    static File pdfFile(Context ctx, String id) {
+        return new File(dir(ctx), id.replaceAll("[^A-Za-z0-9_-]", "_") + ".pdf");
+    }
+
+    /** Forget an update once the page has imported it. */
+    static synchronized void done(Context ctx, String id) {
+        JSONObject index = readIndex(ctx);
+        index.remove(id);
+        writeIndex(ctx, index);
+        //noinspection ResultOfMethodCallIgnored
+        pdfFile(ctx, id).delete();
+    }
+
+    /** The app was opened: the notification has served its purpose. */
+    static void clearNotice(Context ctx) {
+        prefs(ctx).edit().remove("pendingNames").apply();
+        NotificationManager nm = ctx.getSystemService(NotificationManager.class);
+        if (nm != null) nm.cancel(NOTIFICATION_ID);
+    }
+
+    // ------------------------------------------------------------------ the periodic work
+
+    @NonNull
+    @Override
+    public Result doWork() {
+        Context ctx = getApplicationContext();
+        SharedPreferences sp = prefs(ctx);
+        if (!sp.getBoolean("enabled", false)) return Result.success();
+
+        String token;
+        try {
+            token = fetchToken(ctx);
+        } catch (Exception e) {
+            return Result.success(); // not signed in or offline; try again next period
+        }
+        if (token == null) return Result.success(); // needs the user to reconnect in the app
+
+        try {
+            String pageToken = sp.getString("pageToken", null);
+            if (pageToken == null) {
+                // First run: remember "now" and report changes from here on.
+                JSONObject r = getJson(token, API + "/changes/startPageToken");
+                sp.edit().putString("pageToken", r.getString("startPageToken")).apply();
+                return Result.success();
+            }
+
+            Set<String> folders = toSet(sp.getString("folders", "[]"));
+            folders.add(sp.getString("rootId", ""));
+            Map<String, JSONObject> updated = new LinkedHashMap<>();
+            String next = pageToken;
+            String newStart = null;
+            while (next != null) {
+                JSONObject r = getJson(token, API + "/changes?pageToken=" + enc(next)
+                        + "&pageSize=1000&spaces=drive&includeRemoved=false&fields="
+                        + enc("nextPageToken,newStartPageToken,changes(fileId,file(id,name,mimeType,modifiedTime,size,parents,trashed))"));
+                JSONArray changes = r.optJSONArray("changes");
+                for (int i = 0; changes != null && i < changes.length(); i++) {
+                    JSONObject f = changes.getJSONObject(i).optJSONObject("file");
+                    if (f == null || f.optBoolean("trashed")) continue;
+                    String parent = firstParentIn(f.optJSONArray("parents"), folders);
+                    if (parent == null) continue;
+                    String mime = f.optString("mimeType");
+                    if (FOLDER_MIME.equals(mime)) {
+                        folders.add(f.optString("id"));
+                    } else if ("application/pdf".equals(mime)) {
+                        f.put("parent", parent);
+                        updated.put(f.optString("id"), f);
+                    }
+                }
+                next = r.has("nextPageToken") ? r.getString("nextPageToken") : null;
+                if (r.has("newStartPageToken")) newStart = r.getString("newStartPageToken");
+            }
+
+            boolean download = sp.getBoolean("download", true)
+                    && !(sp.getBoolean("downloadWifiOnly", true) && isMetered(ctx));
+            JSONObject index = readIndex(ctx);
+            List<String> names = new ArrayList<>();
+            int downloads = 0;
+            for (JSONObject f : updated.values()) {
+                String id = f.optString("id");
+                JSONObject prev = index.optJSONObject(id);
+                if (prev != null && prev.optString("modifiedTime").equals(f.optString("modifiedTime"))) continue;
+                JSONObject entry = new JSONObject()
+                        .put("id", id)
+                        .put("name", f.optString("name"))
+                        .put("modifiedTime", f.optString("modifiedTime"))
+                        .put("size", f.optLong("size", 0))
+                        .put("parent", f.optString("parent"))
+                        .put("downloaded", false);
+                if (download && downloads < MAX_DOWNLOADS_PER_RUN && f.optLong("size", 0) <= MAX_FILE_BYTES) {
+                    try {
+                        downloadTo(token, id, pdfFile(ctx, id));
+                        entry.put("downloaded", true);
+                        downloads++;
+                    } catch (IOException ignored) {
+                        // keep the metadata; the app downloads it when the note is opened
+                    }
+                }
+                index.put(id, entry);
+                names.add(f.optString("name").replaceAll("(?i)\\.pdf$", ""));
+            }
+            writeIndex(ctx, index);
+
+            SharedPreferences.Editor e = sp.edit().putString("folders", new JSONArray(folders).toString());
+            if (newStart != null) e.putString("pageToken", newStart);
+            e.apply();
+
+            if (!names.isEmpty() && sp.getBoolean("notify", true) && !MainActivity.onScreen) {
+                notifyUpdates(ctx, sp, names);
+            }
+            return Result.success();
+        } catch (HttpError err) {
+            if (err.code == 401) {
+                try {
+                    GoogleAuthUtil.clearToken(ctx, token);
+                } catch (Exception ignored) {
+                    // already invalid
+                }
+                return Result.retry();
+            }
+            if (err.code == 400 || err.code == 404 || err.code == 410) {
+                sp.edit().remove("pageToken").apply(); // stale page token: start a new baseline
+            }
+            return Result.success();
+        } catch (IOException e) {
+            return Result.retry();
+        } catch (Exception e) {
+            return Result.success();
+        }
+    }
+
+    private static String fetchToken(Context ctx) throws Exception {
+        AuthorizationRequest req = AuthorizationRequest.builder()
+                .setRequestedScopes(Collections.singletonList(new Scope(SCOPE)))
+                .build();
+        AuthorizationResult r = Tasks.await(Identity.getAuthorizationClient(ctx).authorize(req), 30, TimeUnit.SECONDS);
+        return r.hasResolution() ? null : r.getAccessToken();
+    }
+
+    private static void notifyUpdates(Context ctx, SharedPreferences sp, List<String> names) {
+        if (Build.VERSION.SDK_INT >= 33
+                && ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            return;
+        }
+        NotificationManager nm = ctx.getSystemService(NotificationManager.class);
+        if (nm == null) return;
+        nm.createNotificationChannel(new NotificationChannel(
+                CHANNEL, sp.getString("channelName", "Note updates"), NotificationManager.IMPORTANCE_DEFAULT));
+
+        // Accumulate names until the user opens the app, newest first, without duplicates.
+        Set<String> all = new java.util.LinkedHashSet<>(names);
+        all.addAll(toSet(sp.getString("pendingNames", "[]")));
+        sp.edit().putString("pendingNames", new JSONArray(all).toString()).apply();
+
+        String title = sp.getString("notifTitle", "{n} notes updated").replace("{n}", String.valueOf(all.size()));
+        String text = TextUtils.join(", ", all);
+        Intent open = new Intent(ctx, MainActivity.class)
+                .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        PendingIntent pi = PendingIntent.getActivity(ctx, 0, open,
+                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        Notification n = new Notification.Builder(ctx, CHANNEL)
+                .setSmallIcon(R.drawable.ic_stat_notes)
+                .setContentTitle(title)
+                .setContentText(text)
+                .setStyle(new Notification.BigTextStyle().bigText(text))
+                .setContentIntent(pi)
+                .setAutoCancel(true)
+                .build();
+        nm.notify(NOTIFICATION_ID, n);
+    }
+
+    // ------------------------------------------------------------------ small helpers
+
+    private static final class HttpError extends IOException {
+        final int code;
+
+        HttpError(int code) {
+            super("HTTP " + code);
+            this.code = code;
+        }
+    }
+
+    private static HttpURLConnection open(String token, String url) throws IOException {
+        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+        c.setConnectTimeout(20_000);
+        c.setReadTimeout(60_000);
+        c.setRequestProperty("Authorization", "Bearer " + token);
+        int code = c.getResponseCode();
+        if (code != 200) {
+            c.disconnect();
+            throw new HttpError(code);
+        }
+        return c;
+    }
+
+    private static JSONObject getJson(String token, String url) throws Exception {
+        HttpURLConnection c = open(token, url);
+        try (InputStream in = c.getInputStream()) {
+            return new JSONObject(new String(readAll(in), StandardCharsets.UTF_8));
+        } finally {
+            c.disconnect();
+        }
+    }
+
+    private static void downloadTo(String token, String id, File out) throws IOException {
+        HttpURLConnection c = open(token, API + "/files/" + enc(id) + "?alt=media");
+        File tmp = new File(out.getPath() + ".part");
+        try (InputStream in = c.getInputStream(); OutputStream os = new FileOutputStream(tmp)) {
+            byte[] buf = new byte[64 * 1024];
+            long total = 0;
+            for (int n; (n = in.read(buf)) > 0; ) {
+                total += n;
+                if (total > MAX_FILE_BYTES) throw new IOException("too large");
+                os.write(buf, 0, n);
+            }
+        } catch (IOException e) {
+            //noinspection ResultOfMethodCallIgnored
+            tmp.delete();
+            throw e;
+        } finally {
+            c.disconnect();
+        }
+        if (!tmp.renameTo(out)) throw new IOException("rename failed");
+    }
+
+    private static byte[] readAll(InputStream in) throws IOException {
+        try (InputStream src = in) {
+            ByteArrayOutputStream bos = new ByteArrayOutputStream();
+            byte[] buf = new byte[16 * 1024];
+            for (int n; (n = src.read(buf)) > 0; ) bos.write(buf, 0, n);
+            return bos.toByteArray();
+        }
+    }
+
+    private static String firstParentIn(JSONArray parents, Set<String> folders) {
+        for (int i = 0; parents != null && i < parents.length(); i++) {
+            String p = parents.optString(i);
+            if (folders.contains(p)) return p;
+        }
+        return null;
+    }
+
+    private static Set<String> toSet(String json) {
+        Set<String> out = new HashSet<>();
+        try {
+            JSONArray a = new JSONArray(json);
+            for (int i = 0; i < a.length(); i++) out.add(a.getString(i));
+        } catch (Exception ignored) {
+            // empty
+        }
+        return out;
+    }
+
+    private static boolean isMetered(Context ctx) {
+        ConnectivityManager cm = ctx.getSystemService(ConnectivityManager.class);
+        return cm == null || cm.isActiveNetworkMetered();
+    }
+
+    private static String enc(String s) {
+        try {
+            return URLEncoder.encode(s, "UTF-8");
+        } catch (Exception e) {
+            return s;
+        }
+    }
+}

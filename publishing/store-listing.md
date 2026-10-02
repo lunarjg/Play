@@ -21,6 +21,7 @@
 
 ■ 자동 동기화
 노트 앱의 PDF 자동 백업 폴더를 한 번만 연결하면, 태블릿에서 노트를 수정할 때마다 휴대폰에도 새 버전이 나타납니다.
+앱을 닫아 두어도 바뀐 노트를 미리 받아 두고 알림으로 알려 줍니다.
 Wi‑Fi에서만 동기화하도록 설정할 수 있습니다.
 
 ■ 읽던 곳에서 바로
@@ -72,6 +73,7 @@ Note Viewer is a read-only viewer that shows the PDF notes in your Google Drive 
 
 ■ Automatic sync
 Connect your note app's PDF auto-backup folder once. Whenever you edit a note on your tablet, the new version shows up on your phone.
+Updated notes are fetched in the background, even with the app closed, and you get a notification.
 You can limit syncing to Wi‑Fi.
 
 ■ Pick up where you left off

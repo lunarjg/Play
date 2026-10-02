@@ -345,6 +345,9 @@ async function sync({ manual = false } = {}) {
     if (open && open.source === 'drive' && files[open.id] && files[open.id].modifiedTime !== open.modifiedTime) {
       toast(t('newVersion'), { action: t('refresh'), onAction: () => reloadOpenDoc() });
     }
+    pushBackgroundConfig();
+    maybeAskNotifications();
+    await importBackgroundUpdates(); // reuse files the background check already downloaded
     prefetch();
   } catch (e) {
     console.error(e);
@@ -1004,6 +1007,18 @@ function renderSettings() {
           <span class="glist-label">${t('wifiOnlySync')}<small>${t('wifiOnlySyncSub')}</small></span>
           <input type="checkbox" class="switch" data-set="syncWifiOnly" ${settings.syncWifiOnly ? 'checked' : ''}>
         </label>
+        ${NATIVE && NATIVE.setBackgroundSync ? `
+        <label class="glist-row">
+          <span class="glist-ic purple">${icon('cloud')}</span>
+          <span class="glist-label">${t('bgSync')}<small>${t('bgSyncSub')}</small></span>
+          <input type="checkbox" class="switch" data-set="bgSync" ${settings.bgSync ? 'checked' : ''}>
+        </label>
+        ${settings.bgSync ? `
+        <label class="glist-row">
+          <span class="glist-ic red">${icon('bell')}</span>
+          <span class="glist-label">${t('bgNotify')}<small>${t('bgNotifySub')}</small></span>
+          <input type="checkbox" class="switch" data-set="bgNotify" ${settings.bgNotify ? 'checked' : ''}>
+        </label>` : ''}` : ''}
         <label class="glist-row">
           <span class="glist-ic orange">${icon('download')}</span>
           <span class="glist-label">${t('autoDownload')}<small>${t('autoDownloadSub')}</small></span>
@@ -1105,8 +1120,17 @@ function renderSettings() {
     </div>`;
   $$('[data-set]', main).forEach((inp) => {
     inp.onchange = () => {
-      saveSettings({ [inp.dataset.set]: inp.checked });
-      if (inp.dataset.set === 'syncWifiOnly') { if (!inp.checked) sync(); } else if (inp.checked) prefetch();
+      const key = inp.dataset.set;
+      saveSettings({ [key]: inp.checked });
+      pushBackgroundConfig();
+      if (key === 'bgSync') {
+        render({ keepScroll: true }); // show/hide the notification row
+        if (inp.checked && settings.bgNotify) askNotifications({ manual: true });
+      } else if (key === 'bgNotify') {
+        if (inp.checked) askNotifications({ manual: true });
+      } else if (key === 'syncWifiOnly') {
+        if (!inp.checked) sync();
+      } else if (inp.checked) prefetch();
     };
   });
   $$('.seg[data-seg] button', main).forEach((b) => {
@@ -1501,6 +1525,7 @@ document.addEventListener('click', (e) => {
       if (!ok) return;
       drive.disconnect();
       markReauth(false);
+      pushBackgroundConfig();
       render();
     });
   } else if (act === 'pickroot') openFolderPicker(suggestFolders());
@@ -1620,6 +1645,7 @@ window.__gnvNetChange = onNetworkChange; // called by the Android app
 if (navigator.connection && navigator.connection.addEventListener) navigator.connection.addEventListener('change', onNetworkChange);
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') { viewer.saveState(); return; }
+  importBackgroundUpdates();
   const lib = snapshot();
   if (Date.now() - (lib.syncedAt || 0) > 60_000) sync();
 });
@@ -1687,6 +1713,109 @@ async function importShares() {
   if (files.length) await importFiles(files);
 }
 
+// ====================================================================== background sync (Android)
+/**
+ * The Android app checks Drive about every 15 minutes even while closed (SyncWorker), using the
+ * Drive changes feed. It needs the notes folder and its subfolders, plus the user's rules.
+ */
+function pushBackgroundConfig() {
+  if (!NATIVE || !NATIVE.setBackgroundSync) return;
+  const lib = snapshot();
+  const folderIds = lib.rootId === settings.rootId
+    ? Object.values(allFolders()).filter((f) => !f.virtual).map((f) => f.id) // hidden folders stay quiet
+    : [];
+  NATIVE.setBackgroundSync(JSON.stringify({
+    enabled: !!(settings.bgSync && drive.isConnected() && settings.rootId),
+    rootId: settings.rootId,
+    folderIds,
+    syncWifiOnly: settings.syncWifiOnly,
+    download: settings.autoDownload,
+    downloadWifiOnly: settings.wifiOnly || settings.syncWifiOnly,
+    notify: settings.bgNotify,
+    notifTitle: t('bgNotifTitle'), // "{n}" is filled in by the app
+    channelName: t('bgChannel'),
+  }));
+}
+
+/** Ask for the notification permission (Android 13+) once background updates are on. */
+let notifAskManual = false;
+function askNotifications({ manual = false } = {}) {
+  if (!NATIVE || !NATIVE.requestNotifications) return;
+  kv.set('notifAsked', true);
+  notifAskManual = manual;
+  const r = NATIVE.requestNotifications();
+  if (r === 'granted') window.__gnvNotifPerm(true);
+}
+function maybeAskNotifications() {
+  if (settings.bgSync && settings.bgNotify && !kv.get('notifAsked', false)) askNotifications();
+}
+window.__gnvNotifPerm = (granted) => {
+  if (granted) return;
+  // Without the permission the switch would be lying: turn it off (it can be turned on again later).
+  saveSettings({ bgNotify: false });
+  pushBackgroundConfig();
+  if (notifAskManual) toast(t('bgNotifDenied'), { duration: 6000 });
+  if (currentRoute && currentRoute.tab === 'settings') render({ keepScroll: true });
+};
+
+/** Bring in what the background check found: newer note versions and the PDFs it downloaded. */
+let bgImporting = null;
+function importBackgroundUpdates() {
+  if (!NATIVE || !NATIVE.takeBackgroundUpdates) return Promise.resolve();
+  if (!bgImporting) bgImporting = doImportBackground().finally(() => { bgImporting = null; });
+  return bgImporting;
+}
+async function doImportBackground() {
+  let updates = [];
+  try { updates = JSON.parse(NATIVE.takeBackgroundUpdates()); } catch { return; }
+  if (!updates.length) return;
+  const lib = snapshot();
+  const sameRoot = settings.rootId && lib.rootId === settings.rootId;
+  const fresh = [];
+  let changed = false;
+  for (const u of updates) {
+    const prev = lib.files[u.id];
+    const parent = u.parent === settings.rootId ? ROOT : u.parent;
+    // Older than what a foreground sync already saw → nothing to do.
+    if (!sameRoot || (prev && prev.modifiedTime > u.modifiedTime)) { NATIVE.doneBackgroundUpdate(u.id); continue; }
+    if ((!prev || prev.modifiedTime !== u.modifiedTime) && (parent === ROOT || lib.folders[parent])) {
+      lib.files[u.id] = {
+        ...(prev || { thumb: '' }),
+        id: u.id,
+        name: String(u.name || '').replace(/\.pdf$/i, ''),
+        parent,
+        modifiedTime: u.modifiedTime,
+        size: Number(u.size || 0),
+        source: 'drive',
+      };
+      changed = true;
+    }
+    fresh.push(u);
+  }
+  if (changed) {
+    library.set(lib);
+    const open = viewer.meta;
+    if (open && open.source === 'drive' && lib.files[open.id] && lib.files[open.id].modifiedTime !== open.modifiedTime) {
+      toast(t('newVersion'), { action: t('refresh'), onAction: () => reloadOpenDoc() });
+    }
+    if (currentRoute && !currentRoute.doc) render({ keepScroll: true });
+  }
+  for (const u of fresh) {
+    try {
+      if (u.url && !cache.isFresh(u)) {
+        const res = await fetch(u.url);
+        if (!res.ok) throw new Error(res.status);
+        await cache.putPdf(u.id, await res.blob(), u.modifiedTime);
+        const f = snapshot().files[u.id];
+        if (f) { queueCover(f); refreshCells(u.id); }
+      }
+    } catch (e) {
+      console.warn('background file', u.name, e); // the note downloads normally when opened
+    }
+    NATIVE.doneBackgroundUpdate(u.id);
+  }
+}
+
 // ====================================================================== boot
 // ====================================================================== language
 /** Fill the fixed texts in index.html (data-i18n / data-i18n-aria / data-i18n-ph). */
@@ -1721,6 +1850,7 @@ function setLanguage(code) {
   applyLang();
   applyStaticTexts();
   viewer.updateScrub();
+  pushBackgroundConfig(); // notification texts follow the language
   render({ keepScroll: true });
 }
 
@@ -1754,8 +1884,11 @@ function boot() {
   onRoute();
   if (driveUsable()) sync();
   else prefetchCoversOnly();
-  if (NATIVE) window.__gnvShares();
-  else if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  if (NATIVE) {
+    window.__gnvShares();
+    pushBackgroundConfig();
+    importBackgroundUpdates();
+  } else if ('serviceWorker' in navigator && location.protocol === 'https:') {
     navigator.serviceWorker.register('sw.js').catch((e) => console.warn('SW', e));
   }
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});

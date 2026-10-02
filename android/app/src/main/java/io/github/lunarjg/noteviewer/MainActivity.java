@@ -1,10 +1,12 @@
 package io.github.lunarjg.noteviewer;
 
+import android.Manifest;
 import android.app.PendingIntent;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.ContentValues;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
@@ -14,6 +16,7 @@ import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.provider.MediaStore;
 import android.provider.OpenableColumns;
@@ -52,6 +55,8 @@ import com.google.android.gms.common.api.Scope;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.io.File;
+import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -59,6 +64,7 @@ import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -81,6 +87,8 @@ public class MainActivity extends ComponentActivity {
     private int insetTopCss;
     private int insetBottomCss;
     private ConnectivityManager.NetworkCallback netCallback;
+    /** True while the app is on screen: the page syncs by itself, so SyncWorker stays quiet. */
+    static volatile boolean onScreen;
 
     private final ActivityResultLauncher<IntentSenderRequest> authLauncher =
             registerForActivityResult(new ActivityResultContracts.StartIntentSenderForResult(), res -> {
@@ -97,6 +105,13 @@ public class MainActivity extends ComponentActivity {
                     deliverAuth(cb, r);
                 } catch (ApiException e) {
                     sendAuth(cb, null, errorName(e), false);
+                }
+            });
+
+    private final ActivityResultLauncher<String> notifPermLauncher =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
+                if (web != null) {
+                    web.evaluateJavascript("window.__gnvNotifPerm && window.__gnvNotifPerm(" + granted + ")", null);
                 }
             });
 
@@ -148,6 +163,7 @@ public class MainActivity extends ComponentActivity {
                 String path = u.getPath();
                 if (path.startsWith("/assets/")) return serveAsset(path.substring("/assets/".length()));
                 if (path.startsWith("/shared/")) return serveShared(path.substring("/shared/".length()));
+                if (path.startsWith("/bg/")) return serveBackground(path.substring("/bg/".length()));
                 return notFound();
             }
 
@@ -248,6 +264,18 @@ public class MainActivity extends ComponentActivity {
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        onScreen = true;
+    }
+
+    @Override
+    protected void onPause() {
+        onScreen = false;
+        super.onPause();
+    }
+
+    @Override
     protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
         web.saveState(outState);
@@ -288,6 +316,16 @@ public class MainActivity extends ComponentActivity {
             if (in == null) return notFound();
             return ok("application/pdf", in);
         } catch (Exception e) {
+            return notFound();
+        }
+    }
+
+    /** A PDF the background check already downloaded (see SyncWorker). */
+    private WebResourceResponse serveBackground(String id) {
+        File f = SyncWorker.pdfFile(this, Uri.decode(id));
+        try {
+            return ok("application/pdf", new FileInputStream(f));
+        } catch (IOException e) {
             return notFound();
         }
     }
@@ -578,6 +616,56 @@ public class MainActivity extends ComponentActivity {
                 }
             }
             return arr.toString();
+        }
+
+        /** Background check settings from the page; schedules or cancels SyncWorker. */
+        @JavascriptInterface
+        public void setBackgroundSync(String json) {
+            try {
+                SyncWorker.configure(getApplicationContext(), new JSONObject(json));
+            } catch (Exception ignored) {
+                // malformed config: leave the previous schedule as it is
+            }
+        }
+
+        /** Notes the background check found changed: [{id,name,modifiedTime,size,parent,url?}]. */
+        @JavascriptInterface
+        public String takeBackgroundUpdates() {
+            Context ctx = getApplicationContext();
+            SyncWorker.clearNotice(ctx);
+            JSONArray arr = new JSONArray();
+            JSONObject index = SyncWorker.readIndex(ctx);
+            for (Iterator<String> it = index.keys(); it.hasNext(); ) {
+                JSONObject e = index.optJSONObject(it.next());
+                if (e == null) continue;
+                try {
+                    String id = e.optString("id");
+                    if (e.optBoolean("downloaded") && SyncWorker.pdfFile(ctx, id).exists()) {
+                        e.put("url", ORIGIN + "/bg/" + Uri.encode(id));
+                    }
+                    arr.put(e);
+                } catch (Exception ignored) {
+                    // skip
+                }
+            }
+            return arr.toString();
+        }
+
+        /** The page has imported an update: drop the file and the index entry. */
+        @JavascriptInterface
+        public void doneBackgroundUpdate(String id) {
+            SyncWorker.done(getApplicationContext(), id);
+        }
+
+        /** "granted", or "asking" (the answer then arrives via window.__gnvNotifPerm). */
+        @JavascriptInterface
+        public String requestNotifications() {
+            if (Build.VERSION.SDK_INT < 33
+                    || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {
+                return "granted";
+            }
+            runOnUiThread(() -> notifPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS));
+            return "asking";
         }
 
         /** Called by the page once it has read /shared/i, so the grant can be dropped. */

@@ -30,6 +30,8 @@ const DEFAULT_SETTINGS = {
   view: 'grid', // grid | list
   syncMinutes: 5,
   syncWifiOnly: false,
+  bgSync: true, // Android app: check Drive for updated notes in the background
+  bgNotify: true,
   lang: 'auto', // auto | ko | en | ja | zh | es
 };
 

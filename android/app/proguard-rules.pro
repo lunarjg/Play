@@ -2,3 +2,8 @@
 -keepclassmembers class * {
     @android.webkit.JavascriptInterface <methods>;
 }
+
+# WorkManager creates the background sync worker by reflection.
+-keep class io.github.lunarjg.noteviewer.SyncWorker {
+    public <init>(android.content.Context, androidx.work.WorkerParameters);
+}
