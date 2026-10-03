@@ -232,7 +232,14 @@ body.scrolled .hdr { background: var(--bar); -webkit-backdrop-filter: blur(18px)
 .item .name span {
   flex: 1; min-width: 0; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
 }
-.item .name .chev { width: 18px; height: 18px; color: var(--text3); margin-top: -1px; }
+.item.doc { cursor: pointer; }
+/* menu arrow: right of the title (grid), right edge of the row (list); 36px touch target */
+.item .menubtn {
+  flex: none; width: 36px; height: 36px; margin: -9px -9px -9px 0;
+  border-radius: 50%; display: grid; place-items: center; color: var(--text2);
+}
+.item .menubtn:active { background: var(--fill); }
+.item .menubtn .ic { width: 20px; height: 20px; }
 .item.folder .name { pointer-events: none; }
 .item .meta { font-size: 12px; color: var(--text2); margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .item .pagecount:not(:empty)::before { content: " · "; }
@@ -272,6 +279,8 @@ body.scrolled .hdr { background: var(--bar); -webkit-backdrop-filter: blur(18px)
 .items.list .badge.fav { left: -4px; }
 .items.list .badge.cloud { right: -4px; }
 .items.list .name { margin: 0; font-size: 15px; font-weight: 600; align-self: end; }
+.items.list .item.doc { padding-right: 48px; }
+.items.list .item .menubtn { position: absolute; right: 6px; top: 50%; margin: -18px 0 0; }
 .items.list .meta { align-self: start; }
 .items.list .progress-line { margin-top: 4px; }
 .items.list .newtag { display: none; }
@@ -587,7 +596,7 @@ button.glist-row:active, a.glist-row:active, label.glist-row:active { background
 .selmark .ic { width: 16px; height: 16px; stroke-width: 3; }
 body.selecting .selmark { display: grid; }
 body.selecting .item.sel .selmark { background: var(--accent); color: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .25); }
-body.selecting .item .name .chev, body.selecting .item .badge, body.selecting .item .newtag { visibility: hidden; }
+body.selecting .item .menubtn, body.selecting .item .badge, body.selecting .item .newtag { visibility: hidden; }
 body.selecting .item:not(.sel) .thumb { opacity: .7; }
 .items.list .selmark { bottom: -4px; right: -6px; width: 20px; height: 20px; }
 body.selecting .dock { display: none; }

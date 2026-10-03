@@ -560,7 +560,7 @@ function docCell(f, { showPath = false, variant = '' } = {}) {
       ${b.notCached ? `<span class="badge cloud" title="${t('notDownloaded')}">${icon('cloud')}</span>` : ''}
       ${b.fav ? `<span class="badge fav">${icon('starFill')}</span>` : ''}
     </a>
-    <button class="name" data-menu="${esc(f.id)}">${b.updated ? `<i class="newdot" title="${t('updated')}"></i>` : ''}<span>${esc(f.name)}</span>${icon('chevronDown', 'chev')}</button>
+    <div class="name">${b.updated ? `<i class="newdot" title="${t('updated')}"></i>` : ''}<span>${esc(f.name)}</span><button class="menubtn" data-menu="${esc(f.id)}" aria-label="${t('more')}">${icon('chevronDown')}</button></div>
     <div class="meta">${esc(meta)}${variant === 'resume' ? '' : '<span class="pagecount"></span>'}</div>
     ${pct ? `<div class="progress-line" title="${t('percentRead', { pct })}"><i style="width:${pct}%"></i></div>` : ''}
   </div>`;
@@ -1498,16 +1498,17 @@ document.addEventListener('click', (e) => {
       return;
     }
   }
-  const open = e.target.closest('[data-open]');
-  if (open && main.contains(open)) {
+  // Note cells: the arrow button opens the menu, a tap anywhere else opens the note.
+  const menu = e.target.closest('[data-menu]');
+  if (menu) { itemMenu(menu.dataset.menu); return; }
+  const cell = e.target.closest('.item.doc');
+  if (cell && main.contains(cell)) {
     e.preventDefault();
-    openFromApp(open.closest('[data-id]').dataset.id);
+    openFromApp(cell.dataset.id);
     return;
   }
   const ft = e.target.closest('.glist-row.ft');
   if (ft) { openedFromApp = true; return; }
-  const menu = e.target.closest('[data-menu]');
-  if (menu) { itemMenu(menu.dataset.menu); return; }
   const a = e.target.closest('[data-a]');
   if (!a || !main.contains(a)) return;
   const act = a.dataset.a;
