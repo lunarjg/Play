@@ -447,7 +447,12 @@ function onRoute() {
   }
   if (currentRoute && !currentRoute.doc) scrollMemory.set(routeKey(currentRoute), main.scrollTop);
   const same = currentRoute && routeKey(currentRoute) === routeKey(r);
-  if (selecting && !same) { selecting = false; selected.clear(); document.body.classList.remove('selecting'); renderSelbar(); }
+  if (selecting && !same) {
+    selected.clear();
+    // Opening a folder while selecting keeps selection mode on (select notes inside it).
+    if (r.tab !== 'docs') { selecting = false; document.body.classList.remove('selecting'); }
+    renderSelbar();
+  }
   currentRoute = r;
   if (!same) render();
   main.scrollTop = scrollMemory.get(routeKey(r)) || 0;
@@ -529,7 +534,7 @@ function folderSVG(color = 'var(--folder)') {
 function folderCell(f) {
   const n = countIn(f.id);
   const special = f.id === LOCAL_FOLDER ? icon('phone') : f.id === DEMO_FOLDER ? icon('star') : '';
-  return `<a class="item folder ${selected.has(f.id) ? 'sel' : ''}" data-fid="${esc(f.id)}" href="#/docs/${encodeURIComponent(f.id)}">
+  return `<a class="item folder" data-fid="${esc(f.id)}" href="#/docs/${encodeURIComponent(f.id)}">
     <div class="thumb"><span class="selmark">${icon('check')}</span>${folderSVG(f.id === DEMO_FOLDER ? 'var(--folder-demo)' : 'var(--folder)')}${special ? `<span class="folder-badge">${special}</span>` : ''}</div>
     <div class="name"><span>${esc(f.name)}</span></div>
     <div class="meta">${t('itemsCount', { n })}</div>
@@ -617,10 +622,7 @@ function setSelecting(on, firstId) {
 
 function toggleSelected(id) {
   if (selected.has(id)) selected.delete(id); else selected.add(id);
-  $$('.item', main).forEach((el) => {
-    const iid = el.dataset.id || el.dataset.fid;
-    el.classList.toggle('sel', selected.has(iid));
-  });
+  $$('.item.doc', main).forEach((el) => el.classList.toggle('sel', selected.has(el.dataset.id)));
   renderSelbar();
 }
 
@@ -636,7 +638,7 @@ function renderSelbar() {
   bar.hidden = !selecting;
   if (!selecting) return;
   const n = selected.size;
-  const docsInView = $$('.item', main).length;
+  const docsInView = $$('.item.doc', main).length;
   bar.innerHTML = `
     <button class="textbtn" data-s="all">${n && n === docsInView ? t('deselectAll') : t('selectAll')}</button>
     <span class="selcount">${n ? t('nSelected', { n }) : t('selectItems')}</span>
@@ -651,11 +653,11 @@ function onSelbarClick(e) {
   if (!b) return;
   const act = b.dataset.s;
   if (act === 'all') {
-    const ids = $$('.item', main).map((el) => el.dataset.id || el.dataset.fid);
+    const ids = $$('.item.doc', main).map((el) => el.dataset.id);
     const all = selected.size === ids.length;
     selected.clear();
     if (!all) ids.forEach((id) => selected.add(id));
-    $$('.item', main).forEach((el) => el.classList.toggle('sel', !all));
+    $$('.item.doc', main).forEach((el) => el.classList.toggle('sel', !all));
     renderSelbar();
   } else if (act === 'fav') {
     const files = allFiles();
@@ -842,7 +844,7 @@ function homeSections() {
   const files = allFiles();
   const states = allDocStates();
   const recent = Object.entries(states)
-    .filter(([id, st]) => st.lastOpened && files[id])
+    .filter(([id, st]) => st.lastOpened && files[id] && !(st.resumeHidden >= st.lastOpened)) // hidden until opened again
     .sort((a, b) => b[1].lastOpened - a[1].lastOpened)
     .slice(0, 10)
     .map(([id]) => files[id]);
@@ -1316,12 +1318,13 @@ function copyText(text) {
 }
 
 // ====================================================================== item menu
-function itemMenu(id) {
+function itemMenu(id, { resume = false } = {}) {
   const f = findFile(id);
   if (!f) return;
   const st = docState(id);
   const items = [
     { label: t('open'), icon: 'docs', onClick: () => openFromApp(id) },
+    ...(resume ? [{ label: t('hideFromResume'), icon: 'x', onClick: () => hideFromResume(id) }] : []),
     { label: st.fav ? t('removeFav') : t('addFav'), icon: st.fav ? 'star' : 'starFill', onClick: () => toggleFav(id) },
   ];
   if (f.source === 'drive') {
@@ -1334,6 +1337,40 @@ function itemMenu(id) {
     title: f.name,
     subtitle: [fmtDate(f.modifiedTime), f.size ? fmtSize(f.size) : '', path].filter(Boolean).join(' · '),
     items,
+  });
+}
+
+/** Take a note off the 이어 읽기 shelf; it returns the next time the note is opened. */
+function hideFromResume(id) {
+  const prev = docState(id).resumeHidden || 0;
+  updateDocState(id, { resumeHidden: docState(id).lastOpened || Date.now() });
+  render({ keepScroll: true });
+  toast(t('resumeHiddenToast'), {
+    action: t('undo'),
+    duration: 4500,
+    onAction: () => { updateDocState(id, { resumeHidden: prev }); render({ keepScroll: true }); },
+  });
+}
+
+function resumeMenu(id) {
+  const f = findFile(id);
+  if (!f) return;
+  actionSheet({
+    title: f.name,
+    items: [{ label: t('hideFromResume'), icon: 'x', danger: true, onClick: () => hideFromResume(id) }],
+  });
+}
+
+/** Long-press on a folder: folders can't be selected, so they get their own small menu. */
+function folderMenu(id) {
+  const folder = allFolders()[id];
+  if (!folder) return;
+  actionSheet({
+    title: folder.name,
+    items: [
+      { label: t('open'), icon: 'folder', onClick: () => { location.hash = `#/docs/${encodeURIComponent(id)}`; } },
+      { label: t('delete'), icon: 'trash', danger: true, onClick: () => confirmDelete([id]) },
+    ],
   });
 }
 
@@ -1488,19 +1525,23 @@ async function reloadOpenDoc(force = false) {
 
 // ====================================================================== global events
 let suppressClick = false;
+// The tap that ends a long-press must not reach anything — not even the sheet the long-press
+// just opened (its backdrop would close it), so this runs in the capture phase.
 document.addEventListener('click', (e) => {
-  if (suppressClick) { suppressClick = false; e.preventDefault(); e.stopPropagation(); return; }
+  if (suppressClick) { suppressClick = false; e.preventDefault(); e.stopPropagation(); }
+}, true);
+document.addEventListener('click', (e) => {
   if (selecting && main.contains(e.target)) {
-    const item = e.target.closest('.item');
+    const item = e.target.closest('.item.doc'); // folders aren't selectable: their link opens them
     if (item) {
       e.preventDefault();
-      toggleSelected(item.dataset.id || item.dataset.fid);
+      toggleSelected(item.dataset.id);
       return;
     }
   }
   // Note cells: the arrow button opens the menu, a tap anywhere else opens the note.
   const menu = e.target.closest('[data-menu]');
-  if (menu) { itemMenu(menu.dataset.menu); return; }
+  if (menu) { itemMenu(menu.dataset.menu, { resume: !!menu.closest('[data-variant="resume"]') }); return; }
   const cell = e.target.closest('.item.doc');
   if (cell && main.contains(cell)) {
     e.preventDefault();
@@ -1594,10 +1635,15 @@ function onLongPress(item) {
   suppressClick = true;
   setTimeout(() => { suppressClick = false; }, 700);
   if (navigator.vibrate) navigator.vibrate(12);
-  const id = item.dataset.id || item.dataset.fid;
-  if (currentRoute.tab === 'docs') {
+  if (item.dataset.fid) {
+    if (!selecting) folderMenu(item.dataset.fid);
+    return;
+  }
+  const id = item.dataset.id;
+  if (item.closest('[data-variant="resume"]') && !selecting) resumeMenu(id);
+  else if (currentRoute.tab === 'docs') {
     if (selecting) toggleSelected(id); else setSelecting(true, id);
-  } else if (item.dataset.id) itemMenu(id);
+  } else itemMenu(id);
 }
 main.addEventListener('touchstart', (e) => {
   const item = e.target.closest('.item');

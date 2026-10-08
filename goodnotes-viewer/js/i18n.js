@@ -143,6 +143,9 @@ const M = {
 
   // ---- home / library
   allNotes: ['모든 노트', 'All notes', 'すべてのノート', '全部笔记', 'Todas las notas'],
+  hideFromResume: ['이어 읽기에서 숨기기', 'Remove from Continue reading', '「続きから読む」から外す', '从“继续阅读”中移除', 'Quitar de Seguir leyendo'],
+  resumeHiddenToast: ['이어 읽기에서 숨겼어요. 다시 열면 돌아와요', 'Removed from Continue reading. It comes back when you open it again', '「続きから読む」から外しました。もう一度開くと戻ります', '已从“继续阅读”中移除，再次打开后会重新出现', 'Quitada de Seguir leyendo. Vuelve cuando la abras de nuevo'],
+  undo: ['되돌리기', 'Undo', '元に戻す', '撤销', 'Deshacer'],
   continueReading: ['이어 읽기', 'Continue reading', '続きから読む', '继续阅读', 'Seguir leyendo'],
   recentlyChanged: ['새로 바뀐 노트', 'Recently changed', '最近更新されたノート', '最近更新', 'Cambios recientes'],
   seeAll: ['모두 보기', 'See all', 'すべて表示', '查看全部', 'Ver todo'],

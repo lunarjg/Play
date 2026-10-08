@@ -597,7 +597,8 @@ button.glist-row:active, a.glist-row:active, label.glist-row:active { background
 body.selecting .selmark { display: grid; }
 body.selecting .item.sel .selmark { background: var(--accent); color: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .25); }
 body.selecting .item .menubtn, body.selecting .item .badge, body.selecting .item .newtag { visibility: hidden; }
-body.selecting .item:not(.sel) .thumb { opacity: .7; }
+body.selecting .item.doc:not(.sel) .thumb { opacity: .7; }
+body.selecting .item.folder .selmark { display: none; } /* folders open instead of being selected */
 .items.list .selmark { bottom: -4px; right: -6px; width: 20px; height: 20px; }
 body.selecting .dock { display: none; }
 .selbar {
