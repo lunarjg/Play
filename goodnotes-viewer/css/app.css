@@ -4,6 +4,7 @@
   /* Safe areas; the Android app overrides these with the real system-bar sizes. */
   --sat: env(safe-area-inset-top, 0px);
   --sab: env(safe-area-inset-bottom, 0px);
+  --tabs-h: 0px; /* height of the note tab strip (0 when no note is open as a tab) */
 
   --accent: #0f766e;
   --accent-strong: #0b5f58;
@@ -101,6 +102,58 @@ mark { background: linear-gradient(transparent 45%, var(--marker) 45%); color: i
 .dock a b { font-weight: 600; display: none; white-space: nowrap; }
 .dock a.on { background: var(--accent); color: #fff; }
 .dock a.on b { display: inline; }
+
+/* ---------------------------------------------------------------- note tabs (top strip) */
+body.has-tabs { --tabs-h: 44px; }
+.tabstrip {
+  position: fixed; z-index: 30; left: 0; right: 0; top: 0;
+  height: calc(var(--sat) + var(--tabs-h)); padding: var(--sat) 0 0;
+  display: flex; align-items: flex-end; gap: 2px;
+  background: var(--surface2); box-shadow: inset 0 -1px 0 var(--sep);
+  transition: transform .2s ease;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+.tabstrip[hidden] { display: none; }
+.tab-home {
+  flex: none; width: 48px; height: 36px; margin: 0 2px 4px 6px; border-radius: 12px;
+  display: grid; place-items: center; color: var(--text2);
+}
+.tab-home .ic { width: 22px; height: 22px; }
+.tab-home.on { background: var(--bg); color: var(--accent); box-shadow: 0 1px 2px rgba(0, 0, 0, .08); }
+.tab-home:active { background: var(--fill); }
+.tabs-scroll {
+  flex: 1; min-width: 0; height: 100%; display: flex; align-items: flex-end; gap: 2px;
+  overflow-x: auto; overflow-y: hidden; scrollbar-width: none; padding-right: 8px;
+}
+.tabs-scroll::-webkit-scrollbar { display: none; }
+.tab {
+  flex: 0 1 auto; display: flex; align-items: center; gap: 7px; position: relative;
+  min-width: 96px; max-width: 168px; height: 38px; padding: 0 2px 0 12px;
+  border-radius: 12px 12px 0 0; color: var(--text2); font-size: 13px; font-weight: 600; cursor: pointer;
+  transition: background .15s, transform .15s, box-shadow .15s;
+}
+.tab:not(.on):active { background: var(--fill); }
+.tab.on { background: var(--bg); color: var(--text); font-weight: 700; box-shadow: 0 -1px 3px rgba(0, 0, 0, .05); }
+.tab:not(.on) + .tab:not(.on)::before { /* thin divider between inactive tabs */
+  content: ""; position: absolute; left: -2px; top: 11px; bottom: 11px; width: 1px; background: var(--sep);
+}
+.tab-dot { flex: none; width: 10px; height: 13px; border-radius: 2px; background: var(--c); box-shadow: inset 0 0 0 .5px rgba(0, 0, 0, .15); }
+.tab-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tab-x { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; color: var(--text3); }
+.tab.on .tab-x { color: var(--text2); }
+.tab-x .ic { width: 15px; height: 15px; stroke-width: 2.2; }
+.tab-x:active { background: var(--fill); }
+.tab.dragging { background: var(--sheet); color: var(--text); transform: translateY(-2px) scale(1.04); box-shadow: 0 6px 18px rgba(0, 0, 0, .18); border-radius: 12px; z-index: 1; }
+/* everything below the strip moves down; full-screen reading hides it */
+body.has-tabs #app { padding-top: calc(var(--sat) + var(--tabs-h)); }
+body.has-tabs .hdr { padding-top: 0; min-height: 58px; }
+body.has-tabs .ptr { top: calc(var(--sat) + var(--tabs-h) + 8px); }
+body.has-tabs .viewer { top: calc(var(--sat) + var(--tabs-h)); }
+body.has-tabs .vbar { padding-top: 0; }
+body.has-tabs .vsearch-results { top: 60px; }
+body.has-tabs .viewer .sheet-head { padding-top: 0; height: 60px; }
+body.reading-full .tabstrip { transform: translateY(-100%); }
+body.has-tabs.reading-full .viewer { top: 0; }
 
 /* ---------------------------------------------------------------- header */
 .hdr {

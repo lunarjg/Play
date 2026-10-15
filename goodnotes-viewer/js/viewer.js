@@ -149,6 +149,7 @@ export class Viewer {
     if (!!this.barsHidden === !!hidden) return;
     this.barsHidden = hidden;
     this.root.classList.toggle('bars-hidden', hidden);
+    document.body.classList.toggle('reading-full', hidden); // the tab strip hides too
     if (window.GNVNative && window.GNVNative.setFullscreen) {
       window.GNVNative.setFullscreen(hidden);
     } else if (hidden && document.fullscreenEnabled && !document.fullscreenElement) {

@@ -436,6 +436,7 @@ function go(hash, { replace = false } = {}) {
 
 function onRoute() {
   const r = parseRoute();
+  activeTab = r.doc || null;
   if (r.doc) {
     if (!currentRoute) { currentRoute = { tab: 'docs', folder: ROOT }; render(); }
     openDoc(r.doc, r.page);
@@ -445,6 +446,7 @@ function onRoute() {
     viewer.close();
     refreshCells();
   }
+  renderTabs();
   if (currentRoute && !currentRoute.doc) scrollMemory.set(routeKey(currentRoute), main.scrollTop);
   const same = currentRoute && routeKey(currentRoute) === routeKey(r);
   if (selecting && !same) {
@@ -468,6 +470,7 @@ function render({ keepScroll = false } = {}) {
   else if (r.tab === 'search') renderSearch();
   else if (r.tab === 'settings') renderSettings();
   hydrateIcons(main);
+  renderTabs();
   if (keepScroll) main.scrollTop = top;
 }
 
@@ -1467,6 +1470,7 @@ async function openDoc(id, page) {
     return;
   }
   f.path = folderPath(f.parent).join(' › ');
+  addTab(id);
   if (viewer.meta && viewer.meta.id === id) {
     if (page) viewer.goToPage(page - 1);
     return;
@@ -1759,6 +1763,142 @@ async function importShares() {
   }
   if (files.length) await importFiles(files);
 }
+
+// ====================================================================== tabs
+// Open notes stay as tabs in a strip at the top (like windows): tap to switch, × to close,
+// long-press and drag to reorder. The home button on the left goes back to the library.
+const MAX_TABS = 10;
+const tabstrip = $('#tabstrip');
+let tabs = (kv.get('tabs', []) || []).filter((id) => typeof id === 'string');
+let activeTab = null;
+
+function saveTabs() { kv.set('tabs', tabs); }
+
+function addTab(id) {
+  if (!tabs.includes(id)) {
+    tabs.push(id);
+    while (tabs.length > MAX_TABS) tabs.splice(tabs.findIndex((x) => x !== id), 1); // drop the oldest
+    saveTabs();
+  }
+  activeTab = id;
+  renderTabs();
+}
+
+function renderTabs() {
+  // Notes that were deleted or are gone from Drive lose their tab.
+  const libraryKnown = !drive.isConnected() || snapshot().syncedAt;
+  const shown = tabs.map((id) => [id, findFile(id)]).filter(([, f]) => f);
+  if (libraryKnown && shown.length !== tabs.length) { tabs = shown.map(([id]) => id); saveTabs(); }
+  document.body.classList.toggle('has-tabs', shown.length > 0);
+  tabstrip.hidden = !shown.length;
+  if (!shown.length) { tabstrip.innerHTML = ''; return; }
+  const inLibrary = !activeTab;
+  tabstrip.innerHTML = `
+    <button class="tab-home ${inLibrary ? 'on' : ''}" data-tab-home aria-label="${t('home')}">${icon('home')}</button>
+    <div class="tabs-scroll">${shown.map(([id, f]) => `
+      <div class="tab ${id === activeTab ? 'on' : ''}" data-tab="${esc(id)}" role="tab" aria-selected="${id === activeTab}">
+        <i class="tab-dot" style="--c:${coverColor(f.name)}"></i>
+        <span class="tab-name">${esc(f.name)}</span>
+        <button class="tab-x" data-tab-close aria-label="${t('closeTab')}">${icon('x')}</button>
+      </div>`).join('')}
+    </div>`;
+  const on = $('.tab.on', tabstrip);
+  if (on) on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+
+function closeTab(id) {
+  const i = tabs.indexOf(id);
+  if (i < 0) return;
+  tabs.splice(i, 1);
+  saveTabs();
+  if (id === activeTab) {
+    const next = tabs[i] || tabs[i - 1];
+    if (next) go(`#/doc/${encodeURIComponent(next)}`, { replace: true });
+    else closeViewer();
+  }
+  renderTabs();
+}
+
+function goHome() {
+  if (viewer.isOpen) {
+    openedFromApp = false;
+    go('#/docs', { replace: true });
+  } else if (currentRoute && currentRoute.tab === 'docs' && currentRoute.folder === ROOT) {
+    main.scrollTo({ top: 0, behavior: 'smooth' });
+  } else go('#/docs');
+}
+
+let tabDragEnded = 0;
+tabstrip.addEventListener('click', (e) => {
+  if (Date.now() - tabDragEnded < 400) return; // the tap that ends a drag
+  if (e.target.closest('[data-tab-home]')) { goHome(); return; }
+  const tab = e.target.closest('.tab');
+  if (!tab) return;
+  const id = tab.dataset.tab;
+  if (e.target.closest('[data-tab-close]')) { closeTab(id); return; }
+  if (id === activeTab) return;
+  if (viewer.isOpen) go(`#/doc/${encodeURIComponent(id)}`, { replace: true }); // switch in place
+  else openFromApp(id);
+});
+tabstrip.addEventListener('contextmenu', (e) => e.preventDefault());
+
+// Reorder: long-press (touch) or drag (mouse) a tab; it follows the finger between its neighbours.
+(function tabDrag() {
+  let press = null;
+  const scroller = () => $('.tabs-scroll', tabstrip);
+  const start = () => {
+    press.dragging = true;
+    press.tab.classList.add('dragging');
+    if (navigator.vibrate) navigator.vibrate(10);
+  };
+  const move = (x) => {
+    const sc = scroller();
+    const box = sc.getBoundingClientRect();
+    if (x < box.left + 32) sc.scrollLeft -= 10; else if (x > box.right - 32) sc.scrollLeft += 10;
+    const others = $$('.tab:not(.dragging)', sc);
+    const before = others.find((el) => { const r = el.getBoundingClientRect(); return x < r.left + r.width / 2; });
+    if (before ? press.tab.nextElementSibling !== before : sc.lastElementChild !== press.tab) sc.insertBefore(press.tab, before || null);
+  };
+  const end = () => {
+    if (!press) return;
+    clearTimeout(press.timer);
+    if (press.dragging) {
+      press.tab.classList.remove('dragging');
+      const order = $$('.tab', tabstrip).map((el) => el.dataset.tab);
+      tabs = [...order, ...tabs.filter((id) => !order.includes(id))];
+      saveTabs();
+      tabDragEnded = Date.now();
+    }
+    press = null;
+  };
+  tabstrip.addEventListener('touchstart', (e) => {
+    const tab = e.target.closest('.tab');
+    if (!tab || e.touches.length > 1 || e.target.closest('[data-tab-close]')) return;
+    const p = e.touches[0];
+    press = { tab, x: p.clientX, y: p.clientY, dragging: false };
+    press.timer = setTimeout(start, 300);
+  }, { passive: true });
+  tabstrip.addEventListener('touchmove', (e) => {
+    if (!press) return;
+    const p = e.touches[0];
+    if (press.dragging) { e.preventDefault(); move(p.clientX); return; } // no scrolling while dragging
+    if (Math.hypot(p.clientX - press.x, p.clientY - press.y) > 8) { clearTimeout(press.timer); press = null; } // a swipe scrolls
+  }, { passive: false });
+  tabstrip.addEventListener('touchend', end);
+  tabstrip.addEventListener('touchcancel', end);
+  tabstrip.addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'mouse' || e.button !== 0) return;
+    const tab = e.target.closest('.tab');
+    if (!tab || e.target.closest('[data-tab-close]')) return;
+    press = { tab, x: e.clientX, y: e.clientY, dragging: false, mouse: true };
+  });
+  window.addEventListener('pointermove', (e) => {
+    if (!press || !press.mouse) return;
+    if (!press.dragging && Math.abs(e.clientX - press.x) > 6) start();
+    if (press.dragging) move(e.clientX);
+  });
+  window.addEventListener('pointerup', (e) => { if (press && press.mouse) end(e); });
+})();
 
 // ====================================================================== background sync (Android)
 /**
