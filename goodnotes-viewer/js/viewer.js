@@ -1,8 +1,9 @@
-// Notebook-style reader: continuous vertical pages on a grey canvas, pinch/double-tap zoom,
+// Notebook-style reader: continuous vertical pages (or one page at a time, side by side) on a
+// grey canvas, pinch/double-tap zoom,
 // page thumbnails / bookmarks / outline sheet, in-document search, working PDF links.
 
 import { openPdf, renderToCanvas, extractText } from './pdf.js';
-import { docState, updateDocState, kv } from './store.js';
+import { docState, updateDocState, kv, settings, saveSettings } from './store.js';
 import { $, $$, esc, toast, dialog, actionSheet, fmtDate, fmtSize } from './ui.js';
 import { hydrateIcons } from './icons.js';
 import { t } from './i18n.js';
@@ -79,6 +80,7 @@ export class Viewer {
       })));
     if (gen !== this.gen) return;
     this.pages = sizes.map((s, i) => ({ i, ...s, el: null, canvas: null, scale: 0, links: false }));
+    this.maxRatio = Math.min(4, Math.max(...sizes.map((s) => s.h / s.w)));
     this.buildPages();
     this.zoom = 1;
     this.layout();
@@ -190,17 +192,83 @@ export class Viewer {
     return Math.min(W - 2 * PAD, MAX_PAGE_W);
   }
 
+  // ------------------------------------------------------------------ view options
+  get single() { return settings.readMode === 'single'; }
+
+  /** Landscape + "fit to height": the whole page fits on screen while scrolling. */
+  fitsHeight() {
+    return !this.single && settings.fitHeightLandscape && window.innerWidth > window.innerHeight;
+  }
+
+  setMode(mode) {
+    if (settings.readMode === mode) return;
+    const i = Math.max(0, this.current);
+    saveSettings({ readMode: mode });
+    this.relayoutAt(i);
+    if (mode === 'single' && !kv.get('singleHintShown', false)) {
+      kv.set('singleHintShown', true);
+      toast(t('singleHint'), { duration: 5000 });
+    }
+  }
+
+  setFitHeight(on) {
+    const i = Math.max(0, this.current);
+    saveSettings({ fitHeightLandscape: on });
+    this.relayoutAt(i);
+  }
+
+  /** Lay the pages out again at zoom 1 and show page i. */
+  relayoutAt(i) {
+    if (!this.pages.length) return;
+    this.zoom = 1;
+    this.layout();
+    this.current = -1;
+    this.goToPage(i, { instant: true });
+    this.update();
+  }
+
   layout() {
     const W = this.scroller.clientWidth;
+    const H = this.scroller.clientHeight;
     this.layoutWidth = W;
+    this.layoutHeight = H;
+    this.layoutMode = (this.single ? 'single' : 'scroll') + (this.fitsHeight() ? ':h' : '');
     const z = this.zoom;
-    const bw = this.baseWidth();
+    this.tops = [];
+    // Fitted layouts keep the whole page above the floating page slider while it is shown.
+    const fitH = Math.max(100, H - this.dockReserve());
+    if (this.single) {
+      // Each page gets a screen-sized slot, side by side, and fits inside it whole.
+      const slot = W * z;
+      for (const p of this.pages) {
+        const s = Math.max(0.01, Math.min((W - 2 * PAD) / p.w, (fitH - 2 * PAD) / p.h));
+        p.width = p.w * s * z;
+        p.height = p.h * s * z;
+        p.left = p.i * slot + (slot - p.width) / 2;
+        p.top = (fitH * z - p.height) / 2;
+        p.el.style.cssText = `top:${p.top}px;left:${p.left}px;width:${p.width}px;height:${p.height}px`;
+        this.tops.push(p.top);
+      }
+      const totalW = this.pages.length * slot;
+      this.pagesEl.style.width = totalW + 'px';
+      this.pagesEl.style.height = H * z + 'px';
+      this.pagesEl.style.left = '0px';
+      this.sizer.style.width = totalW + 'px';
+      this.sizer.style.height = H * z + 'px';
+      this.pagesLeft = 0;
+      this.scroller.classList.toggle('snap', z <= 1.001);
+      return;
+    }
+    this.scroller.classList.remove('snap');
+    let bw = this.baseWidth();
+    if (this.fitsHeight()) bw = Math.min(bw, Math.max(120, (fitH - 2 * PAD) / (this.maxRatio || 1.414)));
     const pw = bw * z;
     let y = PAD * z;
-    this.tops = [];
     for (const p of this.pages) {
       const h = pw * (p.h / p.w);
       p.top = y;
+      p.left = PAD * z;
+      p.width = pw;
       p.height = h;
       p.el.style.cssText = `top:${y}px;left:${PAD * z}px;width:${pw}px;height:${h}px`;
       this.tops.push(y);
@@ -215,7 +283,38 @@ export class Viewer {
     this.sizer.style.width = Math.max(W, Math.ceil(contentW)) + 'px';
     this.sizer.style.height = contentH + 'px';
     this.pagesLeft = left;
-    this.pageWidth = pw;
+  }
+
+  /** Height covered by the page slider at the bottom (0 while the bars are hidden). */
+  dockReserve() {
+    if (this.barsHidden) return 0;
+    const dock = $('.vdock', this.root);
+    const r = dock.getBoundingClientRect();
+    if (!r.height) return 0;
+    return Math.max(0, this.scroller.getBoundingClientRect().bottom - r.top) + 4;
+  }
+
+  /** One-page mode: index of the page slot under the middle of the screen. */
+  slotAt(x) {
+    const slot = this.layoutWidth * this.zoom || 1;
+    return clamp(Math.floor(x / slot), 0, this.pages.length - 1);
+  }
+
+  /** Turn one page (tap on the screen edge in one-page mode); fast taps keep counting. */
+  flip(d) {
+    const base = this.flipTarget != null && Date.now() - this.flipAt < 600 ? this.flipTarget : this.current;
+    const i = clamp(base + d, 0, this.pages.length - 1);
+    this.flipTarget = i;
+    this.flipAt = Date.now();
+    if (i !== base) this.goToPage(i);
+  }
+
+  /** In one-page mode at zoom 1, the tap zones turn pages: left 30% back, right 30% forward. */
+  edgeTap(clientX) {
+    if (!this.single || this.zoom > 1.001 || !this.doc || !this.searchBar.hidden) return 0;
+    const r = this.scroller.getBoundingClientRect();
+    const fx = (clientX - r.left) / r.width;
+    return fx < 0.3 ? -1 : fx > 0.7 ? 1 : 0;
   }
 
   pageAt(y) {
@@ -232,6 +331,11 @@ export class Viewer {
   goToPage(i, { instant = false } = {}) {
     if (!this.pages.length) return;
     i = clamp(i, 0, this.pages.length - 1);
+    if (this.single) {
+      this.scroller.scrollTo({ left: i * this.layoutWidth * this.zoom, top: 0, behavior: instant ? 'instant' : 'smooth' });
+      if (instant) this.update();
+      return;
+    }
     const top = Math.max(0, this.pages[i].top - PAD * this.zoom);
     this.scroller.scrollTo({ top, behavior: instant ? 'instant' : 'smooth' });
     if (instant) this.update();
@@ -245,11 +349,20 @@ export class Viewer {
 
   update() {
     if (!this.pages.length) return;
-    const top = this.scroller.scrollTop;
-    const h = this.scroller.clientHeight;
-    this.first = this.pageAt(top);
-    this.last = this.pageAt(top + h);
-    const cur = this.pageAt(top + h * 0.4);
+    let cur;
+    if (this.single) {
+      const left = this.scroller.scrollLeft;
+      const w = this.scroller.clientWidth;
+      this.first = this.slotAt(left);
+      this.last = this.slotAt(left + w - 1);
+      cur = this.slotAt(left + w / 2);
+    } else {
+      const top = this.scroller.scrollTop;
+      const h = this.scroller.clientHeight;
+      this.first = this.pageAt(top);
+      this.last = this.pageAt(top + h);
+      cur = this.pageAt(top + h * 0.4);
+    }
     if (cur !== this.current) {
       this.current = cur;
       this.updateBookmarkButton();
@@ -267,7 +380,7 @@ export class Viewer {
 
   targetScale(p) {
     const dpr = Math.min(window.devicePixelRatio || 1, 3);
-    let s = (this.pageWidth * dpr) / p.w;
+    let s = (p.width * dpr) / p.w;
     const px = p.w * p.h * s * s;
     if (px > MAX_CANVAS_PX) s *= Math.sqrt(MAX_CANVAS_PX / px);
     return s;
@@ -396,7 +509,14 @@ export class Viewer {
     this.layout();
     this.scroller.scrollLeft = cx * s + this.pagesLeft - fx;
     this.scroller.scrollTop = cy * s - fy;
+    this.resnap();
     this.scheduleUpdate();
+  }
+
+  /** One-page mode back at zoom 1: settle exactly on the page in the middle. */
+  resnap() {
+    if (!this.single || this.zoom > 1.001) return;
+    this.goToPage(this.slotAt(this.scroller.scrollLeft + this.scroller.clientWidth / 2), { instant: true });
   }
 
   animateZoom(z, fx, fy) {
@@ -485,6 +605,7 @@ export class Viewer {
       this.layout();
       this.scroller.scrollLeft = cx * s + this.pagesLeft - pz.f1.x;
       this.scroller.scrollTop = cy * s - pz.f1.y;
+      this.resnap();
       this.touchStart = null;
       this.scheduleUpdate();
       return;
@@ -496,6 +617,14 @@ export class Viewer {
     if (e.target.closest && e.target.closest('.plink')) return;
     const now = Date.now();
     this.lastTouch = now;
+    const edge = this.edgeTap(ts.x);
+    if (edge) { // turn the page right away (no double-tap wait on the edges)
+      e.preventDefault();
+      this.lastTap = null;
+      clearTimeout(this.tapTimer);
+      this.flip(edge);
+      return;
+    }
     if (this.lastTap && now - this.lastTap.time < 320 && Math.hypot(ts.x - this.lastTap.x, ts.y - this.lastTap.y) < 40) {
       this.lastTap = null;
       clearTimeout(this.tapTimer);
@@ -793,6 +922,8 @@ export class Viewer {
     this.scroller.addEventListener('click', (e) => {
       if (Date.now() - (this.lastTouch || 0) < 800 || e.target.closest('.plink') || e.detail > 1) return;
       clearTimeout(this.tapTimer);
+      const edge = this.edgeTap(e.clientX);
+      if (edge) { this.flip(edge); return; }
       this.tapTimer = setTimeout(() => this.onSingleTap(), 280);
     });
     this.scroller.addEventListener('dblclick', (e) => {
@@ -807,6 +938,16 @@ export class Viewer {
       const moved = newTop - this.scrollerTop;
       this.scrollerTop = newTop;
       if (!this.pages.length || this.pinch) return;
+      const mode = (this.single ? 'single' : 'scroll') + (this.fitsHeight() ? ':h' : '');
+      const heightFits = this.single || this.fitsHeight(); // layouts that depend on the screen height
+      const heightChanged = this.scroller.clientHeight !== this.layoutHeight;
+      if (mode !== this.layoutMode || (this.single && this.scroller.clientWidth !== this.layoutWidth)
+        || (heightFits && heightChanged && this.zoom <= 1.001)) {
+        // One page per screen / fit to height: the pages follow the screen size (rotation, bars
+        // hidden or shown). While zoomed in, a height change leaves the zoom alone.
+        this.relayoutAt(Math.max(0, this.current));
+        return;
+      }
       if (this.scroller.clientWidth === this.layoutWidth) {
         // Only the height changed (menu bar hidden/shown, keyboard): keep the pages still on screen.
         if (moved) this.scroller.scrollTop += moved;
@@ -868,7 +1009,15 @@ export class Viewer {
       items: [
         { label: t('goToPageMenu'), icon: 'page', onClick: () => this.askPage() },
         { label: t('showPageList'), icon: 'grid', onClick: () => this.openSheet('thumbs') },
-        { label: t('fitWidth'), icon: 'zoomFit', disabled: this.zoom === 1, onClick: () => this.resetZoom() },
+        this.single
+          ? { label: t('scrollView'), icon: 'docs', onClick: () => this.setMode('scroll') }
+          : { label: t('singlePageView'), icon: 'page', onClick: () => this.setMode('single') },
+        ...(!this.single && window.innerWidth > window.innerHeight
+          ? [settings.fitHeightLandscape
+            ? { label: t('fitWidth'), icon: 'zoomFit', onClick: () => this.setFitHeight(false) }
+            : { label: t('fitHeight'), icon: 'zoomFit', onClick: () => this.setFitHeight(true) }]
+          : []),
+        { label: t('resetZoom'), icon: 'zoomFit', disabled: this.zoom === 1, onClick: () => this.resetZoom() },
         ...extra,
         { label: t('savePdf'), icon: 'download', disabled: !this.blob, onClick: () => this.savePdf() },
         { label: t('info'), icon: 'info', onClick: () => this.showInfo() },

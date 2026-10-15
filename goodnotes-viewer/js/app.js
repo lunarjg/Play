@@ -1076,6 +1076,19 @@ function renderSettings() {
           </div>
         </div>
         <div class="glist-row">
+          <span class="glist-ic teal">${icon('page')}</span>
+          <span class="glist-label">${t('readingMode')}</span>
+          <div class="seg small" data-seg="readMode">
+            <button data-v="scroll" class="${settings.readMode !== 'single' ? 'on' : ''}">${t('modeScroll')}</button>
+            <button data-v="single" class="${settings.readMode === 'single' ? 'on' : ''}">${t('modeSingle')}</button>
+          </div>
+        </div>
+        <label class="glist-row">
+          <span class="glist-ic teal">${icon('zoomFit')}</span>
+          <span class="glist-label">${t('fitHeightLandscape')}<small>${t('fitHeightLandscapeSub')}</small></span>
+          <input type="checkbox" class="switch" data-set="fitHeightLandscape" ${settings.fitHeightLandscape ? 'checked' : ''}>
+        </label>
+        <div class="glist-row">
           <span class="glist-ic teal">${icon('grid')}</span>
           <span class="glist-label">${t('docView')}</span>
           <div class="seg small" data-seg="view">
@@ -1135,7 +1148,7 @@ function renderSettings() {
         if (inp.checked) askNotifications({ manual: true });
       } else if (key === 'syncWifiOnly') {
         if (!inp.checked) sync();
-      } else if (inp.checked) prefetch();
+      } else if ((key === 'autoDownload' || key === 'wifiOnly') && inp.checked) prefetch();
     };
   });
   $$('.seg[data-seg] button', main).forEach((b) => {

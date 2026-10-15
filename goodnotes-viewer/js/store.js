@@ -30,6 +30,8 @@ const DEFAULT_SETTINGS = {
   view: 'grid', // grid | list
   syncMinutes: 5,
   syncWifiOnly: false,
+  readMode: 'scroll', // viewer: scroll | single (one page at a time)
+  fitHeightLandscape: false, // viewer: whole page on screen when the phone is sideways
   bgSync: true, // Android app: check Drive for updated notes in the background
   bgNotify: true,
   lang: 'auto', // auto | ko | en | ja | zh | es

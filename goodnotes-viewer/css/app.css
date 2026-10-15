@@ -460,6 +460,9 @@ button.glist-row:active, a.glist-row:active, label.glist-row:active { background
 }
 .sizer { position: relative; }
 .pages { position: absolute; top: 0; left: 0; transform-origin: 0 0; }
+/* one page at a time: pages side by side, a swipe or tap turns exactly one page (off while zoomed in) */
+.scroller.snap { scroll-snap-type: x mandatory; }
+.scroller.snap .page { scroll-snap-align: center; scroll-snap-stop: always; }
 .page { position: absolute; background: #fff; box-shadow: var(--page-shadow); overflow: hidden; border-radius: 4px; }
 .page canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .plink { position: absolute; display: block; border-radius: 4px; z-index: 1; }
@@ -556,7 +559,7 @@ button.glist-row:active, a.glist-row:active, label.glist-row:active { background
 
 /* bottom sheet with a grab handle; icon on the left */
 .asheet {
-  position: absolute; left: 0; right: 0; bottom: 0;
+  position: absolute; left: 0; right: 0; bottom: 0; max-height: calc(100% - var(--sat) - 12px); /* landscape: scroll inside */
   max-width: 480px; margin: 0 auto; padding: 10px 10px calc(10px + var(--sab));
   background: var(--sheet); border-radius: 26px 26px 0 0;
   transform: translateY(105%); transition: transform .28s cubic-bezier(.2, .8, .2, 1);
@@ -564,10 +567,11 @@ button.glist-row:active, a.glist-row:active, label.glist-row:active { background
 }
 .asheet::before { content: ""; width: 38px; height: 5px; border-radius: 3px; background: var(--text3); opacity: .5; align-self: center; margin-bottom: 6px; }
 .ov.open .asheet { transform: none; }
-.asheet-head { padding: 8px 14px 12px; }
+.asheet-head { flex: none; padding: 8px 14px 12px; }
 .asheet-head b { display: block; font-size: 16px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .asheet-head small { display: block; font-size: 12.5px; color: var(--text2); margin-top: 2px; }
-.asheet-group { display: flex; flex-direction: column; }
+.asheet-group { display: flex; flex-direction: column; flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.asheet-item { flex: none; }
 .asheet-item {
   display: flex; flex-direction: row-reverse; align-items: center; justify-content: flex-end; gap: 14px; width: 100%;
   height: 52px; padding: 0 14px; font-size: 16px; font-weight: 500; color: var(--text); border-radius: 14px;
@@ -575,7 +579,7 @@ button.glist-row:active, a.glist-row:active, label.glist-row:active { background
 .asheet-item .ic { width: 22px; height: 22px; color: var(--text2); }
 .asheet-item.danger, .asheet-item.danger .ic { color: var(--danger); }
 .asheet-item:active { background: var(--fill); }
-.asheet-cancel { height: 50px; margin-top: 6px; border-radius: 14px; font-size: 16px; font-weight: 700; color: var(--text2); background: var(--fill); }
+.asheet-cancel { flex: none; height: 50px; margin-top: 6px; border-radius: 14px; font-size: 16px; font-weight: 700; color: var(--text2); background: var(--fill); }
 
 .alert {
   position: absolute; left: 50%; top: 45%; width: min(320px, calc(100vw - 40px));
@@ -684,4 +688,17 @@ body.in-viewer #toast { bottom: calc(84px + var(--sab)); }
   .items.row { grid-auto-columns: 136px; padding-left: 32px; padding-right: 32px; }
   .section-title { margin-left: 32px; margin-right: 32px; }
   .glist, .items.list, .banner { margin-left: auto; margin-right: auto; max-width: 720px; }
+}
+
+/* ---------------------------------------------------------------- short screens (phone sideways) */
+@media (max-height: 500px) {
+  body.has-tabs { --tabs-h: 36px; }
+  .tab { height: 32px; }
+  .tab-home { height: 30px; margin-bottom: 3px; }
+  .vbar-row { height: 46px; }
+  .vtitle { flex-direction: row; align-items: baseline; gap: 8px; }
+  .vbar .vtitle-sub { flex: none; }
+  body.has-tabs .vsearch-results { top: 50px; }
+  .vsearch { height: 46px; }
+  .vdock { height: 46px; bottom: calc(8px + var(--sab)); }
 }
