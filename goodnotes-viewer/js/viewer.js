@@ -505,21 +505,26 @@ export class Viewer {
     const s = z / this.zoom;
     const cx = this.scroller.scrollLeft + fx - this.pagesLeft;
     const cy = this.scroller.scrollTop + fy;
+    const keep = this.current;
     this.zoom = z;
     this.layout();
     this.scroller.scrollLeft = cx * s + this.pagesLeft - fx;
     this.scroller.scrollTop = cy * s - fy;
-    this.resnap();
+    this.resnap(keep);
     this.scheduleUpdate();
   }
 
-  /** One-page mode back at zoom 1: settle exactly on the page in the middle. */
-  resnap() {
+  /**
+   * One-page mode back at zoom 1: settle on the page that was being read. (The zoom anchor can
+   * land in the neighbouring slot, e.g. after panning to a page's right edge.)
+   */
+  resnap(keep = this.current) {
     if (!this.single || this.zoom > 1.001) return;
-    this.goToPage(this.slotAt(this.scroller.scrollLeft + this.scroller.clientWidth / 2), { instant: true });
+    const i = keep >= 0 ? keep : this.slotAt(this.scroller.scrollLeft + this.scroller.clientWidth / 2);
+    this.goToPage(i, { instant: true });
   }
 
-  animateZoom(z, fx, fy) {
+  animateZoom(z, fx, fy, onDone) {
     z = clamp(z, MIN_ZOOM, MAX_ZOOM);
     const s = z / this.zoom;
     const cx = this.scroller.scrollLeft + fx - this.pagesLeft;
@@ -535,13 +540,20 @@ export class Viewer {
       el.style.transformOrigin = '';
       this.pinch = null;
       this.applyZoom(z, fx, fy);
+      if (onDone) onDone();
     }, 230);
   }
 
+  /** "원래 크기로": zoom out around the reading line, so the same page stays current. */
   resetZoom() {
     if (this.zoom === 1) return;
+    const keep = this.current;
+    const w = this.scroller.clientWidth;
     const h = this.scroller.clientHeight;
-    this.animateZoom(1, 0, h / 2);
+    this.animateZoom(1, w / 2, h * 0.4, () => {
+      this.update();
+      if (keep >= 0 && keep !== this.current) this.goToPage(keep, { instant: true }); // near the document's ends
+    });
   }
 
   localPoint(clientX, clientY) {
@@ -601,11 +613,12 @@ export class Viewer {
       const cy = pz.sy + pz.f0.y;
       this.pagesEl.style.transform = '';
       this.pinch = null;
+      const keep = this.current;
       this.zoom = z1;
       this.layout();
       this.scroller.scrollLeft = cx * s + this.pagesLeft - pz.f1.x;
       this.scroller.scrollTop = cy * s - pz.f1.y;
-      this.resnap();
+      this.resnap(keep);
       this.touchStart = null;
       this.scheduleUpdate();
       return;
