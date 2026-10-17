@@ -18,6 +18,7 @@ import android.net.NetworkCapabilities;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
 import android.provider.MediaStore;
 import android.provider.OpenableColumns;
 import android.util.Base64;
@@ -68,6 +69,8 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Hosts the bundled web app (assets = /goodnotes-viewer) in a WebView and provides the few
@@ -87,6 +90,18 @@ public class MainActivity extends ComponentActivity {
     private int insetTopCss;
     private int insetBottomCss;
     private ConnectivityManager.NetworkCallback netCallback;
+    /** Files being written to Downloads in pieces (see Bridge.beginFile). */
+    private final Map<String, PendingFile> pendingFiles = new ConcurrentHashMap<>();
+
+    private static final class PendingFile {
+        final Uri uri;
+        final OutputStream out;
+
+        PendingFile(Uri uri, OutputStream out) {
+            this.uri = uri;
+            this.out = out;
+        }
+    }
     /** True while the app is on screen: the page syncs by itself, so SyncWorker stays quiet. */
     static volatile boolean onScreen;
 
@@ -377,6 +392,14 @@ public class MainActivity extends ComponentActivity {
         return true;
     }
 
+    /** File or folder name without the characters Android doesn't allow. */
+    private static String cleanName(String s, String fallback) {
+        String c = s == null ? "" : s.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]", "_").trim();
+        while (c.startsWith(".")) c = c.substring(1);
+        if (c.length() > 120) c = c.substring(0, 120);
+        return c.isEmpty() ? fallback : c;
+    }
+
     private String displayName(Uri uri) {
         try (Cursor c = getContentResolver().query(uri, new String[] {OpenableColumns.DISPLAY_NAME}, null, null, null)) {
             if (c != null && c.moveToFirst()) {
@@ -572,24 +595,67 @@ public class MainActivity extends ComponentActivity {
             runOnUiThread(() -> MainActivity.this.openExternal(Uri.parse(url)));
         }
 
-        /** Saves a PDF into the phone's Download folder. Returns true on success. */
+        /**
+         * Start saving a file into the phone's Download folder (optionally Download/folder).
+         * The page then sends it with appendFile in base64 pieces and finishes with endFile.
+         * Returns an id, or "" when the file can't be created.
+         */
         @JavascriptInterface
-        public boolean savePdf(String base64, String name) {
+        public String beginFile(String name, String mime, String folder) {
             try {
-                byte[] bytes = Base64.decode(base64, Base64.DEFAULT);
                 ContentValues v = new ContentValues();
-                v.put(MediaStore.Downloads.DISPLAY_NAME, name);
-                v.put(MediaStore.Downloads.MIME_TYPE, "application/pdf");
+                v.put(MediaStore.Downloads.DISPLAY_NAME, cleanName(name, "file"));
+                v.put(MediaStore.Downloads.MIME_TYPE, mime == null || mime.isEmpty() ? "application/octet-stream" : mime);
+                if (folder != null && !folder.trim().isEmpty()) {
+                    v.put(MediaStore.Downloads.RELATIVE_PATH,
+                            Environment.DIRECTORY_DOWNLOADS + "/" + cleanName(folder, "Note Viewer"));
+                }
                 v.put(MediaStore.Downloads.IS_PENDING, 1);
                 Uri uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
-                if (uri == null) return false;
-                try (OutputStream os = getContentResolver().openOutputStream(uri)) {
-                    if (os == null) return false;
-                    os.write(bytes);
+                if (uri == null) return "";
+                OutputStream os = getContentResolver().openOutputStream(uri);
+                if (os == null) {
+                    getContentResolver().delete(uri, null, null);
+                    return "";
                 }
-                v.clear();
+                String id = UUID.randomUUID().toString();
+                pendingFiles.put(id, new PendingFile(uri, os));
+                return id;
+            } catch (Exception e) {
+                return "";
+            }
+        }
+
+        @JavascriptInterface
+        public boolean appendFile(String id, String base64) {
+            PendingFile f = pendingFiles.get(id);
+            if (f == null) return false;
+            try {
+                f.out.write(Base64.decode(base64, Base64.DEFAULT));
+                return true;
+            } catch (Exception e) {
+                return false;
+            }
+        }
+
+        /** Finish (ok) or throw away (!ok) a file started with beginFile. Returns true when saved. */
+        @JavascriptInterface
+        public boolean endFile(String id, boolean ok) {
+            PendingFile f = pendingFiles.remove(id);
+            if (f == null) return false;
+            try {
+                f.out.close();
+            } catch (IOException e) {
+                ok = false;
+            }
+            try {
+                if (!ok) {
+                    getContentResolver().delete(f.uri, null, null);
+                    return false;
+                }
+                ContentValues v = new ContentValues();
                 v.put(MediaStore.Downloads.IS_PENDING, 0);
-                getContentResolver().update(uri, v, null, null);
+                getContentResolver().update(f.uri, v, null, null);
                 return true;
             } catch (Exception e) {
                 return false;

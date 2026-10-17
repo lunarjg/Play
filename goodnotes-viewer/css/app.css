@@ -533,8 +533,63 @@ button.glist-row:active, a.glist-row:active, label.glist-row:active { background
   padding: var(--sat) 8px 0; height: calc(60px + var(--sat));
   background: var(--bar); box-shadow: 0 1px 0 var(--sep);
 }
-.sheet-head .seg { grid-column: 2; }
-.sheet-head .textbtn { grid-column: 3; justify-self: end; }
+.sheet-head { grid-template-columns: minmax(44px, auto) minmax(0, 1fr) minmax(44px, auto); gap: 4px; }
+.sheet-head .seg, .sheet-head .pick-count { grid-column: 2; grid-row: 1; justify-self: center; max-width: 100%; }
+.sheet-head .seg { grid-auto-columns: auto; }
+.sheet-head .seg button { padding: 6px 7px; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; }
+.sheet-head .sheet-left.ibtn { color: var(--accent); }
+.sheet-head .sheet-left { grid-column: 1; justify-self: start; }
+.sheet-head .sheet-right { grid-column: 3; justify-self: end; }
+.sheet-head [hidden] { display: none !important; }
+.sheet-head .pick-count { font-size: 16px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.sheet-foot {
+  flex: none; display: flex; justify-content: center; padding: 10px 16px calc(12px + var(--sab));
+  background: var(--bar); box-shadow: 0 -1px 0 var(--sep);
+}
+.sheet-foot[hidden] { display: none; }
+.pick-export {
+  display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; max-width: 420px; height: 48px;
+  border-radius: 14px; background: var(--accent); color: #fff; font-size: 16px; font-weight: 700;
+}
+.pick-export .ic { width: 20px; height: 20px; }
+.pick-export:disabled { opacity: .4; }
+/* picking pages: a check circle on each thumbnail */
+.thumbgrid .thumb { position: relative; }
+.thumb-check {
+  position: absolute; right: 6px; top: 6px; width: 26px; height: 26px; border-radius: 50%; display: none; place-items: center;
+  background: rgba(255, 255, 255, .92); color: transparent; box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .22), 0 1px 3px rgba(0, 0, 0, .2);
+}
+.thumb-check .ic { width: 16px; height: 16px; stroke-width: 3; }
+.picking .thumb-check { display: grid; }
+.picking .thumb.picked .thumb-check { background: var(--accent); color: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .25); }
+.picking .thumbgrid .thumb.picked .thumb-img { outline-color: var(--accent); }
+.picking .thumbgrid .thumb:not(.picked) .thumb-img { opacity: .75; }
+.picking .thumbgrid .thumb.current:not(.picked) .thumb-img { outline-color: transparent; }
+.picking .thumbgrid .thumb.current span { background: none; color: var(--text2); }
+.picking .thumbgrid .thumb.picked span { color: var(--accent); }
+
+/* export sheet */
+.xsheet { gap: 4px; overflow-y: auto; overscroll-behavior: contain; }
+.xrow { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 6px 14px; }
+.xrow[hidden] { display: none; }
+.xlabel { flex: 1; min-width: 0; font-size: 15px; font-weight: 600; }
+.xlabel small { display: block; font-size: 12.5px; font-weight: 500; color: var(--text2); margin-top: 2px; }
+.xname { flex-direction: column; align-items: stretch; gap: 6px; }
+.xname-field {
+  display: flex; align-items: center; height: 46px; padding: 0 12px; border-radius: 12px;
+  background: var(--fill); box-shadow: inset 0 0 0 1px transparent; cursor: text;
+}
+.xname-field:focus-within { box-shadow: inset 0 0 0 1.5px var(--accent); background: var(--bg); }
+.xname-field input { flex: 1; min-width: 0; border: 0; background: none; outline: none; font: inherit; font-size: 15px; color: var(--text); }
+.xext { flex: none; font-size: 14px; color: var(--text2); max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.xbtns { display: flex; gap: 8px; margin-top: 8px; }
+.xbtns button { flex: 1; height: 50px; border-radius: 14px; font-size: 16px; font-weight: 700; background: var(--fill); color: var(--text2); }
+.xbtns .strong { background: var(--accent); color: #fff; }
+.xbtns button:disabled { opacity: .5; }
+.xprogress { padding: 4px 14px 0; font-size: 13px; color: var(--text2); display: grid; gap: 6px; }
+.xprogress[hidden] { display: none; }
+.xprogress .progress { height: 6px; border-radius: 3px; background: var(--fill); overflow: hidden; }
+.xprogress .progress i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .2s; }
 .sheet-body { flex: 1; overflow-y: auto; padding-bottom: var(--sab); }
 .thumbgrid {
   display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));

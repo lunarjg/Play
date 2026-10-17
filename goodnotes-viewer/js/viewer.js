@@ -4,8 +4,9 @@
 
 import { openPdf, renderToCanvas, extractText } from './pdf.js';
 import { docState, updateDocState, kv, settings, saveSettings } from './store.js';
-import { $, $$, esc, toast, dialog, actionSheet, fmtDate, fmtSize } from './ui.js';
-import { hydrateIcons } from './icons.js';
+import { $, $$, esc, toast, dialog, actionSheet, mountOverlay, fmtDate, fmtSize } from './ui.js';
+import { icon, hydrateIcons } from './icons.js';
+import { extractPdf, pageToPng, makeZip, saveFile, safeFileName } from './export.js';
 import { t } from './i18n.js';
 
 const PAD = 10; // side/top padding at zoom 1 (CSS px)
@@ -38,6 +39,8 @@ export class Viewer {
     this.zoom = 1;
     this.gen = 0;
     this.pages = [];
+    this.picking = false; // page list: choosing pages to export
+    this.picked = new Set();
     this.bindEvents();
   }
 
@@ -137,6 +140,7 @@ export class Viewer {
 
   /** Close in-viewer panels (for the Android back button). Returns true when something closed. */
   handleBack() {
+    if (!this.sheet.hidden && this.picking) { this.setPicking(false); return true; }
     if (!this.sheet.hidden) { this.closeSheet(); return true; }
     if (!this.searchBar.hidden) { this.closeSearch(); return true; }
     return false;
@@ -755,6 +759,7 @@ export class Viewer {
   }
 
   closeSheet() {
+    if (this.picking) this.setPicking(false);
     if (this.thumbObserver) { this.thumbObserver.disconnect(); this.thumbObserver = null; }
     this.sheet.classList.remove('open');
     this.sheet.hidden = true;
@@ -766,6 +771,9 @@ export class Viewer {
     const body = $('.sheet-body', this.sheet);
     if (this.thumbObserver) { this.thumbObserver.disconnect(); this.thumbObserver = null; }
     body.scrollTop = 0;
+    this.sheetTab = tab;
+    if (this.picking) this.setPicking(false);
+    $('.sheet-left', this.sheet).hidden = tab === 'outline';
     if (tab === 'outline') { this.renderOutline(body); return; }
     const all = this.pages.map((p) => p.i + 1);
     const nums = tab === 'bookmarks' ? (docState(this.meta.id).bookmarks || []).filter((n) => n <= this.pages.length) : all;
@@ -778,6 +786,7 @@ export class Viewer {
       const p = this.pages[n - 1];
       return `<button class="thumb ${n - 1 === this.current ? 'current' : ''}" data-n="${n}">
         <div class="thumb-img" style="aspect-ratio:${p.w}/${p.h}"></div>
+        <i class="thumb-check">${icon('check')}</i>
         <span>${n}</span></button>`;
     }).join('')}</div>`;
     this.thumbCache = this.thumbCache || new Map();
@@ -790,10 +799,176 @@ export class Viewer {
     }, { root: body, rootMargin: '200px' });
     $$('.thumb', body).forEach((b) => {
       this.thumbObserver.observe(b);
-      b.onclick = () => { this.closeSheet(); this.goToPage(+b.dataset.n - 1, { instant: true }); };
+      b.onclick = () => {
+        if (this.picking) { this.togglePick(+b.dataset.n); return; }
+        this.closeSheet();
+        this.goToPage(+b.dataset.n - 1, { instant: true });
+      };
     });
     const cur = $('.thumb.current', body);
     if (cur) cur.scrollIntoView({ block: 'center' });
+  }
+
+  // ------------------------------------------------------------------ choose pages → export
+  setPicking(on) {
+    this.picking = on;
+    this.picked.clear();
+    const head = $('.sheet-head', this.sheet);
+    $('.seg', head).hidden = on;
+    $('.pick-count', head).hidden = !on;
+    const left = $('.sheet-left', head);
+    left.dataset.act = on ? 'pick-all' : 'pick-start';
+    left.className = (on ? 'textbtn' : 'ibtn') + ' sheet-left';
+    const right = $('.sheet-right', head);
+    right.dataset.act = on ? 'pick-cancel' : 'thumbs-close';
+    right.className = (on ? 'ibtn' : 'textbtn strong') + ' sheet-right';
+    if (on) { right.innerHTML = icon('x'); right.setAttribute('aria-label', t('cancel')); } else { right.textContent = t('done'); right.removeAttribute('aria-label'); }
+    $('.sheet-foot', this.sheet).hidden = !on;
+    const body = $('.sheet-body', this.sheet);
+    body.classList.toggle('picking', on);
+    $$('.thumb.picked', body).forEach((b) => b.classList.remove('picked'));
+    this.updatePickUi();
+  }
+
+  togglePick(n) {
+    if (this.picked.has(n)) this.picked.delete(n); else this.picked.add(n);
+    const b = $(`.thumb[data-n="${n}"]`, this.sheet);
+    if (b) b.classList.toggle('picked', this.picked.has(n));
+    this.updatePickUi();
+  }
+
+  pickAll() {
+    const thumbs = $$('.thumb', this.sheet);
+    const all = thumbs.length && this.picked.size === thumbs.length;
+    this.picked.clear();
+    thumbs.forEach((b) => {
+      if (!all) this.picked.add(+b.dataset.n);
+      b.classList.toggle('picked', !all);
+    });
+    this.updatePickUi();
+  }
+
+  updatePickUi() {
+    const left = $('.sheet-left', this.sheet);
+    if (!this.picking) { left.innerHTML = icon('checkCircle'); return; }
+    const n = this.picked.size;
+    const total = $$('.thumb', this.sheet).length;
+    left.textContent = n && n === total ? t('deselectAll') : t('selectAll');
+    $('.pick-count', this.sheet).textContent = n ? t('pagesSelected', { n }) : t('pickPages');
+    $('.pick-export', this.sheet).disabled = !n;
+  }
+
+  /** Export sheet: PDF or images (optionally one ZIP), with an editable file name. */
+  openExport() {
+    const nums = [...this.picked].sort((a, b) => a - b);
+    if (!nums.length || !this.blob || !this.doc) return;
+    const base = safeFileName(this.meta.name);
+    let fmt = kv.get('exportFormat', 'pdf') === 'image' ? 'image' : 'pdf';
+    let zip = !!kv.get('exportZip', false);
+    const html = `
+      <div class="asheet xsheet" role="dialog">
+        <div class="asheet-head"><b>${esc(t('exportTitle'))}</b><small>${esc(t('exportPages', { n: nums.length, list: pageRanges(nums) }))}</small></div>
+        <div class="xrow"><span class="xlabel">${esc(t('exportFormat'))}</span>
+          <div class="seg" data-x="fmt"><button data-v="pdf">PDF</button><button data-v="image">${esc(t('formatImage'))}</button></div>
+        </div>
+        <label class="xrow xname"><span class="xlabel">${esc(t('fileName'))}</span>
+          <span class="xname-field"><input type="text" value="${esc(base)}" enterkeyhint="done" autocomplete="off" autocapitalize="off" spellcheck="false"><span class="xext"></span></span>
+        </label>
+        <label class="xrow" data-x="ziprow"><span class="xlabel">${esc(t('zipImages'))}<small></small></span><input type="checkbox" class="switch" data-x="zip"></label>
+        <div class="xprogress" hidden><span></span><div class="progress"><i></i></div></div>
+        <div class="xbtns"><button data-x="cancel">${esc(t('cancel'))}</button><button class="strong" data-x="go">${esc(t('exportGo'))}</button></div>
+      </div>`;
+    const { wrap, close } = mountOverlay(html, 'ov-sheet');
+    const q = (sel) => wrap.querySelector(sel);
+    const input = q('input[type=text]');
+    const zipBox = q('[data-x=zip]');
+    zipBox.checked = zip;
+    let busy = false;
+    let cancelled = false;
+    const name = () => safeFileName(input.value, base);
+    const refresh = () => {
+      const multi = nums.length > 1;
+      $$('[data-x=fmt] button', wrap).forEach((b) => b.classList.toggle('on', b.dataset.v === fmt));
+      q('[data-x=ziprow]').hidden = fmt !== 'image' || !multi;
+      q('[data-x=ziprow] small').textContent = zip ? t('zipImagesSub') : t('imagesFolderHint', { folder: name() });
+      const pad = String(this.pages.length).length;
+      q('.xext').textContent = fmt === 'pdf' ? '.pdf'
+        : multi && zip ? '.zip'
+          : multi ? `_${String(nums[0]).padStart(pad, '0')}.png …` : '.png';
+    };
+    refresh();
+    $$('[data-x=fmt] button', wrap).forEach((b) => {
+      b.onclick = () => { if (busy) return; fmt = b.dataset.v; kv.set('exportFormat', fmt); refresh(); };
+    });
+    zipBox.onchange = () => { zip = zipBox.checked; kv.set('exportZip', zip); refresh(); };
+    input.oninput = refresh;
+    input.onkeydown = (e) => { if (e.key === 'Enter') input.blur(); };
+    const shut = () => { cancelled = true; close(); };
+    wrap.querySelector('.ov-backdrop').onclick = () => { if (!busy) shut(); };
+    q('[data-x=cancel]').onclick = shut;
+    const progress = (text, frac) => {
+      const box = q('.xprogress');
+      box.hidden = false;
+      q('.xprogress span').textContent = text;
+      q('.xprogress i').style.width = frac == null ? '100%' : Math.round(frac * 100) + '%';
+    };
+    q('[data-x=go]').onclick = async () => {
+      if (busy) return;
+      busy = true;
+      q('[data-x=go]').disabled = true;
+      input.disabled = zipBox.disabled = true;
+      const file = name();
+      try {
+        const msg = fmt === 'pdf'
+          ? await this.exportPdf(nums, file, progress)
+          : await this.exportImages(nums, file, nums.length > 1 && zip, progress, () => cancelled);
+        if (cancelled) return;
+        close();
+        this.setPicking(false);
+        toast(msg, { duration: 4500 });
+      } catch (e) {
+        console.error(e);
+        if (cancelled) return;
+        busy = false;
+        q('[data-x=go]').disabled = false;
+        input.disabled = zipBox.disabled = false;
+        q('.xprogress').hidden = true;
+        toast(t('exportFailed', { e: e.message || e }), { duration: 4500 });
+      }
+    };
+  }
+
+  async exportPdf(nums, file, progress) {
+    progress(t('exportingPdf'), null);
+    const blob = nums.length === this.pages.length && nums.every((n, i) => n === i + 1)
+      ? this.blob // every page in order: the original file as it is
+      : await extractPdf(this.blob, nums);
+    progress(t('exportingSave'), null);
+    const name = file + '.pdf';
+    if (!(await saveFile(blob, name))) throw new Error(t('saveFailed'));
+    return t('savedToDownloads', { name });
+  }
+
+  async exportImages(nums, file, zip, progress, isCancelled) {
+    const pad = String(this.pages.length).length;
+    const multi = nums.length > 1;
+    const files = [];
+    for (let k = 0; k < nums.length; k++) {
+      if (isCancelled()) return '';
+      progress(t('exportingImages', { i: k + 1, n: nums.length }), k / nums.length);
+      const png = await pageToPng(this.doc, nums[k]);
+      const name = multi ? `${file}_${String(nums[k]).padStart(pad, '0')}.png` : `${file}.png`;
+      if (zip) files.push({ name, blob: png });
+      else if (!(await saveFile(png, name, { folder: multi ? file : '' }))) throw new Error(t('saveFailed'));
+    }
+    if (zip) {
+      progress(t('exportingSave'), null);
+      const name = file + '.zip';
+      if (!(await saveFile(await makeZip(files), name))) throw new Error(t('saveFailed'));
+      return t('savedToDownloads', { name });
+    }
+    if (!multi) return t('savedToDownloads', { name: file + '.png' });
+    return t('imagesSaved', { n: nums.length, where: window.GNVNative ? t('downloadsFolder', { folder: file }) : file });
   }
 
   async fillThumb(btn) {
@@ -987,6 +1162,10 @@ export class Viewer {
       if (act === 'back') this.onBack();
       else if (act === 'thumbs') this.openSheet('thumbs');
       else if (act === 'thumbs-close') this.closeSheet();
+      else if (act === 'pick-start') this.setPicking(true);
+      else if (act === 'pick-all') this.pickAll();
+      else if (act === 'pick-cancel') this.setPicking(false);
+      else if (act === 'pick-export') this.openExport();
       else if (act === 'bookmark') this.toggleBookmark();
       else if (act === 'menu') this.openMenu();
       else if (act === 'search') this.openSearch();
@@ -1038,23 +1217,23 @@ export class Viewer {
     });
   }
 
-  savePdf() {
+  async savePdf() {
     if (!this.blob) return;
-    const name = this.meta.name.replace(/[\\/:*?"<>|]/g, '_') + '.pdf';
-    if (window.GNVNative) {
-      const reader = new FileReader();
-      reader.onload = () => {
-        const ok = window.GNVNative.savePdf(String(reader.result).split(',')[1], name);
-        toast(ok ? t('savedToDownloads', { name }) : t('saveFailed'));
-      };
-      reader.readAsDataURL(this.blob);
-      return;
-    }
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(this.blob);
-    a.download = name;
-    document.body.appendChild(a);
-    a.click();
-    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    const name = safeFileName(this.meta.name) + '.pdf';
+    const ok = await saveFile(this.blob, name);
+    toast(ok ? t('savedToDownloads', { name }) : t('saveFailed'));
   }
+}
+
+/** [1,2,3,5,8,9] → "1–3, 5, 8–9" (shortened when long). */
+function pageRanges(nums) {
+  const out = [];
+  for (let i = 0; i < nums.length; i++) {
+    let j = i;
+    while (j + 1 < nums.length && nums[j + 1] === nums[j] + 1) j++;
+    out.push(j > i ? `${nums[i]}–${nums[j]}` : `${nums[i]}`);
+    i = j;
+  }
+  const s = out.join(', ');
+  return s.length > 48 ? s.slice(0, 46).replace(/,\s*[^,]*$/, '') + ' …' : s;
 }

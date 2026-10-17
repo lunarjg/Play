@@ -23,7 +23,7 @@ export function toast(msg, { action, onAction, duration = 2600 } = {}) {
   toastTimer = setTimeout(hide, action ? Math.max(duration, 6000) : duration);
 }
 
-function mountOverlay(html, cls) {
+export function mountOverlay(html, cls) {
   const root = $('#overlay');
   const wrap = document.createElement('div');
   wrap.className = 'ov ' + cls;
