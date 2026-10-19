@@ -11,7 +11,10 @@ Google 드라이브에 백업된 PDF 노트를 휴대폰에서 보기 좋게 보
 | 가격 | 첫 출시는 **무료** 권장 (유료화는 아래 8번) |
 
 이 폴더에는 출시에 필요한 문서가 모여 있습니다.
-- [`store-listing.md`](store-listing.md): 스토어 등록 문구 (한국어/영어)
+- **[`play-console.md`](play-console.md): Play Console 화면별 입력값 — 실제 등록은 이 문서를 따라 하면 됩니다**
+- [`store-listing.md`](store-listing.md): 스토어 등록 문구 (한국어·영어·일본어·중국어·스페인어) + 출시 노트
+- [`assets/`](assets/): 그래픽 이미지(1024×500)와 휴대폰 스크린샷(1080×1920, 한국어·영어 각 6장)
+- [`security.md`](security.md): 보안 점검 기록
 - [`data-safety.md`](data-safety.md): 데이터 보안 양식 답변
 - [`make-upload-key.sh`](make-upload-key.sh): 업로드 키 생성 스크립트
 - 개인정보처리방침과 오픈소스 라이선스는 앱 안에 들어 있습니다 ([`../goodnotes-viewer/privacy.html`](../goodnotes-viewer/privacy.html), [`licenses.html`](../goodnotes-viewer/licenses.html)).
@@ -69,10 +72,10 @@ Play Console과 Google Cloud 모두 **누구나 열 수 있는 URL**이 필요�
   - 이 저장소는 비공개라 여기서는 GitHub Pages를 무료로 쓸 수 없습니다.
 
 ### 6. 스토어 등록정보
-- [ ] 제목·간단한 설명·자세한 설명: [`store-listing.md`](store-listing.md)
+- [x] 제목·간단한 설명·자세한 설명 (5개 언어): [`store-listing.md`](store-listing.md)
 - [ ] 앱 아이콘 512×512 PNG: `goodnotes-viewer/icons/icon-512.png`
-- [ ] 그래픽 이미지 1024×500 (새로 제작)
-- [ ] 휴대폰 스크린샷 2~8장 (권장 1080×2340 세로): 서재 홈(이어 읽기), 노트 보기(페이지 슬라이더), 썸네일, 설정
+- [x] 그래픽 이미지 1024×500: `assets/feature-graphic-ko.png`, `-en.png`
+- [x] 휴대폰 스크린샷 6장 (1080×1920, 9:16): `assets/phone-ko/`, `assets/phone-en/` — 샘플 노트로 찍은 실제 앱 화면
 - [ ] 스크린샷과 설명에 **다른 회사의 로고·앱 화면·상표를 크게 넣지 않기**
 
 ### 7. 앱 콘텐츠 (Play Console → 정책 → 앱 콘텐츠)
@@ -99,11 +102,10 @@ Play Console과 Google Cloud 모두 **누구나 열 수 있는 URL**이 필요�
 앱 화면: 한국어, English, 日本語, 简体中文, Español. 기기 언어를 따르고, 설정 → 언어에서 바꿀 수 있습니다. 지원하지 않는 언어는 영어로 표시됩니다.
 - 번역은 `goodnotes-viewer/js/i18n.js` 한 파일에 모여 있습니다. 새 언어는 각 항목에 한 칸씩 추가하고 `LANGS`에 등록하면 됩니다.
 - 개발자용 연결 설정 안내는 한국어와 영어만 있습니다.
-- Play Console에서도 스토어 등록정보를 언어별로 추가하세요. 현재 초안은 한국어와 영어입니다(`store-listing.md`).
+- Play Console에서도 스토어 등록정보를 언어별로 추가하세요. 5개 언어 모두 `store-listing.md`에 있습니다.
 
 ## 남은 개발 과제 (추천 순서)
-1. `drive.file` + 파일 선택기 방식 검토 (4번 C)
-2. 스토어 등록정보 일본어·중국어·스페인어 번역
-3. 태블릿 레이아웃 다듬기
+1. `drive.file` + 파일 선택기 방식 검토 (4번 C) — 누구나 쓰는 정식 출시를 원할 때
+2. 태블릿 레이아웃 다듬기
 
 브랜드 디자인(아이콘, "종이와 잉크" 색상, 서재 홈 화면, 페이지 슬라이더)은 1.5.0에서 자체 디자인으로 바꿨습니다.

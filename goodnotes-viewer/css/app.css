@@ -244,6 +244,7 @@ body.scrolled .hdr { background: var(--bar); -webkit-backdrop-filter: blur(18px)
 .items.row {
   display: grid; grid-auto-flow: column; grid-auto-columns: 118px; gap: 14px;
   overflow-x: auto; padding: 2px 20px 8px; scroll-snap-type: x proximity; scrollbar-width: none;
+  scroll-padding-inline: 20px; /* snap cards to the padded edge, not under it */
 }
 .items.row::-webkit-scrollbar { display: none; }
 .items.row .item { scroll-snap-align: start; }
@@ -740,7 +741,7 @@ body.in-viewer #toast { bottom: calc(84px + var(--sab)); }
 
 @media (min-width: 700px) {
   .items.grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 30px 26px; padding: 4px 32px 32px; }
-  .items.row { grid-auto-columns: 136px; padding-left: 32px; padding-right: 32px; }
+  .items.row { grid-auto-columns: 136px; padding-left: 32px; padding-right: 32px; scroll-padding-inline: 32px; }
   .section-title { margin-left: 32px; margin-right: 32px; }
   .glist, .items.list, .banner { margin-left: auto; margin-right: auto; max-width: 720px; }
 }
