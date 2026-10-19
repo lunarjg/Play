@@ -70,7 +70,8 @@ export function account() {
 
 export function startAuth({ silent = false, returnTo = location.hash } = {}) {
   if (!settings.clientId) throw new Error(t('errNoClientId'));
-  const state = Math.random().toString(36).slice(2) + Date.now().toString(36);
+  // Unguessable state ties the redirect back to this tab (stops login CSRF / token injection).
+  const state = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
   sessionStorage.setItem('gnv.oauth', JSON.stringify({ state, returnTo, silent }));
   const p = new URLSearchParams({
     client_id: settings.clientId,

@@ -304,6 +304,11 @@ public class SyncWorker extends Worker {
                 .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent pi = PendingIntent.getActivity(ctx, 0, open,
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        // On the lock screen only the count shows; note names appear once the phone is unlocked.
+        Notification publicVersion = new Notification.Builder(ctx, CHANNEL)
+                .setSmallIcon(R.drawable.ic_stat_notes)
+                .setContentTitle(title)
+                .build();
         Notification n = new Notification.Builder(ctx, CHANNEL)
                 .setSmallIcon(R.drawable.ic_stat_notes)
                 .setContentTitle(title)
@@ -311,6 +316,8 @@ public class SyncWorker extends Worker {
                 .setStyle(new Notification.BigTextStyle().bigText(text))
                 .setContentIntent(pi)
                 .setAutoCancel(true)
+                .setVisibility(Notification.VISIBILITY_PRIVATE)
+                .setPublicVersion(publicVersion)
                 .build();
         nm.notify(NOTIFICATION_ID, n);
     }

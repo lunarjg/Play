@@ -81,6 +81,8 @@ public class MainActivity extends ComponentActivity {
     private static final String ORIGIN = "https://" + HOST;
     private static final String START_URL = ORIGIN + "/assets/index.html";
     private static final Scope DRIVE_READONLY = new Scope("https://www.googleapis.com/auth/drive.readonly");
+    /** Same policy as the meta tag in index.html: our own scripts only, network only to Google. */
+    private static final String CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.googleusercontent.com; font-src 'self' data: blob:; connect-src 'self' blob: data: https://www.googleapis.com https://oauth2.googleapis.com https://*.googleusercontent.com; worker-src 'self' blob:; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'";
 
     private WebView web;
     private FrameLayout root;
@@ -163,6 +165,7 @@ public class MainActivity extends ComponentActivity {
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setAllowFileAccess(false);
+        s.setAllowContentAccess(false); // shared PDFs are read natively and served as /shared/i
         s.setSupportZoom(false);
         s.setBuiltInZoomControls(false);
         s.setTextZoom(100);
@@ -174,7 +177,14 @@ public class MainActivity extends ComponentActivity {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {
                 Uri u = req.getUrl();
-                if (!HOST.equals(u.getHost()) || u.getPath() == null) return null;
+                if (!HOST.equals(u.getHost())) {
+                    // Anything the page loads from the web must come from Google Drive's servers.
+                    // Even if a script ever got injected, it could not send data anywhere else.
+                    String scheme = u.getScheme();
+                    if ("http".equals(scheme) || "https".equals(scheme)) return isAllowedRemote(u) ? null : forbidden();
+                    return null; // data:/blob: (file: and content: are switched off in the settings)
+                }
+                if (u.getPath() == null) return notFound();
                 String path = u.getPath();
                 if (path.startsWith("/assets/")) return serveAsset(path.substring("/assets/".length()));
                 if (path.startsWith("/shared/")) return serveShared(path.substring("/shared/".length()));
@@ -185,8 +195,10 @@ public class MainActivity extends ComponentActivity {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
                 Uri u = req.getUrl();
-                if (HOST.equals(u.getHost())) return false;
-                openExternal(u);
+                if (HOST.equals(u.getHost()) && "https".equals(u.getScheme())) return false;
+                // Other links open in the browser, but only when the user actually tapped one
+                // (a script can't push the user to a page) and only for web/mail links.
+                if (req.hasGesture() && !req.isRedirect() && isOpenableLink(u)) openExternal(u);
                 return true;
             }
 
@@ -349,11 +361,31 @@ public class MainActivity extends ComponentActivity {
         boolean text = mime.startsWith("text/") || mime.endsWith("json");
         Map<String, String> headers = new HashMap<>();
         headers.put("Cache-Control", "no-cache");
+        headers.put("X-Content-Type-Options", "nosniff");
+        headers.put("Content-Security-Policy", CSP);
         return new WebResourceResponse(mime, text ? "utf-8" : null, 200, "OK", headers, in);
     }
 
     private static WebResourceResponse notFound() {
         return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", new HashMap<>(), null);
+    }
+
+    private static WebResourceResponse forbidden() {
+        return new WebResourceResponse("text/plain", "utf-8", 403, "Forbidden", new HashMap<>(), null);
+    }
+
+    /** Google Drive API, token revocation and Drive thumbnails; nothing else. */
+    private static boolean isAllowedRemote(Uri u) {
+        String host = u.getHost();
+        if (!"https".equals(u.getScheme()) || host == null) return false;
+        host = host.toLowerCase(Locale.ROOT);
+        return host.equals("www.googleapis.com") || host.equals("oauth2.googleapis.com")
+                || host.endsWith(".googleusercontent.com");
+    }
+
+    private static boolean isOpenableLink(Uri u) {
+        String scheme = u.getScheme() == null ? "" : u.getScheme().toLowerCase(Locale.ROOT);
+        return scheme.equals("https") || scheme.equals("http") || scheme.equals("mailto");
     }
 
     private static String mimeFor(String path) {
@@ -385,11 +417,35 @@ public class MainActivity extends ComponentActivity {
             ArrayList<Uri> list = intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
             if (list != null) uris.addAll(list);
         }
+        uris.removeIf(u -> !isSafeSharedUri(u));
         if (uris.isEmpty()) return false;
         synchronized (sharedUris) {
             sharedUris.addAll(uris);
         }
         return true;
+    }
+
+    /**
+     * Another app may hand us any URI. Only accept content:// from other apps' providers: a
+     * file:// path or one of our own providers could trick us into "importing" (and later
+     * exporting to Downloads) this app's private files.
+     */
+    /** The only files the page may save into Downloads, by MIME type → required extension. */
+    private static String exportExtension(String mime) {
+        if ("application/pdf".equals(mime)) return ".pdf";
+        if ("image/png".equals(mime)) return ".png";
+        if ("application/zip".equals(mime)) return ".zip";
+        return null;
+    }
+
+    private boolean isSafeSharedUri(Uri u) {
+        if (u == null || !"content".equals(u.getScheme()) || u.getAuthority() == null) return false;
+        try {
+            android.content.pm.ProviderInfo p = getPackageManager().resolveContentProvider(u.getAuthority(), 0);
+            return p == null || !getPackageName().equals(p.packageName);
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     /** File or folder name without the characters Android doesn't allow. */
@@ -501,7 +557,8 @@ public class MainActivity extends ComponentActivity {
 
     private void openExternal(Uri u) {
         try {
-            startActivity(new Intent(Intent.ACTION_VIEW, u));
+            // BROWSABLE: only apps that agree to open links from the web (browsers, mail).
+            startActivity(new Intent(Intent.ACTION_VIEW, u).addCategory(Intent.CATEGORY_BROWSABLE));
         } catch (ActivityNotFoundException ignored) {
             // nothing can open it
         }
@@ -590,11 +647,6 @@ public class MainActivity extends ComponentActivity {
             });
         }
 
-        @JavascriptInterface
-        public void openExternal(String url) {
-            runOnUiThread(() -> MainActivity.this.openExternal(Uri.parse(url)));
-        }
-
         /**
          * Start saving a file into the phone's Download folder (optionally Download/folder).
          * The page then sends it with appendFile in base64 pieces and finishes with endFile.
@@ -602,10 +654,12 @@ public class MainActivity extends ComponentActivity {
          */
         @JavascriptInterface
         public String beginFile(String name, String mime, String folder) {
+            String ext = exportExtension(mime);
+            if (ext == null || name == null || !name.toLowerCase(Locale.ROOT).endsWith(ext)) return ""; // PDF / PNG / ZIP only
             try {
                 ContentValues v = new ContentValues();
                 v.put(MediaStore.Downloads.DISPLAY_NAME, cleanName(name, "file"));
-                v.put(MediaStore.Downloads.MIME_TYPE, mime == null || mime.isEmpty() ? "application/octet-stream" : mime);
+                v.put(MediaStore.Downloads.MIME_TYPE, mime);
                 if (folder != null && !folder.trim().isEmpty()) {
                     v.put(MediaStore.Downloads.RELATIVE_PATH,
                             Environment.DIRECTORY_DOWNLOADS + "/" + cleanName(folder, "Note Viewer"));

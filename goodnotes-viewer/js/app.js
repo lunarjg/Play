@@ -226,6 +226,9 @@ async function pumpCovers() {
 async function fillCover(cell, f) {
   const img = $('img', cell);
   if (!img) return;
+  // (no inline onload/onerror: the Content-Security-Policy allows only our own scripts)
+  img.onload = () => img.parentNode.classList.add('has-img');
+  img.onerror = () => img.removeAttribute('src');
   const c = await coverURL(f);
   if (c) {
     img.src = c.url;
@@ -237,7 +240,7 @@ async function fillCover(cell, f) {
     return;
   }
   if (f.source !== 'drive' || cache.isFresh(f)) queueCover(f);
-  else if (f.thumb) {
+  else if (f.thumb && /^https:\/\/[a-z0-9.-]+\.googleusercontent\.com\//i.test(f.thumb)) {
     img.referrerPolicy = 'no-referrer';
     img.src = f.thumb;
   }
@@ -561,7 +564,7 @@ function docCell(f, { showPath = false, variant = '' } = {}) {
     <a class="thumb" href="#/doc/${encodeURIComponent(f.id)}" data-open>
       <span class="selmark">${icon('check')}</span>
       <div class="cover" style="--c:${coverColor(f.name)}">
-        <img alt="" decoding="async" onload="this.parentNode.classList.add('has-img')" onerror="this.removeAttribute('src')">
+        <img alt="" decoding="async">
         <div class="cover-ph"></div>
       </div>
       ${b.updated ? '<span class="newtag">NEW</span>' : ''}
