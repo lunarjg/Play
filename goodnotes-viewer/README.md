@@ -36,7 +36,7 @@ GitHub Actions가 코드가 바뀔 때마다 APK를 자동으로 빌드해 저�
       앱은 "테스트" 상태로 두고, 7일쯤 지나 연결이 풀리면 앱에서 **연결**만 다시 누르세요.)
    5. [클라이언트](https://console.cloud.google.com/auth/clients) → **클라이언트 만들기** → 유형 **Android**
       - 패키지 이름: `io.github.lunarjg.noteviewer`
-      - SHA-1 인증서 지문: `BA:0D:3D:03:53:F2:0F:D5:79:B5:B7:DC:FA:9A:A2:97:53:48:64:49`
+      - SHA-1 인증서 지문: `19:22:1C:D8:41:D8:76:81:85:79:F8:4D:A9:89:D4:E0:0E:8F:10:E9` (GitHub Secrets에 있는 서명 키)
 4. 앱 실행 → **연결** → Google 계정 선택 → 끝. 굿노트 백업 폴더가 자동으로 선택됩니다.
 
 앱에서는 추가로 다음이 됩니다.
@@ -45,9 +45,8 @@ GitHub Actions가 코드가 바뀔 때마다 APK를 자동으로 빌드해 저�
 - **PDF로 저장**하면 휴대폰의 다운로드 폴더에 저장
 - 뒤로 가기 버튼이 시트/대화상자부터 닫음
 
-> 서명 키(`android/app/noteviewer.keystore`)는 SHA-1이 항상 같도록 저장소에 들어 있습니다.
-> 개인용으로 직접 설치하는 앱이라서 괜찮지만, 저장소를 공개로 바꿀 거라면 새 키를 만들고 Google Cloud의 SHA-1도 바꾸세요.
-> 직접 빌드: `cd android && ./gradlew assembleRelease` (Android SDK 필요)
+> 서명 키는 저장소에 없고 GitHub Secrets(`UPLOAD_*`)에만 있습니다. GitHub Actions가 그 키로 APK와 Play용 AAB를 서명합니다 (`publishing/README.md` 2번).
+> 직접 빌드: `cd android && ./gradlew assembleRelease` (Android SDK 필요, 키가 없으면 서명되지 않은 APK가 나옴)
 
 ## 🌐 웹앱으로 쓰기 (PWA)
 

@@ -28,20 +28,22 @@ Google 드라이브에 백업된 PDF 노트를 휴대폰에서 보기 좋게 보
 - [ ] **개인 계정의 신규 앱은 정식 출시 전에 비공개 테스트를 해야 합니다: 테스터 12명 이상이 14일 이상 참여.**
   지인 12명의 Gmail을 미리 모아 두세요.
 
-### 2. 업로드 키와 자동 빌드
-Play에는 APK가 아니라 **AAB(App Bundle)**를 올리고, 업로드 키로 서명해야 합니다.
-- [ ] 내 컴퓨터에서 `publishing/make-upload-key.sh` 실행 → `noteviewer-upload.jks` 생성
-  - `.jks` 파일과 비밀번호는 비밀번호 관리자 등에 **안전하게 보관**하세요. 저장소에는 절대 올리지 마세요 (`.gitignore`로 막아 둠).
-- [ ] 스크립트가 알려 주는 4개 값을 GitHub **Settings → Secrets and variables → Actions**에 등록
-  - `UPLOAD_KEYSTORE_BASE64`, `UPLOAD_KEYSTORE_PASSWORD`, `UPLOAD_KEY_ALIAS`, `UPLOAD_KEY_PASSWORD`
-- [ ] 이후 푸시하면 Actions가 APK와 함께 **`NoteViewer-play-bundle` (AAB)**도 만듭니다. 이 AAB를 Play Console에 올립니다.
+### 2. 서명 키와 자동 빌드
+저장소에는 **서명 키가 없습니다**. 키는 GitHub Secrets에만 있고, 그 키 하나가 Play용 AAB(업로드 키)와 개인용 APK를 함께 서명합니다.
+- [x] 업로드 키 생성 (`noteviewer-upload.jks`, RSA 4096) — 파일과 비밀번호는 따로 전달됨. **비밀번호 관리자 등에 함께 보관**하세요.
+  - SHA-1 `19:22:1C:D8:41:D8:76:81:85:79:F8:4D:A9:89:D4:E0:0E:8F:10:E9`
+  - 새로 만들고 싶으면 내 컴퓨터에서 `publishing/make-upload-key.sh`를 실행하면 됩니다.
+- [ ] GitHub **Settings → Secrets and variables → Actions**에 4개 등록: `UPLOAD_KEYSTORE_BASE64`, `UPLOAD_KEYSTORE_PASSWORD`, `UPLOAD_KEY_ALIAS`, `UPLOAD_KEY_PASSWORD`
+  - 등록 전에는 Actions 빌드가 "Add the UPLOAD_… secrets" 오류로 멈춥니다 (키 없이 서명된 APK가 나가지 않도록).
+- [ ] 등록 후 Actions를 다시 실행(또는 push)하면 `NoteViewer-apk`와 **`NoteViewer-play-bundle` (AAB)**이 만들어집니다. AAB를 Play Console에 올립니다.
 - 새 버전을 올릴 때마다 `android/app/build.gradle`의 `versionCode`를 1씩 올리세요.
 
-> **보안 주의:** 개발용 키(`android/app/noteviewer.keystore`)는 비밀번호와 함께 저장소에 들어 있습니다. 저장소를 볼 수 있는 사람은 이 키로 같은 앱인 척하는 APK를 만들 수 있습니다.
-> 저장소를 **공개하기 전에** 이 키를 저장소에서 빼고(GitHub Secrets로 옮기기), Google Cloud에 등록한 개발용 SHA-1도 새 키 것으로 바꾸세요. Play 버전은 업로드 키와 Play 앱 서명 키를 쓰므로 영향이 없습니다.
+> **키 교체에 따른 일회성 작업 (예전 개발용 키는 1.10.3에서 폐기):**
+> 1. Google Cloud → 클라이언트 → **Android 클라이언트 추가**: 패키지 `io.github.lunarjg.noteviewer`, SHA-1 = 위의 새 키 지문
+> 2. 휴대폰의 기존 노트 뷰어를 **삭제**하고 새 APK를 설치 (서명이 달라서 덮어쓰기 설치가 안 됨). 드라이브 노트는 다시 동기화되고, 휴대폰에서 직접 가져온 PDF와 읽던 위치는 사라집니다.
+> 3. 새 버전에서 로그인이 되는 것을 확인한 뒤, 예전 개발용 키(SHA-1 `BA:0D:3D:…:64:49`)로 만든 Android 클라이언트를 **삭제**
 >
-> 참고: 지금 휴대폰에 설치된 APK는 개발용 키로 서명돼 있어서, Play 버전과 서명이 다릅니다.
-> Play 버전으로 옮길 때는 기존 앱을 삭제하고 설치해야 합니다. 개인용 APK 빌드는 계속 개발용 키를 씁니다.
+> 예전 키는 git 기록에 남아 있지만, 위 3번까지 마치면 그 키로 만든 앱은 휴대폰에 설치된 앱을 덮어쓸 수도, 드라이브 로그인을 받을 수도 없습니다.
 
 ### 3. Google Cloud (로그인·드라이브 권한)
 사용자는 앱에서 **연결** 버튼만 누르면 됩니다. 사용자가 Cloud 설정을 할 필요는 없습니다.
@@ -63,13 +65,16 @@ Play에는 APK가 아니라 **AAB(App Bundle)**를 올리고, 업로드 키로 �
 | C. `drive.file` 권한 + 파일 선택기로 구조 변경 | 제한 없음 | 심사 가벼움. 대신 코드 변경 필요, 자동 동기화 방식 재설계 |
 
 - 비공개 테스트(1번의 12명·14일)는 **A**로 충분합니다. 테스터 Gmail을 [대상 → 테스트 사용자](https://console.cloud.google.com/auth/audience)에도 추가하세요.
-- 정식 출시 전에 **B 또는 C**를 정해야 합니다. 개인 개발자에게는 C가 현실적입니다. C는 다음 개발 단계로 남겨 두었습니다.
+- **정식 출시는 B로 진행합니다** → [`oauth-verification.md`](oauth-verification.md).
+  C는 조사 결과 맞지 않습니다: `drive.file`은 앱이 직접 만들었거나 사용자가 파일 하나하나 고른 파일만 열 수 있어서, 노트 앱이 새로 백업한 노트를 자동으로 찾는 이 앱의 핵심 기능이 동작하지 않습니다 (폴더를 골라도 그 안의 파일 권한은 생기지 않음).
 
 ### 5. 개인정보처리방침 공개 URL
 Play Console과 Google Cloud 모두 **누구나 열 수 있는 URL**이 필요합니다.
-- [ ] `goodnotes-viewer/privacy.html`의 `[문의 이메일 주소]` / `[contact email]`을 실제 연락처로 바꾸기
-- [ ] 공개 위치에 올리기. 예: 별도의 **공개** GitHub 저장소에 `privacy.html`만 올리고 GitHub Pages 켜기, 또는 Google Sites
-  - 이 저장소는 비공개라 여기서는 GitHub Pages를 무료로 쓸 수 없습니다.
+- [x] 연락처: `jgbusiness0123@gmail.com`
+- [x] 공개 위치 (GitHub Pages, `lunarjg.github.io` 저장소의 `noteviewer/` 폴더)
+  - 홈페이지: https://lunarjg.github.io/noteviewer/
+  - 개인정보처리방침: https://lunarjg.github.io/noteviewer/privacy.html
+  - 방침을 고치면 `goodnotes-viewer/privacy.html`과 위 저장소의 사본을 함께 고치세요.
 
 ### 6. 스토어 등록정보
 - [x] 제목·간단한 설명·자세한 설명 (5개 언어): [`store-listing.md`](store-listing.md)

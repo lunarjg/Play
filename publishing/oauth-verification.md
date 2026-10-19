@@ -1,0 +1,83 @@
+# 정식 출시: Google 드라이브 권한 인증 (B안)
+
+앱이 쓰는 `drive.readonly`는 Google의 **제한된 범위(restricted scope)**입니다. 누구나 쓰게 하려면 아래 세 단계를 통과해야 합니다.
+
+| 단계 | 내용 | 기간(대략) |
+|---|---|---|
+| ① 브랜드 인증 | 앱 이름·로고·홈페이지·개인정보처리방침 확인 | 수일 |
+| ② 범위(데이터 액세스) 인증 | 왜 `drive.readonly`가 필요한지 설명 + 시연 영상 | 수 주 |
+| ③ 보안 평가 (CASA) | Google이 메일로 요청. 인증 기관의 앱 보안 평가, **매년** 갱신 | 수 주, 유료 |
+
+인증이 끝나기 전에도 Play 비공개 테스트는 진행할 수 있습니다 (테스트 사용자 100명 한도).
+
+> **왜 `drive.file`(가벼운 심사)로 바꾸지 않나요?**
+> `drive.file`은 앱이 직접 만든 파일이나 사용자가 파일 하나하나 고른 파일만 열 수 있습니다. 폴더를 골라도 그 안의 파일 권한은 생기지 않습니다.
+> 노트 앱이 새로 백업한 노트를 자동으로 찾아 동기화하는 이 앱의 핵심 기능이 동작하지 않으므로 B안을 택했습니다.
+
+---
+
+## ① 브랜드 인증 — Google Cloud → [브랜딩](https://console.cloud.google.com/auth/branding)
+| 항목 | 값 |
+|---|---|
+| 앱 이름 | `노트 뷰어` (Play 스토어 이름과 같게) |
+| 사용자 지원 이메일 | `jgbusiness0123@gmail.com` (프로젝트에 이 계정이 소유자/편집자로 있어야 선택 가능) |
+| 앱 로고 | `publishing/assets/oauth-logo-120.png` (120×120) |
+| 애플리케이션 홈페이지 | `https://lunarjg.github.io/noteviewer/` |
+| 개인정보처리방침 | `https://lunarjg.github.io/noteviewer/privacy.html` |
+| 서비스 약관 | (선택) 비워 둠 |
+| 승인된 도메인 | `lunarjg.github.io` |
+| 개발자 연락처 | `jgbusiness0123@gmail.com` |
+
+### 도메인 소유 확인 (승인된 도메인에 필요) 👤
+1. [Google Search Console](https://search.google.com/search-console) → 속성 추가 → **URL 접두어** → `https://lunarjg.github.io/`
+2. 확인 방법 **HTML 파일** → `google로시작하는이름.html` 파일 다운로드
+3. 그 파일을 `lunarjg.github.io` 저장소 **맨 위 폴더**에 올리기 (파일 이름만 알려 주시면 제가 올려 드릴 수 있어요) → Search Console에서 "확인"
+4. 브랜딩 화면의 승인된 도메인이 "확인됨"으로 바뀝니다. Search Console과 Google Cloud는 **같은 Google 계정**으로 로그인해야 합니다.
+
+---
+
+## ② 데이터 액세스 — Google Cloud → [데이터 액세스](https://console.cloud.google.com/auth/scopes)
+- 범위: `https://www.googleapis.com/auth/drive.readonly` 한 개만 (다른 범위 추가하지 않기)
+- **범위 사용 이유** (영어로 입력):
+  ```
+  Note Viewer is a read-only Android viewer for handwritten notes that note-taking apps
+  (e.g. GoodNotes) automatically back up to Google Drive as PDFs.
+
+  The user picks one backup folder once. The app then lists that folder and its subfolders,
+  downloads the PDFs to show them on the phone, and checks Drive's change feed in the
+  background so that notebooks the note app creates or updates later appear automatically.
+
+  Narrower scopes do not work for this: drive.file only covers files the app created or files
+  the user picks one by one, and picking a folder does not grant access to the files inside it.
+  The backup files are created by another app, and new notebooks keep appearing, so the user
+  would have to re-select every notebook after every backup. drive.metadata.readonly cannot
+  download the PDF content.
+
+  Data handling: the app has no server. PDFs, folder names and the account email are processed
+  and stored only on the user's device. Nothing is sent to the developer or third parties; no
+  ads, analytics or tracking. The app never creates, modifies or deletes Drive files.
+  ```
+- **시연 영상** (YouTube **일부 공개**로 올리고 링크 입력), 1~3분, 영어 자막 또는 앱 언어를 English로:
+  1. 앱 첫 화면 → 설정 → **연결** 탭
+  2. Google 계정 선택 → **동의 화면**: 앱 이름 "노트 뷰어"와 "Google Drive 파일 보기" 권한이 보이게 잠시 멈춤
+  3. 노트 폴더 선택 → 노트 목록이 나타남 → 노트 열기, 페이지 넘기기
+  4. (태블릿/웹에서 드라이브 폴더에 PDF 하나를 새로 올림) → 앱에서 아래로 당겨 동기화 → 새 노트가 나타남 = `drive.readonly`가 필요한 이유
+  5. 설정 → 연결 해제 (권한 철회 방법)
+
+## 게시 상태 전환
+- [대상](https://console.cloud.google.com/auth/audience) → **앱 게시** (테스트 → 프로덕션) → 인증 제출 화면이 열리면 위 내용 입력 후 제출
+- 인증이 끝날 때까지 일반 사용자는 "확인되지 않은 앱" 경고를 보고, 사용자 수 제한이 있습니다.
+
+---
+
+## ③ 보안 평가 (CASA)
+- 범위 심사 중 Google이 메일로 **CASA(Cloud Application Security Assessment)** 를 요청합니다. 제한된 범위를 쓰는 앱은 보통 **Tier 2**입니다.
+- 메일 안내에 따라 App Defense Alliance의 인증 평가 기관 중 하나를 고르고, 기관 안내대로 앱(APK)을 제출해 검사를 받습니다. 지적 사항을 고친 뒤 기관이 Google에 확인서(LOV)를 보내면 끝납니다.
+- 비용은 기관·등급마다 다르고 **매년** 다시 받아야 합니다. 신청 전에 기관 견적을 비교하세요.
+- 제출 자료로 [`security.md`](security.md)(공격 시험 결과와 보완 내역)를 활용할 수 있습니다. 앱에 서버가 없다는 점(데이터가 기기 밖으로 나가지 않음)을 강조하세요.
+
+## 심사 중 자주 받는 요청
+- 홈페이지에 앱 설명과 개인정보처리방침 링크가 보여야 함 → 이미 반영됨
+- 개인정보처리방침에 **Limited Use** 문구 → 반영됨 (5항)
+- 동의 화면의 앱 이름 = 스토어 이름 = 홈페이지 이름 → `노트 뷰어`로 통일됨
+- 메일 문의에는 같은 스레드로 답장 (보통 며칠 안에 회신 필요)

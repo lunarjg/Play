@@ -2,8 +2,8 @@ plugins {
     id 'com.android.application'
 }
 
-// Google Play upload key: provided by CI secrets (see publishing/README.md). Without it every
-// build uses the shared development key below, so sideloaded installs keep updating in place.
+// Release signing key: provided only by CI secrets (UPLOAD_*, see publishing/README.md). No key
+// lives in the repository. The same key signs the Play upload bundle and the sideload APK.
 def uploadKeystore = System.getenv('UPLOAD_KEYSTORE_FILE')
 
 android {
@@ -14,18 +14,11 @@ android {
         applicationId 'io.github.lunarjg.noteviewer'
         minSdk 29
         targetSdk 36
-        versionCode 18
-        versionName '1.10.2'
+        versionCode 19
+        versionName '1.10.3'
     }
 
     signingConfigs {
-        // Development key: its SHA-1 is registered in Google Cloud for personal/sideloaded builds.
-        dev {
-            storeFile file('noteviewer.keystore')
-            storePassword 'noteviewer'
-            keyAlias 'noteviewer'
-            keyPassword 'noteviewer'
-        }
         if (uploadKeystore) {
             upload {
                 storeFile file(uploadKeystore)
@@ -41,10 +34,8 @@ android {
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-            signingConfig uploadKeystore ? signingConfigs.upload : signingConfigs.dev
-        }
-        debug {
-            signingConfig signingConfigs.dev
+            // Without the key (a local build) the release output is left unsigned.
+            if (uploadKeystore) signingConfig signingConfigs.upload
         }
     }
 

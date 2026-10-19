@@ -8,9 +8,9 @@
 | 준비물 | 방법 | 비고 |
 |---|---|---|
 | Play 개발자 계정 | [play.google.com/console/signup](https://play.google.com/console/signup) → 개인 → 25달러 결제 → 신분증 인증 | 인증에 며칠 걸릴 수 있음 |
-| 공개 연락처 이메일 | 스토어에 공개됨. 개인 메일 대신 앱 전용 Gmail 권장 | 개인정보처리방침에도 같은 주소 |
-| 개인정보처리방침 공개 URL | `goodnotes-viewer/privacy.html`의 `[문의 이메일 주소]` / `[contact email]`을 바꾼 뒤 공개 위치에 올리기 (README 5번) | Play·Google Cloud 둘 다 필요 |
-| 업로드 키 | 내 컴퓨터에서 `publishing/make-upload-key.sh` 실행 → 출력된 4개 값을 GitHub **Settings → Secrets → Actions**에 등록 | 이후 push 하면 Actions가 AAB(`NoteViewer-play-bundle`)를 만듦 |
+| 공개 연락처 이메일 | ✅ `jgbusiness0123@gmail.com` | 개인정보처리방침·홈페이지에 반영됨 |
+| 개인정보처리방침 공개 URL | ✅ https://lunarjg.github.io/noteviewer/privacy.html (홈페이지 https://lunarjg.github.io/noteviewer/) | Play·Google Cloud 둘 다 사용 |
+| 업로드 키 | ✅ 생성됨 → 전달받은 `GitHub-Secrets-노트뷰어.txt`대로 4개 값을 GitHub **Settings → Secrets → Actions**에 등록 👤 | 이후 push 하면 Actions가 AAB(`NoteViewer-play-bundle`)를 만듦 |
 | 심사용 Google 계정 | 새 Gmail 하나 → 드라이브에 `GoodNotes` 폴더 + 샘플 PDF 몇 개 → Google Cloud **대상 → 테스트 사용자**에 추가 | 심사자가 드라이브 연결을 시험할 때 사용 |
 | 테스터 12명 | 지인 Gmail 12개 이상 | 개인 계정의 신규 앱은 비공개 테스트 14일이 필수 |
 
@@ -30,7 +30,7 @@
 ## 2. 앱 설정 (대시보드 → "앱 설정" 할 일 목록)
 
 ### 개인정보처리방침
-- 0번에서 만든 공개 URL
+- `https://lunarjg.github.io/noteviewer/privacy.html`
 
 ### 앱 액세스 권한
 - **"일부 기능이 제한됨"** 선택 → 안내 추가:
@@ -80,7 +80,7 @@
 - 기본 등록정보: [`store-listing.md`](store-listing.md)의 **한국어**
 - 번역 추가: English(en-US), 日本語(ja-JP), 简体中文(zh-CN), Español(es-ES) — 같은 파일
 - 그래픽: 아이콘 `goodnotes-viewer/icons/icon-512.png`, 그래픽 이미지 `assets/feature-graphic-*.png`, 휴대폰 스크린샷 `assets/phone-*/1~6`
-- **스토어 설정**: 앱 카테고리 **생산성**, 태그(최대 5개) 예: `PDF 리더`, `노트 필기`, `생산성`, 연락처 이메일(필수), 웹사이트(선택)
+- **스토어 설정**: 앱 카테고리 **생산성**, 태그(최대 5개) 예: `PDF 리더`, `노트 필기`, `생산성`, 연락처 이메일 `jgbusiness0123@gmail.com`, 웹사이트 `https://lunarjg.github.io/noteviewer/`
 
 ---
 
@@ -97,8 +97,8 @@
 1. Play Console → 테스트 및 출시 → **앱 무결성** → 앱 서명 → **앱 서명 키 인증서 SHA-1** 복사
 2. Google Cloud → [클라이언트](https://console.cloud.google.com/auth/clients) → 클라이언트 만들기 → **Android**
    - 패키지 이름 `io.github.lunarjg.noteviewer`, SHA-1 = 위 값
-3. 같은 방식으로 **업로드 키 SHA-1**(make-upload-key.sh가 출력)도 하나 더 등록 (내부 앱 공유용)
-4. 기존 개발용 키 클라이언트는 그대로 둠 (지금 쓰는 APK용)
+3. **업로드 키 SHA-1** `19:22:1C:D8:41:D8:76:81:85:79:F8:4D:A9:89:D4:E0:0E:8F:10:E9`도 등록 (개인용 APK와 내부 앱 공유가 이 키를 씀) — README 2번의 키 교체 작업에서 이미 했다면 생략
+4. 예전 개발용 키(`BA:0D:3D:…`) 클라이언트는 새 APK에서 로그인 확인 후 삭제
 
 ### ③ 비공개 테스트 (개인 계정 필수 조건)
 - 비공개 테스트 트랙 만들기 → 같은 AAB → 테스터 **12명 이상**이 참여 신청하고 **14일 연속** 유지
@@ -110,7 +110,8 @@
 
 ---
 
-## 5. 정식 출시 전에 결정할 것: Google 드라이브 권한 👤
+## 5. 정식 출시: Google 드라이브 권한 인증 → [`oauth-verification.md`](oauth-verification.md) (B안으로 결정)
+<!-- 참고용 비교표 -->
 앱은 `drive.readonly`(Google이 **제한된 범위**로 분류)를 씁니다.
 | 선택 | 누가 쓸 수 있나 | 해야 할 일 |
 |---|---|---|
