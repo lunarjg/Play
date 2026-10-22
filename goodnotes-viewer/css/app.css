@@ -555,7 +555,8 @@ button.glist-row:active, a.glist-row:active, label.glist-row:active { background
 .pick-export .ic { width: 20px; height: 20px; }
 .pick-export:disabled { opacity: .4; }
 /* picking pages: a check circle on each thumbnail */
-.thumbgrid .thumb { position: relative; }
+.thumbgrid .thumb { position: relative; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.thumbgrid { touch-action: pan-y; } /* sideways moves are ours (drag to pick), up/down scrolls */
 .thumb-check {
   position: absolute; right: 6px; top: 6px; width: 26px; height: 26px; border-radius: 50%; display: none; place-items: center;
   background: rgba(255, 255, 255, .92); color: transparent; box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .22), 0 1px 3px rgba(0, 0, 0, .2);

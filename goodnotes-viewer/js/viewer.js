@@ -800,6 +800,7 @@ export class Viewer {
     $$('.thumb', body).forEach((b) => {
       this.thumbObserver.observe(b);
       b.onclick = () => {
+        if (Date.now() - (this.pickDragEnded || 0) < 450) return; // the lift at the end of a drag
         if (this.picking) { this.togglePick(+b.dataset.n); return; }
         this.closeSheet();
         this.goToPage(+b.dataset.n - 1, { instant: true });
@@ -856,6 +857,113 @@ export class Viewer {
     left.textContent = n && n === total ? t('deselectAll') : t('selectAll');
     $('.pick-count', this.sheet).textContent = n ? t('pagesSelected', { n }) : t('pickPages');
     $('.pick-export', this.sheet).disabled = !n;
+  }
+
+  /**
+   * Drag to pick a run of pages (like a photo gallery):
+   * - while picking, a sideways swipe over the thumbnails selects every page it passes;
+   * - a long-press (also outside picking mode) starts the same drag in any direction, and holding
+   *   the finger near the top/bottom edge scrolls the list while it keeps selecting.
+   * The range runs from the first page to the page under the finger; starting on a picked page
+   * un-picks the range instead. Pages outside the range keep their earlier state.
+   */
+  bindPickDrag() {
+    const body = $('.sheet-body', this.sheet);
+    const thumbs = () => $$('.thumb', body);
+    let st = null;
+    const indexAt = (x, y) => {
+      const r = body.getBoundingClientRect();
+      const el = document.elementFromPoint(clamp(x, r.left + 2, r.right - 2), clamp(y, r.top + 2, r.bottom - 2));
+      const b = el && el.closest('.thumb');
+      return b && body.contains(b) ? thumbs().indexOf(b) : -1;
+    };
+    const apply = (idx) => {
+      if (idx < 0 || idx === st.last) return; // between thumbnails: keep the current range
+      st.last = idx;
+      const lo = Math.min(st.idx, idx);
+      const hi = Math.max(st.idx, idx);
+      thumbs().forEach((el, k) => {
+        const n = +el.dataset.n;
+        const want = k >= lo && k <= hi ? st.adding : st.base.has(n);
+        if (want) this.picked.add(n); else this.picked.delete(n);
+        el.classList.toggle('picked', want);
+      });
+      this.updatePickUi();
+    };
+    const autoScroll = () => {
+      if (!st || !st.active) return;
+      const r = body.getBoundingClientRect();
+      const edge = 72;
+      let v = 0;
+      if (st.fy < r.top + edge) v = -Math.ceil((r.top + edge - st.fy) / 4);
+      else if (st.fy > r.bottom - edge) v = Math.ceil((st.fy - (r.bottom - edge)) / 4);
+      if (v) {
+        body.scrollTop += clamp(v, -28, 28);
+        apply(indexAt(st.fx, st.fy));
+      }
+      st.raf = requestAnimationFrame(autoScroll);
+    };
+    const start = () => {
+      clearTimeout(st.timer);
+      st.active = true;
+      if (!this.picking) this.setPicking(true);
+      st.base = new Set(this.picked);
+      st.adding = !this.picked.has(st.n);
+      st.last = null;
+      if (navigator.vibrate) navigator.vibrate(10);
+      apply(st.idx);
+      st.raf = requestAnimationFrame(autoScroll);
+    };
+    const begin = (target, x, y, mouse) => {
+      const b = target.closest && target.closest('.thumb');
+      if (!b || !body.contains(b) || this.sheetTab === 'outline') return;
+      st = { x, y, fx: x, fy: y, idx: thumbs().indexOf(b), n: +b.dataset.n, active: false, mouse };
+      if (!mouse) st.timer = setTimeout(() => { if (st && !st.active) start(); }, 380);
+    };
+    const move = (x, y, e) => {
+      if (!st) return;
+      st.fx = x;
+      st.fy = y;
+      if (st.active) {
+        if (e.cancelable) e.preventDefault(); // no scrolling while dragging
+        apply(indexAt(x, y));
+        return;
+      }
+      const dx = x - st.x;
+      const dy = y - st.y;
+      if (Math.hypot(dx, dy) < 10) return;
+      if (this.picking && (st.mouse || Math.abs(dx) > Math.abs(dy))) {
+        if (e.cancelable) e.preventDefault();
+        start();
+        apply(indexAt(x, y));
+      } else {
+        clearTimeout(st.timer); // an up/down swipe scrolls the list as usual
+        st = null;
+      }
+    };
+    const end = () => {
+      if (!st) return;
+      clearTimeout(st.timer);
+      if (st.active) {
+        cancelAnimationFrame(st.raf);
+        this.pickDragEnded = Date.now();
+      }
+      st = null;
+    };
+    body.addEventListener('touchstart', (e) => {
+      if (e.touches.length !== 1) { end(); return; }
+      begin(e.target, e.touches[0].clientX, e.touches[0].clientY, false);
+    }, { passive: true });
+    body.addEventListener('touchmove', (e) => move(e.touches[0].clientX, e.touches[0].clientY, e), { passive: false });
+    body.addEventListener('touchend', end);
+    body.addEventListener('touchcancel', end);
+    body.addEventListener('contextmenu', (e) => { if (e.target.closest('.thumb')) e.preventDefault(); });
+    // mouse (desktop / tests): press on a thumbnail while picking and drag
+    body.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse' && e.button === 0 && this.picking) begin(e.target, e.clientX, e.clientY, true);
+    });
+    window.addEventListener('pointermove', (e) => { if (st && st.mouse) move(e.clientX, e.clientY, e); });
+    window.addEventListener('pointerup', () => { if (st && st.mouse) end(); });
   }
 
   /** Export sheet: PDF or images (optionally one ZIP), with an editable file name. */
@@ -1174,6 +1282,7 @@ export class Viewer {
       else if (act === 'search-prev') this.gotoHit(this.hitIndex - 1);
     });
     $$('.seg button', this.sheet).forEach((b) => { b.onclick = () => this.showSheetTab(b.dataset.seg); });
+    this.bindPickDrag();
     let searchTimer;
     this.searchInput.addEventListener('input', () => {
       clearTimeout(searchTimer);
