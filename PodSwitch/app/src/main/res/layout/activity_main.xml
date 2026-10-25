@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fitsSystemWindows="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/app_name"
+            android:textSize="24sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="AirPods 자동 연결 · 애플 기기와 자동 전환" />
+
+        <TextView
+            android:id="@+id/status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:lineSpacingExtra="4dp"
+            android:textIsSelectable="true" />
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:layout_marginBottom="4dp"
+            android:text="1. 준비"
+            android:textAppearance="?android:attr/textAppearanceMedium"
+            android:textStyle="bold" />
+        <Button
+            android:id="@+id/button_permissions"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="블루투스·알림 권한 허용" />
+        <Button
+            android:id="@+id/button_shizuku"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Shizuku 설정" />
+        <Button
+            android:id="@+id/button_battery"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="배터리 최적화에서 제외" />
+        <Button
+            android:id="@+id/button_device"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="내 AirPods 선택" />
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:layout_marginBottom="4dp"
+            android:text="2. 동작"
+            android:textAppearance="?android:attr/textAppearanceMedium"
+            android:textStyle="bold" />
+        <Switch
+            android:id="@+id/switch_service"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:text="백그라운드 서비스 켜기" />
+        <Switch
+            android:id="@+id/switch_lid"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:text="케이스를 열면 자동 연결" />
+        <Switch
+            android:id="@+id/switch_ear"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:text="착용하면 자동 연결 (다른 기기가 쓰는 중이 아닐 때)" />
+        <Switch
+            android:id="@+id/switch_playback"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:text="휴대폰에서 재생하면 AirPods 가져오기" />
+        <Switch
+            android:id="@+id/switch_call"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:text="전화가 오면 AirPods 가져오기" />
+        <Switch
+            android:id="@+id/switch_busy"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:text="다른 기기가 재생·통화 중이어도 가져오기" />
+        <Switch
+            android:id="@+id/switch_pause"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:text="가져오는 동안 일시정지했다가 이어서 재생" />
+        <Button
+            android:id="@+id/button_release_after"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="소리 없을 때 놓아주기" />
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="휴대폰에서 소리가 나지 않은 채로 정해진 시간이 지나면 연결을 끊어, 아이폰·아이패드·맥이 AirPods를 가져갈 수 있게 해요."
+            android:textAppearance="?android:attr/textAppearanceSmall" />
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:layout_marginBottom="4dp"
+            android:text="3. 수동 조작"
+            android:textAppearance="?android:attr/textAppearanceMedium"
+            android:textStyle="bold" />
+        <Button
+            android:id="@+id/button_connect"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="지금 연결" />
+        <Button
+            android:id="@+id/button_disconnect"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="지금 놓아주기" />
+        <Button
+            android:id="@+id/button_reset_model"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="인식한 AirPods 모델 초기화" />
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:layout_marginBottom="4dp"
+            android:text="기록"
+            android:textAppearance="?android:attr/textAppearanceMedium"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/log"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:fontFamily="monospace"
+            android:textIsSelectable="true"
+            android:textSize="12sp" />
+    </LinearLayout>
+</ScrollView>
