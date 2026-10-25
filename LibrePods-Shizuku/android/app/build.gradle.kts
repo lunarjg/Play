@@ -42,6 +42,14 @@ android {
                 keyAlias = props["RELEASE_KEY_ALIAS"] as String
                 keyPassword = props["RELEASE_KEY_PASSWORD"] as String
             }
+        } else {
+            // Committed key for the Shizuku build, so every CI build can update the previous one.
+            create("release") {
+                storeFile = file("shizuku-build.keystore")
+                storePassword = "librepods"
+                keyAlias = "librepods-shizuku"
+                keyPassword = "librepods"
+            }
         }
     }
     namespace = "me.kavishdevar.librepods"
@@ -65,9 +73,8 @@ android {
                     arguments += "-DCMAKE_BUILD_TYPE=Release"
                 }
             }
-            if (releaseSigningAvailable) {
-                signingConfig = signingConfigs.getByName("release")
-            }
+            signingConfig = signingConfigs.getByName("release")
+            versionNameSuffix = "-shizuku"
             defaultConfig {
                 minSdk = 33
             }
@@ -99,6 +106,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_21
     }
     buildFeatures {
+        aidl = true
         compose = true
         viewBinding = true
         buildConfig = true
@@ -144,6 +152,9 @@ dependencies {
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.material.icons.core)
     implementation(libs.billing)
+    implementation(libs.shizuku.api)
+    implementation(libs.shizuku.provider)
+    implementation(libs.hiddenapibypass)
     debugImplementation(libs.androidx.compose.ui.tooling)
     implementation(libs.androidx.compose.foundation.layout)
     implementation(libs.aboutlibraries)

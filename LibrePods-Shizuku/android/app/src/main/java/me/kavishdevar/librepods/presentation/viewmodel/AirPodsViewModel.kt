@@ -55,6 +55,7 @@ import me.kavishdevar.librepods.data.CustomEq
 import me.kavishdevar.librepods.data.StemAction
 import me.kavishdevar.librepods.data.XposedRemotePrefProvider
 import me.kavishdevar.librepods.services.AirPodsService
+import me.kavishdevar.librepods.shizuku.ShizukuBluetooth
 
 @Suppress("ArrayInDataClass")
 data class AirPodsUiState(
@@ -773,7 +774,9 @@ class AirPodsViewModel(
             }
         } else {
             service.disconnectAirPods()
-            if (appContext.checkSelfPermission("android.permission.BLUETOOTH_PRIVILEGED") != PackageManager.PERMISSION_GRANTED) {
+            if (appContext.checkSelfPermission("android.permission.BLUETOOTH_PRIVILEGED") != PackageManager.PERMISSION_GRANTED &&
+                !ShizukuBluetooth.isAvailable()
+            ) {
                 Toast.makeText(
                     appContext, "App has disconnected, disconnect from Android Settings.",
                     Toast.LENGTH_LONG

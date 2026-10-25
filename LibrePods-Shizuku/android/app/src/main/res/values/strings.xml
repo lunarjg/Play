@@ -289,4 +289,15 @@
     <string name="eq_low">Low</string>
     <string name="eq_mid">Mid</string>
     <string name="eq_high">High</string>
+    <!-- Shizuku (no-root audio connect/disconnect) -->
+    <string name="shizuku_title">Shizuku (no root)</string>
+    <string name="shizuku_description">Lets LibrePods connect and release AirPods audio without root. Takeover needs this on unrooted phones.</string>
+    <string name="shizuku_not_running">Shizuku is not running</string>
+    <string name="shizuku_not_running_description">Tap to open or install Shizuku, then start it with Wireless debugging.</string>
+    <string name="shizuku_no_permission">Allow LibrePods in Shizuku</string>
+    <string name="shizuku_no_permission_description">Tap to grant the permission.</string>
+    <string name="shizuku_ready">Shizuku connected</string>
+    <string name="shizuku_ready_description">Audio connect/disconnect and takeover work without root.</string>
+    <string name="release_when_idle">Release AirPods when this phone is silent</string>
+    <string name="release_when_idle_description">After 5 minutes without audio on this phone, drop the AirPods\' audio connection so your iPhone, iPad or Mac can take them.</string>
 </resources>

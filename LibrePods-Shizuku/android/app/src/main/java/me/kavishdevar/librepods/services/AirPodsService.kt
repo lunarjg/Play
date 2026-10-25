@@ -46,6 +46,7 @@ import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.content.res.Resources
 import android.graphics.Color
+import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.net.Uri
 import android.os.BatteryManager
@@ -55,6 +56,7 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.ParcelUuid
+import android.os.SystemClock
 import android.os.UserHandle
 import android.provider.Settings
 import android.telecom.TelecomManager
@@ -106,6 +108,7 @@ import me.kavishdevar.librepods.presentation.overlays.IslandWindow
 import me.kavishdevar.librepods.presentation.overlays.PopupWindow
 import me.kavishdevar.librepods.presentation.widgets.BatteryWidget
 import me.kavishdevar.librepods.presentation.widgets.NoiseControlWidget
+import me.kavishdevar.librepods.shizuku.ShizukuBluetooth
 import me.kavishdevar.librepods.utils.GestureDetector
 import me.kavishdevar.librepods.utils.HeadTracking
 import me.kavishdevar.librepods.utils.MediaController
@@ -135,6 +138,9 @@ import kotlin.io.encoding.ExperimentalEncodingApi
 import kotlin.time.Duration.Companion.milliseconds
 
 private const val TAG = "AirPodsService"
+private const val IDLE_RELEASE_MS = 5 * 60_000L
+private const val IDLE_RELEASE_CHECK_MS = 30_000L
+private const val AUDIO_RESUME_DELAY_MS = 800L
 
 object ServiceManager {
     private var service: AirPodsService? = null
@@ -160,6 +166,16 @@ class AirPodsService : Service(), SharedPreferences.OnSharedPreferenceChangeList
     var cameraActive = false
     private var disconnectedBecauseReversed = false
     private var otherDeviceTookOver = false
+    /** Set when we dropped the audio ourselves because this phone was silent (Shizuku mode). */
+    private var audioReleased = false
+    private var phoneAudioLastActiveAt = 0L
+    private val idleReleaseHandler = Handler(Looper.getMainLooper())
+    private val idleReleaseCheck = object : Runnable {
+        override fun run() {
+            checkIdleRelease()
+            idleReleaseHandler.postDelayed(this, IDLE_RELEASE_CHECK_MS)
+        }
+    }
 
     data class ServiceConfig(
         var deviceName: String = "AirPods",
@@ -797,6 +813,7 @@ class AirPodsService : Service(), SharedPreferences.OnSharedPreferenceChangeList
         CoroutineScope(Dispatchers.IO).launch {
             bleManager.startScanning()
         }
+        idleReleaseHandler.postDelayed(idleReleaseCheck, IDLE_RELEASE_CHECK_MS)
     }
 
     @Suppress("unused")
@@ -882,7 +899,7 @@ class AirPodsService : Service(), SharedPreferences.OnSharedPreferenceChangeList
 
                 if (batteryNotification.getBattery()[0].status == BatteryStatus.CHARGING && batteryNotification.getBattery()[1].status == BatteryStatus.CHARGING) {
                     disconnectAudio(this@AirPodsService, device)
-                } else {
+                } else if (!keepAudioReleased()) {
                     connectAudio(this@AirPodsService, device)
                 }
             }
@@ -2471,8 +2488,12 @@ class AirPodsService : Service(), SharedPreferences.OnSharedPreferenceChangeList
         Log.d(
             TAG, "owns connection: $ownsConnection"
         )
-        if (BluetoothConnectionManager.aacpSocket?.isConnected == true) {
-            if (!XposedRemotePrefProvider.create().getBoolean("vendor_id_hook", false) || ownsConnection == 0) {
+        val vendorIdHook = XposedRemotePrefProvider.create().getBoolean("vendor_id_hook", false)
+        // Without the Apple vendor ID the AirPods ignore hijack requests, but Shizuku can still move
+        // the audio by connecting A2DP/HFP directly, so use the state-based takeover below instead.
+        val shizukuTakeover = !vendorIdHook && ShizukuBluetooth.isAvailable()
+        if (BluetoothConnectionManager.aacpSocket?.isConnected == true && !shizukuTakeover) {
+            if (!vendorIdHook || ownsConnection == 0) {
                 Log.d(TAG, "not taking over, vendorid is probably not set to apple")
                 return
             }
@@ -2556,13 +2577,21 @@ class AirPodsService : Service(), SharedPreferences.OnSharedPreferenceChangeList
             return
         }
 
+        if (shizukuTakeover && isAudioRoutedTo(macAddress)) {
+            Log.d(TAG, "AirPods audio is already on this phone, nothing to take over")
+            return
+        }
+
         val shouldTakeOverPState = when (takingOverFor) {
             "music" -> config.takeoverWhenMediaStart
             "call" -> config.takeoverWhenRingingCall
             else -> false
         }
 
-        if (!shouldTakeOverPState) {
+        // Undo our own idle release as soon as this phone plays or rings again.
+        val reclaimReleasedAudio = shizukuTakeover && audioReleased
+
+        if (!shouldTakeOverPState && !reclaimReleasedAudio) {
             Log.d(TAG, "Not taking over audio, phone state takeover disabled")
             return
         }
@@ -2577,7 +2606,7 @@ class AirPodsService : Service(), SharedPreferences.OnSharedPreferenceChangeList
             else -> false
         }
 
-        if (!shouldTakeOver) {
+        if (!shouldTakeOver && !reclaimReleasedAudio) {
             Log.d(TAG, "Not taking over audio, airpods state takeover disabled")
             return
         }
@@ -2906,6 +2935,11 @@ class AirPodsService : Service(), SharedPreferences.OnSharedPreferenceChangeList
             } catch (e: Exception) {
                 Log.w(TAG, "device.disconnect() failed, $e")
             }
+        } else if (ShizukuBluetooth.isAvailable()) {
+            device?.address?.let { address ->
+                if (isAudioRoutedTo(address)) MediaController.sendPause()
+                ShizukuBluetooth.disconnectDevice(address)
+            }
         }
         if (checkSelfPermission("android.permission.MODIFY_PHONE_STATE") == PackageManager.PERMISSION_GRANTED){
             bluetoothAdapter.getProfileProxy(this, object : BluetoothProfile.ServiceListener {
@@ -2954,6 +2988,10 @@ class AirPodsService : Service(), SharedPreferences.OnSharedPreferenceChangeList
     }
 
     fun disconnectAudio(context: Context, device: BluetoothDevice?) {
+        if (!hasPrivilegedBluetooth() && device != null && ShizukuBluetooth.isAvailable()) {
+            ShizukuBluetooth.setAudioEnabled(device.address, false)
+            return
+        }
         val bluetoothAdapter = context.getSystemService(BluetoothManager::class.java).adapter
         if (checkSelfPermission("android.permission.BLUETOOTH_PRIVILEGED") == PackageManager.PERMISSION_GRANTED) {
             bluetoothAdapter?.getProfileProxy(context, object : BluetoothProfile.ServiceListener {
@@ -3010,7 +3048,59 @@ class AirPodsService : Service(), SharedPreferences.OnSharedPreferenceChangeList
         }
     }
 
+    private fun hasPrivilegedBluetooth() =
+        checkSelfPermission("android.permission.BLUETOOTH_PRIVILEGED") == PackageManager.PERMISSION_GRANTED
+
+    private fun isAudioRoutedTo(address: String?): Boolean {
+        if (address.isNullOrEmpty()) return false
+        return getSystemService(AudioManager::class.java).getDevices(AudioManager.GET_DEVICES_OUTPUTS).any {
+            it.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP && it.address.equals(address, ignoreCase = true)
+        }
+    }
+
+    /**
+     * With Shizuku, connectAudio really connects, so the periodic battery update must not undo a
+     * deliberate release or grab the audio back from a device that took it over.
+     */
+    private fun keepAudioReleased() = ShizukuBluetooth.isAvailable() && (audioReleased || otherDeviceTookOver)
+
+    /** Drops the AirPods' audio after a while without sound so Apple devices can take them over. */
+    private fun checkIdleRelease() {
+        val now = SystemClock.elapsedRealtime()
+        val audioManager = getSystemService(AudioManager::class.java)
+        val target = device
+        if (target == null || !isAudioRoutedTo(target.address) || audioManager.isMusicActive ||
+            audioManager.mode != AudioManager.MODE_NORMAL
+        ) {
+            phoneAudioLastActiveAt = now
+            return
+        }
+        if (!sharedPreferences.getBoolean("release_when_idle", false) || !ShizukuBluetooth.isAvailable()) return
+        if (now - phoneAudioLastActiveAt < IDLE_RELEASE_MS) return
+
+        Log.d(TAG, "No audio on this phone for a while, releasing AirPods audio for other devices")
+        phoneAudioLastActiveAt = now
+        disconnectAudio(this, target)
+        audioReleased = true
+    }
+
     fun connectAudio(context: Context, device: BluetoothDevice?) {
+        if (!hasPrivilegedBluetooth() && device != null && ShizukuBluetooth.isAvailable()) {
+            audioReleased = false
+            otherDeviceTookOver = false
+            val resumeIfPaused = {
+                if (MediaController.pausedWhileTakingOver) {
+                    // A2DP takes a moment to become the active output after connecting.
+                    Handler(Looper.getMainLooper()).postDelayed({ MediaController.sendPlay() }, AUDIO_RESUME_DELAY_MS)
+                }
+            }
+            if (isAudioRoutedTo(device.address)) {
+                resumeIfPaused()
+            } else {
+                ShizukuBluetooth.setAudioEnabled(device.address, true) { resumeIfPaused() }
+            }
+            return
+        }
         val bluetoothAdapter = context.getSystemService(BluetoothManager::class.java).adapter
 
         bluetoothAdapter?.getProfileProxy(context, object : BluetoothProfile.ServiceListener {
@@ -3102,6 +3192,7 @@ class AirPodsService : Service(), SharedPreferences.OnSharedPreferenceChangeList
 
     @SuppressLint("MissingPermission")
     override fun onDestroy() {
+        idleReleaseHandler.removeCallbacks(idleReleaseCheck)
         clearPacketLogs()
         Log.d(TAG, "Service stopped is being destroyed for some reason!")
 

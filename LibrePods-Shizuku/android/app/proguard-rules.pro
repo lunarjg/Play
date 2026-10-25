@@ -21,3 +21,8 @@
 #-renamesourcefileattribute SourceFile
 
 -keep class me.kavishdevar.librepods.utils.KotlinModule { *; }
+
+# Shizuku instantiates the user service by name in another process.
+-keep class me.kavishdevar.librepods.shizuku.** { *; }
+-keep class rikka.shizuku.** { *; }
+-keep class moe.shizuku.** { *; }
