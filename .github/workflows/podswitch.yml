@@ -11,6 +11,9 @@ on:
       - ".github/workflows/podswitch.yml"
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -35,3 +38,18 @@ jobs:
           name: PodSwitch-apk
           path: PodSwitch/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+
+      - name: Publish APK to GitHub Releases
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/PodSwitch.apk"
+          # One rolling pre-release per app, always holding the latest build.
+          gh release delete podswitch-latest --cleanup-tag --yes --repo "$GITHUB_REPOSITORY" || true
+          gh release create podswitch-latest "$RUNNER_TEMP/PodSwitch.apk" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --prerelease \
+            --title "PodSwitch (최신 빌드)" \
+            --notes "PodSwitch AirPods 자동 연결 앱. 커밋: ${GITHUB_SHA::7}"

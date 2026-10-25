@@ -11,6 +11,9 @@ on:
       - ".github/workflows/librepods-shizuku.yml"
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -46,3 +49,18 @@ jobs:
           name: LibrePods-Shizuku-apk
           path: LibrePods-Shizuku/android/app/build/outputs/apk/foss/release/*.apk
           if-no-files-found: error
+
+      - name: Publish APK to GitHub Releases
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/foss/release/*.apk "$RUNNER_TEMP/LibrePods-Shizuku.apk"
+          # One rolling pre-release per app, always holding the latest build.
+          gh release delete librepods-shizuku-latest --cleanup-tag --yes --repo "$GITHUB_REPOSITORY" || true
+          gh release create librepods-shizuku-latest "$RUNNER_TEMP/LibrePods-Shizuku.apk" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --prerelease \
+            --title "LibrePods-Shizuku (최신 빌드)" \
+            --notes "LibrePods + Shizuku. 기존 LibrePods를 지운 뒤 설치하세요. 커밋: ${GITHUB_SHA::7}"
