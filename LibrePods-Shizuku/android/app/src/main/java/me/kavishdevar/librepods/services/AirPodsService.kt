@@ -109,6 +109,7 @@ import me.kavishdevar.librepods.presentation.overlays.PopupWindow
 import me.kavishdevar.librepods.presentation.widgets.BatteryWidget
 import me.kavishdevar.librepods.presentation.widgets.NoiseControlWidget
 import me.kavishdevar.librepods.shizuku.ShizukuBluetooth
+import me.kavishdevar.librepods.shizuku.ShizukuReminder
 import me.kavishdevar.librepods.utils.GestureDetector
 import me.kavishdevar.librepods.utils.HeadTracking
 import me.kavishdevar.librepods.utils.MediaController
@@ -814,6 +815,7 @@ class AirPodsService : Service(), SharedPreferences.OnSharedPreferenceChangeList
             bleManager.startScanning()
         }
         idleReleaseHandler.postDelayed(idleReleaseCheck, IDLE_RELEASE_CHECK_MS)
+        ShizukuReminder.start(this)
     }
 
     @Suppress("unused")

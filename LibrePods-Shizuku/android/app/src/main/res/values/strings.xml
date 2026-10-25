@@ -292,12 +292,23 @@
     <!-- Shizuku (no-root audio connect/disconnect) -->
     <string name="shizuku_title">Shizuku (no root)</string>
     <string name="shizuku_description">Lets LibrePods connect and release AirPods audio without root. Takeover needs this on unrooted phones.</string>
-    <string name="shizuku_not_running">Shizuku is not running</string>
-    <string name="shizuku_not_running_description">Tap to open or install Shizuku, then start it with Wireless debugging.</string>
-    <string name="shizuku_no_permission">Allow LibrePods in Shizuku</string>
-    <string name="shizuku_no_permission_description">Tap to grant the permission.</string>
     <string name="shizuku_ready">Shizuku connected</string>
     <string name="shizuku_ready_description">Audio connect/disconnect and takeover work without root.</string>
     <string name="release_when_idle">Release AirPods when this phone is silent</string>
     <string name="release_when_idle_description">After 5 minutes without audio on this phone, drop the AirPods\' audio connection so your iPhone, iPad or Mac can take them.</string>
+    <string name="shizuku_setup_title">Set up Shizuku (no root)</string>
+    <string name="shizuku_step_install">Install Shizuku</string>
+    <string name="shizuku_step_install_description">Tap to open the Play Store.</string>
+    <string name="shizuku_step_developer">Turn on developer options</string>
+    <string name="shizuku_step_developer_description">Tap, then tap \"Build number\" 7 times (under Software information).</string>
+    <string name="shizuku_step_wireless">Turn on Wireless debugging</string>
+    <string name="shizuku_step_wireless_description">Connect to Wi-Fi, tap, and turn on Wireless debugging. If it won\'t turn on, disable Auto Blocker.</string>
+    <string name="shizuku_step_start">Start Shizuku</string>
+    <string name="shizuku_step_start_description">Tap to open Shizuku and use \"Start via Wireless debugging\". The first time, pair it with the code shown under Wireless debugging.</string>
+    <string name="shizuku_step_permission">Allow LibrePods</string>
+    <string name="shizuku_step_permission_description">Tap to grant the Shizuku permission.</string>
+    <string name="shizuku_step_done">Done</string>
+    <string name="shizuku_reminder_channel">Shizuku reminder</string>
+    <string name="shizuku_reminder_title">Start Shizuku again</string>
+    <string name="shizuku_reminder_text">Shizuku stopped, usually after a reboot. Tap to open it and press Start so takeover works again.</string>
 </resources>

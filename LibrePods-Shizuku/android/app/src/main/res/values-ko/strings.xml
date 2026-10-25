@@ -282,12 +282,23 @@
     <!-- Shizuku (루팅 없이 오디오 연결/해제) -->
     <string name="shizuku_title">Shizuku (루팅 없이)</string>
     <string name="shizuku_description">루팅 없이 AirPods 오디오를 연결하고 놓아줄 수 있게 해요. 루팅하지 않은 폰에서 자동 전환(takeover)이 동작하려면 필요해요.</string>
-    <string name="shizuku_not_running">Shizuku가 실행되고 있지 않아요</string>
-    <string name="shizuku_not_running_description">탭해서 Shizuku를 열거나 설치한 뒤, 무선 디버깅으로 시작하세요.</string>
-    <string name="shizuku_no_permission">Shizuku 권한 허용 필요</string>
-    <string name="shizuku_no_permission_description">탭해서 LibrePods에 권한을 허용하세요.</string>
     <string name="shizuku_ready">Shizuku 연결됨</string>
     <string name="shizuku_ready_description">루팅 없이 오디오 연결·해제와 자동 전환이 동작해요.</string>
     <string name="release_when_idle">휴대폰 소리가 없으면 AirPods 놓아주기</string>
     <string name="release_when_idle_description">이 휴대폰에서 5분 동안 소리가 나지 않으면 오디오 연결을 끊어, 아이폰·아이패드·맥이 AirPods를 가져갈 수 있게 해요.</string>
+    <string name="shizuku_setup_title">Shizuku 설정 (루팅 없이)</string>
+    <string name="shizuku_step_install">Shizuku 설치</string>
+    <string name="shizuku_step_install_description">탭하면 Play 스토어가 열려요.</string>
+    <string name="shizuku_step_developer">개발자 옵션 켜기</string>
+    <string name="shizuku_step_developer_description">탭한 뒤 소프트웨어 정보 → 빌드번호를 7번 탭하세요.</string>
+    <string name="shizuku_step_wireless">무선 디버깅 켜기</string>
+    <string name="shizuku_step_wireless_description">와이파이에 연결한 뒤 탭해서 무선 디버깅을 켜세요. 켜지지 않으면 자동 차단(Auto Blocker)을 끄세요.</string>
+    <string name="shizuku_step_start">Shizuku 시작</string>
+    <string name="shizuku_step_start_description">탭해서 Shizuku를 열고 \"무선 디버깅으로 시작\"을 누르세요. 처음 한 번은 무선 디버깅에 나오는 페어링 코드로 페어링해요.</string>
+    <string name="shizuku_step_permission">LibrePods 권한 허용</string>
+    <string name="shizuku_step_permission_description">탭해서 Shizuku 권한을 허용하세요.</string>
+    <string name="shizuku_step_done">완료</string>
+    <string name="shizuku_reminder_channel">Shizuku 알림</string>
+    <string name="shizuku_reminder_title">Shizuku를 다시 시작하세요</string>
+    <string name="shizuku_reminder_text">재부팅 등으로 Shizuku가 꺼졌어요. 탭해서 Shizuku를 열고 시작을 누르면 자동 전환이 다시 동작해요.</string>
 </resources>
