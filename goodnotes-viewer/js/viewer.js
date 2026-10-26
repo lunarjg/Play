@@ -47,6 +47,10 @@ export class Viewer {
   // ------------------------------------------------------------------ lifecycle
   showLoading(text, progress) {
     this.loading.hidden = false;
+    // An earlier "can't open this note" card replaced the contents: put the loading view back.
+    if (!$('.vloading-text', this.loading)) {
+      this.loading.innerHTML = '<div class="spinner"></div><div class="vloading-text"></div><div class="progress"><i></i></div>';
+    }
     $('.vloading-text', this.loading).textContent = text || t('loading');
     const bar = $('.progress', this.loading);
     bar.hidden = progress == null;
@@ -767,7 +771,11 @@ export class Viewer {
   }
 
   showSheetTab(tab) {
-    $$('.seg button', this.sheet).forEach((b) => b.classList.toggle('on', b.dataset.seg === tab));
+    $$('.seg button', this.sheet).forEach((b) => {
+      b.classList.toggle('on', b.dataset.seg === tab);
+      b.setAttribute('role', 'tab');
+      b.setAttribute('aria-selected', String(b.dataset.seg === tab));
+    });
     const body = $('.sheet-body', this.sheet);
     if (this.thumbObserver) { this.thumbObserver.disconnect(); this.thumbObserver = null; }
     body.scrollTop = 0;
@@ -820,6 +828,7 @@ export class Viewer {
     const left = $('.sheet-left', head);
     left.dataset.act = on ? 'pick-all' : 'pick-start';
     left.className = (on ? 'textbtn' : 'ibtn') + ' sheet-left';
+    if (on) left.removeAttribute('aria-label'); else left.setAttribute('aria-label', t('select')); // text says it when picking
     const right = $('.sheet-right', head);
     right.dataset.act = on ? 'pick-cancel' : 'thumbs-close';
     right.className = (on ? 'ibtn' : 'textbtn strong') + ' sheet-right';
@@ -854,7 +863,7 @@ export class Viewer {
     if (!this.picking) { left.innerHTML = icon('checkCircle'); return; }
     const n = this.picked.size;
     const total = $$('.thumb', this.sheet).length;
-    left.textContent = n && n === total ? t('deselectAll') : t('selectAll');
+    left.textContent = n && n === total ? t('pickNone') : t('pickAll');
     $('.pick-count', this.sheet).textContent = n ? t('pagesSelected', { n }) : t('pickPages');
     $('.pick-export', this.sheet).disabled = !n;
   }
@@ -996,7 +1005,10 @@ export class Viewer {
     const name = () => safeFileName(input.value, base);
     const refresh = () => {
       const multi = nums.length > 1;
-      $$('[data-x=fmt] button', wrap).forEach((b) => b.classList.toggle('on', b.dataset.v === fmt));
+      $$('[data-x=fmt] button', wrap).forEach((b) => {
+        b.classList.toggle('on', b.dataset.v === fmt);
+        b.setAttribute('aria-pressed', String(b.dataset.v === fmt));
+      });
       q('[data-x=ziprow]').hidden = fmt !== 'image' || !multi;
       q('[data-x=ziprow] small').textContent = zip ? t('zipImagesSub') : t('imagesFolderHint', { folder: name() });
       const pad = String(this.pages.length).length;
@@ -1101,7 +1113,10 @@ export class Viewer {
   async renderOutline(body) {
     body.innerHTML = '<div class="empty small"><div class="spinner"></div></div>';
     let outline = null;
+    const gen = this.gen;
+    const stale = () => gen !== this.gen || this.sheetTab !== 'outline' || this.sheet.hidden; // moved on meanwhile
     try { outline = await this.doc.getOutline(); } catch { /* ignore */ }
+    if (stale()) return;
     if (!outline || !outline.length) {
       body.innerHTML = `<div class="empty small"><span data-icon="outline"></span><b>${t('noOutlineTitle')}</b><p>${t('noOutlineText')}</p></div>`;
       hydrateIcons(body);
@@ -1116,6 +1131,7 @@ export class Viewer {
     };
     walk(outline, 0);
     const pagesOf = await Promise.all(rows.map((r) => this.resolveDest(r.dest).catch(() => -1)));
+    if (stale()) return;
     body.innerHTML = `<div class="glist outline">${rows.map((r, k) => `
       <button class="glist-row" data-k="${k}" style="padding-left:${16 + r.depth * 18}px">
         <span class="glist-label">${esc(r.title)}</span>
@@ -1155,7 +1171,13 @@ export class Viewer {
     if (!this.texts) {
       this.searchResults.innerHTML = '<div class="sr-empty"><div class="spinner"></div></div>';
       const gen = this.gen;
-      const texts = await extractText(this.doc);
+      let texts;
+      try {
+        texts = await extractText(this.doc);
+      } catch (e) {
+        if (gen === this.gen) { this.searchResults.hidden = true; console.warn(e); }
+        return; // the note was closed or replaced while reading its text
+      }
       if (gen !== this.gen) return;
       this.texts = texts;
     }
@@ -1293,11 +1315,15 @@ export class Viewer {
     });
     this.searchInput.addEventListener('focus', () => { if (this.hits) this.searchResults.hidden = false; });
     document.addEventListener('keydown', (e) => {
-      if (!this.isOpen || e.target.matches('input')) return;
+      if (!this.isOpen || e.target.matches('input') || document.querySelector('#overlay .ov')) return;
       if (e.key === 'ArrowRight' || e.key === 'PageDown') { this.goToPage(this.current + 1); e.preventDefault(); }
       if (e.key === 'ArrowLeft' || e.key === 'PageUp') { this.goToPage(this.current - 1); e.preventDefault(); }
       if (e.key === 'f') this.setBarsHidden(!this.barsHidden);
-      if (e.key === 'Escape') { if (this.barsHidden) this.setBarsHidden(false); else this.onBack(); }
+      if (e.key === 'Escape') {
+        if (this.barsHidden) this.setBarsHidden(false);
+        else if (this.picking && !this.sheet.hidden) this.setPicking(false);
+        else if (!this.handleBack()) this.onBack(); // close the sheet/search first, then the note
+      }
     });
   }
 

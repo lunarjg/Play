@@ -181,7 +181,7 @@ public class MainActivity extends ComponentActivity {
                     // Anything the page loads from the web must come from Google Drive's servers.
                     // Even if a script ever got injected, it could not send data anywhere else.
                     String scheme = u.getScheme();
-                    if ("http".equals(scheme) || "https".equals(scheme)) return isAllowedRemote(u) ? null : forbidden();
+                    if ("http".equals(scheme) || "https".equals(scheme)) return isAllowedRemote(u, req.getMethod()) ? null : forbidden();
                     return null; // data:/blob: (file: and content: are switched off in the settings)
                 }
                 if (u.getPath() == null) return notFound();
@@ -278,8 +278,9 @@ public class MainActivity extends ComponentActivity {
         // original intent again and the PDF would be imported twice.
         boolean fromHistory = (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0;
         if (savedInstanceState == null && !fromHistory) handleShareIntent(getIntent());
-        if (savedInstanceState != null) web.restoreState(savedInstanceState);
-        else web.loadUrl(START_URL);
+        // restoreState returns null when the saved state can't be used (e.g. after a WebView
+        // update): load the app fresh instead of showing a blank screen.
+        if (savedInstanceState == null || web.restoreState(savedInstanceState) == null) web.loadUrl(START_URL);
     }
 
     @Override
@@ -310,6 +311,20 @@ public class MainActivity extends ComponentActivity {
 
     @Override
     protected void onDestroy() {
+        // Exports still being written when the app closes: drop the half-written files.
+        for (PendingFile f : pendingFiles.values()) {
+            try {
+                f.out.close();
+            } catch (IOException ignored) {
+                // closing anyway
+            }
+            try {
+                getContentResolver().delete(f.uri, null, null);
+            } catch (Exception ignored) {
+                // already gone
+            }
+        }
+        pendingFiles.clear();
         if (netCallback != null) {
             ConnectivityManager cm = getSystemService(ConnectivityManager.class);
             if (cm != null) cm.unregisterNetworkCallback(netCallback);
@@ -341,9 +356,37 @@ public class MainActivity extends ComponentActivity {
             }
             InputStream in = getContentResolver().openInputStream(uri);
             if (in == null) return notFound();
-            return ok("application/pdf", in);
+            return ok("application/pdf", new CappedInputStream(in, MAX_SHARED_BYTES));
         } catch (Exception e) {
             return notFound();
+        }
+    }
+
+    /** Shared files bigger than this are cut off (a hostile app could stream forever). */
+    private static final long MAX_SHARED_BYTES = 300L * 1024 * 1024;
+
+    private static final class CappedInputStream extends java.io.FilterInputStream {
+        private long left;
+
+        CappedInputStream(InputStream in, long max) {
+            super(in);
+            left = max;
+        }
+
+        @Override
+        public int read() throws IOException {
+            if (left <= 0) throw new IOException("too large");
+            int b = super.read();
+            if (b >= 0) left--;
+            return b;
+        }
+
+        @Override
+        public int read(byte[] buf, int off, int len) throws IOException {
+            if (left <= 0) throw new IOException("too large");
+            int n = super.read(buf, off, (int) Math.min(len, left));
+            if (n > 0) left -= n;
+            return n;
         }
     }
 
@@ -374,13 +417,21 @@ public class MainActivity extends ComponentActivity {
         return new WebResourceResponse("text/plain", "utf-8", 403, "Forbidden", new HashMap<>(), null);
     }
 
-    /** Google Drive API, token revocation and Drive thumbnails; nothing else. */
-    private static boolean isAllowedRemote(Uri u) {
+    /**
+     * What the page may fetch from the web: reading the Drive API (GET /drive/v3/…, no uploads),
+     * revoking our token, and Drive thumbnails/downloads. A script could otherwise use another
+     * Google API on the same host (e.g. an upload into someone else's Drive) to send data out.
+     */
+    private static boolean isAllowedRemote(Uri u, String method) {
         String host = u.getHost();
+        String path = u.getPath() == null ? "" : u.getPath();
         if (!"https".equals(u.getScheme()) || host == null) return false;
         host = host.toLowerCase(Locale.ROOT);
-        return host.equals("www.googleapis.com") || host.equals("oauth2.googleapis.com")
-                || host.endsWith(".googleusercontent.com");
+        boolean read = method == null || "GET".equalsIgnoreCase(method) || "HEAD".equalsIgnoreCase(method)
+                || "OPTIONS".equalsIgnoreCase(method);
+        if (host.equals("www.googleapis.com")) return read && path.startsWith("/drive/v3/");
+        if (host.equals("oauth2.googleapis.com")) return path.equals("/revoke") && !"GET".equalsIgnoreCase(method);
+        return read && host.endsWith(".googleusercontent.com");
     }
 
     private static boolean isOpenableLink(Uri u) {
@@ -408,14 +459,18 @@ public class MainActivity extends ComponentActivity {
         if (intent == null || intent.getAction() == null) return false;
         List<Uri> uris = new ArrayList<>();
         String action = intent.getAction();
-        if (Intent.ACTION_VIEW.equals(action) && intent.getData() != null) {
-            uris.add(intent.getData());
-        } else if (Intent.ACTION_SEND.equals(action)) {
-            Object u = intent.getParcelableExtra(Intent.EXTRA_STREAM);
-            if (u instanceof Uri) uris.add((Uri) u);
-        } else if (Intent.ACTION_SEND_MULTIPLE.equals(action)) {
-            ArrayList<Uri> list = intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
-            if (list != null) uris.addAll(list);
+        try {
+            if (Intent.ACTION_VIEW.equals(action) && intent.getData() != null) {
+                uris.add(intent.getData());
+            } else if (Intent.ACTION_SEND.equals(action)) {
+                Object u = intent.getParcelableExtra(Intent.EXTRA_STREAM);
+                if (u instanceof Uri) uris.add((Uri) u);
+            } else if (Intent.ACTION_SEND_MULTIPLE.equals(action)) {
+                ArrayList<? extends android.os.Parcelable> list = intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
+                if (list != null) for (Object o : list) if (o instanceof Uri) uris.add((Uri) o);
+            }
+        } catch (RuntimeException e) {
+            return false; // malformed extras from another app (unknown Parcelable classes etc.)
         }
         uris.removeIf(u -> !isSafeSharedUri(u));
         if (uris.isEmpty()) return false;
@@ -477,6 +532,8 @@ public class MainActivity extends ComponentActivity {
                 .build();
         Identity.getAuthorizationClient(this).authorize(req)
                 .addOnSuccessListener(r -> {
+                    // The activity may be gone by now (Back pressed, dark-mode/language switch).
+                    if (isFinishing() || isDestroyed()) return;
                     if (!r.hasResolution()) {
                         deliverAuth(cb, r);
                         return;
@@ -773,8 +830,8 @@ public class MainActivity extends ComponentActivity {
 
         /** The page has imported an update: drop the file and the index entry. */
         @JavascriptInterface
-        public void doneBackgroundUpdate(String id) {
-            SyncWorker.done(getApplicationContext(), id);
+        public void doneBackgroundUpdate(String id, String modifiedTime) {
+            SyncWorker.done(getApplicationContext(), id, modifiedTime);
         }
 
         /** "granted", or "asking" (the answer then arrives via window.__gnvNotifPerm). */

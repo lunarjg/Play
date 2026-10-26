@@ -30,10 +30,26 @@ export function mountOverlay(html, cls) {
   wrap.innerHTML = `<div class="ov-backdrop"></div>${html}`;
   root.appendChild(wrap);
   hydrateIcons(wrap);
-  requestAnimationFrame(() => wrap.classList.add('open'));
+  // Modal for assistive tech and keyboards: the page behind can't be reached until it closes.
+  const panel = wrap.children[1];
+  if (panel) { panel.setAttribute('aria-modal', 'true'); panel.setAttribute('tabindex', '-1'); }
+  const app = document.getElementById('app');
+  if (app) app.inert = true;
+  const before = document.activeElement;
+  requestAnimationFrame(() => {
+    wrap.classList.add('open');
+    if (panel && !panel.contains(document.activeElement)) {
+      const first = panel.querySelector('input, button:not([disabled]), [href]');
+      (first && first.tagName !== 'INPUT' ? first : panel).focus({ preventScroll: true });
+    }
+  });
   const close = () => {
     wrap.classList.remove('open');
-    setTimeout(() => wrap.remove(), 250);
+    setTimeout(() => {
+      wrap.remove();
+      if (app && !root.querySelector('.ov')) app.inert = false;
+      if (before && before.focus && document.contains(before)) before.focus({ preventScroll: true });
+    }, 250);
   };
   return { wrap, close };
 }

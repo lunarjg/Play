@@ -43,9 +43,12 @@
   Note Viewer is a read-only Android viewer for handwritten notes that note-taking apps
   (e.g. GoodNotes) automatically back up to Google Drive as PDFs.
 
-  The user picks one backup folder once. The app then lists that folder and its subfolders,
-  downloads the PDFs to show them on the phone, and checks Drive's change feed in the
-  background so that notebooks the note app creates or updates later appear automatically.
+  The user picks one backup folder once (the app suggests likely folders by looking at the names
+  and locations of folders and recently changed PDFs). The app then lists that folder and its
+  subfolders, downloads the PDFs to show them on the phone, and checks Drive's change feed in
+  the background so that notebooks the note app creates or updates later appear automatically.
+  Metadata of items outside the chosen folder is only used on the device to make these
+  decisions and is not stored; file contents are read only inside the chosen folder.
 
   Narrower scopes do not work for this: drive.file only covers files the app created or files
   the user picks one by one, and picking a folder does not grant access to the files inside it.
@@ -53,16 +56,18 @@
   would have to re-select every notebook after every backup. drive.metadata.readonly cannot
   download the PDF content.
 
-  Data handling: the app has no server. PDFs, folder names and the account email are processed
-  and stored only on the user's device. Nothing is sent to the developer or third parties; no
-  ads, analytics or tracking. The app never creates, modifies or deletes Drive files.
+  Data handling: the app has no server. PDFs, folder names and the account email and name are
+  processed and stored only on the user's device (excluded from Android backup). Nothing is sent
+  to the developer or third parties; no ads, analytics or tracking; Google user data is not used
+  to train AI/ML models. The app never creates, modifies or deletes Drive files. Disconnecting in
+  the app revokes the grant at Google.
   ```
 - **시연 영상** (YouTube **일부 공개**로 올리고 링크 입력), 1~3분, 영어 자막 또는 앱 언어를 English로:
   1. 앱 첫 화면 → 설정 → **연결** 탭
   2. Google 계정 선택 → **동의 화면**: 앱 이름 "노트 뷰어"와 "Google Drive 파일 보기" 권한이 보이게 잠시 멈춤
   3. 노트 폴더 선택 → 노트 목록이 나타남 → 노트 열기, 페이지 넘기기
   4. (태블릿/웹에서 드라이브 폴더에 PDF 하나를 새로 올림) → 앱에서 아래로 당겨 동기화 → 새 노트가 나타남 = `drive.readonly`가 필요한 이유
-  5. 설정 → 연결 해제 (권한 철회 방법)
+  5. 설정 → 연결 해제 → 확인 문구(드라이브 접근 권한 해제)가 보이게 → 이어서 https://myaccount.google.com/connections 에서 노트 뷰어가 사라진 것을 보여 줌 (권한 철회)
 
 ## 게시 상태 전환
 - [대상](https://console.cloud.google.com/auth/audience) → **앱 게시** (테스트 → 프로덕션) → 인증 제출 화면이 열리면 위 내용 입력 후 제출
@@ -79,5 +84,5 @@
 ## 심사 중 자주 받는 요청
 - 홈페이지에 앱 설명과 개인정보처리방침 링크가 보여야 함 → 이미 반영됨
 - 개인정보처리방침에 **Limited Use** 문구 → 반영됨 (5항)
-- 동의 화면의 앱 이름 = 스토어 이름 = 홈페이지 이름 → `노트 뷰어`로 통일됨
+- 동의 화면·홈페이지의 앱 이름은 `노트 뷰어`, 스토어 제목은 `노트 뷰어: PDF 노트 리더` (앞부분이 같아 일치로 봄). 심사에서 지적되면 스토어 제목을 `노트 뷰어`로 줄이세요
 - 메일 문의에는 같은 스레드로 답장 (보통 며칠 안에 회신 필요)

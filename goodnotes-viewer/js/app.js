@@ -11,6 +11,12 @@ import { t, LANGS, applyLang, currentLang } from './i18n.js';
 
 if (!settings.clientId && DEFAULT_CLIENT_ID) saveSettings({ clientId: DEFAULT_CLIENT_ID });
 
+// Defense in depth: the app never uses WebRTC, and WebRTC traffic isn't covered by the CSP or the
+// app's network allowlist, so take it away from any script that might ever get in.
+for (const k of ['RTCPeerConnection', 'webkitRTCPeerConnection', 'RTCDataChannel']) {
+  try { Object.defineProperty(window, k, { value: undefined, writable: false, configurable: false }); } catch { /* not present */ }
+}
+
 // Inside the Android app (android/) sign-in goes through Play services: no web client ID needed.
 const NATIVE = drive.native;
 const PACKAGE = NATIVE ? NATIVE.packageName() : '';
@@ -154,8 +160,7 @@ async function getPdf(f, onProgress) {
   if (driveUsable()) {
     try {
       const blob = await drive.download(f.id, { size: f.size, onProgress });
-      await cache.putPdf(f.id, blob, f.modifiedTime);
-      queueCover(f);
+      if (await cachePdf(f, blob)) queueCover(f); // a full disk only means no offline copy
       return blob;
     } catch (e) {
       if (!cachedInfo) throw e;
@@ -175,19 +180,42 @@ async function getPdf(f, onProgress) {
   throw err;
 }
 
+/** Store a downloaded note for offline use. Returns false (and keeps going) when storage fails. */
+let storageFullWarned = false;
+async function cachePdf(f, blob) {
+  try {
+    await cache.putPdf(f.id, blob, f.modifiedTime);
+    return true;
+  } catch (e) {
+    console.warn('offline copy not saved', f.name, e);
+    if (!storageFullWarned && e && e.name === 'QuotaExceededError') {
+      storageFullWarned = true;
+      toast(t('storageFull'), { duration: 5000 });
+    }
+    return false;
+  }
+}
+
 // ====================================================================== covers
 const coverURLs = new Map(); // id -> {url, modifiedTime}
 const coverQueue = [];
 let coverBusy = false;
 
+const coverLoads = new Map(); // id -> pending lookup, so two cells of one note share one object URL
 async function coverURL(f) {
   const mem = coverURLs.get(f.id);
   if (mem) return mem;
-  const rec = await idb.get('covers', f.id).catch(() => null);
-  if (!rec) return null;
-  const v = { url: URL.createObjectURL(rec.blob), modifiedTime: rec.modifiedTime, pages: rec.pages };
-  coverURLs.set(f.id, v);
-  return v;
+  if (!coverLoads.has(f.id)) {
+    coverLoads.set(f.id, idb.get('covers', f.id).catch(() => null).then((rec) => {
+      coverLoads.delete(f.id);
+      if (!rec) return null;
+      if (coverURLs.has(f.id)) return coverURLs.get(f.id);
+      const v = { url: URL.createObjectURL(rec.blob), modifiedTime: rec.modifiedTime, pages: rec.pages };
+      coverURLs.set(f.id, v);
+      return v;
+    }));
+  }
+  return coverLoads.get(f.id);
 }
 
 function queueCover(f) {
@@ -260,7 +288,7 @@ async function prefetch() {
       renderStatus();
       try {
         const blob = await drive.download(f.id, { size: f.size });
-        await cache.putPdf(f.id, blob, f.modifiedTime);
+        if (!(await cachePdf(f, blob))) break; // storage full: stop downloading the rest
         queueCover(f);
         refreshCells(f.id);
       } catch (e) {
@@ -439,6 +467,10 @@ function go(hash, { replace = false } = {}) {
 
 function onRoute() {
   const r = parseRoute();
+  if (homeAfterBack) {
+    homeAfterBack = false;
+    if (!r.doc && !(r.tab === 'docs' && r.folder === ROOT)) { go('#/docs', { replace: true }); return; }
+  }
   activeTab = r.doc || null;
   if (r.doc) {
     if (!currentRoute) { currentRoute = { tab: 'docs', folder: ROOT }; render(); }
@@ -494,7 +526,12 @@ function statusLine() {
 }
 
 function renderStatus() {
-  $$('.syncline').forEach((el) => { el.innerHTML = statusLine(); });
+  $$('.syncline').forEach((el) => {
+    el.innerHTML = statusLine();
+    // Screen readers hear the state too ("Offline", "Sync failed", "2 min ago"), not only the action.
+    const state = el.textContent.trim();
+    el.setAttribute('aria-label', state ? `${state} · ${t('syncNow')}` : t('syncNow'));
+  });
   $$('[data-a=sync]').forEach((b) => b.classList.toggle('spinning', status.syncing));
   const banner = $('.banner-slot');
   if (banner) { banner.innerHTML = bannerHTML(); hydrateIcons(banner); }
@@ -561,13 +598,13 @@ function docCell(f, { showPath = false, variant = '' } = {}) {
   const pct = st.lastPage && st.pages ? Math.min(100, Math.round((st.lastPage / st.pages) * 100)) : 0;
   const meta = variant === 'resume' && st.lastPage && st.pages ? t('resumeMeta', { p: st.lastPage, n: st.pages, ago: fmtAgo(st.lastOpened) }) : (path || fmtDate(f.modifiedTime));
   return `<div class="item doc ${selected.has(f.id) ? 'sel' : ''}" data-id="${esc(f.id)}">
-    <a class="thumb" href="#/doc/${encodeURIComponent(f.id)}" data-open>
+    <a class="thumb" href="#/doc/${encodeURIComponent(f.id)}" data-open aria-label="${esc(f.name)}">
       <span class="selmark">${icon('check')}</span>
       <div class="cover" style="--c:${coverColor(f.name)}">
         <img alt="" decoding="async">
         <div class="cover-ph"></div>
       </div>
-      ${b.updated ? '<span class="newtag">NEW</span>' : ''}
+      ${b.updated ? `<span class="newtag">${t('newTag')}</span>` : ''}
       ${b.notCached ? `<span class="badge cloud" title="${t('notDownloaded')}">${icon('cloud')}</span>` : ''}
       ${b.fav ? `<span class="badge fav">${icon('starFill')}</span>` : ''}
     </a>
@@ -956,8 +993,8 @@ async function runFullText() {
         const blob = f.source === 'demo' ? await (await fetch(f.url)).blob() : await cache.getPdf(f.id);
         if (!blob) continue;
         const doc = await openPdf(blob);
-        const pages = await extractText(doc);
-        doc.destroy();
+        let pages;
+        try { pages = await extractText(doc); } finally { doc.destroy(); }
         rec = { modifiedTime: f.modifiedTime, pages };
         await idb.put('texts', f.id, rec);
       }
@@ -1103,7 +1140,7 @@ function renderSettings() {
 
       <h3 class="sechead">${t('advanced')}</h3>
       <div class="glist">
-        ${NATIVE ? `
+        ${NATIVE ? (!kv.get('devMode', false) ? '' : `
         <button class="glist-row" data-a="copy" data-copy="${esc(PACKAGE)}">
           <span class="glist-label">${t('packageName')}<small class="mono">${esc(PACKAGE)}</small></span>
           <span class="glist-value">${t('copy')}</span>
@@ -1111,7 +1148,7 @@ function renderSettings() {
         <button class="glist-row" data-a="copy" data-copy="${esc(NATIVE.signingSha1())}">
           <span class="glist-label">${t('sha1')}<small class="mono">${esc(NATIVE.signingSha1())}</small></span>
           <span class="glist-value">${t('copy')}</span>
-        </button>` : `
+        </button>`) : `
         <button class="glist-row" data-a="clientid">
           <span class="glist-label">${t('oauthClientId')}</span>
           <span class="glist-value mono">${settings.clientId ? esc(settings.clientId.slice(0, 14)) + '…' : t('none')}</span>${icon('chevronRight', 'chev')}
@@ -1132,7 +1169,7 @@ function renderSettings() {
         <button class="glist-row" data-a="doc" data-page="licenses.html" data-title="${t('licenses')}">
           <span class="glist-label">${t('licenses')}</span>${icon('chevronRight', 'chev')}
         </button>
-        <div class="glist-row">
+        <div class="glist-row" data-a="version">
           <span class="glist-label">${t('version')}</span>
           <span class="glist-value">${APP_VERSION}</span>
         </div>
@@ -1155,6 +1192,7 @@ function renderSettings() {
     };
   });
   $$('.seg[data-seg] button', main).forEach((b) => {
+    b.setAttribute('aria-pressed', String(b.classList.contains('on')));
     b.onclick = () => {
       const key = b.parentElement.dataset.seg;
       saveSettings({ [key]: b.dataset.v });
@@ -1173,15 +1211,30 @@ function guideBackup() {
         <p class="muted small">${t('guideBackupNote')}</p></section>`;
 }
 
+/** Tap the version 7 times: shows developer-only settings (package name, SHA-1, Cloud setup steps). */
+let versionTaps = [];
+function versionTapped() {
+  const now = Date.now();
+  versionTaps = versionTaps.filter((x) => now - x < 2500).concat(now);
+  if (versionTaps.length < 7) return;
+  versionTaps = [];
+  kv.set('devMode', !kv.get('devMode', false));
+  toast(kv.get('devMode', false) ? t('devModeOn') : 'OK');
+  render({ keepScroll: true });
+}
+
 function openNativeSetupGuide() {
   const sha1 = NATIVE.signingSha1();
+  // App users only need steps 1 and "connect": the app's Google Cloud registration is the
+  // developer's job, so those steps show only in developer mode.
+  const dev = kv.get('devMode', false);
   const { el, close } = modalPage({
     title: t('setupTitle'),
     body: `
       <div class="guide">
         <p class="lead">${t('guideLead')}</p>
         ${guideBackup()}
-        <section><h4><i>2</i> ${t('guideCloudTitle')}</h4>
+        ${!dev ? '' : `<section><h4><i>2</i> ${t('guideCloudTitle')}</h4>
         <ol>
           <li>${t('guideStepProject')}</li>
           <li>${t('guideStepApi')}</li>
@@ -1192,9 +1245,9 @@ function openNativeSetupGuide() {
           <li>${t('sha1')}: <code class="copy" data-copy="${esc(sha1)}">${esc(sha1)}</code></li>
           <li>${t('guideStepCreateDone')}</li>
         </ol>
-        <p class="muted small">${t('guideCloudNote')}</p></section>
+        <p class="muted small">${t('guideCloudNote')}</p></section>`}
 
-        <section><h4><i>3</i> ${t('guideConnectTitle')}</h4>
+        <section><h4><i>${dev ? 3 : 2}</i> ${t('guideConnectTitle')}</h4>
           <button class="primary-btn" id="nconnect">${icon('google')} ${t('guideConnectBtn')}</button>
           <p class="muted small">${t('guideAutoPick')}</p>
         </section>
@@ -1519,6 +1572,7 @@ async function openDoc(id, page) {
 async function reloadOpenDoc(force = false) {
   const meta = viewer.meta;
   if (!meta) return;
+  const stillHere = () => viewer.isOpen && viewer.meta === meta;
   const f = findFile(meta.id);
   if (!f) return;
   f.path = meta.path;
@@ -1528,16 +1582,17 @@ async function reloadOpenDoc(force = false) {
       // Fetch first and only then replace the cached copy, so a failed download keeps it.
       if (!driveUsable()) throw new Error(t('checkConnection'));
       viewer.showLoading(t('downloadingLatest'), 0);
-      blob = await drive.download(f.id, { size: f.size, onProgress: (p) => viewer.showLoading(t('downloadingLatest'), p) });
-      await cache.putPdf(f.id, blob, f.modifiedTime);
-      queueCover(f);
+      blob = await drive.download(f.id, { size: f.size, onProgress: (p) => stillHere() && viewer.showLoading(t('downloadingLatest'), p) });
+      if (await cachePdf(f, blob)) queueCover(f);
     } else {
       viewer.showLoading(t('downloadingLatest'), 0);
-      blob = await getPdf(f, (p) => viewer.showLoading(t('downloadingLatest'), p));
+      blob = await getPdf(f, (p) => stillHere() && viewer.showLoading(t('downloadingLatest'), p));
     }
+    if (!stillHere()) return; // the user switched notes or left the viewer meanwhile
     await viewer.reload(f, blob);
     toast(t('updatedToLatest'));
   } catch (e) {
+    if (!stillHere()) return;
     viewer.loading.hidden = true;
     toast(e.message);
   }
@@ -1578,6 +1633,7 @@ document.addEventListener('click', (e) => {
   else if (act === 'selectdone') setSelecting(false);
   else if (act === 'hiddenlist') openHiddenList();
   else if (act === 'language') chooseLanguage();
+  else if (act === 'version') versionTapped();
   else if (act === 'doc') openDocPage(a.dataset.title, a.dataset.page);
   else if (act === 'viewmenu') viewMenu();
   else if (act === 'setup') openSetupGuide();
@@ -1587,7 +1643,7 @@ document.addEventListener('click', (e) => {
       if (!ok) return;
       drive.disconnect();
       markReauth(false);
-      pushBackgroundConfig();
+      pushBackgroundConfig({ clear: true });
       render();
     });
   } else if (act === 'pickroot') openFolderPicker(suggestFolders());
@@ -1733,14 +1789,18 @@ darkQuery.addEventListener('change', applyTheme);
 // ====================================================================== Android app hooks
 /** Android back button: close the top-most sheet/dialog first. Returns true when handled. */
 window.__gnvBack = () => {
-  if (selecting && !viewer.isOpen) { setSelecting(false); return true; }
   const ovs = $$('#overlay .ov');
-  if (ovs.length) {
+  if (ovs.length) { // dialogs and sheets first
     const top = ovs[ovs.length - 1];
-    const btn = top.querySelector('.asheet-cancel, [data-mp=close], [data-r=cancel], [data-r=ok]');
-    if (btn) btn.click(); else top.remove();
+    const btn = top.querySelector('.asheet-cancel, [data-mp=close], [data-r=cancel], [data-r=ok], [data-x=cancel]');
+    if (btn) btn.click();
+    else {
+      top.remove();
+      if (!$('#overlay .ov')) $('#app').inert = false; // nothing modal left
+    }
     return true;
   }
+  if (selecting && !viewer.isOpen) { setSelecting(false); return true; }
   return viewer.isOpen && viewer.handleBack();
 };
 
@@ -1777,7 +1837,13 @@ async function importShares() {
     }
     NATIVE.doneShare(sh.index);
   }
-  if (files.length) await importFiles(files);
+  if (!files.length) return;
+  try {
+    await importFiles(files);
+  } catch (e) {
+    console.error(e);
+    toast(e && e.name === 'QuotaExceededError' ? t('storageFull') : t('shareFailed', { name: files.map((f) => f.name).join(', ') }));
+  }
 }
 
 // ====================================================================== tabs
@@ -1811,11 +1877,11 @@ function renderTabs() {
   const inLibrary = !activeTab;
   tabstrip.innerHTML = `
     <button class="tab-home ${inLibrary ? 'on' : ''}" data-tab-home aria-label="${t('home')}">${icon('home')}</button>
-    <div class="tabs-scroll">${shown.map(([id, f]) => `
-      <div class="tab ${id === activeTab ? 'on' : ''}" data-tab="${esc(id)}" role="tab" aria-selected="${id === activeTab}">
+    <div class="tabs-scroll" role="tablist">${shown.map(([id, f]) => `
+      <div class="tab ${id === activeTab ? 'on' : ''}" data-tab="${esc(id)}" role="tab" tabindex="0" aria-selected="${id === activeTab}">
         <i class="tab-dot" style="--c:${coverColor(f.name)}"></i>
         <span class="tab-name">${esc(f.name)}</span>
-        <button class="tab-x" data-tab-close aria-label="${t('closeTab')}">${icon('x')}</button>
+        <button class="tab-x" data-tab-close aria-label="${esc(t('closeTab') + ': ' + f.name)}">${icon('x')}</button>
       </div>`).join('')}
     </div>`;
   const on = $('.tab.on', tabstrip);
@@ -1835,9 +1901,14 @@ function closeTab(id) {
   renderTabs();
 }
 
+let homeAfterBack = false;
 function goHome() {
-  if (viewer.isOpen) {
+  if (viewer.isOpen && openedFromApp) {
+    // Step back out of the note (no duplicate library entry in history), then land on the home root.
     openedFromApp = false;
+    homeAfterBack = true;
+    history.back();
+  } else if (viewer.isOpen) {
     go('#/docs', { replace: true });
   } else if (currentRoute && currentRoute.tab === 'docs' && currentRoute.folder === ROOT) {
     main.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1857,6 +1928,14 @@ tabstrip.addEventListener('click', (e) => {
   else openFromApp(id);
 });
 tabstrip.addEventListener('contextmenu', (e) => e.preventDefault());
+tabstrip.addEventListener('keydown', (e) => { // keyboard: Enter/Space on a tab opens it
+  const tab = e.target.closest && e.target.closest('.tab');
+  if (tab && e.target === tab && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); tab.click(); }
+});
+// Escape closes the top dialog/sheet (the viewer handles its own keys when nothing is on top).
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && $('#overlay .ov')) { e.preventDefault(); window.__gnvBack(); }
+});
 
 // Reorder: long-press (touch) or drag (mouse) a tab; it follows the finger between its neighbours.
 (function tabDrag() {
@@ -1921,7 +2000,7 @@ tabstrip.addEventListener('contextmenu', (e) => e.preventDefault());
  * The Android app checks Drive about every 15 minutes even while closed (SyncWorker), using the
  * Drive changes feed. It needs the notes folder and its subfolders, plus the user's rules.
  */
-function pushBackgroundConfig() {
+function pushBackgroundConfig({ clear = false } = {}) {
   if (!NATIVE || !NATIVE.setBackgroundSync) return;
   const lib = snapshot();
   const folderIds = lib.rootId === settings.rootId
@@ -1937,6 +2016,7 @@ function pushBackgroundConfig() {
     notify: settings.bgNotify,
     notifTitle: t('bgNotifTitle'), // "{n}" is filled in by the app
     channelName: t('bgChannel'),
+    clear, // disconnected: delete what the background check downloaded
   }));
 }
 
@@ -1950,7 +2030,13 @@ function askNotifications({ manual = false } = {}) {
   if (r === 'granted') window.__gnvNotifPerm(true);
 }
 function maybeAskNotifications() {
-  if (settings.bgSync && settings.bgNotify && !kv.get('notifAsked', false)) askNotifications();
+  if (!NATIVE || !NATIVE.requestNotifications || !settings.bgSync || !settings.bgNotify || kv.get('notifAsked', false)) return;
+  kv.set('notifAsked', true);
+  // Say why before Android's permission prompt appears.
+  dialog({ title: t('bgNotify'), message: t('bgNotifRationale'), okText: t('bgNotifAllow'), cancelText: t('notNow') }).then((ok) => {
+    if (ok) askNotifications({ manual: true });
+    else window.__gnvNotifPerm(false);
+  });
 }
 window.__gnvNotifPerm = (granted) => {
   if (granted) return;
@@ -1980,7 +2066,7 @@ async function doImportBackground() {
     const prev = lib.files[u.id];
     const parent = u.parent === settings.rootId ? ROOT : u.parent;
     // Older than what a foreground sync already saw → nothing to do.
-    if (!sameRoot || (prev && prev.modifiedTime > u.modifiedTime)) { NATIVE.doneBackgroundUpdate(u.id); continue; }
+    if (!sameRoot || (prev && prev.modifiedTime > u.modifiedTime)) { NATIVE.doneBackgroundUpdate(u.id, u.modifiedTime || ''); continue; }
     if ((!prev || prev.modifiedTime !== u.modifiedTime) && (parent === ROOT || lib.folders[parent])) {
       lib.files[u.id] = {
         ...(prev || { thumb: '' }),
@@ -2015,7 +2101,7 @@ async function doImportBackground() {
     } catch (e) {
       console.warn('background file', u.name, e); // the note downloads normally when opened
     }
-    NATIVE.doneBackgroundUpdate(u.id);
+    NATIVE.doneBackgroundUpdate(u.id, u.modifiedTime || '');
   }
 }
 

@@ -119,14 +119,14 @@ export function consumeAuthResponse() {
 
 export function disconnect() {
   const t = token();
-  if (t && native) {
-    native.clearToken(t.accessToken);
-  } else if (t) {
-    // Best effort revoke; ignore failures (offline, already expired).
+  if (t) {
+    // Revoke the grant at Google (the app disappears from the account's connected apps), then
+    // drop the token. Best effort: offline or already expired is fine.
     fetch('https://oauth2.googleapis.com/revoke?token=' + encodeURIComponent(t.accessToken), {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     }).catch(() => {});
+    if (native) native.clearToken(t.accessToken);
   }
   kv.set('token', null);
   kv.set('connected', false);
@@ -168,8 +168,8 @@ async function api(path, params = {}) {
 }
 
 export async function fetchAccount() {
-  const r = await api('/about', { fields: 'user(displayName,emailAddress,photoLink)' });
-  const acc = { name: r.user.displayName, email: r.user.emailAddress, photo: r.user.photoLink };
+  const r = await api('/about', { fields: 'user(displayName,emailAddress)' });
+  const acc = { name: r.user.displayName, email: r.user.emailAddress };
   kv.set('account', acc);
   return acc;
 }

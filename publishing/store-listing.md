@@ -9,12 +9,12 @@
 
 **앱 이름**
 ```
-노트 뷰어: 드라이브 PDF 노트
+노트 뷰어: PDF 노트 리더
 ```
 
 **간단한 설명**
 ```
-태블릿에서 쓴 노트를 휴대폰에서 바로. 구글 드라이브 PDF 노트를 깔끔하게 봅니다.
+태블릿에서 쓴 노트를 휴대폰에서 바로. Google 드라이브 PDF 노트를 깔끔하게 봅니다.
 ```
 
 **자세한 설명**
@@ -24,7 +24,7 @@
 
 ■ 자동 동기화
 노트 앱의 PDF 자동 백업 폴더를 한 번만 연결하면, 태블릿에서 노트를 수정할 때마다 휴대폰에도 새 버전이 나타납니다.
-앱을 닫아 두어도 바뀐 노트를 미리 받아 두고 알림으로 알려 줍니다. Wi‑Fi에서만 동기화하도록 설정할 수 있습니다.
+앱을 닫아 두어도 바뀐 노트를 찾아 알림으로 알려 주고, Wi‑Fi에서는 미리 받아 둡니다. Wi‑Fi에서만 동기화하도록 설정할 수 있습니다.
 
 ■ 읽던 곳에서 바로
 · 홈 화면의 '이어 읽기'에서 마지막으로 본 페이지로 한 번에
@@ -57,6 +57,7 @@
 
 ※ GoodNotes 등 PDF 자동 백업을 지원하는 노트 앱과 함께 사용할 수 있습니다.
 ※ GoodNotes는 Goodnotes Limited의 상표이며, 노트 뷰어는 Goodnotes Limited와 제휴 관계가 없습니다.
+※ Google 드라이브는 Google LLC의 상표입니다.
 ```
 
 ---
@@ -65,7 +66,7 @@
 
 **App name**
 ```
-Note Viewer: Drive PDF Notes
+Note Viewer: PDF Notes Reader
 ```
 
 **Short description**
@@ -80,7 +81,7 @@ Note Viewer is a read-only viewer that shows the PDF notes in your Google Drive 
 
 ■ Automatic sync
 Connect your note app's PDF auto-backup folder once. Whenever you edit a note on your tablet, the new version shows up on your phone.
-Updated notes are fetched in the background, even with the app closed, and you get a notification. You can limit syncing to Wi‑Fi.
+Even with the app closed, changed notes are detected and you get a notification; on Wi‑Fi they're downloaded ahead of time. You can limit syncing to Wi‑Fi.
 
 ■ Pick up where you left off
 · 'Continue reading' on the home screen opens your last page in one tap
@@ -113,6 +114,7 @@ Drive access is read-only; the app never modifies or deletes your files.
 
 ※ Works with note apps that auto-back up PDFs to Google Drive, such as GoodNotes.
 ※ GoodNotes is a trademark of Goodnotes Limited. Note Viewer is not affiliated with Goodnotes Limited.
+※ Google Drive is a trademark of Google LLC.
 ```
 
 ---
@@ -121,7 +123,7 @@ Drive access is read-only; the app never modifies or deletes your files.
 
 **アプリ名**
 ```
-ノートビューア: ドライブPDFノート
+ノートビューア: PDFノートリーダー
 ```
 
 **簡単な説明**
@@ -136,7 +138,7 @@ Drive access is read-only; the app never modifies or deletes your files.
 
 ■ 自動同期
 ノートアプリの PDF 自動バックアップフォルダを一度つなぐだけで、タブレットでノートを編集するたびにスマホにも新しい版が届きます。
-アプリを閉じていても更新されたノートを受け取り、通知でお知らせします。Wi‑Fi 接続時のみの同期も選べます。
+アプリを閉じていても更新されたノートを見つけて通知し、Wi‑Fi では事前にダウンロードします。Wi‑Fi 接続時のみの同期も選べます。
 
 ■ 続きからすぐ
 · ホームの「続きから読む」で最後に見たページへ
@@ -156,12 +158,20 @@ Drive access is read-only; the app never modifies or deletes your files.
 ■ オフラインでも
 ダウンロード済みのノートはインターネットなしで読めます。
 
+■ 整理と検索
+· 下に引っ張ってすぐ同期
+· お気に入り、複数選択と削除、削除した項目の復元
+· ノート名の検索、PDF 本文テキストの検索
+· 他のアプリから共有された PDF をそのまま開く
+· 한국어, English, 日本語, 简体中文, Español
+
 ■ プライバシー
 ノートは Google ドライブとスマホの中だけにあります。開発者のサーバー、広告、トラッキングはありません。
 ドライブには読み取り専用でアクセスし、ファイルを変更・削除することはありません。
 
 ※ GoodNotes など、PDF を Google ドライブに自動バックアップできるノートアプリと一緒に使えます。
 ※ GoodNotes は Goodnotes Limited の商標です。ノートビューアは Goodnotes Limited と提携していません。
+※ Google ドライブは Google LLC の商標です。
 ```
 
 ---
@@ -170,7 +180,7 @@ Drive access is read-only; the app never modifies or deletes your files.
 
 **应用名称**
 ```
-笔记查看器：云端硬盘 PDF 笔记
+笔记查看器：PDF 笔记阅读器
 ```
 
 **简短说明**
@@ -185,7 +195,7 @@ Drive access is read-only; the app never modifies or deletes your files.
 
 ■ 自动同步
 只需连接一次笔记应用的 PDF 自动备份文件夹，每次在平板上修改笔记，手机上都会出现新版本。
-即使关闭应用，也会提前获取更新的笔记并通过通知提醒。可设置仅在 Wi‑Fi 下同步。
+即使关闭应用，也会发现更新的笔记并通过通知提醒，在 Wi‑Fi 下会提前下载。可设置仅在 Wi‑Fi 下同步。
 
 ■ 从上次的位置继续
 · 主页“继续阅读”一键回到上次看到的页面
@@ -205,12 +215,20 @@ Drive access is read-only; the app never modifies or deletes your files.
 ■ 离线也能看
 已下载的笔记无需网络即可打开。
 
+■ 整理与搜索
+· 下拉即可同步
+· 收藏、多选与删除、恢复已删除项目
+· 搜索笔记名称和 PDF 正文文本
+· 直接打开从其他应用分享的 PDF
+· 한국어, English, 日本語, 简体中文, Español
+
 ■ 保护隐私
 笔记只保存在您的 Google 云端硬盘和手机中。没有开发者服务器，没有广告和跟踪。
 仅以只读方式访问云端硬盘，绝不会修改或删除您的文件。
 
 ※ 可与 GoodNotes 等支持将 PDF 自动备份到 Google 云端硬盘的笔记应用配合使用。
 ※ GoodNotes 是 Goodnotes Limited 的商标，笔记查看器与 Goodnotes Limited 无任何关联。
+※ Google 云端硬盘是 Google LLC 的商标。
 ```
 
 ---
@@ -219,7 +237,7 @@ Drive access is read-only; the app never modifies or deletes your files.
 
 **Nombre de la app**
 ```
-Visor de notas: PDF de Drive
+Visor de notas: lector de PDF
 ```
 
 **Descripción breve**
@@ -234,7 +252,7 @@ Visor de notas es una app de solo lectura que muestra las notas PDF de tu Google
 
 ■ Sincronización automática
 Conecta una vez la carpeta de copias PDF de tu app de notas. Cada vez que edites una nota en la tableta, la nueva versión aparecerá en tu móvil.
-Las notas actualizadas se descargan en segundo plano, incluso con la app cerrada, y recibes un aviso. Puedes sincronizar solo con Wi‑Fi.
+Incluso con la app cerrada, detecta las notas que cambian y te avisa; con Wi‑Fi las descarga por adelantado. Puedes sincronizar solo con Wi‑Fi.
 
 ■ Sigue donde lo dejaste
 · "Seguir leyendo" en la pantalla de inicio abre tu última página
@@ -254,12 +272,20 @@ Elige páginas en la lista y guárdalas como PDF o como imágenes PNG, también 
 ■ Sin conexión
 Las notas descargadas se abren sin internet.
 
+■ Organiza y busca
+· Desliza hacia abajo para sincronizar
+· Favoritos, selección múltiple, eliminar y restaurar
+· Busca por nombre de nota y en el texto de los PDF
+· Abre PDF compartidos desde otras apps
+· 한국어, English, 日本語, 简体中文, Español
+
 ■ Privacidad
 Tus notas solo están en tu Google Drive y en tu móvil. Sin servidores del desarrollador, sin anuncios ni seguimiento.
 El acceso a Drive es de solo lectura: la app nunca modifica ni borra tus archivos.
 
 ※ Funciona con apps de notas que hacen copias PDF automáticas en Google Drive, como GoodNotes.
 ※ GoodNotes es una marca de Goodnotes Limited. Visor de notas no está afiliado a Goodnotes Limited.
+※ Google Drive es una marca de Google LLC.
 ```
 
 ---
@@ -277,7 +303,7 @@ El acceso a Drive es de solo lectura: la app nunca modifica ni borra tus archivo
 ## 출시 노트 (이번 버전의 새로운 기능)
 ```
 <ko-KR>
-첫 출시입니다. 구글 드라이브의 PDF 노트를 휴대폰에서 노트북처럼 읽어 보세요.
+첫 출시입니다. Google 드라이브의 PDF 노트를 휴대폰에서 노트북처럼 읽어 보세요.
 </ko-KR>
 <en-US>
 First release. Read the PDF notes in your Google Drive on your phone, like a notebook.

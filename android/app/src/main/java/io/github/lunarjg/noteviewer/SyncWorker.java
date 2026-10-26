@@ -102,6 +102,7 @@ public class SyncWorker extends Worker {
         WorkManager wm = WorkManager.getInstance(ctx);
         if (!enabled) {
             wm.cancelUniqueWork(WORK_NAME);
+            if (cfg.optBoolean("clear", false)) clearAll(ctx); // disconnected: drop what it fetched
             return;
         }
         Constraints constraints = new Constraints.Builder()
@@ -148,13 +149,53 @@ public class SyncWorker extends Worker {
         return new File(dir(ctx), id.replaceAll("[^A-Za-z0-9_-]", "_") + ".pdf");
     }
 
-    /** Forget an update once the page has imported it. */
-    static synchronized void done(Context ctx, String id) {
+    /**
+     * Forget an update once the page has imported it. Only the version the page took: if a newer
+     * one arrived meanwhile (same id, other modifiedTime) it stays for the next import.
+     */
+    static synchronized void done(Context ctx, String id, String modifiedTime) {
         JSONObject index = readIndex(ctx);
+        JSONObject cur = index.optJSONObject(id);
+        if (cur != null && modifiedTime != null && !modifiedTime.isEmpty()
+                && !modifiedTime.equals(cur.optString("modifiedTime"))) {
+            return;
+        }
         index.remove(id);
         writeIndex(ctx, index);
         //noinspection ResultOfMethodCallIgnored
         pdfFile(ctx, id).delete();
+    }
+
+    /** Add or replace one entry, re-reading the index so a concurrent done() is not undone. */
+    private static synchronized boolean putEntry(Context ctx, String id, JSONObject entry) {
+        JSONObject index = readIndex(ctx);
+        JSONObject prev = index.optJSONObject(id);
+        if (prev != null && prev.optString("modifiedTime").equals(entry.optString("modifiedTime"))
+                && (prev.optBoolean("downloaded") || !entry.optBoolean("downloaded"))) {
+            return false; // already known
+        }
+        try {
+            index.put(id, entry);
+        } catch (Exception e) {
+            return false;
+        }
+        writeIndex(ctx, index);
+        return true;
+    }
+
+    private static synchronized boolean known(Context ctx, String id, String modifiedTime) {
+        JSONObject prev = readIndex(ctx).optJSONObject(id);
+        return prev != null && prev.optString("modifiedTime").equals(modifiedTime);
+    }
+
+    /** Disconnected: delete the downloaded files and start over next time. */
+    static synchronized void clearAll(Context ctx) {
+        File[] files = dir(ctx).listFiles();
+        if (files != null) {
+            //noinspection ResultOfMethodCallIgnored
+            for (File f : files) f.delete();
+        }
+        prefs(ctx).edit().remove("pageToken").remove("pendingNames").apply();
     }
 
     /** The app was opened: the notification has served its purpose. */
@@ -172,6 +213,8 @@ public class SyncWorker extends Worker {
         Context ctx = getApplicationContext();
         SharedPreferences sp = prefs(ctx);
         if (!sp.getBoolean("enabled", false)) return Result.success();
+        // The app is open and syncing by itself; leave the changes for the next run.
+        if (MainActivity.onScreen) return Result.success();
 
         String token;
         try {
@@ -219,13 +262,13 @@ public class SyncWorker extends Worker {
 
             boolean download = sp.getBoolean("download", true)
                     && !(sp.getBoolean("downloadWifiOnly", true) && isMetered(ctx));
-            JSONObject index = readIndex(ctx);
             List<String> names = new ArrayList<>();
             int downloads = 0;
+            boolean finished = true;
             for (JSONObject f : updated.values()) {
+                if (isStopped()) { finished = false; break; } // time limit / network lost: resume next run
                 String id = f.optString("id");
-                JSONObject prev = index.optJSONObject(id);
-                if (prev != null && prev.optString("modifiedTime").equals(f.optString("modifiedTime"))) continue;
+                if (known(ctx, id, f.optString("modifiedTime"))) continue;
                 JSONObject entry = new JSONObject()
                         .put("id", id)
                         .put("name", f.optString("name"))
@@ -242,13 +285,11 @@ public class SyncWorker extends Worker {
                         // keep the metadata; the app downloads it when the note is opened
                     }
                 }
-                index.put(id, entry);
-                names.add(f.optString("name").replaceAll("(?i)\\.pdf$", ""));
+                if (putEntry(ctx, id, entry)) names.add(f.optString("name").replaceAll("(?i)\\.pdf$", ""));
             }
-            writeIndex(ctx, index);
 
             SharedPreferences.Editor e = sp.edit().putString("folders", new JSONArray(folders).toString());
-            if (newStart != null) e.putString("pageToken", newStart);
+            if (newStart != null && finished) e.putString("pageToken", newStart); // else re-read these changes
             e.apply();
 
             if (!names.isEmpty() && sp.getBoolean("notify", true) && !MainActivity.onScreen) {

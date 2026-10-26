@@ -12,11 +12,11 @@
 | PDF 안의 `javascript:`, `intent:`, `file:` 링크 | 링크로 만들어지지 않음 |
 | 주소(#/doc/…, #/docs/…), OAuth 오류 값에 스크립트 삽입 | 실행 0건 |
 | (최악 가정) HTML이 화면에 들어간 경우: 인라인 스크립트, 이벤트 속성, `javascript:` 링크, 외부 iframe, form 전송 | CSP가 모두 차단 |
-| (최악 가정) 스크립트가 이미 실행 중일 때 fetch·이미지·WebSocket·form으로 토큰 전송 | 공격 서버에 도달한 요청 0건 |
+| (최악 가정) 스크립트가 이미 실행 중일 때 fetch·이미지·WebSocket·form으로 토큰 전송 | 공격 서버에 도달한 요청 0건. 단, 1.10.4까지는 같은 Google 도메인의 업로드 API(공격자 드라이브로 업로드)와 WebRTC가 열려 있었음 → 1.11.0에서 막음 (아래) |
 
 ## 보완한 것
 - **Content-Security-Policy** (index/privacy/licenses + 앱이 내려주는 모든 파일 헤더): 우리 스크립트만 실행, 네트워크는 Google 드라이브 API·썸네일만.
-- **앱(WebView) 네트워크 허용 목록**: www.googleapis.com, oauth2.googleapis.com, *.googleusercontent.com 외의 요청은 403.
+- **앱(WebView) 네트워크 허용 목록**: www.googleapis.com은 **GET `/drive/v3/…`만**(업로드 등 다른 API 불가), oauth2.googleapis.com은 `/revoke`만, *.googleusercontent.com은 읽기만. 나머지는 403. WebRTC 객체는 앱 시작 때 제거.
 - **외부 링크**: 사용자가 직접 탭했을 때만, http/https/mailto만, 브라우저 앱(BROWSABLE)으로만 엽니다. 스크립트가 외부 페이지로 보내는 것은 불가.
 - **JS 브리지 축소**: 쓰지 않던 `openExternal` 제거. 다운로드 저장은 PDF/PNG/ZIP과 맞는 확장자만.
 - **공유받은 파일**: 다른 앱의 `content://`만 받음. `file://`나 이 앱 자신의 provider는 거부 (앱 비공개 파일을 "가져오기"로 꺼내는 공격 차단). WebView의 content:// 접근도 끔.
@@ -35,3 +35,10 @@
 - 새 키(RSA 4096)는 GitHub Secrets에만 두고, CI가 빌드할 때만 꺼냈다가 바로 지웁니다. 키가 없으면 빌드가 멈춥니다(서명 안 된/엉뚱한 키의 APK가 나가지 않음).
 - 남은 일(👤): Google Cloud에 새 SHA-1 등록 → 기존 앱 삭제 후 새 APK 설치 → 예전 키의 Android 클라이언트 삭제 (README 2번).
   이 세 단계를 마치면 git 기록에 남은 예전 키로는 설치된 앱을 덮어쓸 수도, 드라이브 로그인을 받을 수도 없습니다.
+
+## 리뷰어 5명 교차 검토 (1.11.0)
+보안·Android·웹 로직·정책·UX 관점의 독립 리뷰 후, 재현·확인된 것만 고쳤습니다.
+- 보안: 네트워크 허용 목록을 메서드·경로까지 제한, WebRTC 제거, 공유 파일 300MB 상한, Android 백업·기기 이전에서 앱 데이터 제외(`allowBackup=false` + `data_extraction_rules.xml`),
+  CI의 외부 Action을 커밋 SHA로 고정, 연결 해제 시 Google에 권한 철회 요청 + 백그라운드 파일 삭제, 프로필 사진 정보 요청 중단.
+- Android: 인증 콜백이 종료된 화면에서 실행되던 충돌, WebView 상태 복원 실패 시 빈 화면, 백그라운드 동기화 index 경합, 앱 사용 중 중복 다운로드, 작업 중단 신호 무시, 내보내기 도중 종료 시 남는 파일, 잘못된 공유 인텐트로 인한 충돌.
+- 남은 참고 사항: 웹 버전을 `*.github.io`에 올릴 경우 같은 사용자 사이트의 다른 페이지와 저장소(origin)를 공유하므로 전용 도메인을 쓰세요. 서명 키가 있는 CI는 GitHub "Environment"로 main에서만 쓰도록 제한하면 더 안전합니다(저장소 설정에서 직접).

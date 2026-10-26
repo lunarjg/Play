@@ -108,7 +108,7 @@ const M = {
 
   // ---- cells
   itemsCount: ['{n}개 항목', '{n} items', '{n} 項目', '{n} 项', '{n} elementos'],
-  resumeMeta: ['{p} / {n}쪽 · {ago}', 'p. {p} of {n} · {ago}', '{p}/{n}ページ · {ago}', '第 {p}/{n} 页 · {ago}', 'pág. {p} de {n} · {ago}'],
+  resumeMeta: ['{p} / {n}페이지 · {ago}', 'p. {p} of {n} · {ago}', '{p}/{n}ページ · {ago}', '第 {p}/{n} 页 · {ago}', 'pág. {p} de {n} · {ago}'],
   notDownloaded: ['아직 받지 않음', 'Not downloaded yet', '未ダウンロード', '尚未下载', 'Aún no descargado'],
   updated: ['업데이트됨', 'Updated', '更新あり', '已更新', 'Actualizado'],
   percentRead: ['{pct}% 읽음', '{pct}% read', '{pct}% 読了', '已读 {pct}%', '{pct}% leído'],
@@ -189,6 +189,27 @@ const M = {
   bgNotifySub: ['드라이브의 노트가 바뀌면 알림으로 알려 드립니다', 'Lets you know when a note changes on Drive', 'ドライブのノートが更新されたら通知します', '云端硬盘中的笔记有更新时通知你', 'Te avisa cuando cambia una nota en Drive'],
   bgNotifTitle: ['노트 {n}개가 업데이트됐어요', 'Notes updated: {n}', 'ノートが{n}件更新されました', '{n} 个笔记已更新', 'Notas actualizadas: {n}'],
   bgChannel: ['노트 업데이트', 'Note updates', 'ノートの更新', '笔记更新', 'Actualizaciones de notas'],
+  bgNotifRationale: ['드라이브의 노트가 바뀌면 알림으로 알려 드릴까요? 다음 화면에서 알림을 허용하면 됩니다. 설정에서 언제든 끌 수 있어요.', 'Get a notification when a note changes on Drive? Allow notifications on the next screen. You can turn this off anytime in Settings.', 'ドライブのノートが更新されたら通知しますか？次の画面で通知を許可してください。設定からいつでもオフにできます。', '云端硬盘中的笔记有更新时要通知你吗？请在下一个画面允许通知。可随时在设置中关闭。', '¿Quieres un aviso cuando cambie una nota en Drive? Permite las notificaciones en la siguiente pantalla. Puedes desactivarlo en Ajustes.'],
+  bgNotifAllow: ['알림 받기', 'Notify me', '通知を受け取る', '接收通知', 'Avisarme'],
+  notNow: ['나중에', 'Not now', '後で', '以后再说', 'Ahora no'],
+  storageFull: ['휴대폰 저장 공간이 부족해 오프라인 사본을 저장하지 못했어요. 노트는 계속 볼 수 있어요.', "Not enough storage to keep offline copies. You can still read your notes.", '空き容量が足りずオフラインコピーを保存できませんでした。ノートは引き続き読めます。', '存储空间不足，无法保存离线副本。仍可继续阅读笔记。', 'No hay espacio para guardar copias sin conexión. Puedes seguir leyendo tus notas.'],
+  // _one: singular forms used when {n} is 1 (null = the language has none)
+  itemsCount_one: [null, '{n} item', null, null, '{n} elemento'],
+  pagesCount_one: [null, '{n} page', null, null, '{n} página'],
+  foldersScanned_one: [null, 'Checked {n} folder', null, null, '{n} carpeta revisada'],
+  nSelected_one: [null, null, null, null, '{n} seleccionado'],
+  pagesSelected_one: [null, null, null, null, '{n} seleccionada'],
+  exportPages_one: [null, '{n} page · {list}', null, null, '{n} página · {list}'],
+  nDeleted_one: [null, 'Deleted {n} item', null, null, 'Se eliminó {n} elemento'],
+  nRestored_one: [null, 'Restored {n} item', null, null, 'Se restauró {n} elemento'],
+  imagesSaved_one: [null, 'Saved {n} image: {where}', null, null, '{n} imagen guardada: {where}'],
+  nResults_one: [null, '{n} result', null, null, '{n} resultado'],
+  hintRecentPdfs_one: [null, '{n} recent PDF', null, null, '{n} PDF reciente'],
+  menuSubtitle_one: [null, '{n} page · on page {cur}', null, null, '{n} página · en la página {cur}'],
+  newTag: ['NEW', 'NEW', '更新', '更新', 'NUEVO'],
+  pickAll: ['전체 선택', 'Select all', 'すべて選択', '全选', 'Todo'],
+  pickNone: ['선택 해제', 'Deselect all', '選択解除', '取消全选', 'Ninguno'],
+  devModeOn: ['개발자 설정을 표시합니다', 'Developer settings shown', '開発者向け設定を表示します', '已显示开发者设置', 'Ajustes de desarrollador visibles'],
   bgNotifDenied: ['알림 권한이 꺼져 있어요. 휴대폰 설정 → 애플리케이션 → 노트 뷰어 → 알림에서 켤 수 있어요', 'Notifications are off for this app. Turn them on in phone Settings → Apps → Note Viewer → Notifications', 'このアプリの通知はオフです。端末の設定 → アプリ → ノートビューア → 通知でオンにできます', '此应用的通知已关闭。可在手机设置 → 应用 → 笔记查看器 → 通知中开启', 'Las notificaciones de esta app están desactivadas. Actívalas en Ajustes → Aplicaciones → Visor de notas → Notificaciones'],
   savedNotes: ['저장된 노트', 'Saved notes', '保存済みノート', '已保存的笔记', 'Notas guardadas'],
   savedCount: ['{n}개 · {size}', '{n} · {size}', '{n}件 · {size}', '{n} 个 · {size}', '{n} · {size}'],
@@ -225,7 +246,7 @@ const M = {
     'Visor de notas · solo lectura<br>Tus notas se quedan en Google Drive y en este dispositivo; nada se envía al desarrollador ni a otros servidores.<br>GoodNotes, Notability y Noteshelf son marcas de sus respectivos dueños. Esta app no está afiliada a ellos.',
   ],
   disconnectTitle: ['Google 드라이브 연결 해제', 'Disconnect Google Drive', 'Google ドライブの接続を解除', '断开 Google 云端硬盘', 'Desconectar Google Drive'],
-  disconnectMsg: ['저장된 오프라인 사본은 남아 있습니다.', 'Saved offline copies are kept.', '保存済みのオフラインコピーは残ります。', '已保存的离线副本会保留。', 'Las copias sin conexión guardadas se conservan.'],
+  disconnectMsg: ['Google 계정에서 노트 뷰어의 드라이브 접근 권한이 해제됩니다. 이미 받아 둔 노트는 남아 있으며, 설정 → 오프라인 사본 모두 삭제로 지울 수 있어요.', "Note Viewer's access to your Drive is revoked in your Google Account. Notes already downloaded stay on this phone; remove them with Settings → Delete all offline copies.", 'Google アカウントでノートビューアのドライブへのアクセス権が取り消されます。ダウンロード済みのノートは残り、設定 → オフラインコピーをすべて削除で消せます。', '将在 Google 账号中撤销笔记查看器对云端硬盘的访问权限。已下载的笔记会保留，可在设置 → 删除全部离线副本中删除。', 'Se revocará el acceso de Visor de notas a tu Drive en tu cuenta de Google. Las notas ya descargadas se quedan en el teléfono; bórralas en Ajustes → Eliminar todas las copias sin conexión.'],
 
   // ---- folder picker
   myDrive: ['내 드라이브', 'My Drive', 'マイドライブ', '我的云端硬盘', 'Mi unidad'],
@@ -270,7 +291,7 @@ const M = {
 
   // ---- viewer
   tapHint: ['화면을 한 번 탭하면 메뉴가 숨겨집니다', 'Tap the page once to hide the menus', '画面を一度タップするとメニューが隠れます', '点按一下页面即可隐藏菜单', 'Toca la página una vez para ocultar los menús'],
-  pageOfN: ['{cur} / {n}쪽', '{cur} of {n}', '{cur} / {n} ページ', '{cur} / {n} 页', '{cur} de {n}'],
+  pageOfN: ['{cur} / {n}페이지', '{cur} of {n}', '{cur} / {n} ページ', '{cur} / {n} 页', '{cur} de {n}'],
   bookmarkAdded: ['{n}페이지에 책갈피를 추가했습니다', 'Bookmarked page {n}', '{n}ページにしおりを追加しました', '已为第 {n} 页添加书签', 'Página {n} marcada'],
   bookmarkRemoved: ['{n}페이지 책갈피를 해제했습니다', 'Removed bookmark on page {n}', '{n}ページのしおりを外しました', '已移除第 {n} 页的书签', 'Se quitó el marcador de la página {n}'],
   modifiedAt: ['수정: {d}', 'Modified: {d}', '更新: {d}', '修改时间：{d}', 'Modificado: {d}'],
@@ -298,9 +319,9 @@ const M = {
   fitWidth: ['화면 너비에 맞추기', 'Fit to width', '画面幅に合わせる', '适应宽度', 'Ajustar al ancho'],
   extract: ['추출', 'Export', '書き出し', '导出', 'Exportar'],
   exportTitle: ['페이지 추출', 'Export pages', 'ページを書き出す', '导出页面', 'Exportar páginas'],
-  pagesSelected: ['{n}쪽 선택됨', '{n} selected', '{n}ページ選択', '已选择 {n} 页', '{n} seleccionadas'],
+  pagesSelected: ['{n}페이지 선택됨', '{n} selected', '{n}ページ選択', '已选择 {n} 页', '{n} seleccionadas'],
   pickPages: ['페이지 선택', 'Select pages', 'ページを選択', '选择页面', 'Selecciona páginas'],
-  exportPages: ['{n}쪽 · {list}', '{n} pages · {list}', '{n}ページ · {list}', '{n} 页 · {list}', '{n} páginas · {list}'],
+  exportPages: ['{n}페이지 · {list}', '{n} pages · {list}', '{n}ページ · {list}', '{n} 页 · {list}', '{n} páginas · {list}'],
   exportFormat: ['형식', 'Format', '形式', '格式', 'Formato'],
   formatImage: ['이미지', 'Image', '画像', '图片', 'Imagen'],
   fileName: ['파일 이름', 'File name', 'ファイル名', '文件名', 'Nombre del archivo'],
@@ -326,14 +347,14 @@ const M = {
   authFailedWeb: ['연결 실패: {e}', 'Connection failed: {e}', '接続に失敗しました: {e}', '连接失败：{e}', 'Error de conexión: {e}'],
   errNoClientId: ['클라이언트 ID가 설정되지 않았습니다.', 'No client ID is set.', 'クライアント ID が設定されていません。', '未设置客户端 ID。', 'No hay un ID de cliente configurado.'],
   errDrive: ['Google 드라이브 오류: {msg}', 'Google Drive error: {msg}', 'Google ドライブのエラー: {msg}', 'Google 云端硬盘错误：{msg}', 'Error de Google Drive: {msg}'],
-  clientIdInvalid: ['클라이언트 ID는 …apps.googleusercontent.com 으로 끝나야 합니다', 'The client ID must end with …apps.googleusercontent.com'],
+  clientIdInvalid: ['클라이언트 ID는 …apps.googleusercontent.com 으로 끝나야 합니다', 'The client ID must end with …apps.googleusercontent.com', 'クライアント ID は …apps.googleusercontent.com で終わる必要があります', '客户端 ID 必须以 …apps.googleusercontent.com 结尾', 'El ID de cliente debe terminar en …apps.googleusercontent.com'],
 
   // ---- setup guides (developer-facing: Korean and English)
-  setupTitle: ['연결 설정', 'Connection setup'],
-  guideLead: ['처음 한 번만 설정하면, 이후에는 태블릿에서 필기한 내용이 자동으로 이 휴대폰에 나타납니다.', 'Set this up once; after that, what you write on your tablet shows up on this phone automatically.'],
-  guideBackupTitle: ['노트 앱에서 PDF 자동 백업 켜기', 'Turn on PDF auto-backup in your note app'],
-  guideBackupSteps: ['<li>태블릿의 노트 앱 설정에서 <b>자동 백업</b>을 켭니다</li><li>백업 위치는 <b>Google 드라이브</b>, 파일 형식은 <b>PDF</b>로 선택합니다</li>', "<li>In your tablet note app's settings, turn on <b>auto-backup</b></li><li>Choose <b>Google Drive</b> as the location and <b>PDF</b> as the format</li>"],
-  guideBackupNote: ['예: GoodNotes는 <b>설정 → 클라우드 및 백업 → 자동 백업</b>에 있습니다. 노트를 수정하면 앱이 드라이브에 PDF를 다시 올리고, 이 뷰어가 그 PDF를 읽어 옵니다.', 'Example: in GoodNotes it is under <b>Settings → Cloud & Backup → Auto-Backup</b>. When you edit a note, the app re-uploads the PDF to Drive and this viewer picks it up.'],
+  setupTitle: ['연결 설정', 'Connection setup', '接続の設定', '连接设置', 'Configurar conexión'],
+  guideLead: ['처음 한 번만 설정하면, 이후에는 태블릿에서 필기한 내용이 자동으로 이 휴대폰에 나타납니다.', 'Set this up once; after that, what you write on your tablet shows up on this phone automatically.', '一度設定すれば、その後はタブレットで書いた内容が自動でこのスマホに表示されます。', '只需设置一次，之后在平板上写的内容会自动出现在这部手机上。', 'Configúralo una vez; después, lo que escribas en la tableta aparecerá automáticamente en este teléfono.'],
+  guideBackupTitle: ['노트 앱에서 PDF 자동 백업 켜기', 'Turn on PDF auto-backup in your note app', 'ノートアプリで PDF 自動バックアップをオンにする', '在笔记应用中开启 PDF 自动备份', 'Activa la copia automática en PDF en tu app de notas'],
+  guideBackupSteps: ['<li>태블릿의 노트 앱 설정에서 <b>자동 백업</b>을 켭니다</li><li>백업 위치는 <b>Google 드라이브</b>, 파일 형식은 <b>PDF</b>로 선택합니다</li>', "<li>In your tablet note app's settings, turn on <b>auto-backup</b></li><li>Choose <b>Google Drive</b> as the location and <b>PDF</b> as the format</li>", '<li>タブレットのノートアプリの設定で<b>自動バックアップ</b>をオンにします</li><li>保存先は<b>Google ドライブ</b>、形式は<b>PDF</b>を選びます</li>', '<li>在平板笔记应用的设置中开启<b>自动备份</b></li><li>备份位置选择<b>Google 云端硬盘</b>，格式选择<b>PDF</b></li>', '<li>En los ajustes de la app de notas de tu tableta, activa la <b>copia de seguridad automática</b></li><li>Elige <b>Google Drive</b> como ubicación y <b>PDF</b> como formato</li>'],
+  guideBackupNote: ['예: GoodNotes는 <b>설정 → 클라우드 및 백업 → 자동 백업</b>에 있습니다. 노트를 수정하면 앱이 드라이브에 PDF를 다시 올리고, 이 뷰어가 그 PDF를 읽어 옵니다.', 'Example: in GoodNotes it is under <b>Settings → Cloud & Backup → Auto-Backup</b>. When you edit a note, the app re-uploads the PDF to Drive and this viewer picks it up.', '例: GoodNotes では<b>設定 → クラウドとバックアップ → 自動バックアップ</b>にあります。ノートを編集するとアプリがドライブに PDF を再アップロードし、このビューアがそれを読み込みます。', '例如：GoodNotes 位于<b>设置 → 云和备份 → 自动备份</b>。修改笔记后，应用会将 PDF 重新上传到云端硬盘，本查看器会读取它。', 'Ejemplo: en GoodNotes está en <b>Ajustes → Nube y copia de seguridad → Copia automática</b>. Al editar una nota, la app vuelve a subir el PDF a Drive y este visor lo recoge.'],
   guideCloudTitle: ['Google Cloud에 이 앱 등록하기 (무료)', 'Register this app in Google Cloud (free)'],
   guideCloudTitleWeb: ['Google OAuth 클라이언트 ID 만들기 (무료)', 'Create a Google OAuth client ID (free)'],
   guideStepProject: ['<a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener">Google Cloud 콘솔</a>에서 새 프로젝트 만들기', 'Create a new project in the <a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener">Google Cloud console</a>'],
@@ -348,12 +369,12 @@ const M = {
   guideStepPasteId: ['만들어진 <b>클라이언트 ID</b>를 아래에 붙여넣기', 'Paste the new <b>client ID</b> below'],
   guideCloudNote: ['코드를 누르면 복사됩니다. 콘솔은 PC에서 여는 것이 편합니다. 앱은 ‘테스트’ 상태 그대로 두세요. 7일쯤 지나 연결이 풀리면 앱에서 <b>연결</b>만 다시 누르면 됩니다.', "Tap a code to copy it. The console is easier on a computer. Leave the app in “Testing”; if the connection drops after about 7 days, just tap <b>Connect</b> again."],
   guideCloudNoteWeb: ['앱은 ‘테스트’ 상태 그대로 두세요. 7일쯤 지나 로그인이 풀리면 <b>연결</b>만 다시 누르면 됩니다.', 'Leave the app in “Testing”; if you get signed out after about 7 days, just tap <b>Connect</b> again.'],
-  guideConnectTitle: ['연결', 'Connect'],
-  guideConnectBtn: ['Google 드라이브 연결', 'Connect Google Drive'],
-  guideSaveConnectBtn: ['저장하고 Google 드라이브 연결', 'Save and connect Google Drive'],
-  guideAutoPick: ['노트 백업 폴더를 찾아 자동으로 선택합니다. 여러 개면 직접 고를 수 있어요.', "Your notes backup folder is found and selected automatically; if there are several, you can choose."],
-  guideHomeTitle: ['홈 화면에 추가', 'Add to home screen'],
-  guideHome: ['Chrome 메뉴(⋮) → <b>홈 화면에 추가</b> (또는 <b>앱 설치</b>)를 누르면 앱처럼 전체 화면으로 열립니다.', 'Chrome menu (⋮) → <b>Add to Home screen</b> (or <b>Install app</b>) opens it full-screen like an app.'],
+  guideConnectTitle: ['연결', 'Connect', '接続', '连接', 'Conectar'],
+  guideConnectBtn: ['Google 드라이브 연결', 'Connect Google Drive', 'Google ドライブに接続', '连接 Google 云端硬盘', 'Conectar Google Drive'],
+  guideSaveConnectBtn: ['저장하고 Google 드라이브 연결', 'Save and connect Google Drive', '保存して Google ドライブに接続', '保存并连接 Google 云端硬盘', 'Guardar y conectar Google Drive'],
+  guideAutoPick: ['노트 백업 폴더를 찾아 자동으로 선택합니다. 여러 개면 직접 고를 수 있어요.', "Your notes backup folder is found and selected automatically; if there are several, you can choose.", 'ノートのバックアップフォルダを見つけて自動で選びます。複数ある場合は自分で選べます。', '会自动找到并选择笔记备份文件夹；如有多个，可以自己选择。', 'La carpeta de copias de tus notas se encuentra y se elige automáticamente; si hay varias, puedes elegir.'],
+  guideHomeTitle: ['홈 화면에 추가', 'Add to home screen', 'ホーム画面に追加', '添加到主屏幕', 'Añadir a la pantalla de inicio'],
+  guideHome: ['Chrome 메뉴(⋮) → <b>홈 화면에 추가</b> (또는 <b>앱 설치</b>)를 누르면 앱처럼 전체 화면으로 열립니다.', 'Chrome menu (⋮) → <b>Add to Home screen</b> (or <b>Install app</b>) opens it full-screen like an app.', 'Chrome のメニュー(⋮) → <b>ホーム画面に追加</b>（または<b>アプリをインストール</b>）でアプリのように全画面で開けます。', 'Chrome 菜单(⋮) → <b>添加到主屏幕</b>（或<b>安装应用</b>），即可像应用一样全屏打开。', 'Menú de Chrome (⋮) → <b>Añadir a pantalla de inicio</b> (o <b>Instalar app</b>) para abrirlo a pantalla completa como una app.'],
   guideDemo: ['지금은 샘플 노트로 둘러보기', 'Look around with sample notes for now', 'まずはサンプルノートで試す', '先用示例笔记看看', 'Explorar ahora con notas de ejemplo'],
 };
 
@@ -380,8 +401,13 @@ export function currentLang() { return lang; }
 export function locale() { return LOCALES[lang]; }
 
 export function t(key, vars) {
-  const row = M[key];
-  let s = row ? (row[ORDER.indexOf(lang)] ?? row[1] ?? row[0]) : key;
+  let row = M[key];
+  const idx = ORDER.indexOf(lang);
+  if (vars && Number(vars.n) === 1) {
+    const one = M[key + '_one'];
+    if (one && one[idx] != null) row = one;
+  }
+  let s = row ? (row[idx] ?? row[1] ?? row[0]) : key;
   if (vars) s = s.replace(/\{(\w+)\}/g, (_, k) => (vars[k] ?? ''));
   return s;
 }
