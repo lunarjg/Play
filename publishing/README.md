@@ -5,7 +5,7 @@ Google 드라이브에 백업된 PDF 노트를 휴대폰에서 보기 좋게 보
 | 항목 | 값 |
 |---|---|
 | 앱 이름 | 노트 뷰어 / Note Viewer (기기 언어에 따라) |
-| 스토어 제목 (추천) | `노트 뷰어: 드라이브 PDF 노트` / `Note Viewer: Drive PDF Notes` |
+| 스토어 제목 (추천) | `노트 뷰어: PDF 노트 리더` / `Note Viewer: PDF Notes Reader` |
 | 패키지 이름 | `io.github.lunarjg.noteviewer` (출시 후 변경 불가) |
 | 카테고리 | 생산성 (Productivity) |
 | 가격 | 첫 출시는 **무료** 권장 (유료화는 아래 8번) |
