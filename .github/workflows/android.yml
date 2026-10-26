@@ -86,17 +86,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh release delete apk-latest --yes --cleanup-tag || true
 
-      # Also keep the latest APK on a single-commit "apk" branch (handy for git-based downloads).
+      # Also keep the latest APK and Play bundle on a single-commit "apk" branch (handy for git-based downloads).
       - name: Update apk branch
         if: env.PUBLISH == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir apkbranch
-          cp NoteViewer.apk apkbranch/
+          cp NoteViewer.apk NoteViewer.aab apkbranch/
           cd apkbranch
           git init -q -b apk
-          git add NoteViewer.apk
+          git add NoteViewer.apk NoteViewer.aab
           git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com \
             commit -q -m "NoteViewer APK from ${GITHUB_SHA::7}"
           git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" apk
