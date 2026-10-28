@@ -1,7 +1,7 @@
 // App shell: routing, library (문서), favorites, search, settings and Drive sync.
 
 import { DEFAULT_CLIENT_ID, APP_VERSION } from './config.js';
-import { settings, saveSettings, library, localFiles, docState, updateDocState, allDocStates, cache, idb, kv } from './store.js';
+import { settings, saveSettings, setSources, sourcesSig, library, localFiles, docState, updateDocState, allDocStates, moveDocState, cache, idb, kv } from './store.js';
 import * as drive from './drive.js';
 import { makeCover, openPdf, extractText } from './pdf.js';
 import { Viewer } from './viewer.js';
@@ -9,6 +9,7 @@ import { icon, hydrateIcons, LOGO } from './icons.js';
 import { $, $$, esc, toast, actionSheet, dialog, modalPage, fmtDate, fmtAgo, fmtSize, coverColor } from './ui.js';
 import { t, LANGS, applyLang, currentLang } from './i18n.js';
 import { ocrSupported, ocrOn, loadOcr, indexDoc, doneCount, findAll } from './ocr.js';
+import { base64Of } from './export.js';
 
 if (!settings.clientId && DEFAULT_CLIENT_ID) saveSettings({ clientId: DEFAULT_CLIENT_ID });
 
@@ -160,7 +161,7 @@ async function getPdf(f, onProgress) {
   const cachedInfo = cache.info(f.id);
   if (driveUsable()) {
     try {
-      const blob = await drive.download(f.id, { size: f.size, onProgress });
+      const blob = await drive.download(f.id, { size: f.size, onProgress, acct: f.acct || '' });
       if (await cachePdf(f, blob)) queueCover(f); // a full disk only means no offline copy
       return blob;
     } catch (e) {
@@ -288,7 +289,7 @@ async function prefetch() {
       status.detail = t('downloadingNote', { name: f.name });
       renderStatus();
       try {
-        const blob = await drive.download(f.id, { size: f.size });
+        const blob = await drive.download(f.id, { size: f.size, acct: f.acct || '' });
         if (!(await cachePdf(f, blob))) break; // storage full: stop downloading the rest
         queueCover(f);
         refreshCells(f.id);
@@ -349,9 +350,9 @@ async function sync({ manual = false } = {}) {
     if (!trySilentAuth() && manual) connectDrive();
     return;
   }
-  if (!settings.rootId) {
+  if (!settings.sources.length) {
     if (!rootPickerOpen) await pickRootAutomatically();
-    if (!settings.rootId) return;
+    if (!settings.sources.length) return;
   }
   status.syncing = true;
   status.error = '';
@@ -359,14 +360,18 @@ async function sync({ manual = false } = {}) {
   renderStatus();
   try {
     if (!drive.account()) drive.fetchAccount().then(() => currentRoute && currentRoute.tab === 'settings' && render()).catch(() => {});
-    const { folders, files } = await drive.listTree(settings.rootId, (n) => {
-      status.detail = t('foldersScanned', { n });
-      renderStatus();
-    });
-    for (const x of [...Object.values(folders), ...Object.values(files)]) {
-      if (x.parent === settings.rootId) x.parent = ROOT;
+    const sources = settings.sources.slice();
+    const sig = sourcesSig(sources);
+    const prev = snapshot();
+    const { folders, files, failed } = await listSources(sources, prev.sig === sig ? prev : null);
+    if (sourcesSig() !== sig) return; // the folders were changed meanwhile; that change syncs again
+    carryOverReplaced(prev.files || {}, files);
+    library.set({ sig, folders, files, syncedAt: Date.now() });
+    if (failed.length) {
+      status.error = t('acctFailed', { email: failed.map((x) => x.acct).join(', ') });
+      if (manual) toast(status.error);
     }
-    library.set({ rootId: settings.rootId, folders, files, syncedAt: Date.now() });
+    sendWidget(); // names may have changed, notes may be gone
     markReauth(false);
     // Drop offline copies of notes that were deleted from Drive.
     for (const id of cache.ids()) {
@@ -396,6 +401,63 @@ async function sync({ manual = false } = {}) {
   }
 }
 
+/**
+ * Read every note folder. With one folder its contents are the library's top level; with several,
+ * each is a folder at the top. A folder of an added account that can't be read now (signed out,
+ * offline, removed) keeps what was seen last time and is reported in `failed`.
+ */
+async function listSources(sources, prev) {
+  const single = sources.length === 1;
+  const folders = {};
+  const files = {};
+  const failed = [];
+  let scanned = 0;
+  for (const src of sources) {
+    try {
+      const tree = await drive.listTree(src.root, () => {
+        scanned++;
+        status.detail = t('foldersScanned', { n: scanned });
+        renderStatus();
+      }, src.acct);
+      for (const x of [...Object.values(tree.folders), ...Object.values(tree.files)]) {
+        x.src = src.root;
+        if (x.parent === src.root) x.parent = single ? ROOT : src.root;
+      }
+      if (!single) folders[src.root] = { id: src.root, name: src.name, parent: ROOT, acct: src.acct, src: src.root };
+      Object.assign(folders, tree.folders);
+      Object.assign(files, tree.files);
+    } catch (e) {
+      if (!src.acct) throw e; // the main account: reconnect banner / error as before
+      console.warn('folder of', src.acct, e);
+      failed.push(src);
+      if (prev) {
+        for (const x of Object.values(prev.folders)) if (x.src === src.root) folders[x.id] = x;
+        for (const x of Object.values(prev.files)) if (x.src === src.root) files[x.id] = x;
+      }
+    }
+  }
+  return { folders, files, failed };
+}
+
+/**
+ * Some apps back up a note by uploading a new file and deleting the old one. A note that vanished
+ * while a new file of the same name appeared in the same folder is the same note: it keeps its
+ * reading position, bookmarks, favourite and tab (and shows as updated).
+ */
+function carryOverReplaced(oldFiles, newFiles) {
+  const fresh = Object.values(newFiles).filter((f) => !oldFiles[f.id]);
+  if (!fresh.length) return;
+  const states = allDocStates();
+  for (const o of Object.values(oldFiles)) {
+    if (newFiles[o.id] || !states[o.id]) continue;
+    const n = fresh.find((f) => f.parent === o.parent && f.name === o.name && !states[f.id]);
+    if (!n) continue;
+    moveDocState(o.id, n.id);
+    if (tabs.includes(o.id)) { tabs = tabs.map((id) => (id === o.id ? n.id : id)); saveTabs(); }
+    if (activeTab === o.id) activeTab = n.id;
+  }
+}
+
 let rootPickerOpen = false;
 async function pickRootAutomatically() {
   if (rootPickerOpen) return;
@@ -403,7 +465,7 @@ async function pickRootAutomatically() {
   try {
     const named = await drive.findNoteFolders();
     if (named.length === 1) {
-      saveSettings({ rootId: named[0].id, rootName: named[0].name });
+      setSources([{ root: named[0].id, name: named[0].name, acct: '' }]);
       toast(t('rootChosen', { name: named[0].name }));
       rootPickerOpen = false;
       return;
@@ -884,14 +946,19 @@ function renderDocs(folderId) {
 }
 
 /** Home "reading desk": continue reading, notes changed on the tablet, favorites. */
+/** Notes for "이어 읽기", most recently read first. */
+function resumeNotes() {
+  const files = allFiles();
+  return Object.entries(allDocStates())
+    .filter(([id, st]) => st.lastOpened && files[id] && !(st.resumeHidden >= st.lastOpened)) // hidden until opened again
+    .sort((a, b) => b[1].lastOpened - a[1].lastOpened)
+    .map(([id]) => files[id]);
+}
+
 function homeSections() {
   const files = allFiles();
   const states = allDocStates();
-  const recent = Object.entries(states)
-    .filter(([id, st]) => st.lastOpened && files[id] && !(st.resumeHidden >= st.lastOpened)) // hidden until opened again
-    .sort((a, b) => b[1].lastOpened - a[1].lastOpened)
-    .slice(0, 10)
-    .map(([id]) => files[id]);
+  const recent = resumeNotes().slice(0, 10);
   const updated = Object.values(files)
     .filter((f) => { const st = states[f.id] || {}; return f.source === 'drive' && st.seenModified && st.seenModified !== f.modifiedTime; })
     .sort((a, b) => (b.modifiedTime || '').localeCompare(a.modifiedTime || ''))
@@ -1105,6 +1172,7 @@ function renderSettings() {
   const hiddenCount = hiddenEntries().length;
   const acc = drive.account();
   const connected = drive.isConnected();
+  const manyAccounts = connected && drive.extraAccounts().length > 0;
   const theme = settings.theme;
   main.innerHTML = `
     ${largeHeader({ title: t('tabSettings') })}
@@ -1117,10 +1185,26 @@ function renderSettings() {
           <span class="glist-label">${connected ? esc(acc ? acc.email : t('connected')) : t('chipNotConnected')}${connected && acc && acc.name ? `<small>${esc(acc.name)}</small>` : ''}</span>
           <button class="pill-btn ${connected ? 'ghost' : ''}" data-a="${connected ? 'disconnect' : 'connect'}">${connected ? t('disconnect') : t('connect')}</button>
         </div>
+        ${connected ? drive.extraAccounts().map((x) => `
+        <div class="glist-row">
+          <span class="glist-ic g">${icon('google')}</span>
+          <span class="glist-label">${esc(x.email)}${x.name ? `<small>${esc(x.name)}</small>` : ''}</span>
+          <button class="pill-btn ghost" data-a="removeacct" data-acct="${esc(x.email)}">${t('disconnect')}</button>
+        </div>`).join('') : ''}
+        ${settings.sources.length ? settings.sources.map((src, i) => `
+        <button class="glist-row" data-a="srcmenu" data-i="${i}" ${connected ? '' : 'disabled'}>
+          <span class="glist-ic blue">${icon('folder')}</span>
+          <span class="glist-label">${t('noteFolder')}${manyAccounts ? `<small>${esc(src.acct || (acc ? acc.email : ''))}</small>` : ''}</span>
+          <span class="glist-value">${esc(src.name)}</span>${icon('chevronRight', 'chev')}
+        </button>`).join('') : `
         <button class="glist-row" data-a="pickroot" ${connected ? '' : 'disabled'}>
           <span class="glist-ic blue">${icon('folder')}</span>
           <span class="glist-label">${t('noteFolder')}</span>
-          <span class="glist-value">${esc(settings.rootName || t('notSelected'))}</span>${icon('chevronRight', 'chev')}
+          <span class="glist-value">${t('notSelected')}</span>${icon('chevronRight', 'chev')}
+        </button>`}
+        <button class="glist-row" data-a="addsource" ${connected && settings.sources.length ? '' : 'disabled'}>
+          <span class="glist-ic green">${icon('plus')}</span>
+          <span class="glist-label">${t('addFolder')}<small>${t(NATIVE && NATIVE.addAccount ? 'addFolderSub' : 'addFolderSubWeb')}</small></span>
         </button>
         <button class="glist-row" data-a="sync" ${connected ? '' : 'disabled'}>
           <span class="glist-ic green">${icon('sync')}</span>
@@ -1436,14 +1520,18 @@ function openSetupGuide() {
 }
 
 /** Suggested note folders: known note-app names first, then folders with the most PDFs. */
-async function suggestFolders() {
-  const named = await drive.findNoteFolders().catch(() => []);
-  const dense = await drive.findPdfFolders().catch(() => []);
+async function suggestFolders(acct = '') {
+  const named = await drive.findNoteFolders(acct).catch(() => []);
+  const dense = await drive.findPdfFolders(4, acct).catch(() => []);
   return [...named, ...dense.filter((d) => !named.some((n) => n.id === d.id))];
 }
 
-/** candidates: an array, or a promise of one (the picker opens right away and fills them in). */
-function openFolderPicker(candidates = null, onClosed = null) {
+/**
+ * candidates: an array, or a promise of one (the picker opens right away and fills them in).
+ * The chosen folder replaces note folder `index` (the first by default), or with `add` is added
+ * as one more; `acct` is the account to browse.
+ */
+function openFolderPicker(candidates = null, onClosed = null, { acct = '', index = 0, add = false } = {}) {
   const stack = [{ id: 'root', name: t('myDrive') }];
   if (candidates && candidates.then) {
     candidates.then((c) => { candidates = c; if (stack.length === 1) show(); });
@@ -1463,8 +1551,12 @@ function openFolderPicker(candidates = null, onClosed = null) {
     },
   });
   const choose = (f) => {
-    const changed = f.id !== settings.rootId;
-    saveSettings({ rootId: f.id, rootName: f.name });
+    const list = settings.sources.slice();
+    const entry = { root: f.id, name: f.name, acct };
+    if (add && list.some((x) => x.root === f.id)) { toast(t('folderAlready', { name: f.name })); return; }
+    if (add) list.push(entry); else list[Math.min(index, list.length)] = entry;
+    const changed = sourcesSig(list) !== sourcesSig();
+    setSources(list);
     if (changed) { library.set(null); render(); }
     toast(t('syncingFolder', { name: f.name }));
     sync({ manual: true });
@@ -1485,7 +1577,7 @@ function openFolderPicker(candidates = null, onClosed = null) {
     $$('.crumbs button', box).forEach((b) => { b.onclick = () => { stack.length = +b.dataset.i + 1; show(); }; });
     $$('[data-pick]', box).forEach((b) => { b.onclick = () => { choose({ id: b.dataset.pick, name: b.dataset.name }); close(); }; });
     try {
-      const items = await drive.listFolders(cur.id);
+      const items = await drive.listFolders(cur.id, acct);
       if (stack[stack.length - 1] !== cur) return;
       const list = $('#plist', box);
       list.innerHTML = items.length ? items.map((f) => `
@@ -1499,6 +1591,73 @@ function openFolderPicker(candidates = null, onClosed = null) {
     }
   }
   show();
+}
+
+// ---------------------------------------------------------------------- note folders & accounts
+function sourceMenu(i) {
+  const src = settings.sources[i];
+  if (!src) return;
+  const main = drive.account();
+  actionSheet({
+    title: src.name,
+    subtitle: src.acct || (main ? main.email : ''),
+    items: [
+      { label: t('changeFolder'), icon: 'folder', onClick: () => openFolderPicker(suggestFolders(src.acct), null, { acct: src.acct, index: i }) },
+      ...(settings.sources.length > 1 ? [{ label: t('removeFolder'), icon: 'trash', danger: true, onClick: () => removeSource(i) }] : []),
+    ],
+  });
+}
+
+async function removeSource(i) {
+  const src = settings.sources[i];
+  if (!src) return;
+  const ok = await dialog({ title: t('removeFolder'), message: t('removeFolderMsg', { name: src.name }), okText: t('removeFolder'), danger: true });
+  if (!ok) return;
+  setSources(settings.sources.filter((x) => x !== src));
+  library.set(null);
+  render({ keepScroll: true });
+  sync({ manual: true });
+}
+
+/** One more note folder: from an account already connected or (Android app) another Google account. */
+function addSource() {
+  const main = drive.account();
+  const items = [
+    { acct: '', email: main ? main.email : t('connected') },
+    ...drive.extraAccounts().map((x) => ({ acct: x.email, email: x.email })),
+  ].map((a) => ({
+    label: t('addFromAccount', { email: a.email }),
+    icon: 'folder',
+    onClick: () => openFolderPicker(suggestFolders(a.acct), null, { acct: a.acct, add: true }),
+  }));
+  if (NATIVE && NATIVE.addAccount) items.push({ label: t('addFromOther'), icon: 'plus', onClick: addAnotherAccount });
+  if (items.length === 1) { items[0].onClick(); return; }
+  actionSheet({ title: t('addFolder'), items });
+}
+
+async function addAnotherAccount() {
+  if (!navigator.onLine) { toast(t('noInternet')); return; }
+  const r = await drive.nativeAddAccount();
+  if (!r.ok) {
+    const msg = r.error in AUTH_ERRORS ? (AUTH_ERRORS[r.error] && t(AUTH_ERRORS[r.error])) : t('authFailed', { e: r.error });
+    if (msg) toast(msg);
+    return;
+  }
+  await drive.fetchAccount(r.acct).catch(() => {});
+  render({ keepScroll: true });
+  openFolderPicker(suggestFolders(r.acct), null, { acct: r.acct, add: true });
+}
+
+async function removeAccount(acct) {
+  if (!acct) return;
+  const ok = await dialog({ title: t('removeAcctTitle'), message: t('removeAcctMsg', { email: acct }), okText: t('disconnect'), danger: true });
+  if (!ok) return;
+  drive.removeAccount(acct);
+  const left = settings.sources.filter((x) => x.acct !== acct);
+  if (left.length !== settings.sources.length) { setSources(left); library.set(null); }
+  pushBackgroundConfig();
+  render({ keepScroll: true });
+  sync();
 }
 
 /** Show a bundled static page (privacy policy, licenses) in a sheet. */
@@ -1581,7 +1740,7 @@ async function downloadOne(f) {
   if (!driveUsable()) { toast(t('reconnectDrive')); return; }
   toast(t('downloadingName', { name: f.name }));
   try {
-    const blob = await drive.download(f.id, { size: f.size });
+    const blob = await drive.download(f.id, { size: f.size, acct: f.acct || '' });
     await cache.putPdf(f.id, blob, f.modifiedTime);
     queueCover(f);
     refreshCells(f.id);
@@ -1608,20 +1767,34 @@ function viewMenu() {
 // ====================================================================== import local PDFs
 async function importFiles(fileList) {
   let last = null;
+  let replaced = 0;
   for (const file of fileList) {
     if (!/pdf$/i.test(file.type) && !/\.pdf$/i.test(file.name)) continue;
-    const id = 'local:' + Math.random().toString(36).slice(2, 10);
-    const modifiedTime = new Date(file.lastModified || Date.now()).toISOString();
+    const name = file.name.replace(/\.pdf$/i, '');
+    let modifiedTime = new Date(file.lastModified || Date.now()).toISOString();
+    // The same note again (e.g. a report re-exported after editing): offer to update it in place,
+    // which keeps its reading position, bookmarks and tab.
+    const same = Object.values(localFiles.get()).find((x) => x.name.toLowerCase() === name.toLowerCase());
+    const replace = same && await dialog({
+      title: t('sameNameTitle'),
+      message: t('sameNameMsg', { name: same.name }),
+      okText: t('sameNameReplace'),
+      cancelText: t('sameNameKeep'),
+    });
+    const id = replace ? same.id : 'local:' + Math.random().toString(36).slice(2, 10);
+    if (replace && modifiedTime <= same.modifiedTime) modifiedTime = new Date().toISOString(); // still a newer version
     await cache.putPdf(id, file, modifiedTime);
     // Re-read right before writing so concurrent imports don't overwrite each other.
     const all = localFiles.get();
-    all[id] = { id, name: file.name.replace(/\.pdf$/i, ''), modifiedTime, size: file.size };
+    all[id] = { id, name: replace ? same.name : name, modifiedTime, size: file.size };
     localFiles.set(all);
+    if (replace) replaced++;
     last = id;
   }
   if (!last) { toast(t('onlyPdf')); return; }
-  toast(t('imported'));
-  if (fileList.length === 1) openFromApp(last);
+  toast(replaced ? t('sameNameUpdated') : t('imported'));
+  if (replaced && viewer.isOpen && viewer.meta && viewer.meta.id === last) reloadOpenDoc();
+  else if (fileList.length === 1) openFromApp(last);
   else go('#/docs/' + LOCAL_FOLDER);
 }
 
@@ -1706,15 +1879,15 @@ async function reloadOpenDoc(force = false) {
       // Fetch first and only then replace the cached copy, so a failed download keeps it.
       if (!driveUsable()) throw new Error(t('checkConnection'));
       viewer.showLoading(t('downloadingLatest'), 0);
-      blob = await drive.download(f.id, { size: f.size, onProgress: (p) => stillHere() && viewer.showLoading(t('downloadingLatest'), p) });
+      blob = await drive.download(f.id, { size: f.size, acct: f.acct || '', onProgress: (p) => stillHere() && viewer.showLoading(t('downloadingLatest'), p) });
       if (await cachePdf(f, blob)) queueCover(f);
     } else {
       viewer.showLoading(t('downloadingLatest'), 0);
       blob = await getPdf(f, (p) => stillHere() && viewer.showLoading(t('downloadingLatest'), p));
     }
     if (!stillHere()) return; // the user switched notes or left the viewer meanwhile
-    await viewer.reload(f, blob);
-    toast(t('updatedToLatest'));
+    const added = await viewer.reload(f, blob);
+    if (!added) toast(t('updatedToLatest')); // otherwise the "new pages" offer is showing
   } catch (e) {
     if (!stillHere()) return;
     viewer.loading.hidden = true;
@@ -1765,12 +1938,16 @@ document.addEventListener('click', (e) => {
   else if (act === 'disconnect') {
     dialog({ title: t('disconnectTitle'), message: t('disconnectMsg'), okText: t('disconnect'), danger: true }).then((ok) => {
       if (!ok) return;
-      drive.disconnect();
+      drive.disconnect(); // every account
+      setSources(settings.sources.filter((x) => !x.acct));
       markReauth(false);
       pushBackgroundConfig({ clear: true });
       render();
     });
   } else if (act === 'pickroot') openFolderPicker(suggestFolders());
+  else if (act === 'srcmenu') sourceMenu(+a.dataset.i);
+  else if (act === 'addsource') addSource();
+  else if (act === 'removeacct') removeAccount(a.dataset.acct);
   else if (act === 'clearcache') {
     dialog({ title: t('deleteAllOffline'), message: t('deleteAllOfflineMsg'), okText: t('delete'), danger: true }).then(async (ok) => {
       if (!ok) return;
@@ -1893,7 +2070,7 @@ function onNetworkChange() {
 window.__gnvNetChange = onNetworkChange; // called by the Android app
 if (navigator.connection && navigator.connection.addEventListener) navigator.connection.addEventListener('change', onNetworkChange);
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState !== 'visible') { viewer.saveState(); return; }
+  if (document.visibilityState !== 'visible') { viewer.saveState(); sendWidget(); return; }
   importBackgroundUpdates();
   const lib = snapshot();
   if (Date.now() - (lib.syncedAt || 0) > 60_000) sync();
@@ -1928,6 +2105,56 @@ window.__gnvBack = () => {
   }
   if (selecting && !viewer.isOpen) { setSelecting(false); return true; }
   return viewer.isOpen && viewer.handleBack();
+};
+
+// ====================================================================== home screen widget
+/**
+ * The Android widget "이어 읽기" shows the note being read and the two before it. It is refreshed
+ * when the user leaves the app (and after syncs, which can rename or remove notes).
+ */
+let widgetSent = '';
+const widgetCover = { key: '', b64: '' };
+async function sendWidget() {
+  if (!NATIVE || !NATIVE.setWidget) return;
+  const notes = resumeNotes().slice(0, 3);
+  const items = notes.map((f) => {
+    const st = docState(f.id);
+    const pages = st.pages || 0;
+    const page = Math.max(1, Math.min(st.lastPage || 1, pages || Infinity));
+    return { id: f.id, name: f.name, page, pages, sub: pages ? t('pageOfN', { cur: page, n: pages }) : '' };
+  });
+  const first = notes[0];
+  const coverKey = first ? first.id + '|' + (first.modifiedTime || '') : '';
+  const key = JSON.stringify(items) + coverKey;
+  if (key === widgetSent) return;
+  const send = (cover) => { NATIVE.setWidget(JSON.stringify({ items, cover })); };
+  if (!first || widgetCover.key === coverKey) {
+    widgetSent = key;
+    send(first ? widgetCover.b64 : '');
+    return;
+  }
+  send(''); // right away (the app may be on its way to the background), the cover follows
+  try {
+    const rec = await idb.get('covers', first.id);
+    widgetCover.key = coverKey;
+    widgetCover.b64 = rec && rec.blob ? await base64Of(rec.blob) : '';
+  } catch {
+    widgetCover.b64 = '';
+  }
+  widgetSent = key;
+  send(widgetCover.b64);
+}
+
+/** A note tapped in the widget. */
+window.__gnvOpenNote = () => {
+  if (!NATIVE || !NATIVE.takeOpenNote) return;
+  let req;
+  try { req = JSON.parse(NATIVE.takeOpenNote() || 'null'); } catch { return; }
+  if (!req || typeof req.id !== 'string') return;
+  if (!findFile(req.id)) { toast(t('noteNotFound')); return; }
+  const page = Math.max(1, parseInt(req.page, 10) || 1);
+  if (viewer.isOpen && viewer.meta && viewer.meta.id === req.id) viewer.goToPage(page - 1);
+  else openFromApp(req.id, page);
 };
 
 /** PDFs opened or shared into the app from other apps (Files, Drive, KakaoTalk…). */
@@ -2129,13 +2356,21 @@ document.addEventListener('keydown', (e) => {
 function pushBackgroundConfig({ clear = false } = {}) {
   if (!NATIVE || !NATIVE.setBackgroundSync) return;
   const lib = snapshot();
-  const folderIds = lib.rootId === settings.rootId
-    ? Object.values(allFolders()).filter((f) => !f.virtual).map((f) => f.id) // hidden folders stay quiet
-    : [];
+  const main = drive.account();
+  // One entry per account: its note folders and every folder below them seen so far.
+  const byAcct = new Map();
+  for (const src of settings.sources) {
+    if (!byAcct.has(src.acct)) byAcct.set(src.acct, { acct: src.acct || (main && main.email) || '', roots: [], folderIds: [] });
+    byAcct.get(src.acct).roots.push(src.root);
+  }
+  if (lib.sig === sourcesSig()) {
+    for (const f of Object.values(allFolders())) { // hidden folders stay quiet
+      if (!f.virtual && byAcct.has(f.acct || '')) byAcct.get(f.acct || '').folderIds.push(f.id);
+    }
+  }
   NATIVE.setBackgroundSync(JSON.stringify({
-    enabled: !!(settings.bgSync && drive.isConnected() && settings.rootId),
-    rootId: settings.rootId,
-    folderIds,
+    enabled: !!(settings.bgSync && drive.isConnected() && settings.sources.length),
+    accounts: [...byAcct.values()],
     syncWifiOnly: settings.syncWifiOnly,
     download: settings.autoDownload,
     downloadWifiOnly: settings.wifiOnly || settings.syncWifiOnly,
@@ -2185,12 +2420,14 @@ async function doImportBackground() {
   try { updates = JSON.parse(NATIVE.takeBackgroundUpdates()); } catch { return; }
   if (!updates.length) return;
   const lib = snapshot();
-  const sameRoot = settings.rootId && lib.rootId === settings.rootId;
+  const sameRoot = settings.sources.length && lib.sig === sourcesSig();
+  const single = settings.sources.length === 1 ? settings.sources[0] : null;
   const fresh = [];
   let changed = false;
   for (const u of updates) {
     const prev = lib.files[u.id];
-    const parent = u.parent === settings.rootId ? ROOT : u.parent;
+    const parent = single && u.parent === single.root ? ROOT : u.parent;
+    const home = parent === ROOT ? single : lib.folders[parent]; // which note folder it belongs to
     // Older than what a foreground sync already saw → nothing to do.
     if (!sameRoot || (prev && prev.modifiedTime > u.modifiedTime)) { NATIVE.doneBackgroundUpdate(u.id, u.modifiedTime || ''); continue; }
     if ((!prev || prev.modifiedTime !== u.modifiedTime) && (parent === ROOT || lib.folders[parent])) {
@@ -2202,6 +2439,8 @@ async function doImportBackground() {
         modifiedTime: u.modifiedTime,
         size: Number(u.size || 0),
         source: 'drive',
+        acct: home ? home.acct || '' : '',
+        src: home ? home.src || home.root || '' : '',
       };
       changed = true;
     }
@@ -2301,6 +2540,8 @@ function boot() {
   else prefetchCoversOnly();
   if (NATIVE) {
     window.__gnvShares();
+    window.__gnvOpenNote();
+    sendWidget();
     pushBackgroundConfig();
     importBackgroundUpdates();
   } else if ('serviceWorker' in navigator && location.protocol === 'https:') {

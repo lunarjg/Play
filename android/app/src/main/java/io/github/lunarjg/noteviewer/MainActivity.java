@@ -1,6 +1,8 @@
 package io.github.lunarjg.noteviewer;
 
 import android.Manifest;
+import android.accounts.Account;
+import android.accounts.AccountManager;
 import android.app.PendingIntent;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
@@ -87,6 +89,10 @@ public class MainActivity extends ComponentActivity {
     private WebView web;
     private FrameLayout root;
     private String pendingAuthCallback;
+    /** The account the pending consent screen is for ("" = whichever Play services picks). */
+    private String pendingAuthAccount = "";
+    /** Waiting for the account chooser of Bridge.addAccount. */
+    private String pendingAccountCallback;
     private ValueCallback<Uri[]> fileCallback;
     private final List<Uri> sharedUris = new ArrayList<>();
     private int insetTopCss;
@@ -96,6 +102,8 @@ public class MainActivity extends ComponentActivity {
     private final Map<String, PendingFile> pendingFiles = new ConcurrentHashMap<>();
     /** Handwriting search (Bridge.ocr). */
     private final Handwriting handwriting = new Handwriting();
+    /** A note to open, from a tap on the home screen widget: {"id","page"} (Bridge.takeOpenNote). */
+    private volatile String pendingOpen;
 
     private static final class PendingFile {
         final Uri uri;
@@ -112,7 +120,9 @@ public class MainActivity extends ComponentActivity {
     private final ActivityResultLauncher<IntentSenderRequest> authLauncher =
             registerForActivityResult(new ActivityResultContracts.StartIntentSenderForResult(), res -> {
                 String cb = pendingAuthCallback;
+                String account = pendingAuthAccount;
                 pendingAuthCallback = null;
+                pendingAuthAccount = "";
                 if (cb == null) return;
                 if (res.getResultCode() != RESULT_OK || res.getData() == null) {
                     sendAuth(cb, null, "canceled", false);
@@ -121,10 +131,25 @@ public class MainActivity extends ComponentActivity {
                 try {
                     AuthorizationResult r = Identity.getAuthorizationClient(this)
                             .getAuthorizationResultFromIntent(res.getData());
-                    deliverAuth(cb, r);
+                    deliverAuth(cb, r, account);
                 } catch (ApiException e) {
                     sendAuth(cb, null, errorName(e), false);
                 }
+            });
+
+    /** "Add another Google account": the system account chooser, then Drive consent for it. */
+    private final ActivityResultLauncher<Intent> accountLauncher =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), res -> {
+                String cb = pendingAccountCallback;
+                pendingAccountCallback = null;
+                if (cb == null) return;
+                Intent data = res.getData();
+                String name = data != null ? data.getStringExtra(AccountManager.KEY_ACCOUNT_NAME) : null;
+                if (res.getResultCode() != RESULT_OK || name == null || name.isEmpty()) {
+                    sendAuth(cb, null, "canceled", false);
+                    return;
+                }
+                authorize(true, cb, name);
             });
 
     private final ActivityResultLauncher<String> notifPermLauncher =
@@ -279,7 +304,10 @@ public class MainActivity extends ComponentActivity {
         // (dark-mode switch, process restore) or reopened from Recents, Android hands us the
         // original intent again and the PDF would be imported twice.
         boolean fromHistory = (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0;
-        if (savedInstanceState == null && !fromHistory) handleShareIntent(getIntent());
+        if (savedInstanceState == null && !fromHistory) {
+            handleShareIntent(getIntent());
+            handleOpenIntent(getIntent());
+        }
         // restoreState returns null when the saved state can't be used (e.g. after a WebView
         // update): load the app fresh instead of showing a blank screen.
         if (savedInstanceState == null || web.restoreState(savedInstanceState) == null) web.loadUrl(START_URL);
@@ -290,6 +318,23 @@ public class MainActivity extends ComponentActivity {
         super.onNewIntent(intent);
         if (handleShareIntent(intent)) {
             web.evaluateJavascript("window.__gnvShares && window.__gnvShares()", null);
+        }
+        if (handleOpenIntent(intent)) {
+            web.evaluateJavascript("window.__gnvOpenNote && window.__gnvOpenNote()", null);
+        }
+    }
+
+    /** A tap on a note in the home screen widget. Anyone can send this intent: it only navigates. */
+    private boolean handleOpenIntent(Intent intent) {
+        if (intent == null || !ResumeWidget.ACTION_OPEN_NOTE.equals(intent.getAction())) return false;
+        try {
+            String id = intent.getStringExtra("id");
+            int page = intent.getIntExtra("page", 1);
+            if (id == null || !ResumeWidget.NOTE_ID.matcher(id).matches()) return false;
+            pendingOpen = new JSONObject().put("id", id).put("page", Math.max(1, Math.min(page, 100000))).toString();
+            return true;
+        } catch (RuntimeException | org.json.JSONException e) {
+            return false; // malformed extras
         }
     }
 
@@ -529,16 +574,17 @@ public class MainActivity extends ComponentActivity {
 
     // ------------------------------------------------------------------ Google authorization
 
-    private void authorize(boolean interactive, String cb) {
-        AuthorizationRequest req = AuthorizationRequest.builder()
-                .setRequestedScopes(Collections.singletonList(DRIVE_READONLY))
-                .build();
-        Identity.getAuthorizationClient(this).authorize(req)
+    private void authorize(boolean interactive, String cb, String account) {
+        AuthorizationRequest.Builder builder = AuthorizationRequest.builder()
+                .setRequestedScopes(Collections.singletonList(DRIVE_READONLY));
+        // Naming the account keeps tokens of several connected accounts apart.
+        if (!account.isEmpty()) builder.setAccount(new Account(account, "com.google"));
+        Identity.getAuthorizationClient(this).authorize(builder.build())
                 .addOnSuccessListener(r -> {
                     // The activity may be gone by now (Back pressed, dark-mode/language switch).
                     if (isFinishing() || isDestroyed()) return;
                     if (!r.hasResolution()) {
-                        deliverAuth(cb, r);
+                        deliverAuth(cb, r, account);
                         return;
                     }
                     if (!interactive) {
@@ -552,15 +598,28 @@ public class MainActivity extends ComponentActivity {
                     }
                     if (pendingAuthCallback != null) sendAuth(pendingAuthCallback, null, "superseded", false);
                     pendingAuthCallback = cb;
+                    pendingAuthAccount = account;
                     authLauncher.launch(new IntentSenderRequest.Builder(pi.getIntentSender()).build());
                 })
                 .addOnFailureListener(e -> sendAuth(cb, null, errorName(e), false));
     }
 
-    private void deliverAuth(String cb, AuthorizationResult r) {
+    private void deliverAuth(String cb, AuthorizationResult r, String account) {
         String token = r.getAccessToken();
         if (token == null) sendAuth(cb, null, "no_token", false);
-        else sendAuth(cb, token, null, false);
+        else sendAuth(cb, token, null, false, account);
+    }
+
+    private void chooseAccount(String cb) {
+        if (pendingAccountCallback != null) sendAuth(pendingAccountCallback, null, "superseded", false);
+        pendingAccountCallback = cb;
+        try {
+            accountLauncher.launch(AccountManager.newChooseAccountIntent(null, null,
+                    new String[] {"com.google"}, null, null, null, null));
+        } catch (ActivityNotFoundException e) {
+            pendingAccountCallback = null;
+            sendAuth(cb, null, "no_chooser", false);
+        }
     }
 
     private static String errorName(Exception e) {
@@ -577,9 +636,14 @@ public class MainActivity extends ComponentActivity {
     }
 
     private void sendAuth(String cb, String token, String error, boolean needsInteraction) {
+        sendAuth(cb, token, error, needsInteraction, "");
+    }
+
+    private void sendAuth(String cb, String token, String error, boolean needsInteraction, String account) {
         try {
             JSONObject o = new JSONObject();
             if (token != null) o.put("token", token);
+            if (account != null && !account.isEmpty()) o.put("account", account);
             if (error != null) o.put("error", error);
             o.put("needsInteraction", needsInteraction);
             String js = "window.__gnvAuthResult && window.__gnvAuthResult(" + JSONObject.quote(cb) + ","
@@ -651,9 +715,17 @@ public class MainActivity extends ComponentActivity {
 
     /** Methods callable from JavaScript as window.GNVNative.*. They run on a background thread. */
     private class Bridge {
+        /** account: e-mail of the account to authorize, or "" for Play services' choice. */
         @JavascriptInterface
-        public void authorize(boolean interactive, String callbackId) {
-            runOnUiThread(() -> MainActivity.this.authorize(interactive, callbackId));
+        public void authorize(boolean interactive, String callbackId, String account) {
+            String acc = account == null ? "" : account;
+            runOnUiThread(() -> MainActivity.this.authorize(interactive, callbackId, acc));
+        }
+
+        /** Pick another Google account and grant it Drive access; the result names the account. */
+        @JavascriptInterface
+        public void addAccount(String callbackId) {
+            runOnUiThread(() -> chooseAccount(callbackId));
         }
 
         @JavascriptInterface
@@ -663,6 +735,20 @@ public class MainActivity extends ComponentActivity {
             } catch (Exception ignored) {
                 // already invalid
             }
+        }
+
+        /** What the home screen widget shows (see ResumeWidget.save). */
+        @JavascriptInterface
+        public void setWidget(String json) {
+            ResumeWidget.save(getApplicationContext(), json == null ? "" : json);
+        }
+
+        /** The note a widget tap asked for ({"id","page"}), once; "" when none. */
+        @JavascriptInterface
+        public String takeOpenNote() {
+            String v = pendingOpen;
+            pendingOpen = null;
+            return v == null ? "" : v;
         }
 
         /** Read the handwriting on a page image (base64 JPEG); the answer arrives via window.__gnvOcr. */

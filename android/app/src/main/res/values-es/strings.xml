@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Visor de notas</string>
+    <string name="widget_label">Seguir leyendo</string>
+    <string name="widget_desc">La nota que estás leyendo, a un toque</string>
+    <string name="widget_empty">Las notas que abras aparecerán aquí</string>
 </resources>

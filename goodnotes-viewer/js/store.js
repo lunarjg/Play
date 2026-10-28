@@ -47,11 +47,33 @@ export function saveSettings(patch = {}) {
 }
 
 /**
+ * Note folders the library shows: [{root, name, acct}] (acct '' = the account connected first,
+ * else the e-mail of an account added later). Before 1.13 there was one folder: rootId/rootName,
+ * which still mirror the first entry.
+ */
+if (!Array.isArray(settings.sources)) {
+  settings.sources = settings.rootId ? [{ root: settings.rootId, name: settings.rootName || '', acct: '' }] : [];
+}
+export function setSources(list) {
+  saveSettings({ sources: list, rootId: list.length ? list[0].root : '', rootName: list.length ? list[0].name : '' });
+}
+/** Identifies the folder set; a library snapshot made for another set is out of date. */
+export function sourcesSig(list = settings.sources) {
+  return list.map((s) => `${s.acct}/${s.root}`).join('|');
+}
+
+/**
  * Library snapshot from Drive:
- * { rootId, folders: {id:{id,name,parent}}, files: {id:{id,name,parent,modifiedTime,size,thumb}}, syncedAt }
+ * { sig, folders: {id:{id,name,parent,acct}}, files: {id:{id,name,parent,modifiedTime,size,thumb,acct}}, syncedAt }
+ * (acct: which account the item came from, see settings.sources)
  */
 export const library = {
-  get() { return readJSON('library', null); },
+  get() {
+    const v = readJSON('library', null);
+    // A snapshot from before 1.13 names its one folder by rootId.
+    if (v && v.sig === undefined) v.sig = v.rootId && v.rootId === settings.rootId ? sourcesSig() : '';
+    return v;
+  },
   set(v) { writeJSON('library', v); },
 };
 
@@ -73,6 +95,13 @@ export function updateDocState(id, patch) {
 }
 export function allDocStates() {
   return docStates;
+}
+/** Hand a note's reading state to another id (the same note under a new file). */
+export function moveDocState(from, to) {
+  if (!docStates[from]) return;
+  docStates[to] = Object.assign({}, docStates[from], docStates[to]);
+  delete docStates[from];
+  writeJSON('docs', docStates);
 }
 
 export const kv = {

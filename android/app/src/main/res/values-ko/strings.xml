@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">노트 뷰어</string>
+    <string name="widget_label">이어 읽기</string>
+    <string name="widget_desc">읽던 노트를 홈 화면에서 바로 열기</string>
+    <string name="widget_empty">노트를 열면 여기에 표시돼요</string>
 </resources>

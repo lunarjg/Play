@@ -30,6 +30,7 @@
 · 홈 화면의 '이어 읽기'에서 마지막으로 본 페이지로 한 번에
 · 태블릿에서 고친 노트는 '새로 바뀐 노트'에 NEW 표시
 · 여러 노트를 탭으로 열어 두고 오가며 읽기
+· 새로 쓴 페이지로 바로 이동, 홈 화면 '이어 읽기' 위젯
 
 ■ 노트북처럼 보기
 · 표지가 보이는 노트 목록과 폴더 구조
@@ -51,7 +52,8 @@
 · 즐겨찾기, 여러 노트 선택과 삭제, 삭제한 항목 복구
 · 노트 이름 검색, PDF 본문 텍스트 검색
 · 손글씨까지 찾는 필기 검색 (베타, 휴대폰 안에서 인식)
-· 다른 앱에서 공유한 PDF 바로 열기
+· 다른 앱에서 공유한 PDF 바로 열기 (같은 이름이면 새 버전으로 바꾸기)
+· 노트 폴더 여러 개, 여러 Google 계정 함께 보기
 · 한국어, English, 日本語, 简体中文, Español
 
 ■ 개인정보를 지킵니다
@@ -90,6 +92,7 @@ Even with the app closed, changed notes are detected and you get a notification;
 · 'Continue reading' on the home screen opens your last page in one tap
 · Notes edited on your tablet show up under 'Recently changed' with a NEW tag
 · Keep several notes open as tabs and switch between them
+· Jump straight to newly written pages; "Continue reading" home screen widget
 
 ■ Reads like a notebook
 · Note library with covers and your folder structure
@@ -111,7 +114,8 @@ Downloaded notes open without a connection.
 · Favorites, multi-select, delete and restore
 · Search note names and PDF text
 · Handwriting search (beta, recognized on your phone)
-· Open PDFs shared from other apps
+· Open PDFs shared from other apps (same name? update it to the new version)
+· Several notes folders and Google accounts together
 · 한국어, English, 日本語, 简体中文, Español
 
 ■ Private by design
@@ -150,6 +154,7 @@ Drive access is read-only; the app never modifies or deletes your files.
 · ホームの「続きから読む」で最後に見たページへ
 · タブレットで更新したノートには NEW 表示
 · 複数のノートをタブで開いて切り替え
+· 新しく書いたページへすぐ移動、ホーム画面の「続きを読む」ウィジェット
 
 ■ ノートのように読む
 · 表紙が見えるノート一覧とフォルダ
@@ -171,7 +176,8 @@ Drive access is read-only; the app never modifies or deletes your files.
 · お気に入り、複数選択と削除、削除した項目の復元
 · ノート名の検索、PDF 本文テキストの検索
 · 手書きも探せる手書き検索（ベータ、端末内で認識）
-· 他のアプリから共有された PDF をそのまま開く
+· 他のアプリから共有された PDF をそのまま開く（同じ名前なら新しい版に置き換え）
+· 複数のノートフォルダ・複数の Google アカウントをまとめて表示
 · 한국어, English, 日本語, 简体中文, Español
 
 ■ プライバシー
@@ -210,6 +216,7 @@ Drive access is read-only; the app never modifies or deletes your files.
 · 主页“继续阅读”一键回到上次看到的页面
 · 在平板上修改过的笔记会显示 NEW 标记
 · 用标签页同时打开多份笔记并切换
+· 直接跳到新写的页面，主屏幕“继续阅读”小组件
 
 ■ 像笔记本一样阅读
 · 带封面的笔记列表和文件夹结构
@@ -231,7 +238,8 @@ Drive access is read-only; the app never modifies or deletes your files.
 · 收藏、多选与删除、恢复已删除项目
 · 搜索笔记名称和 PDF 正文文本
 · 手写搜索（测试版，在手机上识别）
-· 直接打开从其他应用分享的 PDF
+· 直接打开从其他应用分享的 PDF（同名时可替换为新版本）
+· 同时显示多个笔记文件夹和多个 Google 账号
 · 한국어, English, 日本語, 简体中文, Español
 
 ■ 保护隐私
@@ -270,6 +278,7 @@ Incluso con la app cerrada, detecta las notas que cambian y te avisa; con Wi‑F
 · "Seguir leyendo" en la pantalla de inicio abre tu última página
 · Las notas editadas en la tableta aparecen con la etiqueta NEW
 · Abre varias notas en pestañas y cambia entre ellas
+· Salta a las páginas nuevas; widget «Seguir leyendo» en la pantalla de inicio
 
 ■ Se lee como un cuaderno
 · Biblioteca con portadas y tus carpetas
@@ -291,7 +300,8 @@ Las notas descargadas se abren sin internet.
 · Favoritos, selección múltiple, eliminar y restaurar
 · Busca por nombre de nota y en el texto de los PDF
 · Búsqueda en la escritura a mano (beta, reconocida en tu móvil)
-· Abre PDF compartidos desde otras apps
+· Abre PDF compartidos desde otras apps (si tiene el mismo nombre, se actualiza)
+· Varias carpetas de notas y cuentas de Google a la vez
 · 한국어, English, 日本語, 简体中文, Español
 
 ■ Privacidad

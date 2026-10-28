@@ -114,7 +114,7 @@ export async function makeZip(files) {
 }
 
 // ---------------------------------------------------------------- saving
-function base64Of(blob) {
+export function base64Of(blob) {
   return new Promise((resolve, reject) => {
     const r = new FileReader();
     r.onload = () => resolve(String(r.result).split(',')[1] || '');

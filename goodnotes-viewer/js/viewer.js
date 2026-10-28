@@ -106,15 +106,28 @@ export class Viewer {
     this.current = -1;
     this.update();
     this.updateScrub();
+    // A newer version with more pages than last time: offer to jump to the new ones.
+    const added = st.pages && st.seenModified && meta.modifiedTime && st.seenModified !== meta.modifiedTime
+      ? doc.numPages - st.pages : 0;
     updateDocState(meta.id, { lastOpened: Date.now(), seenModified: meta.modifiedTime, pages: doc.numPages });
+    if (added > 0) {
+      const from = st.pages + 1;
+      toast(t('newPages', { n: added, range: added > 1 ? `${from}–${doc.numPages}` : String(from) }), {
+        action: t('newPagesGo'),
+        onAction: () => { if (gen === this.gen) this.goToPage(from - 1); },
+        duration: 8000,
+      });
+    }
+    return added;
   }
 
   /** Replace the document with a newer version, keeping the reading position. */
   async reload(meta, blob) {
     const page = this.current + 1;
     const scrollFrac = this.scroller.scrollTop / Math.max(1, this.sizer.offsetHeight);
-    await this.open(meta, blob, { page });
+    const added = await this.open(meta, blob, { page });
     this.scroller.scrollTop = scrollFrac * this.sizer.offsetHeight;
+    return added;
   }
 
   close() {

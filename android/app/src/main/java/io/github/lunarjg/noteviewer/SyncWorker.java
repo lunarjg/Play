@@ -1,6 +1,7 @@
 package io.github.lunarjg.noteviewer;
 
 import android.Manifest;
+import android.accounts.Account;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -77,24 +78,48 @@ public class SyncWorker extends Worker {
         return ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }
 
-    /** Store the page's settings and schedule (or cancel) the periodic check. */
+    /**
+     * Store the page's settings and schedule (or cancel) the periodic check. Each entry of
+     * "accounts" is {acct (e-mail, "" = Play services' default), roots, folderIds}: the note
+     * folders of that Google account and the folders below them the page knows of.
+     */
     static void configure(Context ctx, JSONObject cfg) {
         SharedPreferences sp = prefs(ctx);
-        String root = cfg.optString("rootId", "");
-        boolean enabled = cfg.optBoolean("enabled", false) && !root.isEmpty();
+        JSONArray accounts = cfg.optJSONArray("accounts");
+        if (accounts == null) accounts = new JSONArray();
+        boolean enabled = cfg.optBoolean("enabled", false) && accounts.length() > 0;
         boolean wifiOnly = cfg.optBoolean("syncWifiOnly", false);
-        JSONArray folders = cfg.optJSONArray("folderIds");
+
+        // An account whose note folders changed starts a new baseline; one no longer listed is forgotten.
+        JSONObject tokens = json(sp.getString("pageTokens", "{}"));
+        JSONObject oldRoots = json(sp.getString("roots", "{}"));
+        JSONObject roots = new JSONObject();
+        JSONObject keep = new JSONObject();
+        try {
+            for (int i = 0; i < accounts.length(); i++) {
+                JSONObject a = accounts.optJSONObject(i);
+                if (a == null) continue;
+                String acct = a.optString("acct", "");
+                JSONArray r = a.optJSONArray("roots");
+                String sig = r != null ? r.toString() : "[]";
+                roots.put(acct, sig);
+                if (sig.equals(oldRoots.optString(acct, null)) && tokens.has(acct)) keep.put(acct, tokens.getString(acct));
+            }
+        } catch (Exception ignored) {
+            // malformed entry: it simply gets a new baseline
+        }
 
         SharedPreferences.Editor e = sp.edit()
                 .putBoolean("enabled", enabled)
-                .putString("rootId", root)
-                .putString("folders", folders != null ? folders.toString() : "[]")
+                .putString("accounts", accounts.toString())
+                .putString("roots", roots.toString())
+                .putString("pageTokens", keep.toString())
                 .putBoolean("download", cfg.optBoolean("download", true))
                 .putBoolean("downloadWifiOnly", cfg.optBoolean("downloadWifiOnly", true))
                 .putBoolean("notify", cfg.optBoolean("notify", true))
                 .putString("notifTitle", cfg.optString("notifTitle", "{n} notes updated"))
-                .putString("channelName", cfg.optString("channelName", "Note updates"));
-        if (!root.equals(sp.getString("rootId", ""))) e.remove("pageToken"); // new folder → new baseline
+                .putString("channelName", cfg.optString("channelName", "Note updates"))
+                .remove("rootId").remove("folders").remove("pageToken"); // single-folder settings before 1.13
         boolean scheduleChanged = enabled != sp.getBoolean("scheduled", false)
                 || wifiOnly != sp.getBoolean("scheduledWifiOnly", false);
         e.putBoolean("scheduled", enabled).putBoolean("scheduledWifiOnly", wifiOnly).apply();
@@ -195,7 +220,7 @@ public class SyncWorker extends Worker {
             //noinspection ResultOfMethodCallIgnored
             for (File f : files) f.delete();
         }
-        prefs(ctx).edit().remove("pageToken").remove("pendingNames").apply();
+        prefs(ctx).edit().remove("pageTokens").remove("found").remove("pendingNames").apply();
     }
 
     /** The app was opened: the notification has served its purpose. */
@@ -216,111 +241,122 @@ public class SyncWorker extends Worker {
         // The app is open and syncing by itself; leave the changes for the next run.
         if (MainActivity.onScreen) return Result.success();
 
-        String token;
-        try {
-            token = fetchToken(ctx);
-        } catch (Exception e) {
-            return Result.success(); // not signed in or offline; try again next period
-        }
-        if (token == null) return Result.success(); // needs the user to reconnect in the app
-
-        try {
-            String pageToken = sp.getString("pageToken", null);
-            if (pageToken == null) {
-                // First run: remember "now" and report changes from here on.
-                JSONObject r = getJson(token, API + "/changes/startPageToken");
-                sp.edit().putString("pageToken", r.getString("startPageToken")).apply();
-                return Result.success();
+        JSONArray accounts = jsonArray(sp.getString("accounts", "[]"));
+        JSONObject tokens = json(sp.getString("pageTokens", "{}"));
+        JSONObject found = json(sp.getString("found", "{}")); // sub-folders discovered here, per account
+        boolean download = sp.getBoolean("download", true)
+                && !(sp.getBoolean("downloadWifiOnly", true) && isMetered(ctx));
+        List<String> names = new ArrayList<>();
+        int[] downloads = {0};
+        boolean retry = false;
+        for (int i = 0; i < accounts.length() && !isStopped(); i++) {
+            JSONObject a = accounts.optJSONObject(i);
+            if (a == null) continue;
+            String acct = a.optString("acct", "");
+            String token;
+            try {
+                token = fetchToken(ctx, acct);
+            } catch (Exception e) {
+                continue; // not signed in or offline; try again next period
             }
-
-            Set<String> folders = toSet(sp.getString("folders", "[]"));
-            folders.add(sp.getString("rootId", ""));
-            Map<String, JSONObject> updated = new LinkedHashMap<>();
-            String next = pageToken;
-            String newStart = null;
-            while (next != null) {
-                JSONObject r = getJson(token, API + "/changes?pageToken=" + enc(next)
-                        + "&pageSize=1000&spaces=drive&includeRemoved=false&fields="
-                        + enc("nextPageToken,newStartPageToken,changes(fileId,file(id,name,mimeType,modifiedTime,size,parents,trashed))"));
-                JSONArray changes = r.optJSONArray("changes");
-                for (int i = 0; changes != null && i < changes.length(); i++) {
-                    JSONObject f = changes.getJSONObject(i).optJSONObject("file");
-                    if (f == null || f.optBoolean("trashed")) continue;
-                    String parent = firstParentIn(f.optJSONArray("parents"), folders);
-                    if (parent == null) continue;
-                    String mime = f.optString("mimeType");
-                    if (FOLDER_MIME.equals(mime)) {
-                        folders.add(f.optString("id"));
-                    } else if ("application/pdf".equals(mime)) {
-                        f.put("parent", parent);
-                        updated.put(f.optString("id"), f);
-                    }
-                }
-                next = r.has("nextPageToken") ? r.getString("nextPageToken") : null;
-                if (r.has("newStartPageToken")) newStart = r.getString("newStartPageToken");
-            }
-
-            boolean download = sp.getBoolean("download", true)
-                    && !(sp.getBoolean("downloadWifiOnly", true) && isMetered(ctx));
-            List<String> names = new ArrayList<>();
-            int downloads = 0;
-            boolean finished = true;
-            for (JSONObject f : updated.values()) {
-                if (isStopped()) { finished = false; break; } // time limit / network lost: resume next run
-                String id = f.optString("id");
-                if (known(ctx, id, f.optString("modifiedTime"))) continue;
-                JSONObject entry = new JSONObject()
-                        .put("id", id)
-                        .put("name", f.optString("name"))
-                        .put("modifiedTime", f.optString("modifiedTime"))
-                        .put("size", f.optLong("size", 0))
-                        .put("parent", f.optString("parent"))
-                        .put("downloaded", false);
-                if (download && downloads < MAX_DOWNLOADS_PER_RUN && f.optLong("size", 0) <= MAX_FILE_BYTES) {
+            if (token == null) continue; // needs the user to reconnect in the app
+            try {
+                checkAccount(ctx, acct, a, token, tokens, found, download, downloads, names);
+            } catch (HttpError err) {
+                if (err.code == 401) {
                     try {
-                        downloadTo(token, id, pdfFile(ctx, id));
-                        entry.put("downloaded", true);
-                        downloads++;
-                    } catch (IOException ignored) {
-                        // keep the metadata; the app downloads it when the note is opened
+                        GoogleAuthUtil.clearToken(ctx, token);
+                    } catch (Exception ignored) {
+                        // already invalid
                     }
+                    retry = true;
+                } else if (err.code == 400 || err.code == 404 || err.code == 410) {
+                    tokens.remove(acct); // stale page token: start a new baseline
                 }
-                if (putEntry(ctx, id, entry)) names.add(f.optString("name").replaceAll("(?i)\\.pdf$", ""));
+            } catch (IOException e) {
+                retry = true;
+            } catch (Exception e) {
+                // malformed answer: skip this account this time
             }
-
-            SharedPreferences.Editor e = sp.edit().putString("folders", new JSONArray(folders).toString());
-            if (newStart != null && finished) e.putString("pageToken", newStart); // else re-read these changes
-            e.apply();
-
-            if (!names.isEmpty() && sp.getBoolean("notify", true) && !MainActivity.onScreen) {
-                notifyUpdates(ctx, sp, names);
-            }
-            return Result.success();
-        } catch (HttpError err) {
-            if (err.code == 401) {
-                try {
-                    GoogleAuthUtil.clearToken(ctx, token);
-                } catch (Exception ignored) {
-                    // already invalid
-                }
-                return Result.retry();
-            }
-            if (err.code == 400 || err.code == 404 || err.code == 410) {
-                sp.edit().remove("pageToken").apply(); // stale page token: start a new baseline
-            }
-            return Result.success();
-        } catch (IOException e) {
-            return Result.retry();
-        } catch (Exception e) {
-            return Result.success();
         }
+        sp.edit().putString("pageTokens", tokens.toString()).putString("found", found.toString()).apply();
+        if (!names.isEmpty() && sp.getBoolean("notify", true) && !MainActivity.onScreen) {
+            notifyUpdates(ctx, sp, names);
+        }
+        return retry ? Result.retry() : Result.success();
     }
 
-    private static String fetchToken(Context ctx) throws Exception {
-        AuthorizationRequest req = AuthorizationRequest.builder()
-                .setRequestedScopes(Collections.singletonList(new Scope(SCOPE)))
-                .build();
-        AuthorizationResult r = Tasks.await(Identity.getAuthorizationClient(ctx).authorize(req), 30, TimeUnit.SECONDS);
+    /** Changes in one account since its last check: record (and download) updated PDFs. */
+    private void checkAccount(Context ctx, String acct, JSONObject a, String token, JSONObject tokens,
+                              JSONObject found, boolean download, int[] downloads, List<String> names) throws Exception {
+        String pageToken = tokens.optString(acct, null);
+        if (pageToken == null) {
+            // First run: remember "now" and report changes from here on.
+            JSONObject r = getJson(token, API + "/changes/startPageToken");
+            tokens.put(acct, r.getString("startPageToken"));
+            return;
+        }
+        Set<String> folders = toSet(a.optJSONArray("roots"));
+        folders.addAll(toSet(a.optJSONArray("folderIds")));
+        folders.addAll(toSet(found.optJSONArray(acct)));
+        Map<String, JSONObject> updated = new LinkedHashMap<>();
+        String next = pageToken;
+        String newStart = null;
+        while (next != null) {
+            JSONObject r = getJson(token, API + "/changes?pageToken=" + enc(next)
+                    + "&pageSize=1000&spaces=drive&includeRemoved=false&fields="
+                    + enc("nextPageToken,newStartPageToken,changes(fileId,file(id,name,mimeType,modifiedTime,size,parents,trashed))"));
+            JSONArray changes = r.optJSONArray("changes");
+            for (int i = 0; changes != null && i < changes.length(); i++) {
+                JSONObject f = changes.getJSONObject(i).optJSONObject("file");
+                if (f == null || f.optBoolean("trashed")) continue;
+                String parent = firstParentIn(f.optJSONArray("parents"), folders);
+                if (parent == null) continue;
+                String mime = f.optString("mimeType");
+                if (FOLDER_MIME.equals(mime)) {
+                    folders.add(f.optString("id"));
+                } else if ("application/pdf".equals(mime)) {
+                    f.put("parent", parent);
+                    updated.put(f.optString("id"), f);
+                }
+            }
+            next = r.has("nextPageToken") ? r.getString("nextPageToken") : null;
+            if (r.has("newStartPageToken")) newStart = r.getString("newStartPageToken");
+        }
+
+        boolean finished = true;
+        for (JSONObject f : updated.values()) {
+            if (isStopped()) { finished = false; break; } // time limit / network lost: resume next run
+            String id = f.optString("id");
+            if (known(ctx, id, f.optString("modifiedTime"))) continue;
+            JSONObject entry = new JSONObject()
+                    .put("id", id)
+                    .put("name", f.optString("name"))
+                    .put("modifiedTime", f.optString("modifiedTime"))
+                    .put("size", f.optLong("size", 0))
+                    .put("parent", f.optString("parent"))
+                    .put("acct", acct)
+                    .put("downloaded", false);
+            if (download && downloads[0] < MAX_DOWNLOADS_PER_RUN && f.optLong("size", 0) <= MAX_FILE_BYTES) {
+                try {
+                    downloadTo(token, id, pdfFile(ctx, id));
+                    entry.put("downloaded", true);
+                    downloads[0]++;
+                } catch (IOException ignored) {
+                    // keep the metadata; the app downloads it when the note is opened
+                }
+            }
+            if (putEntry(ctx, id, entry)) names.add(f.optString("name").replaceAll("(?i)\\.pdf$", ""));
+        }
+        found.put(acct, new JSONArray(folders));
+        if (newStart != null && finished) tokens.put(acct, newStart); // else re-read these changes
+    }
+
+    private static String fetchToken(Context ctx, String acct) throws Exception {
+        AuthorizationRequest.Builder b = AuthorizationRequest.builder()
+                .setRequestedScopes(Collections.singletonList(new Scope(SCOPE)));
+        if (!acct.isEmpty()) b.setAccount(new Account(acct, "com.google"));
+        AuthorizationResult r = Tasks.await(Identity.getAuthorizationClient(ctx).authorize(b.build()), 30, TimeUnit.SECONDS);
         return r.hasResolution() ? null : r.getAccessToken();
     }
 
@@ -435,14 +471,32 @@ public class SyncWorker extends Worker {
     }
 
     private static Set<String> toSet(String json) {
+        return toSet(jsonArray(json));
+    }
+
+    private static Set<String> toSet(JSONArray a) {
         Set<String> out = new HashSet<>();
-        try {
-            JSONArray a = new JSONArray(json);
-            for (int i = 0; i < a.length(); i++) out.add(a.getString(i));
-        } catch (Exception ignored) {
-            // empty
+        for (int i = 0; a != null && i < a.length(); i++) {
+            String v = a.optString(i, "");
+            if (!v.isEmpty()) out.add(v);
         }
         return out;
+    }
+
+    private static JSONArray jsonArray(String json) {
+        try {
+            return new JSONArray(json);
+        } catch (Exception e) {
+            return new JSONArray();
+        }
+    }
+
+    private static JSONObject json(String json) {
+        try {
+            return new JSONObject(json);
+        } catch (Exception e) {
+            return new JSONObject();
+        }
     }
 
     private static boolean isMetered(Context ctx) {

@@ -1,6 +1,9 @@
 // Google Drive access with the browser-only OAuth 2.0 token flow (no server needed).
 // The token lives ~1 hour; after that we renew it with a silent redirect (prompt=none),
 // which returns immediately while the phone's browser is still signed in to Google.
+//
+// Accounts: `acct` '' is the account connected first. The Android app can add more Google
+// accounts (their e-mail is their `acct`); each keeps its own token, renewed silently in place.
 
 import { settings, kv } from './store.js';
 import { t } from './i18n.js';
@@ -16,56 +19,91 @@ export const native = typeof window !== 'undefined' && window.GNVNative ? window
 
 const nativeWaiters = new Map();
 let nativeSeq = 0;
-let silentInFlight = null;
+const silentInFlight = new Map(); // acct -> pending silent renewal
 window.__gnvAuthResult = (id, json) => {
   const done = nativeWaiters.get(id);
   nativeWaiters.delete(id);
   if (done) done(JSON.parse(json));
 };
 
+// Play services doesn't report the lifetime; tokens last ≥ 1h, renew a bit early.
+const nativeToken = (r) => ({ accessToken: r.token, expiresAt: Date.now() + 45 * 60_000 });
+
 /**
- * Ask the Android app for a Drive token. interactive=false never shows UI.
+ * Ask the Android app for a Drive token for one account. interactive=false never shows UI.
  * Resolves to {ok, error, needsInteraction}.
  */
-export function nativeAuthorize(interactive) {
+export function nativeAuthorize(interactive, acct = '') {
   if (!native) return Promise.resolve({ ok: false, error: 'not_native' });
-  if (!interactive && silentInFlight) return silentInFlight;
+  if (!interactive && silentInFlight.has(acct)) return silentInFlight.get(acct);
+  // Name the account once it is known, so a token never comes back for a different one.
+  const email = acct || (account() && account().email) || '';
   const p = new Promise((resolve) => {
     const id = String(++nativeSeq);
     nativeWaiters.set(id, resolve);
-    native.authorize(!!interactive, id);
+    native.authorize(!!interactive, id, email);
   }).then((r) => {
     if (r.token) {
-      // Play services doesn't report the lifetime; tokens last ≥ 1h, renew a bit early.
-      kv.set('token', { accessToken: r.token, expiresAt: Date.now() + 45 * 60_000 });
-      kv.set('connected', true);
+      setToken(acct, nativeToken(r));
+      if (!acct) kv.set('connected', true);
       return { ok: true };
     }
     return { ok: false, error: r.error || 'failed', needsInteraction: !!r.needsInteraction };
   });
   if (!interactive) {
-    silentInFlight = p;
-    p.finally(() => { silentInFlight = null; });
+    silentInFlight.set(acct, p);
+    p.finally(() => silentInFlight.delete(acct));
   }
   return p;
+}
+
+/**
+ * Android app: let the user pick another Google account and grant it Drive access.
+ * Resolves to {ok, acct} ('' when they picked the account already connected) or {ok:false, error}.
+ */
+export function nativeAddAccount() {
+  if (!native || !native.addAccount) return Promise.resolve({ ok: false, error: 'not_native' });
+  return new Promise((resolve) => {
+    const id = String(++nativeSeq);
+    nativeWaiters.set(id, resolve);
+    native.addAccount(id);
+  }).then((r) => {
+    if (!r.token || !r.account) return { ok: false, error: r.error || 'failed' };
+    const main = account();
+    const acct = main && main.email && main.email.toLowerCase() === String(r.account).toLowerCase() ? '' : String(r.account);
+    setToken(acct, nativeToken(r));
+    if (!acct) kv.set('connected', true);
+    return { ok: true, acct };
+  });
 }
 
 export function redirectUri() {
   return location.origin + location.pathname.replace(/index\.html$/, '');
 }
 
-function token() {
-  return kv.get('token', null);
+function token(acct = '') {
+  return acct ? kv.get('xtokens', {})[acct] || null : kv.get('token', null);
 }
-export function hasValidToken() {
-  const t = token();
+function setToken(acct, value) {
+  if (!acct) { kv.set('token', value); return; }
+  const all = kv.get('xtokens', {});
+  if (value) all[acct] = value; else delete all[acct];
+  kv.set('xtokens', all);
+}
+export function hasValidToken(acct = '') {
+  const t = token(acct);
   return !!t && t.expiresAt - Date.now() > 60_000;
 }
 export function isConnected() {
   return !!kv.get('connected', false);
 }
+/** The account connected first: {name, email}. */
 export function account() {
   return kv.get('account', null);
+}
+/** Accounts added later (Android app): [{name, email}]. */
+export function extraAccounts() {
+  return Object.values(kv.get('xaccounts', {}));
 }
 
 export function startAuth({ silent = false, returnTo = location.hash } = {}) {
@@ -117,40 +155,60 @@ export function consumeAuthResponse() {
   return { ok: true, silent: !!saved.silent, returnTo };
 }
 
-export function disconnect() {
-  const t = token();
+/**
+ * Revoke the grant at Google (the app disappears from the account's connected apps), then drop
+ * the token. Best effort: offline or already expired is fine.
+ */
+function revoke(acct) {
+  const t = token(acct);
   if (t) {
-    // Revoke the grant at Google (the app disappears from the account's connected apps), then
-    // drop the token. Best effort: offline or already expired is fine.
     fetch('https://oauth2.googleapis.com/revoke?token=' + encodeURIComponent(t.accessToken), {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     }).catch(() => {});
     if (native) native.clearToken(t.accessToken);
   }
-  kv.set('token', null);
+  setToken(acct, null);
+}
+
+/** Disconnect every account. */
+export function disconnect() {
+  revoke('');
+  for (const a of Object.keys(kv.get('xaccounts', {}))) revoke(a);
+  kv.set('xtokens', null);
+  kv.set('xaccounts', null);
   kv.set('connected', false);
   kv.set('account', null);
 }
 
-async function request(url, { signal } = {}, retried = false) {
-  if (!hasValidToken()) {
+/** Disconnect one of the accounts added later. */
+export function removeAccount(acct) {
+  if (!acct) return;
+  revoke(acct);
+  const all = kv.get('xaccounts', {});
+  delete all[acct];
+  kv.set('xaccounts', all);
+}
+
+async function request(url, { signal, acct = '' } = {}, retried = false) {
+  const known = acct ? !!kv.get('xaccounts', {})[acct] || hasValidToken(acct) : isConnected();
+  if (!hasValidToken(acct)) {
     // In the app a fresh token is one silent call away; on the web it needs a redirect.
-    if (!native || !isConnected()) throw new AuthError('token_expired');
-    const r = await nativeAuthorize(false);
+    if (!native || !known) throw new AuthError('token_expired');
+    const r = await nativeAuthorize(false, acct);
     if (!r.ok) throw new AuthError(r.error);
   }
   const res = await fetch(url, {
-    headers: { Authorization: 'Bearer ' + token().accessToken },
+    headers: { Authorization: 'Bearer ' + token(acct).accessToken },
     signal,
   });
   if (res.status === 401) {
-    const stale = token();
-    kv.set('token', null);
+    const stale = token(acct);
+    setToken(acct, null);
     if (native && !retried) {
       if (stale) native.clearToken(stale.accessToken);
-      const r = await nativeAuthorize(false);
-      if (r.ok) return request(url, { signal }, true);
+      const r = await nativeAuthorize(false, acct);
+      if (r.ok) return request(url, { signal, acct }, true);
     }
     throw new AuthError('unauthorized');
   }
@@ -162,19 +220,20 @@ async function request(url, { signal } = {}, retried = false) {
   return res;
 }
 
-async function api(path, params = {}) {
-  const res = await request(API + path + '?' + new URLSearchParams(params));
+async function api(path, params = {}, acct = '') {
+  const res = await request(API + path + '?' + new URLSearchParams(params), { acct });
   return res.json();
 }
 
-export async function fetchAccount() {
-  const r = await api('/about', { fields: 'user(displayName,emailAddress)' });
+export async function fetchAccount(acct = '') {
+  const r = await api('/about', { fields: 'user(displayName,emailAddress)' }, acct);
   const acc = { name: r.user.displayName, email: r.user.emailAddress };
-  kv.set('account', acc);
+  if (!acct) kv.set('account', acc);
+  else kv.set('xaccounts', { ...kv.get('xaccounts', {}), [acct]: acc });
   return acc;
 }
 
-async function listAll(q, fields) {
+async function listAll(q, fields, acct = '') {
   const out = [];
   let pageToken;
   do {
@@ -184,7 +243,7 @@ async function listAll(q, fields) {
       pageSize: '1000',
       spaces: 'drive',
       ...(pageToken ? { pageToken } : {}),
-    });
+    }, acct);
     out.push(...r.files);
     pageToken = r.nextPageToken;
   } while (pageToken);
@@ -193,10 +252,11 @@ async function listAll(q, fields) {
 
 const esc = (s) => s.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
 
-export async function listFolders(parentId) {
+export async function listFolders(parentId, acct = '') {
   const files = await listAll(
     `'${esc(parentId)}' in parents and mimeType='${FOLDER}' and trashed=false`,
     'id,name,modifiedTime',
+    acct,
   );
   return files.sort((a, b) => a.name.localeCompare(b.name, 'ko'));
 }
@@ -211,9 +271,9 @@ const NOTE_APPS = [
 ];
 
 /** Folders whose name looks like a note app's backup folder: [{id, name, hint}]. */
-export async function findNoteFolders() {
+export async function findNoteFolders(acct = '') {
   const q = NOTE_APPS.map((a) => `name contains '${a.term}'`).join(' or ');
-  const files = await listAll(`mimeType='${FOLDER}' and (${q}) and trashed=false`, 'id,name,parents,modifiedTime');
+  const files = await listAll(`mimeType='${FOLDER}' and (${q}) and trashed=false`, 'id,name,parents,modifiedTime', acct);
   const out = [];
   for (const f of files) {
     const app = NOTE_APPS.find((a) => a.re.test(f.name));
@@ -226,19 +286,19 @@ export async function findNoteFolders() {
  * Folders that hold the most recently modified PDFs, counting PDFs in sub-folders too, so a
  * backup folder of any note app surfaces even if its name is unknown: [{id, name, hint}].
  */
-export async function findPdfFolders(limit = 4) {
+export async function findPdfFolders(limit = 4, acct = '') {
   const r = await api('/files', {
     q: "mimeType='application/pdf' and trashed=false",
     fields: 'files(parents)',
     pageSize: '500',
     orderBy: 'modifiedTime desc',
     spaces: 'drive',
-  });
+  }, acct);
   const direct = new Map();
   for (const f of r.files) for (const p of f.parents || []) direct.set(p, (direct.get(p) || 0) + 1);
   const info = new Map(); // id -> {id, name, parents}
   const getInfo = async (id) => {
-    if (!info.has(id)) info.set(id, api('/files/' + encodeURIComponent(id), { fields: 'id,name,parents' }).catch(() => null));
+    if (!info.has(id)) info.set(id, api('/files/' + encodeURIComponent(id), { fields: 'id,name,parents' }, acct).catch(() => null));
     return info.get(id);
   };
   const totals = new Map();
@@ -260,14 +320,14 @@ export async function findPdfFolders(limit = 4) {
   return out;
 }
 
-export async function getFolder(id) {
-  return api('/files/' + encodeURIComponent(id), { fields: 'id,name' });
+export async function getFolder(id, acct = '') {
+  return api('/files/' + encodeURIComponent(id), { fields: 'id,name' }, acct);
 }
 
 /**
  * Walk the backup folder breadth-first and return every sub-folder and PDF.
  */
-export async function listTree(rootId, onProgress) {
+export async function listTree(rootId, onProgress, acct = '') {
   const folders = {};
   const files = {};
   let queue = [rootId];
@@ -280,11 +340,12 @@ export async function listTree(rootId, onProgress) {
       const results = await Promise.all(batch.map((id) => listAll(
         `'${esc(id)}' in parents and trashed=false and (mimeType='${FOLDER}' or mimeType='application/pdf')`,
         'id,name,mimeType,modifiedTime,size,thumbnailLink',
+        acct,
       ).then((items) => ({ id, items }))));
       for (const { id, items } of results) {
         for (const it of items) {
           if (it.mimeType === FOLDER) {
-            folders[it.id] = { id: it.id, name: it.name, parent: id, modifiedTime: it.modifiedTime };
+            folders[it.id] = { id: it.id, name: it.name, parent: id, modifiedTime: it.modifiedTime, acct };
             next.push(it.id);
           } else {
             files[it.id] = {
@@ -295,6 +356,7 @@ export async function listTree(rootId, onProgress) {
               size: Number(it.size || 0),
               thumb: it.thumbnailLink || '',
               source: 'drive',
+              acct,
             };
           }
         }
@@ -308,8 +370,8 @@ export async function listTree(rootId, onProgress) {
 }
 
 /** Download a file's bytes, reporting progress as a 0..1 fraction. */
-export async function download(fileId, { size = 0, onProgress, signal } = {}) {
-  const res = await request(`${API}/files/${encodeURIComponent(fileId)}?alt=media`, { signal });
+export async function download(fileId, { size = 0, onProgress, signal, acct = '' } = {}) {
+  const res = await request(`${API}/files/${encodeURIComponent(fileId)}?alt=media`, { signal, acct });
   const total = Number(res.headers.get('content-length')) || size;
   if (!res.body || !total || !onProgress) return res.blob();
   const reader = res.body.getReader();

@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">ノートビューア</string>
+    <string name="widget_label">続きを読む</string>
+    <string name="widget_desc">読んでいたノートをホーム画面からすぐ開く</string>
+    <string name="widget_empty">ノートを開くとここに表示されます</string>
 </resources>

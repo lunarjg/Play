@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">笔记查看器</string>
+    <string name="widget_label">继续阅读</string>
+    <string name="widget_desc">在主屏幕上直接打开正在读的笔记</string>
+    <string name="widget_empty">打开的笔记会显示在这里</string>
 </resources>
