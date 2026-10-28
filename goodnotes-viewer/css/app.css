@@ -378,6 +378,7 @@ button.glist-row:active, a.glist-row:active, label.glist-row:active { background
 .glist-row.stack .seg { margin-left: 44px; }
 .glist-ic { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; flex: none; background: var(--accent-tint); color: var(--accent); }
 .glist-ic .ic { width: 18px; height: 18px; }
+.glist-ic.initial { font-weight: 700; font-size: 15px; }
 .glist-ic.g { background: #fff; box-shadow: inset 0 0 0 .5px var(--sep); }
 .glist-ic.red { background: rgba(217, 65, 43, .12); color: var(--danger); }
 .glist-ic.orange, .glist-ic.purple { background: rgba(227, 173, 74, .18); color: #b07a14; }

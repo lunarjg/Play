@@ -1187,7 +1187,7 @@ function renderSettings() {
         </div>
         ${connected ? drive.extraAccounts().map((x) => `
         <div class="glist-row">
-          <span class="glist-ic g">${icon('google')}</span>
+          <span class="glist-ic blue initial" aria-hidden="true">${esc((x.email || '?')[0].toUpperCase())}</span>
           <span class="glist-label">${esc(x.email)}${x.name ? `<small>${esc(x.name)}</small>` : ''}</span>
           <button class="pill-btn ghost" data-a="removeacct" data-acct="${esc(x.email)}">${t('disconnect')}</button>
         </div>`).join('') : ''}
@@ -1955,6 +1955,7 @@ document.addEventListener('click', (e) => {
       localFiles.set({});
       coverURLs.forEach((c) => URL.revokeObjectURL(c.url));
       coverURLs.clear();
+      resetWidget(); // its copy of the first page goes too
       render();
       toast(t('deleted'));
     });
@@ -2114,6 +2115,12 @@ window.__gnvBack = () => {
  */
 let widgetSent = '';
 const widgetCover = { key: '', b64: '' };
+function resetWidget() {
+  widgetSent = '';
+  widgetCover.key = '';
+  widgetCover.b64 = '';
+  sendWidget();
+}
 async function sendWidget() {
   if (!NATIVE || !NATIVE.setWidget) return;
   const notes = resumeNotes().slice(0, 3);

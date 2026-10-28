@@ -72,6 +72,7 @@
 
 ### 권한 관련 선언이 뜨는 경우
 - 앱 권한: 인터넷, 네트워크 상태, 알림(Android 13+), 부팅 후 예약 작업(WorkManager의 `RECEIVE_BOOT_COMPLETED`, `WAKE_LOCK`)
+- 계정 선택(다른 Google 계정 추가)은 시스템 계정 선택 화면(`AccountManager.newChooseAccountIntent`)을 써서 `GET_ACCOUNTS` 권한이 필요 없습니다. 홈 화면 위젯은 별도 권한이 없습니다.
 - 사진·동영상, 위치, 연락처, SMS, 통화 기록, 전체 파일 접근, **포그라운드 서비스: 없음** → 별도 선언 불필요
 
 ---

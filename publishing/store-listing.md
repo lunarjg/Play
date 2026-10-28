@@ -27,7 +27,7 @@
 앱을 닫아 두어도 바뀐 노트를 찾아 알림으로 알려 주고, Wi‑Fi에서는 미리 받아 둡니다. Wi‑Fi에서만 동기화하도록 설정할 수 있습니다.
 
 ■ 읽던 곳에서 바로
-· 홈 화면의 '이어 읽기'에서 마지막으로 본 페이지로 한 번에
+· 앱 첫 화면의 '이어 읽기'에서 마지막으로 본 페이지로 한 번에
 · 태블릿에서 고친 노트는 '새로 바뀐 노트'에 NEW 표시
 · 여러 노트를 탭으로 열어 두고 오가며 읽기
 · 새로 쓴 페이지로 바로 이동, 홈 화면 '이어 읽기' 위젯
@@ -76,7 +76,7 @@ Note Viewer: PDF Notes Reader
 
 **Short description**
 ```
-Read the notes you wrote on your tablet on your phone. Clean Drive PDF viewer.
+Read the notes you wrote on your tablet on your phone. Clean Google Drive PDF viewer.
 ```
 
 **Full description**
@@ -89,7 +89,7 @@ Connect your note app's PDF auto-backup folder once. Whenever you edit a note on
 Even with the app closed, changed notes are detected and you get a notification; on Wi‑Fi they're downloaded ahead of time. You can limit syncing to Wi‑Fi.
 
 ■ Pick up where you left off
-· 'Continue reading' on the home screen opens your last page in one tap
+· 'Continue reading' in the app's library opens your last page in one tap
 · Notes edited on your tablet show up under 'Recently changed' with a NEW tag
 · Keep several notes open as tabs and switch between them
 · Jump straight to newly written pages; "Continue reading" home screen widget
@@ -213,7 +213,7 @@ Drive access is read-only; the app never modifies or deletes your files.
 即使关闭应用，也会发现更新的笔记并通过通知提醒，在 Wi‑Fi 下会提前下载。可设置仅在 Wi‑Fi 下同步。
 
 ■ 从上次的位置继续
-· 主页“继续阅读”一键回到上次看到的页面
+· 应用书库里的“继续阅读”一键回到上次看到的页面
 · 在平板上修改过的笔记会显示 NEW 标记
 · 用标签页同时打开多份笔记并切换
 · 直接跳到新写的页面，主屏幕“继续阅读”小组件
@@ -275,7 +275,7 @@ Conecta una vez la carpeta de copias PDF de tu app de notas. Cada vez que edites
 Incluso con la app cerrada, detecta las notas que cambian y te avisa; con Wi‑Fi las descarga por adelantado. Puedes sincronizar solo con Wi‑Fi.
 
 ■ Sigue donde lo dejaste
-· "Seguir leyendo" en la pantalla de inicio abre tu última página
+· "Seguir leyendo" en la biblioteca de la app abre tu última página
 · Las notas editadas en la tableta aparecen con la etiqueta NEW
 · Abre varias notas en pestañas y cambia entre ellas
 · Salta a las páginas nuevas; widget «Seguir leyendo» en la pantalla de inicio
