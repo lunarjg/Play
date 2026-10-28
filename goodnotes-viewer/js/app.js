@@ -8,6 +8,7 @@ import { Viewer } from './viewer.js';
 import { icon, hydrateIcons, LOGO } from './icons.js';
 import { $, $$, esc, toast, actionSheet, dialog, modalPage, fmtDate, fmtAgo, fmtSize, coverColor } from './ui.js';
 import { t, LANGS, applyLang, currentLang } from './i18n.js';
+import { ocrSupported, ocrOn, loadOcr, indexDoc, doneCount, findAll } from './ocr.js';
 
 if (!settings.clientId && DEFAULT_CLIENT_ID) saveSettings({ clientId: DEFAULT_CLIENT_ID });
 
@@ -968,13 +969,46 @@ function renderSearchResults() {
   hydrateIcons(box);
 }
 
-function fullTextHTML(results) {
-  if (!results.length) return `<p class="muted pad">${t('notFoundInText')}</p>`;
+function fullTextHTML(res) {
+  const { results, unread } = res;
+  const line = (s) => esc(s.replace(/\s+/g, ' '));
+  // Handwriting: offer to switch it on, or to read the notes that have not been read yet.
+  const ocrRow = ocrOn()
+    ? (unread ? `<button class="glist-btn" data-a="ocrall">${icon('pen')} ${t('ocrReadAll', { n: unread })}</button>` : '')
+    : ocrSupported() ? `<button class="glist-btn" data-a="ocron">${icon('pen')} ${t('ocrEnable')}</button>` : '';
+  if (!results.length) return `<p class="muted pad">${t('notFoundInText')}</p>${ocrRow}`;
   return `<div class="glist">${results.map((r) => `
     <a class="glist-row ft" href="#/doc/${encodeURIComponent(r.id)}/${r.page + 1}">
-      <span class="glist-label"><b>${esc(r.name)}</b> <small>${t('pageN', { n: r.page + 1 })}</small><br><span class="snippet">…${esc(r.before)}<mark>${esc(r.match)}</mark>${esc(r.after)}…</span></span>
+      <span class="glist-label"><b>${esc(r.name)}</b> <small>${t('pageN', { n: r.page + 1 })}${r.ink ? ` · ${t('ocrInk')}` : ''}</small><br><span class="snippet">…${line(r.text.slice(Math.max(0, r.at - 20), r.at))}<mark>${line(r.text.slice(r.at, r.end))}</mark>${line(r.text.slice(r.end, r.end + 30))}…</span></span>
       ${icon('chevronRight', 'chev')}
-    </a>`).join('')}</div>`;
+    </a>`).join('')}</div>${ocrRow}`;
+}
+
+/** Notes whose saved copy is up to date (a stale PDF would be indexed under the new version's time). */
+function searchableFiles() {
+  return Object.values(allFiles()).filter((f) => f.source !== 'drive' || cache.isFresh(f));
+}
+
+async function fileBlob(f) {
+  return f.source === 'demo' ? (await fetch(f.url)).blob() : cache.getPdf(f.id);
+}
+
+/** Text layer of every page, from the index or read now. */
+async function fileTexts(f, doc) {
+  let rec = await idb.get('texts', f.id);
+  if (!rec || rec.modifiedTime !== f.modifiedTime) {
+    let own = null;
+    if (!doc) {
+      const blob = await fileBlob(f);
+      if (!blob) return null;
+      doc = own = await openPdf(blob);
+    }
+    let pages;
+    try { pages = await extractText(doc); } finally { if (own) own.destroy(); }
+    rec = { modifiedTime: f.modifiedTime, pages };
+    await idb.put('texts', f.id, rec);
+  }
+  return rec.pages;
 }
 
 async function runFullText() {
@@ -982,34 +1016,88 @@ async function runFullText() {
   if (!q) return;
   const box = $('#ftresults');
   box.innerHTML = `<div class="empty small"><div class="spinner"></div><p>${t('searching')}</p></div>`;
-  const needle = q.toLowerCase();
   const results = [];
-  // Only index up-to-date copies; a stale PDF would be stored under the new version's timestamp.
-  const files = Object.values(allFiles()).filter((f) => f.source !== 'drive' || cache.isFresh(f));
-  for (const f of files) {
+  let unread = 0;
+  for (const f of searchableFiles()) {
     try {
-      let rec = await idb.get('texts', f.id);
-      if (!rec || rec.modifiedTime !== f.modifiedTime) {
-        const blob = f.source === 'demo' ? await (await fetch(f.url)).blob() : await cache.getPdf(f.id);
-        if (!blob) continue;
-        const doc = await openPdf(blob);
-        let pages;
-        try { pages = await extractText(doc); } finally { doc.destroy(); }
-        rec = { modifiedTime: f.modifiedTime, pages };
-        await idb.put('texts', f.id, rec);
-      }
-      rec.pages.forEach((t, page) => {
-        const at = t.toLowerCase().indexOf(needle);
-        if (at >= 0) results.push({ id: f.id, name: f.name, page, before: t.slice(Math.max(0, at - 20), at), match: t.slice(at, at + q.length), after: t.slice(at + q.length, at + q.length + 30) });
+      const pages = await fileTexts(f);
+      if (!pages) continue;
+      const ink = ocrOn() ? await loadOcr(f.id, f.modifiedTime) : null;
+      if (ocrOn() && doneCount(ink) < pages.length) unread++;
+      pages.forEach((text, page) => {
+        const fromText = findAll(text, q).map((m) => ({ text, ...m }));
+        const p = ink && ink.pages[page];
+        const fromInk = p && p.t ? findAll(p.t, q).map((m) => ({ text: p.t, ink: true, ...m })) : [];
+        const hits = fromInk.length && fromInk.length >= fromText.length ? fromInk : fromText;
+        if (hits.length) results.push({ id: f.id, name: f.name, page, ...hits[0] });
       });
     } catch (e) {
       console.warn('text search failed', f.name, e);
     }
     if (searchQuery.trim() !== q) return; // query changed meanwhile
   }
-  fullTextResults = results;
+  fullTextResults = { results, unread };
   const cur = $('#ftresults');
-  if (cur) { cur.innerHTML = fullTextHTML(results); hydrateIcons(cur); }
+  if (cur) { cur.innerHTML = fullTextHTML(fullTextResults); hydrateIcons(cur); }
+}
+
+/** Switch handwriting search on (after explaining it). Resolves true when it is on. */
+async function turnOnOcr() {
+  if (ocrOn()) return true;
+  const ok = await dialog({ title: t('ocrTitle'), message: t('ocrExplain'), okText: t('ocrTurnOn') });
+  if (ok) saveSettings({ ocr: true });
+  return !!ok;
+}
+
+/** Read the handwriting of every saved note not read yet, then search again. */
+let ocrAllRunning = false;
+async function runOcrAll() {
+  if (ocrAllRunning || !ocrOn()) return;
+  ocrAllRunning = true;
+  const q = searchQuery.trim();
+  let cancelled = false;
+  const stopped = () => cancelled || searchQuery.trim() !== q || !$('#ftresults');
+  const show = (text) => {
+    const box = $('#ftresults');
+    if (!box) return;
+    box.innerHTML = `<div class="ocrbusy"><div class="spinner sm"></div><span>${esc(text)}</span><button class="textbtn" data-x="ocrstop">${t('cancel')}</button></div>`;
+    $('[data-x=ocrstop]', box).onclick = () => { cancelled = true; };
+  };
+  try {
+    const files = searchableFiles();
+    for (let k = 0; k < files.length && !stopped(); k++) {
+      const f = files[k];
+      try {
+        const blob = await fileBlob(f);
+        if (!blob) continue;
+        const doc = await openPdf(blob);
+        try {
+          const texts = await fileTexts(f, doc);
+          const have = doneCount(await loadOcr(f.id, f.modifiedTime));
+          if (have >= doc.numPages) continue;
+          show(t('ocrReadingNote', { k: k + 1, n: files.length, name: f.name, i: have, total: doc.numPages }));
+          await indexDoc({
+            id: f.id,
+            modifiedTime: f.modifiedTime,
+            doc,
+            texts,
+            isCancelled: stopped,
+            onWait: () => show(t('ocrPreparing')),
+            onPage: (rec) => show(t('ocrReadingNote', { k: k + 1, n: files.length, name: f.name, i: doneCount(rec), total: doc.numPages })),
+          });
+        } finally {
+          doc.destroy();
+        }
+      } catch (e) {
+        console.warn('handwriting recognition failed', f.name, e);
+        toast(t('ocrFailed'));
+        break;
+      }
+    }
+  } finally {
+    ocrAllRunning = false;
+  }
+  if (searchQuery.trim() === q && $('#ftresults')) runFullText();
 }
 
 // ---------------------------------------------------------------------- settings tab
@@ -1097,6 +1185,12 @@ function renderSettings() {
           <span class="glist-ic purple">${icon('plus')}</span>
           <span class="glist-label">${t('importPdf')}<small>${t('importPdfSub')}</small></span>${icon('chevronRight', 'chev')}
         </button>
+        ${ocrSupported() ? `
+        <label class="glist-row">
+          <span class="glist-ic orange">${icon('pen')}</span>
+          <span class="glist-label">${t('ocrSetting')}<small>${t('ocrSettingSub')}</small></span>
+          <input type="checkbox" class="switch" data-set="ocr" ${settings.ocr ? 'checked' : ''}>
+        </label>` : ''}
       </div>
 
       <h3 class="sechead">${t('display')}</h3>
@@ -1128,6 +1222,24 @@ function renderSettings() {
           <span class="glist-label">${t('fitHeightLandscape')}<small>${t('fitHeightLandscapeSub')}</small></span>
           <input type="checkbox" class="switch" data-set="fitHeightLandscape" ${settings.fitHeightLandscape ? 'checked' : ''}>
         </label>
+        <div class="glist-row stack">
+          <span class="glist-ic teal">${icon('spread')}</span>
+          <span class="glist-label">${t('spreadSetting')}<small>${t('spreadSettingSub')}</small></span>
+          <div class="seg small" data-seg="spread">
+            <button data-v="auto" class="${(settings.spread || 'auto') === 'auto' ? 'on' : ''}">${t('themeAuto')}</button>
+            <button data-v="on" class="${settings.spread === 'on' ? 'on' : ''}">${t('optOn')}</button>
+            <button data-v="off" class="${settings.spread === 'off' ? 'on' : ''}">${t('optOff')}</button>
+          </div>
+        </div>
+        <div class="glist-row stack">
+          <span class="glist-ic indigo">${icon('moon')}</span>
+          <span class="glist-label">${t('pageColor')}<small>${t('pageColorSub')}</small></span>
+          <div class="seg small" data-seg="pageDark">
+            <button data-v="off" class="${settings.pageDark !== 'on' && settings.pageDark !== 'auto' ? 'on' : ''}">${t('pageColorOrig')}</button>
+            <button data-v="on" class="${settings.pageDark === 'on' ? 'on' : ''}">${t('pageColorDark')}</button>
+            <button data-v="auto" class="${settings.pageDark === 'auto' ? 'on' : ''}">${t('pageColorAuto')}</button>
+          </div>
+        </div>
         <div class="glist-row">
           <span class="glist-ic teal">${icon('grid')}</span>
           <span class="glist-label">${t('docView')}</span>
@@ -1179,6 +1291,16 @@ function renderSettings() {
   $$('[data-set]', main).forEach((inp) => {
     inp.onchange = () => {
       const key = inp.dataset.set;
+      if (key === 'ocr') {
+        if (inp.checked) {
+          inp.checked = false; // stays off unless confirmed
+          turnOnOcr().then((on) => { inp.checked = on; });
+        } else {
+          saveSettings({ ocr: false });
+          idb.clear('ocr').catch(() => {}); // what was read so far goes too
+        }
+        return;
+      }
       saveSettings({ [key]: inp.checked });
       pushBackgroundConfig();
       if (key === 'bgSync') {
@@ -1197,6 +1319,8 @@ function renderSettings() {
       const key = b.parentElement.dataset.seg;
       saveSettings({ [key]: b.dataset.v });
       if (key === 'theme') applyTheme();
+      if (key === 'theme' || key === 'pageDark') viewer.applyPageColor();
+      if (key === 'spread' && viewer.isOpen && viewer.pages.length) viewer.relayoutAt(Math.max(0, viewer.current));
       render({ keepScroll: true });
     };
   });
@@ -1669,6 +1793,8 @@ document.addEventListener('click', (e) => {
   } else if (act === 'copyredirect') copyText(drive.redirectUri());
   else if (act === 'copy') copyText(a.dataset.copy);
   else if (act === 'fulltext') runFullText();
+  else if (act === 'ocron') turnOnOcr().then((on) => { if (on) runFullText(); });
+  else if (act === 'ocrall') runOcrAll();
 });
 
 // Pull down at the top of the library to sync now.
@@ -1784,7 +1910,7 @@ function applyTheme() {
   else delete document.documentElement.dataset.theme;
   if (NATIVE) NATIVE.setTheme(t === 'dark' || (t === 'system' && darkQuery.matches));
 }
-darkQuery.addEventListener('change', applyTheme);
+darkQuery.addEventListener('change', () => { applyTheme(); viewer.applyPageColor(); });
 
 // ====================================================================== Android app hooks
 /** Android back button: close the top-most sheet/dialog first. Returns true when handled. */

@@ -35,6 +35,8 @@
 · 표지가 보이는 노트 목록과 폴더 구조
 · 세로 스크롤 또는 한 페이지씩 보기 (화면 오른쪽·왼쪽을 탭해서 넘기기)
 · 두 손가락 확대, 두 번 탭 확대, 가로 화면에서 높이에 맞추기
+· 태블릿·폴더블에서는 두 페이지 펼쳐 보기
+· 밤에는 눈부시지 않게 페이지를 어둡게
 · 엄지로 넘기는 페이지 슬라이더, 탭 한 번으로 전체화면
 · 페이지 썸네일, 책갈피, 목차(개요), 플래너 PDF의 링크 이동
 
@@ -48,6 +50,7 @@
 · 아래로 당겨서 바로 동기화
 · 즐겨찾기, 여러 노트 선택과 삭제, 삭제한 항목 복구
 · 노트 이름 검색, PDF 본문 텍스트 검색
+· 손글씨까지 찾는 필기 검색 (베타, 휴대폰 안에서 인식)
 · 다른 앱에서 공유한 PDF 바로 열기
 · 한국어, English, 日本語, 简体中文, Español
 
@@ -92,6 +95,8 @@ Even with the app closed, changed notes are detected and you get a notification;
 · Note library with covers and your folder structure
 · Scroll through pages, or view one page at a time (tap the right or left edge to turn)
 · Pinch and double-tap zoom, fit to height in landscape
+· Two pages side by side on tablets and foldables
+· Dark pages for reading at night
 · Thumb-friendly page slider, tap once for full screen
 · Page thumbnails, bookmarks, outline and working links in planner PDFs
 
@@ -105,6 +110,7 @@ Downloaded notes open without a connection.
 · Pull down to sync
 · Favorites, multi-select, delete and restore
 · Search note names and PDF text
+· Handwriting search (beta, recognized on your phone)
 · Open PDFs shared from other apps
 · 한국어, English, 日本語, 简体中文, Español
 
@@ -149,6 +155,8 @@ Drive access is read-only; the app never modifies or deletes your files.
 · 表紙が見えるノート一覧とフォルダ
 · 縦スクロール、または 1 ページずつ表示（画面の左右をタップしてめくる）
 · ピンチ・ダブルタップで拡大、横向きでは高さに合わせて表示
+· タブレット・折りたたみ端末では見開き表示
+· 夜でも眩しくないダークページ
 · ページスライダー、タップ一回で全画面
 · サムネイル、しおり、目次、プランナー PDF のリンク
 
@@ -162,6 +170,7 @@ Drive access is read-only; the app never modifies or deletes your files.
 · 下に引っ張ってすぐ同期
 · お気に入り、複数選択と削除、削除した項目の復元
 · ノート名の検索、PDF 本文テキストの検索
+· 手書きも探せる手書き検索（ベータ、端末内で認識）
 · 他のアプリから共有された PDF をそのまま開く
 · 한국어, English, 日本語, 简体中文, Español
 
@@ -206,6 +215,8 @@ Drive access is read-only; the app never modifies or deletes your files.
 · 带封面的笔记列表和文件夹结构
 · 纵向滚动或单页浏览（点按屏幕左右两侧翻页）
 · 双指缩放、双击放大，横屏时适应高度
+· 平板和折叠屏上双页并排显示
+· 夜间不刺眼的深色页面
 · 页面滑块，单击即可全屏
 · 缩略图、书签、目录以及规划本 PDF 中的链接
 
@@ -219,6 +230,7 @@ Drive access is read-only; the app never modifies or deletes your files.
 · 下拉即可同步
 · 收藏、多选与删除、恢复已删除项目
 · 搜索笔记名称和 PDF 正文文本
+· 手写搜索（测试版，在手机上识别）
 · 直接打开从其他应用分享的 PDF
 · 한국어, English, 日本語, 简体中文, Español
 
@@ -263,6 +275,8 @@ Incluso con la app cerrada, detecta las notas que cambian y te avisa; con Wi‑F
 · Biblioteca con portadas y tus carpetas
 · Desplazamiento vertical o una página a la vez (toca el borde derecho o izquierdo para pasar)
 · Zoom con dos dedos y doble toque, ajuste al alto en horizontal
+· Dos páginas a la vez en tabletas y plegables
+· Páginas oscuras para leer de noche
 · Barra de páginas, un toque para pantalla completa
 · Miniaturas, marcadores, índice y enlaces en agendas PDF
 
@@ -276,6 +290,7 @@ Las notas descargadas se abren sin internet.
 · Desliza hacia abajo para sincronizar
 · Favoritos, selección múltiple, eliminar y restaurar
 · Busca por nombre de nota y en el texto de los PDF
+· Búsqueda en la escritura a mano (beta, reconocida en tu móvil)
 · Abre PDF compartidos desde otras apps
 · 한국어, English, 日本語, 简体中文, Español
 

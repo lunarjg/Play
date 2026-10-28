@@ -60,7 +60,8 @@
   processed and stored only on the user's device (excluded from Android backup). Nothing is sent
   to the developer or third parties; no ads, analytics or tracking; Google user data is not used
   to train AI/ML models. The app never creates, modifies or deletes Drive files. Disconnecting in
-  the app revokes the grant at Google.
+  the app revokes the grant at Google. Optional handwriting search (off by default) recognizes text
+  on the device with Google ML Kit; page images and recognized text never leave the phone.
   ```
 - **시연 영상** (YouTube **일부 공개**로 올리고 링크 입력), 1~3분, 영어 자막 또는 앱 언어를 English로:
   1. 앱 첫 화면 → 설정 → **연결** 탭

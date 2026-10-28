@@ -32,6 +32,9 @@ const DEFAULT_SETTINGS = {
   syncWifiOnly: false,
   readMode: 'scroll', // viewer: scroll | single (one page at a time)
   fitHeightLandscape: false, // viewer: whole page on screen when the phone is sideways
+  pageDark: 'off', // viewer: off | on | auto (dark pages when the app theme is dark)
+  spread: 'auto', // viewer: auto | on | off — two pages side by side on wide screens
+  ocr: false, // Android app: recognize handwriting on the phone so it can be searched
   bgSync: true, // Android app: check Drive for updated notes in the background
   bgNotify: true,
   lang: 'auto', // auto | ko | en | ja | zh | es
@@ -82,10 +85,10 @@ let dbPromise;
 function openDB() {
   if (!dbPromise) {
     dbPromise = new Promise((resolve, reject) => {
-      const req = indexedDB.open('goodnotes-viewer', 1);
+      const req = indexedDB.open('goodnotes-viewer', 2);
       req.onupgradeneeded = () => {
         const db = req.result;
-        for (const s of ['pdfs', 'covers', 'texts']) {
+        for (const s of ['pdfs', 'covers', 'texts', 'ocr']) {
           if (!db.objectStoreNames.contains(s)) db.createObjectStore(s);
         }
       };
@@ -134,12 +137,12 @@ export const cache = {
     writeJSON('cacheIndex', cacheIndex);
   },
   async remove(id) {
-    await Promise.all([idb.del('pdfs', id), idb.del('covers', id), idb.del('texts', id)]);
+    await Promise.all([idb.del('pdfs', id), idb.del('covers', id), idb.del('texts', id), idb.del('ocr', id)]);
     delete cacheIndex[id];
     writeJSON('cacheIndex', cacheIndex);
   },
   async clearAll() {
-    await Promise.all([idb.clear('pdfs'), idb.clear('covers'), idb.clear('texts')]);
+    await Promise.all([idb.clear('pdfs'), idb.clear('covers'), idb.clear('texts'), idb.clear('ocr')]);
     cacheIndex = {};
     writeJSON('cacheIndex', cacheIndex);
   },

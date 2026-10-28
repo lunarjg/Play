@@ -14,8 +14,8 @@ android {
         applicationId 'io.github.lunarjg.noteviewer'
         minSdk 29
         targetSdk 36
-        versionCode 21
-        versionName '1.11.0'
+        versionCode 22
+        versionName '1.12.0'
     }
 
     signingConfigs {
@@ -66,4 +66,6 @@ dependencies {
     implementation 'com.google.android.gms:play-services-auth:21.3.0'
     // Periodic background check for updated notes (SyncWorker).
     implementation 'androidx.work:work-runtime:2.9.1'
+    // Handwriting search: on-device text recognition (Korean + Latin) provided by Google Play services.
+    implementation 'com.google.android.gms:play-services-mlkit-text-recognition-korean:16.0.1'
 }

@@ -94,6 +94,8 @@ public class MainActivity extends ComponentActivity {
     private ConnectivityManager.NetworkCallback netCallback;
     /** Files being written to Downloads in pieces (see Bridge.beginFile). */
     private final Map<String, PendingFile> pendingFiles = new ConcurrentHashMap<>();
+    /** Handwriting search (Bridge.ocr). */
+    private final Handwriting handwriting = new Handwriting();
 
     private static final class PendingFile {
         final Uri uri;
@@ -325,6 +327,7 @@ public class MainActivity extends ComponentActivity {
             }
         }
         pendingFiles.clear();
+        handwriting.close();
         if (netCallback != null) {
             ConnectivityManager cm = getSystemService(ConnectivityManager.class);
             if (cm != null) cm.unregisterNetworkCallback(netCallback);
@@ -660,6 +663,16 @@ public class MainActivity extends ComponentActivity {
             } catch (Exception ignored) {
                 // already invalid
             }
+        }
+
+        /** Read the handwriting on a page image (base64 JPEG); the answer arrives via window.__gnvOcr. */
+        @JavascriptInterface
+        public void ocr(String id, String base64Jpeg) {
+            handwriting.read(base64Jpeg, json -> runOnUiThread(() -> {
+                if (web == null || isDestroyed()) return;
+                web.evaluateJavascript("window.__gnvOcr && window.__gnvOcr(" + JSONObject.quote(id) + ","
+                        + JSONObject.quote(json) + ")", null);
+            }));
         }
 
         @JavascriptInterface

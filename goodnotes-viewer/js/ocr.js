@@ -1,0 +1,162 @@
+// Handwriting search: pages are rendered here and read by ML Kit text recognition inside the
+// Android app, on the phone (the page images never leave it). Results are kept per note version
+// in IndexedDB, so each page is recognized once.
+
+import { idb, settings } from './store.js';
+
+const OCR_WIDTH = 1600; // px across the page handed to the recognizer
+const MAX_PX = 5e6;
+const TEXT_PAGE = 600; // pages with this much real (typed) text are searched by their text layer only
+
+export const ocrSupported = () => !!(window.GNVNative && window.GNVNative.ocr);
+export const ocrOn = () => ocrSupported() && !!settings.ocr;
+
+const pending = new Map();
+let seq = 0;
+window.__gnvOcr = (id, json) => {
+  const p = pending.get(id);
+  if (!p) return;
+  pending.delete(id);
+  clearTimeout(p.timer);
+  try { p.resolve(JSON.parse(json)); } catch (e) { p.reject(e); }
+};
+
+function callNative(b64) {
+  return new Promise((resolve, reject) => {
+    const id = 'o' + (++seq);
+    const timer = setTimeout(() => { pending.delete(id); reject(new Error('timeout')); }, 90_000);
+    pending.set(id, { resolve, reject, timer });
+    window.GNVNative.ocr(id, b64);
+  });
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * Recognize one page: {t, l: [{t, b: [x, y, w, h]}]}, boxes as fractions of the page and `t` the
+ * lines joined with "\n". `onWait` runs while Google Play services is still fetching the
+ * recognizer (first use only).
+ */
+async function recognize(page, onWait) {
+  const base = page.getViewport({ scale: 1 });
+  let scale = OCR_WIDTH / base.width;
+  const px = base.width * base.height * scale * scale;
+  if (px > MAX_PX) scale *= Math.sqrt(MAX_PX / px);
+  const vp = page.getViewport({ scale });
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.floor(vp.width));
+  canvas.height = Math.max(1, Math.floor(vp.height));
+  const ctx = canvas.getContext('2d', { alpha: false });
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  let b64;
+  try {
+    await page.render({ canvasContext: ctx, viewport: vp }).promise;
+    b64 = canvas.toDataURL('image/jpeg', 0.85).replace(/^data:[^,]*,/, '');
+  } finally {
+    canvas.width = canvas.height = 0;
+  }
+  for (let tries = 0; ; tries++) {
+    const r = await callNative(b64);
+    if (r.error === 'model' && tries < 60) {
+      if (onWait) onWait();
+      await sleep(3000);
+      continue;
+    }
+    if (r.error) throw new Error(r.error);
+    const lines = (r.lines || []).filter((l) => l && l.t);
+    return { t: lines.map((l) => l.t).join('\n'), l: lines };
+  }
+}
+
+/** Saved results for this version of the note, or null. {modifiedTime, n, pages: {index: page}} */
+export async function loadOcr(id, modifiedTime) {
+  try {
+    const rec = await idb.get('ocr', id);
+    return rec && rec.modifiedTime === (modifiedTime || '') ? rec : null;
+  } catch {
+    return null;
+  }
+}
+
+export const doneCount = (rec) => (rec ? Object.keys(rec.pages).length : 0);
+
+let chain = Promise.resolve();
+
+/**
+ * Recognize every page of `doc` that has no result yet, saving after each page. One job runs at a
+ * time across the app; later jobs wait their turn. `texts` (the text layer per page, optional)
+ * lets typed pages skip recognition.
+ */
+export function indexDoc({ id, modifiedTime, doc, texts, onPage, onWait, isCancelled }) {
+  const job = chain.then(async () => {
+    const stop = () => isCancelled && isCancelled();
+    if (stop()) return null;
+    const rec = (await loadOcr(id, modifiedTime)) || { modifiedTime: modifiedTime || '', n: doc.numPages, pages: {} };
+    for (let i = 0; i < doc.numPages; i++) {
+      if (rec.pages[i]) continue;
+      if (stop()) break;
+      if (texts && (texts[i] || '').replace(/\s+/g, '').length >= TEXT_PAGE) {
+        rec.pages[i] = { t: '', l: [], typed: true };
+      } else {
+        const page = await doc.getPage(i + 1);
+        if (stop()) break;
+        rec.pages[i] = await recognize(page, onWait);
+      }
+      try { await idb.put('ocr', id, rec); } catch (e) { console.warn('ocr save failed', e); }
+      if (onPage) onPage(rec, i);
+    }
+    return rec;
+  });
+  chain = job.catch(() => {});
+  return job;
+}
+
+// ---------------------------------------------------------------- matching
+/** Lower-cased text without spaces, plus where each kept character came from. */
+function squash(text) {
+  let s = '';
+  const map = [];
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (/\s/.test(c)) continue;
+    const low = c.toLowerCase();
+    s += low.length === 1 ? low : c;
+    map.push(i);
+  }
+  return { s, map };
+}
+
+/**
+ * Every place `q` occurs in `text`, ignoring case and spaces (handwriting is read with uneven
+ * spacing, e.g. "고유 값" for "고유값"). [{at, end}] as positions in `text`.
+ */
+export function findAll(text, q) {
+  const needle = squash(q).s;
+  if (!needle || !text) return [];
+  const { s, map } = squash(text);
+  const out = [];
+  let at = s.indexOf(needle);
+  while (at >= 0) {
+    out.push({ at: map[at], end: map[at + needle.length - 1] + 1 });
+    at = s.indexOf(needle, at + needle.length);
+  }
+  return out;
+}
+
+/** Area of the recognized lines that a match [at, end) in page.t spans, as page fractions. */
+export function boxFor(page, at, end) {
+  let pos = 0;
+  let box = null;
+  for (const l of page.l) {
+    const lineEnd = pos + l.t.length;
+    if (lineEnd > at && pos < end && l.b) {
+      const [x, y, w, h] = l.b;
+      if (!box) box = [x, y, x + w, y + h];
+      else box = [Math.min(box[0], x), Math.min(box[1], y), Math.max(box[2], x + w), Math.max(box[3], y + h)];
+    }
+    pos = lineEnd + 1; // "\n"
+    if (pos >= end) break;
+  }
+  return box && [box[0], box[1], box[2] - box[0], box[3] - box[1]];
+}

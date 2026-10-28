@@ -372,6 +372,10 @@ body.scrolled .hdr { background: var(--bar); -webkit-backdrop-filter: blur(18px)
 .glist-row:has(.glist-ic) + .glist-row::before { left: 60px; }
 button.glist-row:active, a.glist-row:active, label.glist-row:active { background: var(--fill); }
 .glist-row.danger .glist-label { color: var(--danger); }
+/* Rows whose three-way switch would squeeze the label: the switch goes on its own line. */
+.glist-row.stack { flex-wrap: wrap; row-gap: 8px; }
+.glist-row.stack .glist-label { flex: 1 1 calc(100% - 50px); }
+.glist-row.stack .seg { margin-left: 44px; }
 .glist-ic { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; flex: none; background: var(--accent-tint); color: var(--accent); }
 .glist-ic .ic { width: 18px; height: 18px; }
 .glist-ic.g { background: #fff; box-shadow: inset 0 0 0 .5px var(--sep); }
@@ -387,6 +391,9 @@ button.glist-row:active, a.glist-row:active, label.glist-row:active { background
   box-shadow: var(--card-shadow);
 }
 .glist-btn .ic { width: 18px; height: 18px; }
+.glist + .glist-btn, .muted + .glist-btn { margin-top: 10px; }
+.ocrbusy { display: flex; align-items: center; gap: 10px; margin: 0 16px; padding: 14px 16px; border-radius: var(--radius); background: var(--surface); font-size: 14px; color: var(--text2); }
+.ocrbusy span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .glist-row.ft { align-items: flex-start; }
 .glist-row.ft small { color: var(--text2); }
 .snippet { font-size: 13px; color: var(--text2); }
@@ -458,6 +465,10 @@ button.glist-row:active, a.glist-row:active, label.glist-row:active { background
 .sr-row:active { background: var(--fill); }
 .sr-empty { padding: 22px 16px; text-align: center; color: var(--text2); font-size: 14px; display: grid; justify-items: center; gap: 6px; }
 .sr-empty small { font-size: 12px; }
+.sr-ocr { display: flex; align-items: center; gap: 8px; width: 100%; padding: 10px 16px; font-size: 13px; color: var(--text2); border-top: .5px solid var(--sep); text-align: left; }
+.sr-ocr.on { color: var(--accent); font-weight: 600; min-height: 44px; }
+.sr-ocr svg, .sr-row b i svg { width: 16px; height: 16px; flex: none; }
+.sr-row b i { display: inline-flex; vertical-align: -3px; margin-left: 2px; }
 
 .vbody { position: relative; flex: 1; overflow: hidden; }
 .scroller {
@@ -474,6 +485,13 @@ button.glist-row:active, a.glist-row:active, label.glist-row:active { background
 .page canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .plink { position: absolute; display: block; border-radius: 4px; z-index: 1; }
 .plink:active { background: rgba(15, 118, 110, .18); }
+/* A handwriting search match: the recognized line(s) on the page. */
+.ocr-hl { position: absolute; z-index: 1; pointer-events: none; border-radius: 6px; background: rgba(245, 197, 66, .32); box-shadow: 0 0 0 2px rgba(214, 160, 20, .85); animation: ocr-hl 1.4s ease-out; }
+@keyframes ocr-hl { 0% { box-shadow: 0 0 0 10px rgba(214, 160, 20, .0); } 30% { box-shadow: 0 0 0 4px rgba(214, 160, 20, .9); } }
+/* Dark pages: colours inverted, hues kept (red ink stays red). */
+#viewer.page-dark .page { background: #1d1f1e; }
+#viewer.page-dark .page canvas, #viewer.page-dark .thumb-img { filter: invert(.9) hue-rotate(180deg); }
+#viewer.page-dark .ocr-hl { background: rgba(245, 197, 66, .22); }
 .pagepill {
   position: absolute; left: 50%; bottom: calc(18px + var(--sab)); transform: translateX(-50%);
   background: rgba(20, 24, 22, .74); color: #fff; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums;

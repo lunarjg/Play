@@ -1,6 +1,7 @@
 // Notebook-style reader: continuous vertical pages (or one page at a time, side by side) on a
-// grey canvas, pinch/double-tap zoom,
-// page thumbnails / bookmarks / outline sheet, in-document search, working PDF links.
+// grey canvas, two pages side by side on wide screens, pinch/double-tap zoom, dark pages,
+// page thumbnails / bookmarks / outline sheet, in-document search (with handwriting on Android),
+// working PDF links.
 
 import { openPdf, renderToCanvas, extractText } from './pdf.js';
 import { docState, updateDocState, kv, settings, saveSettings } from './store.js';
@@ -8,6 +9,7 @@ import { $, $$, esc, toast, dialog, actionSheet, mountOverlay, fmtDate, fmtSize 
 import { icon, hydrateIcons } from './icons.js';
 import { extractPdf, pageToPng, makeZip, saveFile, safeFileName } from './export.js';
 import { t } from './i18n.js';
+import { ocrSupported, ocrOn, loadOcr, indexDoc, doneCount, findAll, boxFor } from './ocr.js';
 
 const PAD = 10; // side/top padding at zoom 1 (CSS px)
 const GAP = 14; // gap between pages at zoom 1
@@ -39,6 +41,7 @@ export class Viewer {
     this.zoom = 1;
     this.gen = 0;
     this.pages = [];
+    this.per = 1; // pages per row (2 when shown side by side)
     this.picking = false; // page list: choosing pages to export
     this.picked = new Set();
     this.bindEvents();
@@ -64,6 +67,7 @@ export class Viewer {
     document.body.classList.add('in-viewer');
     $('.vtitle-text', this.root).textContent = meta.name;
     this.subtitle.textContent = '';
+    this.applyPageColor();
     this.updateBookmarkButton();
     this.showLoading(t('loading'));
   }
@@ -136,6 +140,11 @@ export class Viewer {
     this.doc = null;
     this.docId = null;
     this.texts = null;
+    this.ocr = null;
+    this.ocrLoaded = false;
+    this.ocrRunning = false;
+    this.ocrWaiting = false;
+    this.hlEl = null;
     this.thumbCache = null;
     this.current = -1;
   }
@@ -208,6 +217,53 @@ export class Viewer {
     return !this.single && settings.fitHeightLandscape && window.innerWidth > window.innerHeight;
   }
 
+  /**
+   * Two pages side by side: on "auto" when the screen is wide and tall enough (tablets, an unfolded
+   * foldable held sideways; not a phone on its side), on "on" whenever it is at least 480 px wide.
+   */
+  spreadOn() {
+    const mode = settings.spread || 'auto';
+    if (mode === 'off' || this.pages.length < 2) return false;
+    const W = this.scroller.clientWidth || window.innerWidth;
+    const H = this.scroller.clientHeight || window.innerHeight;
+    if (mode === 'on') return W >= 480;
+    return W >= 600 && H >= 420 && W / H >= 1.15;
+  }
+
+  /** What the page layout depends on; a change means laying the pages out again. */
+  modeKey() {
+    return (this.single ? 'single' : 'scroll') + (this.fitsHeight() ? ':h' : '') + (this.spreadOn() ? ':2' : '');
+  }
+
+  /** First page of the row (or one-page slot) that page i sits in. */
+  rowStart(i) {
+    return i - (i % this.per);
+  }
+
+  setSpread(on) {
+    const i = Math.max(0, this.current);
+    saveSettings({ spread: on ? 'on' : 'off' });
+    this.relayoutAt(i);
+  }
+
+  /** Dark pages (colours inverted) when switched on, or on "auto" with the dark app theme. */
+  pageDark() {
+    const m = settings.pageDark;
+    if (m === 'on') return true;
+    if (m !== 'auto') return false;
+    const th = document.documentElement.dataset.theme;
+    return th === 'dark' || (th !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  }
+
+  applyPageColor() {
+    this.root.classList.toggle('page-dark', this.pageDark());
+  }
+
+  setPageDark(on) {
+    saveSettings({ pageDark: on ? 'on' : 'off' });
+    this.applyPageColor();
+  }
+
   setMode(mode) {
     if (settings.readMode === mode) return;
     const i = Math.max(0, this.current);
@@ -240,24 +296,36 @@ export class Viewer {
     const H = this.scroller.clientHeight;
     this.layoutWidth = W;
     this.layoutHeight = H;
-    this.layoutMode = (this.single ? 'single' : 'scroll') + (this.fitsHeight() ? ':h' : '');
+    this.layoutMode = this.modeKey();
+    this.per = this.spreadOn() ? 2 : 1;
     const z = this.zoom;
     this.tops = [];
     // Fitted layouts keep the whole page above the floating page slider while it is shown.
     const fitH = Math.max(100, H - this.dockReserve());
     if (this.single) {
-      // Each page gets a screen-sized slot, side by side, and fits inside it whole.
+      // Each page (or pair of pages) gets a screen-sized slot, side by side, and fits inside it whole.
       const slot = W * z;
-      for (const p of this.pages) {
-        const s = Math.max(0.01, Math.min((W - 2 * PAD) / p.w, (fitH - 2 * PAD) / p.h));
-        p.width = p.w * s * z;
-        p.height = p.h * s * z;
-        p.left = p.i * slot + (slot - p.width) / 2;
-        p.top = (fitH * z - p.height) / 2;
-        p.el.style.cssText = `top:${p.top}px;left:${p.left}px;width:${p.width}px;height:${p.height}px`;
-        this.tops.push(p.top);
+      const per = this.per;
+      const gap = per === 2 ? GAP : 0;
+      const nSlots = Math.ceil(this.pages.length / per);
+      for (let k = 0; k < nSlots; k++) {
+        const group = this.pages.slice(k * per, k * per + per);
+        const ratios = group.map((p) => p.w / p.h);
+        if (ratios.length < per) ratios.push(ratios[0]); // a last page alone keeps its pair's size
+        const rowH = Math.max(1, Math.min((W - 2 * PAD - gap) / ratios.reduce((a, b) => a + b, 0), fitH - 2 * PAD));
+        const widths = group.map((p) => (p.w / p.h) * rowH * z);
+        let x = k * slot + (slot - widths.reduce((a, b) => a + b, 0) - gap * z * (group.length - 1)) / 2;
+        group.forEach((p, j) => {
+          p.width = widths[j];
+          p.height = rowH * z;
+          p.left = x;
+          p.top = (fitH * z - p.height) / 2;
+          p.el.style.cssText = `top:${p.top}px;left:${p.left}px;width:${p.width}px;height:${p.height}px`;
+          this.tops.push(p.top);
+          x += p.width + gap * z;
+        });
       }
-      const totalW = this.pages.length * slot;
+      const totalW = nSlots * slot;
       this.pagesEl.style.width = totalW + 'px';
       this.pagesEl.style.height = H * z + 'px';
       this.pagesEl.style.left = '0px';
@@ -268,6 +336,7 @@ export class Viewer {
       return;
     }
     this.scroller.classList.remove('snap');
+    if (this.per === 2) { this.layoutRows(W, fitH); return; }
     let bw = this.baseWidth();
     if (this.fitsHeight()) bw = Math.min(bw, Math.max(120, (fitH - 2 * PAD) / (this.maxRatio || 1.414)));
     const pw = bw * z;
@@ -293,6 +362,42 @@ export class Viewer {
     this.pagesLeft = left;
   }
 
+  /** Scrolling layout with two pages per row, each row as wide as the screen allows. */
+  layoutRows(W, fitH) {
+    const z = this.zoom;
+    const maxW = Math.min(W - 2 * PAD, 2 * MAX_PAGE_W + GAP);
+    let y = PAD * z;
+    for (let k = 0; k < this.pages.length; k += 2) {
+      const group = this.pages.slice(k, k + 2);
+      const ratios = group.map((p) => p.w / p.h);
+      if (ratios.length < 2) ratios.push(ratios[0]);
+      let rowH = (maxW - GAP) / (ratios[0] + ratios[1]);
+      if (this.fitsHeight()) rowH = Math.min(rowH, Math.max(120, fitH - 2 * PAD));
+      const widths = group.map((p) => (p.w / p.h) * rowH);
+      let x = PAD + (maxW - widths.reduce((a, b) => a + b, 0) - GAP * (group.length - 1)) / 2;
+      for (let j = 0; j < group.length; j++) {
+        const p = group[j];
+        p.top = y;
+        p.left = x * z;
+        p.width = widths[j] * z;
+        p.height = rowH * z;
+        p.el.style.cssText = `top:${p.top}px;left:${p.left}px;width:${p.width}px;height:${p.height}px`;
+        this.tops.push(y);
+        x += widths[j] + GAP;
+      }
+      y += (rowH + GAP) * z;
+    }
+    const contentW = (maxW + 2 * PAD) * z;
+    const contentH = y - GAP * z + PAD * z + 60; // room for the page pill
+    const left = Math.max(0, (W - contentW) / 2);
+    this.pagesEl.style.width = contentW + 'px';
+    this.pagesEl.style.height = contentH + 'px';
+    this.pagesEl.style.left = left + 'px';
+    this.sizer.style.width = Math.max(W, Math.ceil(contentW)) + 'px';
+    this.sizer.style.height = contentH + 'px';
+    this.pagesLeft = left;
+  }
+
   /** Height covered by the page slider at the bottom (0 while the bars are hidden). */
   dockReserve() {
     if (this.barsHidden) return 0;
@@ -305,13 +410,13 @@ export class Viewer {
   /** One-page mode: index of the page slot under the middle of the screen. */
   slotAt(x) {
     const slot = this.layoutWidth * this.zoom || 1;
-    return clamp(Math.floor(x / slot), 0, this.pages.length - 1);
+    return clamp(Math.floor(x / slot), 0, Math.ceil(this.pages.length / this.per) - 1);
   }
 
   /** Turn one page (tap on the screen edge in one-page mode); fast taps keep counting. */
   flip(d) {
     const base = this.flipTarget != null && Date.now() - this.flipAt < 600 ? this.flipTarget : this.current;
-    const i = clamp(base + d, 0, this.pages.length - 1);
+    const i = this.rowStart(clamp(base + d * this.per, 0, this.pages.length - 1));
     this.flipTarget = i;
     this.flipAt = Date.now();
     if (i !== base) this.goToPage(i);
@@ -340,7 +445,8 @@ export class Viewer {
     if (!this.pages.length) return;
     i = clamp(i, 0, this.pages.length - 1);
     if (this.single) {
-      this.scroller.scrollTo({ left: i * this.layoutWidth * this.zoom, top: 0, behavior: instant ? 'instant' : 'smooth' });
+      const k = Math.floor(i / this.per);
+      this.scroller.scrollTo({ left: k * this.layoutWidth * this.zoom, top: 0, behavior: instant ? 'instant' : 'smooth' });
       if (instant) this.update();
       return;
     }
@@ -358,18 +464,21 @@ export class Viewer {
   update() {
     if (!this.pages.length) return;
     let cur;
+    const per = this.per;
+    const n = this.pages.length;
     if (this.single) {
       const left = this.scroller.scrollLeft;
       const w = this.scroller.clientWidth;
-      this.first = this.slotAt(left);
-      this.last = this.slotAt(left + w - 1);
-      cur = this.slotAt(left + w / 2);
+      this.first = this.slotAt(left) * per;
+      this.last = Math.min(n - 1, this.slotAt(left + w - 1) * per + per - 1);
+      cur = this.slotAt(left + w / 2) * per;
     } else {
+      // Pages of one row share their top: count a row from its first page.
       const top = this.scroller.scrollTop;
       const h = this.scroller.clientHeight;
-      this.first = this.pageAt(top);
-      this.last = this.pageAt(top + h);
-      cur = this.pageAt(top + h * 0.4);
+      this.first = this.rowStart(this.pageAt(top));
+      this.last = Math.min(n - 1, this.rowStart(this.pageAt(top + h)) + per - 1);
+      cur = this.rowStart(this.pageAt(top + h * 0.4));
     }
     if (cur !== this.current) {
       this.current = cur;
@@ -528,7 +637,7 @@ export class Viewer {
    */
   resnap(keep = this.current) {
     if (!this.single || this.zoom > 1.001) return;
-    const i = keep >= 0 ? keep : this.slotAt(this.scroller.scrollLeft + this.scroller.clientWidth / 2);
+    const i = keep >= 0 ? keep : this.slotAt(this.scroller.scrollLeft + this.scroller.clientWidth / 2) * this.per;
     this.goToPage(i, { instant: true });
   }
 
@@ -664,13 +773,20 @@ export class Viewer {
   updateScrub() {
     const n = this.pages.length;
     if (!n) { this.subtitle.textContent = ''; return; }
-    const cur = Math.max(0, this.current) + 1;
+    const cur = this.pageLabel();
     this.subtitle.textContent = t('pageOfN', { cur, n });
     this.scrubLabel.innerHTML = `${cur}<small> / ${n}</small>`;
     if (this.scrubbing) return;
+    const at = Math.max(0, this.current) + 1;
     this.scrub.max = String(n);
-    this.scrub.value = String(cur);
-    this.scrub.style.setProperty('--pct', n > 1 ? ((cur - 1) / (n - 1)) * 100 + '%' : '100%');
+    this.scrub.value = String(at);
+    this.scrub.style.setProperty('--pct', n > 1 ? ((at - 1) / (n - 1)) * 100 + '%' : '100%');
+  }
+
+  /** "3", or "3–4" while two pages are shown side by side. */
+  pageLabel() {
+    const cur = Math.max(0, this.current) + 1;
+    return this.per === 2 && cur < this.pages.length ? `${cur}–${cur + 1}` : String(cur);
   }
 
   onScrubInput() {
@@ -702,7 +818,7 @@ export class Viewer {
 
   showPill() {
     if (!this.pages.length) return;
-    this.pill.textContent = `${this.current + 1} / ${this.pages.length}`;
+    this.pill.textContent = `${this.pageLabel()} / ${this.pages.length}`;
     this.pill.classList.add('show');
     clearTimeout(this.pillTimer);
     this.pillTimer = setTimeout(() => this.pill.classList.remove('show'), 1600);
@@ -1161,16 +1277,18 @@ export class Viewer {
     this.searchResults.hidden = true;
     $('.vbar-row', this.root).hidden = false;
     this.hits = null;
+    this.clearHighlight();
   }
 
   async runSearch(q) {
     q = q.trim();
     this.lastQuery = q;
+    this.clearHighlight();
     if (!q) { this.searchResults.hidden = true; this.hits = null; this.updateSearchNav(); return; }
     this.searchResults.hidden = false;
+    const gen = this.gen;
     if (!this.texts) {
       this.searchResults.innerHTML = '<div class="sr-empty"><div class="spinner"></div></div>';
-      const gen = this.gen;
       let texts;
       try {
         texts = await extractText(this.doc);
@@ -1181,30 +1299,94 @@ export class Viewer {
       if (gen !== this.gen) return;
       this.texts = texts;
     }
-    const needle = q.toLowerCase();
+    if (ocrOn() && !this.ocrLoaded && this.meta) {
+      this.ocrLoaded = true;
+      this.ocr = await loadOcr(this.meta.id, this.meta.modifiedTime);
+      if (gen !== this.gen) return;
+    }
+    if (q !== this.lastQuery) return; // typed on meanwhile
+    this.hitIndex = -1;
+    this.renderHits(q);
+    if (ocrOn()) this.startOcr();
+  }
+
+  /**
+   * Matches in the text layer and in the recognized handwriting (spaces and case ignored). Per
+   * page the handwriting matches win when there are at least as many: they can be highlighted.
+   */
+  renderHits(q) {
     const hits = [];
-    this.texts.forEach((t, i) => {
-      const low = t.toLowerCase();
-      let at = low.indexOf(needle);
-      while (at >= 0) {
-        const s = Math.max(0, at - 24);
-        hits.push({ page: i, before: t.slice(s, at), match: t.slice(at, at + q.length), after: t.slice(at + q.length, at + q.length + 40) });
-        at = low.indexOf(needle, at + needle.length);
-      }
+    this.texts.forEach((text, i) => {
+      const fromText = findAll(text, q).map((m) => ({ page: i, text, ...m }));
+      const ink = this.ocr && this.ocr.pages[i];
+      const fromInk = ink && ink.t ? findAll(ink.t, q).map((m) => ({ page: i, text: ink.t, box: boxFor(ink, m.at, m.end), ...m })) : [];
+      hits.push(...(fromInk.length && fromInk.length >= fromText.length ? fromInk : fromText));
     });
     this.hits = hits;
-    this.hitIndex = -1;
+    if (this.hitIndex >= hits.length) this.hitIndex = -1;
     this.updateSearchNav();
+    const n = this.pages.length;
+    const done = doneCount(this.ocr);
+    let status = '';
+    if (ocrOn() && done < n && this.ocrError) status = `<div class="sr-ocr">${esc(t('ocrFailed'))}</div>`;
+    else if (ocrOn() && done < n) status = `<div class="sr-ocr"><div class="spinner sm"></div>${esc(this.ocrWaiting ? t('ocrPreparing') : t('ocrProgress', { i: done, n }))}</div>`;
+    else if (!ocrOn() && ocrSupported()) status = `<button class="sr-ocr on" data-act="ocr-enable">${icon('pen')}<span>${esc(t('ocrEnable'))}</span></button>`;
     if (!hits.length) {
-      this.searchResults.innerHTML = `<div class="sr-empty">${t('noResults', { q: esc(q) })}<small>${t('handwritingNote')}</small></div>`;
+      this.searchResults.innerHTML = `<div class="sr-empty">${t('noResults', { q: esc(q) })}${ocrOn() ? '' : `<small>${t('handwritingNote')}</small>`}</div>${status}`;
       return;
     }
-    this.searchResults.innerHTML = `<div class="sr-head">${t('nResults', { n: hits.length })}</div>` + hits.slice(0, 300).map((h, k) => `
-      <button class="sr-row" data-k="${k}"><b>${t('pageN', { n: h.page + 1 })}</b>
-      <span>…${esc(h.before)}<mark>${esc(h.match)}</mark>${esc(h.after)}…</span></button>`).join('');
+    const line = (s) => esc(s.replace(/\s+/g, ' '));
+    this.searchResults.innerHTML = `<div class="sr-head">${t('nResults', { n: hits.length })}</div>${status}` + hits.slice(0, 300).map((h, k) => `
+      <button class="sr-row" data-k="${k}"><b>${t('pageN', { n: h.page + 1 })}${h.box ? ` <i>${icon('pen')}</i>` : ''}</b>
+      <span>…${line(h.text.slice(Math.max(0, h.at - 24), h.at))}<mark>${line(h.text.slice(h.at, h.end))}</mark>${line(h.text.slice(h.end, h.end + 40))}…</span></button>`).join('');
     $$('.sr-row', this.searchResults).forEach((b) => {
       b.onclick = () => this.gotoHit(+b.dataset.k);
     });
+  }
+
+  /** Recognize the pages not read yet, refreshing the results as pages come in. */
+  startOcr() {
+    if (this.ocrRunning || !this.doc || !this.meta || doneCount(this.ocr) >= this.pages.length) return;
+    const gen = this.gen;
+    const meta = this.meta;
+    this.ocrRunning = true;
+    this.ocrError = '';
+    let timer;
+    const refresh = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (gen === this.gen && this.lastQuery && !this.searchBar.hidden) this.renderHits(this.lastQuery);
+      }, 250);
+    };
+    indexDoc({
+      id: meta.id,
+      modifiedTime: meta.modifiedTime,
+      doc: this.doc,
+      texts: this.texts,
+      isCancelled: () => gen !== this.gen || this.searchBar.hidden,
+      onWait: () => { if (!this.ocrWaiting) { this.ocrWaiting = true; refresh(); } },
+      onPage: (rec) => {
+        if (gen !== this.gen) return;
+        this.ocr = rec;
+        this.ocrWaiting = false;
+        refresh();
+      },
+    }).catch((e) => {
+      if (gen !== this.gen) return;
+      console.warn('handwriting recognition failed', e);
+      this.ocrError = String(e.message || e);
+    }).finally(() => {
+      if (gen !== this.gen) return;
+      this.ocrRunning = false;
+      refresh();
+    });
+  }
+
+  async enableOcr() {
+    const ok = await dialog({ title: t('ocrTitle'), message: t('ocrExplain'), okText: t('ocrTurnOn') });
+    if (!ok) return;
+    saveSettings({ ocr: true });
+    this.runSearch(this.searchInput.value);
   }
 
   gotoHit(k) {
@@ -1212,8 +1394,34 @@ export class Viewer {
     this.hitIndex = (k + this.hits.length) % this.hits.length;
     this.searchResults.hidden = true;
     this.searchInput.blur();
-    this.goToPage(this.hits[this.hitIndex].page);
+    const h = this.hits[this.hitIndex];
+    const p = this.pages[h.page];
+    if (h.box && !this.single && p) {
+      // Bring the highlighted lines (not just the top of the page) into view.
+      this.scroller.scrollTo({ top: Math.max(0, p.top + h.box[1] * p.height - this.scroller.clientHeight * 0.3), behavior: 'smooth' });
+    } else {
+      this.goToPage(h.page);
+    }
+    this.showHighlight(h);
     this.updateSearchNav();
+  }
+
+  showHighlight(h) {
+    this.clearHighlight();
+    const p = this.pages[h.page];
+    if (!h.box || !p || !p.el) return;
+    const [x, y, w, hh] = h.box;
+    const el = document.createElement('div');
+    el.className = 'ocr-hl';
+    const pct = (v) => (v * 100).toFixed(2) + '%';
+    el.style.cssText = `left:${pct(x - 0.006)};top:${pct(y - 0.004)};width:${pct(w + 0.012)};height:${pct(hh + 0.008)}`;
+    p.el.appendChild(el);
+    this.hlEl = el;
+  }
+
+  clearHighlight() {
+    if (this.hlEl) this.hlEl.remove();
+    this.hlEl = null;
   }
 
   updateSearchNav() {
@@ -1256,7 +1464,7 @@ export class Viewer {
       const moved = newTop - this.scrollerTop;
       this.scrollerTop = newTop;
       if (!this.pages.length || this.pinch) return;
-      const mode = (this.single ? 'single' : 'scroll') + (this.fitsHeight() ? ':h' : '');
+      const mode = this.modeKey();
       const heightFits = this.single || this.fitsHeight(); // layouts that depend on the screen height
       const heightChanged = this.scroller.clientHeight !== this.layoutHeight;
       if (mode !== this.layoutMode || (this.single && this.scroller.clientWidth !== this.layoutWidth)
@@ -1302,6 +1510,7 @@ export class Viewer {
       else if (act === 'search-close') this.closeSearch();
       else if (act === 'search-next') this.gotoHit(this.hitIndex + 1);
       else if (act === 'search-prev') this.gotoHit(this.hitIndex - 1);
+      else if (act === 'ocr-enable') this.enableOcr();
     });
     $$('.seg button', this.sheet).forEach((b) => { b.onclick = () => this.showSheetTab(b.dataset.seg); });
     this.bindPickDrag();
@@ -1344,6 +1553,14 @@ export class Viewer {
             ? { label: t('fitWidth'), icon: 'zoomFit', onClick: () => this.setFitHeight(false) }
             : { label: t('fitHeight'), icon: 'zoomFit', onClick: () => this.setFitHeight(true) }]
           : []),
+        ...(this.pages.length > 1 && this.scroller.clientWidth >= 480
+          ? [this.per === 2
+            ? { label: t('spreadOffMenu'), icon: 'page', onClick: () => this.setSpread(false) }
+            : { label: t('spreadOnMenu'), icon: 'spread', onClick: () => this.setSpread(true) }]
+          : []),
+        this.pageDark()
+          ? { label: t('pageLightMenu'), icon: 'moon', onClick: () => this.setPageDark(false) }
+          : { label: t('pageDarkMenu'), icon: 'moon', onClick: () => this.setPageDark(true) },
         { label: t('resetZoom'), icon: 'zoomFit', disabled: this.zoom === 1, onClick: () => this.resetZoom() },
         ...extra,
         { label: t('savePdf'), icon: 'download', disabled: !this.blob, onClick: () => this.savePdf() },
