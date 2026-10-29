@@ -382,6 +382,12 @@ async function sync({ manual = false } = {}) {
     idb.keys('ocr').then((ids) => { // also what was read of notes never saved offline
       for (const id of ids) if (!files[id] && !/^(local|demo):/.test(id)) idb.del('ocr', id).catch(() => {});
     }).catch(() => {});
+    idb.keys('texts').then((keys) => { // and chapter lists of notes gone from Drive
+      for (const k of keys) {
+        const id = typeof k === 'string' && k.startsWith('toc:') ? k.slice(4) : null;
+        if (id && !files[id] && !/^(local|demo):/.test(id)) idb.del('texts', k).catch(() => {});
+      }
+    }).catch(() => {});
     if (currentRoute && !currentRoute.doc) render({ keepScroll: true });
     const open = viewer.meta;
     if (open && open.source === 'drive' && files[open.id] && files[open.id].modifiedTime !== open.modifiedTime) {
@@ -1127,7 +1133,7 @@ function dropInkTocs() {
     for (const k of keys) {
       if (typeof k !== 'string' || !k.startsWith('toc:')) continue;
       const rec = await idb.get('texts', k).catch(() => null);
-      if (rec && String(rec.version || '').endsWith('+ink')) await idb.del('texts', k).catch(() => {});
+      if (rec && String(rec.version || '').includes('+ink')) await idb.del('texts', k).catch(() => {});
     }
   }).catch(() => {});
   viewer.autoToc = null;

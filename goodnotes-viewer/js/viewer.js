@@ -1281,11 +1281,15 @@ export class Viewer {
    * search keeps going when the sheet closes (only another note stops it), so a long book isn't
    * started over each time; onProgress(i, n) reports pages read.
    */
-  autoTocFor(onProgress) {
+  async autoTocFor(onProgress) {
     const meta = this.meta;
     const gen = this.gen;
-    const version = (meta.modifiedTime || '') + (ocrOn() ? '+ink' : '');
-    if (this.autoToc && this.autoToc.version === version) return Promise.resolve(this.autoToc.items);
+    // The version also counts the pages whose handwriting has been read so far, so the list is
+    // made again as recognition goes on.
+    const ink = ocrOn() ? await loadOcr(meta.id, meta.modifiedTime) : null;
+    if (gen !== this.gen) return null;
+    const version = (meta.modifiedTime || '') + (ocrOn() ? '+ink' + doneCount(ink) : '');
+    if (this.autoToc && this.autoToc.version === version) return this.autoToc.items;
     const running = this.autoTocJob;
     if (running && running.version === version && running.gen === gen) { running.onProgress = onProgress; return running.promise; }
     const key = 'toc:' + meta.id;
@@ -1295,13 +1299,12 @@ export class Viewer {
         const rec = await idb.get('texts', key);
         if (rec && rec.version === version) return rec.items;
       } catch { /* not cached */ }
-      const ink = ocrOn() ? await loadOcr(meta.id, meta.modifiedTime) : null;
       let items;
       try {
         items = await detectToc(this.doc, { ink, onProgress: (i, n) => job.onProgress && job.onProgress(i, n), isCancelled: () => gen !== this.gen });
       } catch (e) {
         console.warn('auto contents', e);
-        items = [];
+        return []; // shown as "none found", not remembered: a passing failure tries again
       }
       if (items) idb.put('texts', key, { version, items }).catch(() => {});
       return items;
