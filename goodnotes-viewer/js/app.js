@@ -484,6 +484,7 @@ const AUTH_ERRORS = {
   network_error: 'authNetworkError',
   canceled: '',
   superseded: '',
+  busy: '', // another sign-in screen is already open
 };
 
 function connectDrive() {
@@ -1637,6 +1638,8 @@ function addSource() {
 
 async function addAnotherAccount() {
   if (!navigator.onLine) { toast(t('noInternet')); return; }
+  // The main account must be known by name first, or its token could be mixed up with the new one.
+  if (!drive.account() && !(await drive.fetchAccount().catch(() => null))) { toast(t('checkConnection')); return; }
   const r = await drive.nativeAddAccount();
   if (!r.ok) {
     const msg = r.error in AUTH_ERRORS ? (AUTH_ERRORS[r.error] && t(AUTH_ERRORS[r.error])) : t('authFailed', { e: r.error });

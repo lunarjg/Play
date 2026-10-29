@@ -38,10 +38,16 @@ export function nativeAuthorize(interactive, acct = '') {
   if (!interactive && silentInFlight.has(acct)) return silentInFlight.get(acct);
   // Name the account once it is known, so a token never comes back for a different one.
   const email = acct || (account() && account().email) || '';
-  const p = new Promise((resolve) => {
+  const ask = (name) => new Promise((resolve) => {
     const id = String(++nativeSeq);
     nativeWaiters.set(id, resolve);
-    native.authorize(!!interactive, id, email);
+    native.authorize(!!interactive, id, name);
+  });
+  const p = ask(email).then((r) => {
+    // The main account's Drive address may not be its name on the phone (alias, letter case):
+    // with no other account to confuse it with, let Play services pick it as before 1.13.
+    const notFound = !r.token && !r.needsInteraction && !['network_error', 'canceled', 'busy'].includes(r.error);
+    return !acct && email && notFound && !extraAccounts().length ? ask('') : r;
   }).then((r) => {
     if (r.token) {
       setToken(acct, nativeToken(r));

@@ -28,6 +28,7 @@ final class Handwriting {
 
     /** Page images are ~1600 px wide JPEGs; anything far larger is not ours. */
     private static final int MAX_BASE64 = 16 * 1024 * 1024;
+    private static final long MAX_PIXELS = 12_000_000L;
 
     private TextRecognizer recognizer;
 
@@ -50,7 +51,12 @@ final class Handwriting {
         Bitmap bmp;
         try {
             byte[] bytes = Base64.decode(base64Jpeg, Base64.DEFAULT);
-            bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+            BitmapFactory.Options bounds = new BitmapFactory.Options();
+            bounds.inJustDecodeBounds = true;
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.length, bounds);
+            // Pages arrive ~1600 px wide (≤ 5 MP); refuse anything far bigger before allocating it.
+            bmp = bounds.outWidth > 0 && bounds.outHeight > 0 && (long) bounds.outWidth * bounds.outHeight <= MAX_PIXELS
+                    ? BitmapFactory.decodeByteArray(bytes, 0, bytes.length) : null;
         } catch (IllegalArgumentException | OutOfMemoryError e) {
             bmp = null;
         }

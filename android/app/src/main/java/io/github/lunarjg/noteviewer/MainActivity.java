@@ -596,7 +596,12 @@ public class MainActivity extends ComponentActivity {
                         sendAuth(cb, null, "no_resolution", false);
                         return;
                     }
-                    if (pendingAuthCallback != null) sendAuth(pendingAuthCallback, null, "superseded", false);
+                    // One consent screen at a time: its result is matched to its own request
+                    // (a second one could otherwise hand one account's token to the other).
+                    if (pendingAuthCallback != null) {
+                        sendAuth(cb, null, "busy", false);
+                        return;
+                    }
                     pendingAuthCallback = cb;
                     pendingAuthAccount = account;
                     authLauncher.launch(new IntentSenderRequest.Builder(pi.getIntentSender()).build());

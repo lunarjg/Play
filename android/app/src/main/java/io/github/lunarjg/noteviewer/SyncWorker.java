@@ -93,20 +93,24 @@ public class SyncWorker extends Worker {
         // An account whose note folders changed starts a new baseline; one no longer listed is forgotten.
         JSONObject tokens = json(sp.getString("pageTokens", "{}"));
         JSONObject oldRoots = json(sp.getString("roots", "{}"));
+        JSONObject oldFound = json(sp.getString("found", "{}"));
         JSONObject roots = new JSONObject();
         JSONObject keep = new JSONObject();
-        try {
-            for (int i = 0; i < accounts.length(); i++) {
+        JSONObject keepFound = new JSONObject(); // sub-folders found earlier, only while the roots stay
+        for (int i = 0; i < accounts.length(); i++) {
+            try {
                 JSONObject a = accounts.optJSONObject(i);
                 if (a == null) continue;
                 String acct = a.optString("acct", "");
                 JSONArray r = a.optJSONArray("roots");
                 String sig = r != null ? r.toString() : "[]";
                 roots.put(acct, sig);
-                if (sig.equals(oldRoots.optString(acct, null)) && tokens.has(acct)) keep.put(acct, tokens.getString(acct));
+                if (!sig.equals(oldRoots.optString(acct, null))) continue;
+                if (tokens.has(acct)) keep.put(acct, tokens.getString(acct));
+                if (oldFound.has(acct)) keepFound.put(acct, oldFound.get(acct));
+            } catch (Exception ignored) {
+                // malformed entry: it simply gets a new baseline
             }
-        } catch (Exception ignored) {
-            // malformed entry: it simply gets a new baseline
         }
 
         SharedPreferences.Editor e = sp.edit()
@@ -114,6 +118,7 @@ public class SyncWorker extends Worker {
                 .putString("accounts", accounts.toString())
                 .putString("roots", roots.toString())
                 .putString("pageTokens", keep.toString())
+                .putString("found", keepFound.toString())
                 .putBoolean("download", cfg.optBoolean("download", true))
                 .putBoolean("downloadWifiOnly", cfg.optBoolean("downloadWifiOnly", true))
                 .putBoolean("notify", cfg.optBoolean("notify", true))

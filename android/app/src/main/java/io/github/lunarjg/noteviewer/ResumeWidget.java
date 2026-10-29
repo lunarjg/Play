@@ -32,13 +32,14 @@ public class ResumeWidget extends AppWidgetProvider {
     /** Note ids are Drive file ids, "local:…" or "demo:…". */
     static final Pattern NOTE_ID = Pattern.compile("[A-Za-z0-9_:.\\-]{1,200}");
     private static final int MAX_COVER = 2 * 1024 * 1024;
+    private static final int MAX_JSON = 4 * 1024 * 1024;
     private static final int[] ROWS = {R.id.row0, R.id.row1, R.id.row2};
     private static final int[] TITLES = {R.id.title0, R.id.title1, R.id.title2};
     private static final int[] SUBS = {R.id.sub0, R.id.sub1, R.id.sub2};
 
     @Override
     public void onUpdate(Context ctx, AppWidgetManager mgr, int[] ids) {
-        mgr.updateAppWidget(ids, build(ctx));
+        update(ctx, mgr, ids);
     }
 
     private static SharedPreferences prefs(Context ctx) {
@@ -56,6 +57,7 @@ public class ResumeWidget extends AppWidgetProvider {
     static void save(Context ctx, String json) {
         JSONArray clean = new JSONArray();
         String cover = "";
+        if (json.length() > MAX_JSON) json = "{}";
         try {
             JSONObject o = new JSONObject(json);
             JSONArray items = o.optJSONArray("items");
@@ -77,7 +79,18 @@ public class ResumeWidget extends AppWidgetProvider {
         writeCover(ctx, clean.length() > 0 ? cover : "");
         AppWidgetManager mgr = AppWidgetManager.getInstance(ctx);
         int[] ids = mgr.getAppWidgetIds(new ComponentName(ctx, ResumeWidget.class));
-        if (ids.length > 0) mgr.updateAppWidget(ids, build(ctx));
+        if (ids.length > 0) update(ctx, mgr, ids);
+    }
+
+    /** A cover the launcher refuses (too much bitmap memory) must not break the widget for good. */
+    private static void update(Context ctx, AppWidgetManager mgr, int[] ids) {
+        try {
+            mgr.updateAppWidget(ids, build(ctx));
+        } catch (RuntimeException e) {
+            //noinspection ResultOfMethodCallIgnored
+            coverFile(ctx).delete();
+            mgr.updateAppWidget(ids, build(ctx));
+        }
     }
 
     private static String clip(String s, int max) {
@@ -91,11 +104,17 @@ public class ResumeWidget extends AppWidgetProvider {
             f.delete();
             return;
         }
-        try (FileOutputStream out = new FileOutputStream(f)) {
+        File tmp = new File(f.getPath() + ".tmp"); // the widget may read the old one meanwhile
+        try (FileOutputStream out = new FileOutputStream(tmp)) {
             out.write(Base64.decode(base64, Base64.DEFAULT));
         } catch (IOException | IllegalArgumentException e) {
             //noinspection ResultOfMethodCallIgnored
-            f.delete();
+            tmp.delete();
+            return;
+        }
+        if (!tmp.renameTo(f)) {
+            //noinspection ResultOfMethodCallIgnored
+            tmp.delete();
         }
     }
 
@@ -147,12 +166,14 @@ public class ResumeWidget extends AppWidgetProvider {
         BitmapFactory.Options o = new BitmapFactory.Options();
         o.inJustDecodeBounds = true;
         BitmapFactory.decodeFile(f.getPath(), o);
-        if (o.outWidth <= 0) return null;
-        // Keep it small: widget bitmaps travel to the launcher process.
+        if (o.outWidth <= 0 || o.outHeight <= 0) return null;
+        // Keep it small in both directions: widget bitmaps travel to the launcher process, which
+        // refuses large ones (a very tall page would otherwise stay huge).
         int sample = 1;
-        while (o.outWidth / (sample * 2) >= 200) sample *= 2;
+        while (o.outWidth / (sample * 2) >= 200 || o.outHeight / sample > 400) sample *= 2;
         o = new BitmapFactory.Options();
         o.inSampleSize = sample;
+        o.inPreferredConfig = Bitmap.Config.RGB_565;
         return BitmapFactory.decodeFile(f.getPath(), o);
     }
 }
