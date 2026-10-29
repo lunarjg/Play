@@ -56,8 +56,9 @@
   would have to re-select every notebook after every backup. drive.metadata.readonly cannot
   download the PDF content.
 
-  Data handling: the app has no server. PDFs, folder names, the account email and name, and (if
-  the user turns on optional handwriting search) text recognized from note pages are processed
+  Data handling: the app has no server. PDFs, folder names, the account email and name, a
+  chapter list the app derives on the device from a PDF's text (for PDFs without bookmarks), and
+  (if the user turns on optional handwriting search) text recognized from note pages are processed
   and stored only on the user's device (excluded from Android backup). Google user data is never
   sent to the developer or any third party, is not used for ads, and is not used to train AI/ML
   models. Handwriting search uses Google ML Kit's pre-trained on-device model from Google Play

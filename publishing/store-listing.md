@@ -103,7 +103,7 @@ Even with the app closed, changed notes are detected and you get a notification;
 · Dark pages for reading at night
 · Thumb-friendly page slider, tap once for full screen
 · Page thumbnails, bookmarks, outline and working links in planner PDFs
-· Chapters found automatically in PDFs without a table of contents (beta)
+· Chapters found automatically in PDFs without an outline, to jump straight to (beta)
 
 ■ Export just the pages you need
 Pick pages in the page list and save them as a PDF or as PNG images, optionally bundled into one ZIP file.
@@ -292,7 +292,7 @@ Incluso con la app cerrada, detecta las notas que cambian y te avisa; con Wi‑F
 · Páginas oscuras para leer de noche
 · Barra de páginas, un toque para pantalla completa
 · Miniaturas, marcadores, índice y enlaces en agendas PDF
-· Capítulos detectados automáticamente en PDF sin índice (beta)
+· Capítulos detectados automáticamente en PDF sin índice, para ir directo (beta)
 
 ■ Exporta solo las páginas que necesitas
 Elige páginas en la lista y guárdalas como PDF o como imágenes PNG, también juntas en un archivo ZIP.

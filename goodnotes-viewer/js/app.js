@@ -1121,6 +1121,18 @@ async function runFullText() {
   if (cur) { cur.innerHTML = fullTextHTML(fullTextResults); hydrateIcons(cur); }
 }
 
+/** Chapter lists that used recognized handwriting go with it (they are rebuilt from the text). */
+function dropInkTocs() {
+  idb.keys('texts').then(async (keys) => {
+    for (const k of keys) {
+      if (typeof k !== 'string' || !k.startsWith('toc:')) continue;
+      const rec = await idb.get('texts', k).catch(() => null);
+      if (rec && String(rec.version || '').endsWith('+ink')) await idb.del('texts', k).catch(() => {});
+    }
+  }).catch(() => {});
+  viewer.autoToc = null;
+}
+
 /** Switch handwriting search on (after explaining it). Resolves true when it is on. */
 async function turnOnOcr() {
   if (ocrOn()) return true;
@@ -1393,6 +1405,7 @@ function renderSettings() {
         } else {
           saveSettings({ ocr: false });
           idb.clear('ocr').catch(() => {}); // what was read so far goes too
+          dropInkTocs();
         }
         return;
       }
