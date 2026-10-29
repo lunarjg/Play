@@ -37,7 +37,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
  * lines joined with "\n". `onWait` runs while Google Play services is still fetching the
  * recognizer (first use only).
  */
-async function recognize(page, onWait) {
+async function recognize(page, onWait, stop) {
   const base = page.getViewport({ scale: 1 });
   let scale = OCR_WIDTH / base.width;
   const px = base.width * base.height * scale * scale;
@@ -61,6 +61,7 @@ async function recognize(page, onWait) {
     if (r.error === 'model' && tries < 60) {
       if (onWait) onWait();
       await sleep(3000);
+      if (stop && stop()) throw new Error('cancelled');
       continue;
     }
     if (r.error) throw new Error(r.error);
@@ -90,7 +91,7 @@ let chain = Promise.resolve();
  */
 export function indexDoc({ id, modifiedTime, doc, texts, onPage, onWait, isCancelled }) {
   const job = chain.then(async () => {
-    const stop = () => isCancelled && isCancelled();
+    const stop = () => !ocrOn() || (isCancelled && isCancelled()); // switched off: stop too
     if (stop()) return null;
     const rec = (await loadOcr(id, modifiedTime)) || { modifiedTime: modifiedTime || '', n: doc.numPages, pages: {} };
     for (let i = 0; i < doc.numPages; i++) {
@@ -101,7 +102,7 @@ export function indexDoc({ id, modifiedTime, doc, texts, onPage, onWait, isCance
       } else {
         const page = await doc.getPage(i + 1);
         if (stop()) break;
-        rec.pages[i] = await recognize(page, onWait);
+        rec.pages[i] = await recognize(page, onWait, stop);
       }
       try { await idb.put('ocr', id, rec); } catch (e) { console.warn('ocr save failed', e); }
       if (onPage) onPage(rec, i);

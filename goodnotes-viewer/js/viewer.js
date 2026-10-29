@@ -237,6 +237,9 @@ export class Viewer {
   spreadOn() {
     const mode = settings.spread || 'auto';
     if (mode === 'off' || this.pages.length < 2) return false;
+    // The keyboard (in-note search) shrinks the screen: keep the current layout meanwhile.
+    const typing = document.activeElement && document.activeElement.matches('input, textarea');
+    if (typing && this.layoutMode) return this.per === 2;
     const W = this.scroller.clientWidth || window.innerWidth;
     const H = this.scroller.clientHeight || window.innerHeight;
     if (mode === 'on') return W >= 480;
@@ -1385,7 +1388,7 @@ export class Viewer {
         refresh();
       },
     }).catch((e) => {
-      if (gen !== this.gen) return;
+      if (gen !== this.gen || e.message === 'cancelled') return;
       console.warn('handwriting recognition failed', e);
       this.ocrError = String(e.message || e);
     }).finally(() => {

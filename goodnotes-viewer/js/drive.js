@@ -79,6 +79,8 @@ export function nativeAddAccount() {
     const acct = main && main.email && main.email.toLowerCase() === String(r.account).toLowerCase() ? '' : String(r.account);
     setToken(acct, nativeToken(r));
     if (!acct) kv.set('connected', true);
+    // Known (listed in Settings, renewed silently) even if fetching its name fails now.
+    else if (!kv.get('xaccounts', {})[acct]) kv.set('xaccounts', { ...kv.get('xaccounts', {}), [acct]: { name: '', email: acct } });
     return { ok: true, acct };
   });
 }
@@ -107,9 +109,12 @@ export function isConnected() {
 export function account() {
   return kv.get('account', null);
 }
-/** Accounts added later (Android app): [{name, email}]. */
+/**
+ * Accounts added later (Android app): [{key, name, email}]. `key` is the account's name on the
+ * phone (what tokens and note folders use); `email` is its Drive address (usually the same).
+ */
 export function extraAccounts() {
-  return Object.values(kv.get('xaccounts', {}));
+  return Object.entries(kv.get('xaccounts', {})).map(([key, v]) => ({ ...v, key }));
 }
 
 export function startAuth({ silent = false, returnTo = location.hash } = {}) {
@@ -185,6 +190,15 @@ export function disconnect() {
   kv.set('xaccounts', null);
   kv.set('connected', false);
   kv.set('account', null);
+}
+
+/** Drop an added account without revoking (it turned out to be the main account). */
+export function forgetAccount(acct) {
+  if (!acct) return;
+  setToken(acct, null);
+  const all = kv.get('xaccounts', {});
+  delete all[acct];
+  kv.set('xaccounts', all);
 }
 
 /** Disconnect one of the accounts added later. */

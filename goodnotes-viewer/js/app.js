@@ -333,8 +333,9 @@ function trySilentAuth() {
   return true;
 }
 
+let resyncPending = false; // the folders changed while a sync was running
 async function sync({ manual = false } = {}) {
-  if (status.syncing) return;
+  if (status.syncing) { if (sourcesSig() !== syncingSig) resyncPending = true; return; }
   if (!configured()) { if (manual) openSetupGuide(); return; }
   if (!drive.isConnected()) { if (manual) connectDrive(); return; }
   if (!navigator.onLine) { if (manual) toast(t('offlineNow')); renderStatus(); return; }
@@ -362,9 +363,10 @@ async function sync({ manual = false } = {}) {
     if (!drive.account()) drive.fetchAccount().then(() => currentRoute && currentRoute.tab === 'settings' && render()).catch(() => {});
     const sources = settings.sources.slice();
     const sig = sourcesSig(sources);
+    syncingSig = sig;
     const prev = snapshot();
     const { folders, files, failed } = await listSources(sources, prev.sig === sig ? prev : null);
-    if (sourcesSig() !== sig) return; // the folders were changed meanwhile; that change syncs again
+    if (sourcesSig() !== sig) { resyncPending = true; return; } // folders changed meanwhile: read them again
     carryOverReplaced(prev.files || {}, files);
     library.set({ sig, folders, files, syncedAt: Date.now() });
     if (failed.length) {
@@ -377,6 +379,9 @@ async function sync({ manual = false } = {}) {
     for (const id of cache.ids()) {
       if (!id.startsWith('local:') && !files[id]) cache.remove(id);
     }
+    idb.keys('ocr').then((ids) => { // also what was read of notes never saved offline
+      for (const id of ids) if (!files[id] && !/^(local|demo):/.test(id)) idb.del('ocr', id).catch(() => {});
+    }).catch(() => {});
     if (currentRoute && !currentRoute.doc) render({ keepScroll: true });
     const open = viewer.meta;
     if (open && open.source === 'drive' && files[open.id] && files[open.id].modifiedTime !== open.modifiedTime) {
@@ -397,9 +402,12 @@ async function sync({ manual = false } = {}) {
     }
   } finally {
     status.syncing = false;
+    syncingSig = null;
     renderStatus();
+    if (resyncPending) { resyncPending = false; sync({ manual }); }
   }
 }
+let syncingSig = null;
 
 /**
  * Read every note folder. With one folder its contents are the library's top level; with several,
@@ -445,9 +453,9 @@ async function listSources(sources, prev) {
  * reading position, bookmarks, favourite and tab (and shows as updated).
  */
 function carryOverReplaced(oldFiles, newFiles) {
-  const fresh = Object.values(newFiles).filter((f) => !oldFiles[f.id]);
-  if (!fresh.length) return;
   const states = allDocStates();
+  const fresh = Object.values(newFiles).filter((f) => !states[f.id]); // also seen last time next to the old one
+  if (!fresh.length) return;
   for (const o of Object.values(oldFiles)) {
     if (newFiles[o.id] || !states[o.id]) continue;
     const n = fresh.find((f) => f.parent === o.parent && f.name === o.name && !states[f.id]);
@@ -455,6 +463,10 @@ function carryOverReplaced(oldFiles, newFiles) {
     moveDocState(o.id, n.id);
     if (tabs.includes(o.id)) { tabs = tabs.map((id) => (id === o.id ? n.id : id)); saveTabs(); }
     if (activeTab === o.id) activeTab = n.id;
+    if (viewer.meta && viewer.meta.id === o.id) { // reading it now: keep saving to the new id
+      viewer.meta = { ...viewer.meta, id: n.id };
+      viewer.docId = n.id;
+    }
   }
 }
 
@@ -1124,7 +1136,7 @@ async function runOcrAll() {
   ocrAllRunning = true;
   const q = searchQuery.trim();
   let cancelled = false;
-  const stopped = () => cancelled || searchQuery.trim() !== q || !$('#ftresults');
+  const stopped = () => cancelled || !ocrOn() || searchQuery.trim() !== q || !$('#ftresults');
   const show = (text) => {
     const box = $('#ftresults');
     if (!box) return;
@@ -1157,8 +1169,7 @@ async function runOcrAll() {
           doc.destroy();
         }
       } catch (e) {
-        console.warn('handwriting recognition failed', f.name, e);
-        toast(t('ocrFailed'));
+        if (!stopped()) { console.warn('handwriting recognition failed', f.name, e); toast(t('ocrFailed')); }
         break;
       }
     }
@@ -1190,7 +1201,7 @@ function renderSettings() {
         <div class="glist-row">
           <span class="glist-ic blue initial" aria-hidden="true">${esc((x.email || '?')[0].toUpperCase())}</span>
           <span class="glist-label">${esc(x.email)}${x.name ? `<small>${esc(x.name)}</small>` : ''}</span>
-          <button class="pill-btn ghost" data-a="removeacct" data-acct="${esc(x.email)}">${t('disconnect')}</button>
+          <button class="pill-btn ghost" data-a="removeacct" data-acct="${esc(x.key)}">${t('disconnect')}</button>
         </div>`).join('') : ''}
         ${settings.sources.length ? settings.sources.map((src, i) => `
         <button class="glist-row" data-a="srcmenu" data-i="${i}" ${connected ? '' : 'disabled'}>
@@ -1554,11 +1565,13 @@ function openFolderPicker(candidates = null, onClosed = null, { acct = '', index
   const choose = (f) => {
     const list = settings.sources.slice();
     const entry = { root: f.id, name: f.name, acct };
-    if (add && list.some((x) => x.root === f.id)) { toast(t('folderAlready', { name: f.name })); return; }
-    if (add) list.push(entry); else list[Math.min(index, list.length)] = entry;
-    const changed = sourcesSig(list) !== sourcesSig();
+    const at = add ? -1 : Math.min(index, list.length);
+    if (list.some((x, k) => k !== at && x.root === f.id)) { toast(t('folderAlready', { name: f.name })); return; }
+    const replaced = at >= 0 ? list[at] : null;
+    if (add) list.push(entry); else list[at] = entry;
     setSources(list);
-    if (changed) { library.set(null); render(); }
+    // The notes of a replaced folder leave now; the others stay on screen until the sync is done.
+    if (replaced && replaced.root !== f.id) { dropFromLibrary((x) => x.src === replaced.root); render(); }
     toast(t('syncingFolder', { name: f.name }));
     sync({ manual: true });
   };
@@ -1595,6 +1608,15 @@ function openFolderPicker(candidates = null, onClosed = null, { acct = '', index
 }
 
 // ---------------------------------------------------------------------- note folders & accounts
+/** Take a removed folder's (or account's) notes out of the library right away; the rest stays. */
+function dropFromLibrary(gone) {
+  const lib = library.get();
+  if (!lib) return;
+  for (const map of [lib.folders, lib.files]) for (const [id, x] of Object.entries(map)) if (gone(x)) delete map[id];
+  lib.sig = sourcesSig();
+  library.set(lib);
+}
+
 function sourceMenu(i) {
   const src = settings.sources[i];
   if (!src) return;
@@ -1615,7 +1637,7 @@ async function removeSource(i) {
   const ok = await dialog({ title: t('removeFolder'), message: t('removeFolderMsg', { name: src.name }), okText: t('removeFolder'), danger: true });
   if (!ok) return;
   setSources(settings.sources.filter((x) => x !== src));
-  library.set(null);
+  dropFromLibrary((x) => x.src === src.root);
   render({ keepScroll: true });
   sync({ manual: true });
 }
@@ -1625,7 +1647,7 @@ function addSource() {
   const main = drive.account();
   const items = [
     { acct: '', email: main ? main.email : t('connected') },
-    ...drive.extraAccounts().map((x) => ({ acct: x.email, email: x.email })),
+    ...drive.extraAccounts().map((x) => ({ acct: x.key, email: x.email })),
   ].map((a) => ({
     label: t('addFromAccount', { email: a.email }),
     icon: 'folder',
@@ -1646,9 +1668,15 @@ async function addAnotherAccount() {
     if (msg) toast(msg);
     return;
   }
-  await drive.fetchAccount(r.acct).catch(() => {});
+  let acct = r.acct;
+  const acc = acct ? await drive.fetchAccount(acct).catch(() => null) : null;
+  const main = drive.account();
+  if (acc && main && acc.email.toLowerCase() === main.email.toLowerCase()) {
+    drive.forgetAccount(acct); // the main account under another name on the phone (alias)
+    acct = '';
+  }
   render({ keepScroll: true });
-  openFolderPicker(suggestFolders(r.acct), null, { acct: r.acct, add: true });
+  openFolderPicker(suggestFolders(acct), null, { acct, add: true });
 }
 
 async function removeAccount(acct) {
@@ -1657,7 +1685,7 @@ async function removeAccount(acct) {
   if (!ok) return;
   drive.removeAccount(acct);
   const left = settings.sources.filter((x) => x.acct !== acct);
-  if (left.length !== settings.sources.length) { setSources(left); library.set(null); }
+  if (left.length !== settings.sources.length) { setSources(left); dropFromLibrary((x) => x.acct === acct); }
   pushBackgroundConfig();
   render({ keepScroll: true });
   sync();
@@ -1943,6 +1971,7 @@ document.addEventListener('click', (e) => {
       if (!ok) return;
       drive.disconnect(); // every account
       setSources(settings.sources.filter((x) => !x.acct));
+      dropFromLibrary((x) => !!x.acct);
       markReauth(false);
       pushBackgroundConfig({ clear: true });
       render();
@@ -2144,15 +2173,15 @@ async function sendWidget() {
     return;
   }
   send(''); // right away (the app may be on its way to the background), the cover follows
+  let b64 = '';
   try {
     const rec = await idb.get('covers', first.id);
-    widgetCover.key = coverKey;
-    widgetCover.b64 = rec && rec.blob ? await base64Of(rec.blob) : '';
-  } catch {
-    widgetCover.b64 = '';
-  }
-  widgetSent = key;
-  send(widgetCover.b64);
+    b64 = rec && rec.blob ? await base64Of(rec.blob) : '';
+  } catch { /* no cover */ }
+  const now = resumeNotes()[0];
+  if (!now || now.id + '|' + (now.modifiedTime || '') !== coverKey) return; // a newer push owns it
+  if (b64) { widgetCover.key = coverKey; widgetCover.b64 = b64; widgetSent = key; } // no cover yet: try again next time
+  send(b64);
 }
 
 /** A note tapped in the widget. */
