@@ -156,6 +156,7 @@ export class Viewer {
     this.texts = null;
     this.ocr = null;
     this.autoToc = null;
+    this.autoTocJob = null;
     this.ocrLoaded = false;
     this.ocrRunning = false;
     this.ocrWaiting = false;
@@ -1263,7 +1264,7 @@ export class Viewer {
     const pagesOf = await Promise.all(rows.map((r) => this.resolveDest(r.dest).catch(() => -1)));
     if (stale()) return;
     body.innerHTML = `<div class="glist outline">${rows.map((r, k) => `
-      <button class="glist-row" data-k="${k}" style="padding-left:${16 + r.depth * 18}px">
+      <button class="glist-row" data-k="${k}" style="padding-left:${16 + r.depth * 18}px" ${pagesOf[k] >= 0 ? `aria-label="${esc(r.title)}, ${esc(t('pageN', { n: pagesOf[k] + 1 }))}"` : ''}>
         <span class="glist-label">${esc(r.title)}</span>
         <span class="glist-value">${pagesOf[k] >= 0 ? pagesOf[k] + 1 : ''}</span>
       </button>`).join('')}</div>`;
@@ -1275,43 +1276,63 @@ export class Viewer {
     });
   }
 
-  /** No bookmarks in the PDF: chapters found from its contents page, headings or handwriting. */
-  async renderAutoToc(body, stale) {
+  /**
+   * Chapters of the open note when its PDF has no bookmarks: from the cache, or found once. The
+   * search keeps going when the sheet closes (only another note stops it), so a long book isn't
+   * started over each time; onProgress(i, n) reports pages read.
+   */
+  autoTocFor(onProgress) {
     const meta = this.meta;
-    const key = 'toc:' + meta.id;
+    const gen = this.gen;
     const version = (meta.modifiedTime || '') + (ocrOn() ? '+ink' : '');
-    let items = this.autoToc;
-    if (!items) {
+    if (this.autoToc && this.autoToc.version === version) return Promise.resolve(this.autoToc.items);
+    const running = this.autoTocJob;
+    if (running && running.version === version && running.gen === gen) { running.onProgress = onProgress; return running.promise; }
+    const key = 'toc:' + meta.id;
+    const job = { version, gen, onProgress };
+    job.promise = (async () => {
       try {
         const rec = await idb.get('texts', key);
-        if (rec && rec.version === version) items = rec.items;
+        if (rec && rec.version === version) return rec.items;
       } catch { /* not cached */ }
-    }
-    if (stale()) return;
-    if (!items) {
-      const show = (i, n) => {
-        body.innerHTML = `<div class="empty small" role="status"><div class="spinner"></div><p>${esc(t('autoTocFinding', { i, n }))}</p></div>`;
-      };
-      show(0, this.pages.length);
       const ink = ocrOn() ? await loadOcr(meta.id, meta.modifiedTime) : null;
+      let items;
       try {
-        items = await detectToc(this.doc, { ink, onProgress: (i, n) => { if (!stale()) show(i, n); }, isCancelled: stale });
+        items = await detectToc(this.doc, { ink, onProgress: (i, n) => job.onProgress && job.onProgress(i, n), isCancelled: () => gen !== this.gen });
       } catch (e) {
         console.warn('auto contents', e);
         items = [];
       }
-      if (items === null || stale()) return; // the sheet was closed: try again next time
-      idb.put('texts', key, { version, items }).catch(() => {});
-    }
-    this.autoToc = items;
+      if (items) idb.put('texts', key, { version, items }).catch(() => {});
+      return items;
+    })().then((items) => {
+      if (this.autoTocJob === job) this.autoTocJob = null;
+      if (items && gen === this.gen) this.autoToc = { version, items };
+      return items;
+    });
+    this.autoTocJob = job;
+    return job.promise;
+  }
+
+  async renderAutoToc(body, stale) {
+    let status = null;
+    const items = await this.autoTocFor((i, n) => {
+      if (stale()) return;
+      if (!status) { // one live region, updated in place
+        body.innerHTML = '<div class="empty small"><div class="spinner"></div><p role="status"></p></div>';
+        status = $('p', body);
+      }
+      status.textContent = t('autoTocFinding', { i, n });
+    });
+    if (!items || stale()) return;
     if (!items.length) {
-      body.innerHTML = `<div class="empty small"><span data-icon="outline"></span><b>${t('noOutlineTitle')}</b><p>${t('noOutlineText')}</p></div>`;
+      body.innerHTML = `<div class="empty small"><span data-icon="outline"></span><b>${t('noOutlineTitle')}</b><p>${t('noOutlineText')}</p><p>${esc(t('autoTocNone'))}</p></div>`;
       hydrateIcons(body);
       return;
     }
-    body.innerHTML = `<p class="muted small pad autotoc-note">${esc(t('autoTocNote'))}</p>
+    body.innerHTML = `<p class="small pad autotoc-note">${esc(t('autoTocNote'))}</p>
       <div class="glist outline">${items.map((r, k) => `
-      <button class="glist-row" data-k="${k}" style="padding-left:${16 + r.level * 18}px">
+      <button class="glist-row" data-k="${k}" style="padding-left:${16 + r.level * 18}px" aria-label="${esc(r.title)}, ${esc(t('pageN', { n: r.page + 1 }))}">
         <span class="glist-label">${esc(r.title)}</span>
         <span class="glist-value">${r.page + 1}</span>
       </button>`).join('')}</div>`;

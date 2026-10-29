@@ -40,7 +40,7 @@
 · 밤에는 눈부시지 않게 페이지를 어둡게
 · 엄지로 넘기는 페이지 슬라이더, 탭 한 번으로 전체화면
 · 페이지 썸네일, 책갈피, 목차(개요), 플래너 PDF의 링크 이동
-· 목차가 없는 PDF도 장(章)을 자동으로 찾아 바로 이동 (베타)
+· 목차가 없는 PDF도 제목·장 번호를 보고 장(章)을 자동으로 찾아 이동 (베타)
 
 ■ 필요한 페이지만 추출
 페이지 목록에서 원하는 페이지를 골라 PDF 또는 이미지(PNG)로 저장하고, 이미지는 ZIP 파일 하나로 묶을 수도 있습니다.
@@ -103,7 +103,7 @@ Even with the app closed, changed notes are detected and you get a notification;
 · Dark pages for reading at night
 · Thumb-friendly page slider, tap once for full screen
 · Page thumbnails, bookmarks, outline and working links in planner PDFs
-· Chapters found automatically in PDFs without an outline, to jump straight to (beta)
+· Chapters detected automatically from headings in PDFs without an outline (beta)
 
 ■ Export just the pages you need
 Pick pages in the page list and save them as a PDF or as PNG images, optionally bundled into one ZIP file.

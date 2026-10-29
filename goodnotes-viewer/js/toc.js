@@ -71,7 +71,7 @@ function contentsEntries(pages) {
       const found = [];
       for (const l of pages[k].slice(k === i ? head + 1 : 0)) {
         const m = l.text.match(ENTRY);
-        if (m && m[1].length >= 2 && !/^\d+$/.test(m[1])) found.push({ title: m[1].replace(/[\s.·…_\-–—]+$/, ''), printed: +m[2], from: k });
+        if (m && m[1].length >= 2 && !/^\d+$/.test(m[1])) found.push({ title: m[1].replace(/[\s.·…_\-–—]+$/, '').slice(0, 120), printed: +m[2], from: k });
       }
       if (found.length < 2 && k > i) break;
       out.push(...found);
@@ -162,7 +162,7 @@ export async function detectToc(doc, { ink = null, onProgress, isCancelled } = {
   for (let i = 1; i <= doc.numPages; i++) {
     if (isCancelled && isCancelled()) return null;
     try { pages.push(await pageLines(await doc.getPage(i))); } catch { pages.push([]); }
-    if (onProgress && (i % 10 === 0 || i === doc.numPages)) onProgress(i, doc.numPages);
+    if (onProgress && (i < 10 || i % 5 === 0 || i === doc.numPages)) onProgress(i, doc.numPages);
   }
   let labels = null;
   try { labels = await doc.getPageLabels(); } catch { /* none */ }

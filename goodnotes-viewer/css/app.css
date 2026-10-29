@@ -380,7 +380,9 @@ button.glist-row:active, a.glist-row:active, label.glist-row:active { background
 .glist-row .pill-btn { min-height: 40px; }
 .ocrbusy .textbtn { min-height: 44px; }
 /* Korean: break lines between words, not inside them. */
-:lang(ko) .ocrbusy span, :lang(ko) .glist-label small, :lang(ko) .sr-ocr { word-break: keep-all; }
+:lang(ko) .ocrbusy span, :lang(ko) .glist-label small, :lang(ko) .sr-ocr, :lang(ko) .autotoc-note, :lang(ko) .outline .glist-label { word-break: keep-all; }
+.autotoc-note { color: var(--text); }
+@media (min-width: 700px) { .autotoc-note { max-width: 720px; margin-left: auto; margin-right: auto; } }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .glist-ic { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; flex: none; background: var(--accent-tint); color: var(--accent); }
 .glist-ic .ic { width: 18px; height: 18px; }
