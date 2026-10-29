@@ -6,4 +6,5 @@
     <color name="widget_text2">#9AA39F</color>
     <color name="widget_accent">#3CB7A6</color>
     <color name="widget_track">#2E3532</color>
+    <color name="widget_cover">#2E3532</color>
 </resources>

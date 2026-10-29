@@ -376,6 +376,12 @@ button.glist-row:active, a.glist-row:active, label.glist-row:active { background
 .glist-row.stack { flex-wrap: wrap; row-gap: 8px; }
 .glist-row.stack .glist-label { flex: 1 1 calc(100% - 50px); }
 .glist-row.stack .seg { margin-left: 44px; }
+.glist-row.stack .seg button { min-height: 40px; }
+.glist-row .pill-btn { min-height: 40px; }
+.ocrbusy .textbtn { min-height: 44px; }
+/* Korean: break lines between words, not inside them. */
+:lang(ko) .ocrbusy span, :lang(ko) .glist-label small, :lang(ko) .sr-ocr { word-break: keep-all; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .glist-ic { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; flex: none; background: var(--accent-tint); color: var(--accent); }
 .glist-ic .ic { width: 18px; height: 18px; }
 .glist-ic.initial { font-weight: 700; font-size: 15px; }

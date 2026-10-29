@@ -58,7 +58,7 @@ export function mountOverlay(html, cls) {
  * Bottom action sheet (phone) / popover-ish card (wide screens).
  * items: [{label, icon, danger, disabled, onClick}] ; returns a close fn.
  */
-export function actionSheet({ title, subtitle, items }) {
+export function actionSheet({ title, subtitle, items, onCancel }) {
   const html = `
     <div class="asheet" role="dialog">
       ${title ? `<div class="asheet-head"><b>${esc(title)}</b>${subtitle ? `<small>${esc(subtitle)}</small>` : ''}</div>` : ''}
@@ -71,22 +71,24 @@ export function actionSheet({ title, subtitle, items }) {
       <button class="asheet-cancel">${esc(t('cancel'))}</button>
     </div>`;
   const { wrap, close } = mountOverlay(html, 'ov-sheet');
-  wrap.querySelector('.ov-backdrop').onclick = close;
-  wrap.querySelector('.asheet-cancel').onclick = close;
+  const cancel = () => { close(); if (onCancel) onCancel(); }; // also Back / Escape (they press Cancel)
+  wrap.querySelector('.ov-backdrop').onclick = cancel;
+  wrap.querySelector('.asheet-cancel').onclick = cancel;
   wrap.querySelectorAll('.asheet-item').forEach((b) => {
     b.onclick = () => { close(); const it = items[+b.dataset.i]; it.onClick && it.onClick(); };
   });
   return close;
 }
 
+let dialogSeq = 0;
 /** iOS alert-style dialog. Resolves to the input value (prompt), true (confirm) or null. */
 export function dialog({ title, message, input, placeholder, okText = t('ok'), cancelText = t('cancel'), danger = false }) {
   return new Promise((resolve) => {
     const html = `
-      <div class="alert" role="alertdialog">
+      <div class="alert" role="alertdialog" ${title ? `aria-labelledby="dlg${++dialogSeq}t"` : ''} ${message ? `aria-describedby="dlg${dialogSeq}d"` : ''}>
         <div class="alert-body">
-          ${title ? `<b>${esc(title)}</b>` : ''}
-          ${message ? `<p>${esc(message)}</p>` : ''}
+          ${title ? `<b id="dlg${dialogSeq}t">${esc(title)}</b>` : ''}
+          ${message ? `<p id="dlg${dialogSeq}d">${esc(message)}</p>` : ''}
           ${input !== undefined ? `<input class="alert-input" value="${esc(input)}" placeholder="${esc(placeholder || '')}" />` : ''}
         </div>
         <div class="alert-btns">

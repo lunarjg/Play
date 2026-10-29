@@ -1140,7 +1140,7 @@ async function runOcrAll() {
   const show = (text) => {
     const box = $('#ftresults');
     if (!box) return;
-    box.innerHTML = `<div class="ocrbusy"><div class="spinner sm"></div><span>${esc(text)}</span><button class="textbtn" data-x="ocrstop">${t('cancel')}</button></div>`;
+    box.innerHTML = `<div class="ocrbusy" role="status"><div class="spinner sm"></div><span>${esc(text)}</span><button class="textbtn" data-x="ocrstop">${t('cancel')}</button></div>`;
     $('[data-x=ocrstop]', box).onclick = () => { cancelled = true; };
   };
   try {
@@ -1206,8 +1206,7 @@ function renderSettings() {
         ${settings.sources.length ? settings.sources.map((src, i) => `
         <button class="glist-row" data-a="srcmenu" data-i="${i}" ${connected ? '' : 'disabled'}>
           <span class="glist-ic blue">${icon('folder')}</span>
-          <span class="glist-label">${t('noteFolder')}${manyAccounts ? `<small>${esc(src.acct || (acc ? acc.email : ''))}</small>` : ''}</span>
-          <span class="glist-value">${esc(src.name)}</span>${icon('chevronRight', 'chev')}
+          <span class="glist-label">${esc(src.name)}<small>${manyAccounts ? esc(src.acct || (acc ? acc.email : '')) : t('noteFolder')}</small></span>${icon('chevronRight', 'chev')}
         </button>`).join('') : `
         <button class="glist-row" data-a="pickroot" ${connected ? '' : 'disabled'}>
           <span class="glist-ic blue">${icon('folder')}</span>
@@ -1806,12 +1805,9 @@ async function importFiles(fileList) {
     // The same note again (e.g. a report re-exported after editing): offer to update it in place,
     // which keeps its reading position, bookmarks and tab.
     const same = Object.values(localFiles.get()).find((x) => x.name.toLowerCase() === name.toLowerCase());
-    const replace = same && await dialog({
-      title: t('sameNameTitle'),
-      message: t('sameNameMsg', { name: same.name }),
-      okText: t('sameNameReplace'),
-      cancelText: t('sameNameKeep'),
-    });
+    const choice = same ? await askSameName(same.name) : 'keep';
+    if (choice === 'skip') continue; // dismissed: import nothing (not a silent duplicate)
+    const replace = choice === 'replace';
     const id = replace ? same.id : 'local:' + Math.random().toString(36).slice(2, 10);
     if (replace && modifiedTime <= same.modifiedTime) modifiedTime = new Date().toISOString(); // still a newer version
     await cache.putPdf(id, file, modifiedTime);
@@ -1827,6 +1823,21 @@ async function importFiles(fileList) {
   if (replaced && viewer.isOpen && viewer.meta && viewer.meta.id === last) reloadOpenDoc();
   else if (fileList.length === 1) openFromApp(last);
   else go('#/docs/' + LOCAL_FOLDER);
+}
+
+/** Same name as a note already imported: 'replace', 'keep' (both) or 'skip' (dismissed). */
+function askSameName(name) {
+  return new Promise((resolve) => {
+    actionSheet({
+      title: t('sameNameTitle'),
+      subtitle: t('sameNameMsg', { name }),
+      items: [
+        { label: t('sameNameReplace'), icon: 'refresh', onClick: () => resolve('replace') },
+        { label: t('sameNameKeep'), icon: 'plus', onClick: () => resolve('keep') },
+      ],
+      onCancel: () => resolve('skip'),
+    });
+  });
 }
 
 // ====================================================================== viewer glue
@@ -2164,9 +2175,9 @@ async function sendWidget() {
   });
   const first = notes[0];
   const coverKey = first ? first.id + '|' + (first.modifiedTime || '') : '';
-  const key = JSON.stringify(items) + coverKey;
+  const key = JSON.stringify(items) + coverKey + currentLang();
   if (key === widgetSent) return;
-  const send = (cover) => { NATIVE.setWidget(JSON.stringify({ items, cover })); };
+  const send = (cover) => { NATIVE.setWidget(JSON.stringify({ items, cover, title: t('continueReading'), empty: t('widgetEmpty') })); };
   if (!first || widgetCover.key === coverKey) {
     widgetSent = key;
     send(first ? widgetCover.b64 : '');

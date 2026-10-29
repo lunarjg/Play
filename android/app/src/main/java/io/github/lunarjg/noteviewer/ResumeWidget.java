@@ -3,6 +3,7 @@ package io.github.lunarjg.noteviewer;
 import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
+import android.os.Bundle;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -42,6 +43,12 @@ public class ResumeWidget extends AppWidgetProvider {
         update(ctx, mgr, ids);
     }
 
+    /** Resized: show as many recent notes as fit. */
+    @Override
+    public void onAppWidgetOptionsChanged(Context ctx, AppWidgetManager mgr, int id, Bundle options) {
+        update(ctx, mgr, new int[] {id});
+    }
+
     private static SharedPreferences prefs(Context ctx) {
         return ctx.getSharedPreferences("widget", Context.MODE_PRIVATE);
     }
@@ -72,6 +79,11 @@ public class ResumeWidget extends AppWidgetProvider {
                         .put("pages", Math.max(0, it.optInt("pages", 0))));
             }
             cover = o.optString("cover", "");
+            // Texts in the app's own language (it can differ from the phone's).
+            prefs(ctx).edit()
+                    .putString("title", clip(o.optString("title", ""), 40))
+                    .putString("empty", clip(o.optString("empty", ""), 80))
+                    .apply();
         } catch (JSONException e) {
             clean = new JSONArray();
         }
@@ -84,12 +96,15 @@ public class ResumeWidget extends AppWidgetProvider {
 
     /** A cover the launcher refuses (too much bitmap memory) must not break the widget for good. */
     private static void update(Context ctx, AppWidgetManager mgr, int[] ids) {
-        try {
-            mgr.updateAppWidget(ids, build(ctx));
-        } catch (RuntimeException e) {
-            //noinspection ResultOfMethodCallIgnored
-            coverFile(ctx).delete();
-            mgr.updateAppWidget(ids, build(ctx));
+        for (int id : ids) {
+            int height = mgr.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 110);
+            try {
+                mgr.updateAppWidget(id, build(ctx, height));
+            } catch (RuntimeException e) {
+                //noinspection ResultOfMethodCallIgnored
+                coverFile(ctx).delete();
+                mgr.updateAppWidget(id, build(ctx, height));
+            }
         }
     }
 
@@ -118,8 +133,14 @@ public class ResumeWidget extends AppWidgetProvider {
         }
     }
 
-    private static RemoteViews build(Context ctx) {
+    /** heightDp: the widget's height, deciding how many of the three notes fit. */
+    private static RemoteViews build(Context ctx, int heightDp) {
         RemoteViews v = new RemoteViews(ctx.getPackageName(), R.layout.widget_resume);
+        String title = prefs(ctx).getString("title", "");
+        String empty = prefs(ctx).getString("empty", "");
+        if (!title.isEmpty()) v.setTextViewText(R.id.header, title);
+        if (!empty.isEmpty()) v.setTextViewText(R.id.empty, empty);
+        int rows = heightDp >= 175 ? 3 : heightDp >= 145 ? 2 : 1;
         Intent launch = ctx.getPackageManager().getLaunchIntentForPackage(ctx.getPackageName());
         if (launch != null) {
             v.setOnClickPendingIntent(R.id.header, PendingIntent.getActivity(ctx, 0, launch,
@@ -133,7 +154,7 @@ public class ResumeWidget extends AppWidgetProvider {
         }
         v.setViewVisibility(R.id.empty, items.length() == 0 ? View.VISIBLE : View.GONE);
         for (int i = 0; i < ROWS.length; i++) {
-            JSONObject it = items.optJSONObject(i);
+            JSONObject it = i < rows ? items.optJSONObject(i) : null;
             if (it == null) {
                 v.setViewVisibility(ROWS[i], View.GONE);
                 continue;

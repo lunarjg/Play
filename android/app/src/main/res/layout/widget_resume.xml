@@ -26,8 +26,7 @@
         android:gravity="center_vertical"
         android:text="@string/widget_empty"
         android:textColor="@color/widget_text2"
-        android:textSize="13sp"
-        android:visibility="gone" />
+        android:textSize="13sp" />
 
     <LinearLayout
         android:id="@+id/row0"
@@ -35,7 +34,8 @@
         android:layout_height="0dp"
         android:layout_weight="1"
         android:minHeight="64dp"
-        android:orientation="horizontal">
+        android:orientation="horizontal"
+        android:visibility="gone">
 
         <ImageView
             android:id="@+id/cover"

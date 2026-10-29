@@ -1344,8 +1344,8 @@ export class Viewer {
     const n = this.pages.length;
     const done = doneCount(this.ocr);
     let status = '';
-    if (ocrOn() && done < n && this.ocrError) status = `<div class="sr-ocr">${esc(t('ocrFailed'))}</div>`;
-    else if (ocrOn() && done < n) status = `<div class="sr-ocr"><div class="spinner sm"></div>${esc(this.ocrWaiting ? t('ocrPreparing') : t('ocrProgress', { i: done, n }))}</div>`;
+    if (ocrOn() && done < n && this.ocrError) status = `<div class="sr-ocr" role="status">${esc(t('ocrFailed'))}</div>`;
+    else if (ocrOn() && done < n) status = `<div class="sr-ocr" role="status"><div class="spinner sm"></div>${esc(this.ocrWaiting ? t('ocrPreparing') : t('ocrProgress', { i: done, n }))}</div>`;
     else if (!ocrOn() && ocrSupported()) status = `<button class="sr-ocr on" data-act="ocr-enable">${icon('pen')}<span>${esc(t('ocrEnable'))}</span></button>`;
     if (!hits.length) {
       this.searchResults.innerHTML = `<div class="sr-empty">${t('noResults', { q: esc(q) })}${ocrOn() ? '' : `<small>${t('handwritingNote')}</small>`}</div>${status}`;
@@ -1353,7 +1353,7 @@ export class Viewer {
     }
     const line = (s) => esc(s.replace(/\s+/g, ' '));
     this.searchResults.innerHTML = `<div class="sr-head">${t('nResults', { n: hits.length })}</div>${status}` + hits.slice(0, 300).map((h, k) => `
-      <button class="sr-row" data-k="${k}"><b>${t('pageN', { n: h.page + 1 })}${h.box ? ` <i>${icon('pen')}</i>` : ''}</b>
+      <button class="sr-row" data-k="${k}"><b>${t('pageN', { n: h.page + 1 })}${h.box ? ` <i>${icon('pen')}</i><span class="sr-only">${esc(t('ocrInk'))}</span>` : ''}</b>
       <span>…${line(h.text.slice(Math.max(0, h.at - 24), h.at))}<mark>${line(h.text.slice(h.at, h.end))}</mark>${line(h.text.slice(h.end, h.end + 40))}…</span></button>`).join('');
     $$('.sr-row', this.searchResults).forEach((b) => {
       b.onclick = () => this.gotoHit(+b.dataset.k);
