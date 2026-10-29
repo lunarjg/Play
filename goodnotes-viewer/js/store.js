@@ -166,7 +166,7 @@ export const cache = {
     writeJSON('cacheIndex', cacheIndex);
   },
   async remove(id) {
-    await Promise.all([idb.del('pdfs', id), idb.del('covers', id), idb.del('texts', id), idb.del('ocr', id)]);
+    await Promise.all([idb.del('pdfs', id), idb.del('covers', id), idb.del('texts', id), idb.del('texts', 'toc:' + id), idb.del('ocr', id)]);
     delete cacheIndex[id];
     writeJSON('cacheIndex', cacheIndex);
   },

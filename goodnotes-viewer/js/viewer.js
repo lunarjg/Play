@@ -4,12 +4,13 @@
 // working PDF links.
 
 import { openPdf, renderToCanvas, extractText } from './pdf.js';
-import { docState, updateDocState, kv, settings, saveSettings } from './store.js';
+import { docState, updateDocState, kv, settings, saveSettings, idb } from './store.js';
 import { $, $$, esc, toast, dialog, actionSheet, mountOverlay, fmtDate, fmtSize } from './ui.js';
 import { icon, hydrateIcons } from './icons.js';
 import { extractPdf, pageToPng, makeZip, saveFile, safeFileName } from './export.js';
 import { t } from './i18n.js';
 import { ocrSupported, ocrOn, loadOcr, indexDoc, doneCount, findAll, boxFor } from './ocr.js';
+import { detectToc } from './toc.js';
 
 const PAD = 10; // side/top padding at zoom 1 (CSS px)
 const GAP = 14; // gap between pages at zoom 1
@@ -154,6 +155,7 @@ export class Viewer {
     this.docId = null;
     this.texts = null;
     this.ocr = null;
+    this.autoToc = null;
     this.ocrLoaded = false;
     this.ocrRunning = false;
     this.ocrWaiting = false;
@@ -1249,11 +1251,7 @@ export class Viewer {
     const stale = () => gen !== this.gen || this.sheetTab !== 'outline' || this.sheet.hidden; // moved on meanwhile
     try { outline = await this.doc.getOutline(); } catch { /* ignore */ }
     if (stale()) return;
-    if (!outline || !outline.length) {
-      body.innerHTML = `<div class="empty small"><span data-icon="outline"></span><b>${t('noOutlineTitle')}</b><p>${t('noOutlineText')}</p></div>`;
-      hydrateIcons(body);
-      return;
-    }
+    if (!outline || !outline.length) { this.renderAutoToc(body, stale); return; }
     const rows = [];
     const walk = (items, depth) => {
       for (const it of items) {
@@ -1274,6 +1272,51 @@ export class Viewer {
         const i = pagesOf[+b.dataset.k];
         if (i >= 0) { this.closeSheet(); this.goToPage(i, { instant: true }); }
       };
+    });
+  }
+
+  /** No bookmarks in the PDF: chapters found from its contents page, headings or handwriting. */
+  async renderAutoToc(body, stale) {
+    const meta = this.meta;
+    const key = 'toc:' + meta.id;
+    const version = (meta.modifiedTime || '') + (ocrOn() ? '+ink' : '');
+    let items = this.autoToc;
+    if (!items) {
+      try {
+        const rec = await idb.get('texts', key);
+        if (rec && rec.version === version) items = rec.items;
+      } catch { /* not cached */ }
+    }
+    if (stale()) return;
+    if (!items) {
+      const show = (i, n) => {
+        body.innerHTML = `<div class="empty small" role="status"><div class="spinner"></div><p>${esc(t('autoTocFinding', { i, n }))}</p></div>`;
+      };
+      show(0, this.pages.length);
+      const ink = ocrOn() ? await loadOcr(meta.id, meta.modifiedTime) : null;
+      try {
+        items = await detectToc(this.doc, { ink, onProgress: (i, n) => { if (!stale()) show(i, n); }, isCancelled: stale });
+      } catch (e) {
+        console.warn('auto contents', e);
+        items = [];
+      }
+      if (items === null || stale()) return; // the sheet was closed: try again next time
+      idb.put('texts', key, { version, items }).catch(() => {});
+    }
+    this.autoToc = items;
+    if (!items.length) {
+      body.innerHTML = `<div class="empty small"><span data-icon="outline"></span><b>${t('noOutlineTitle')}</b><p>${t('noOutlineText')}</p></div>`;
+      hydrateIcons(body);
+      return;
+    }
+    body.innerHTML = `<p class="muted small pad autotoc-note">${esc(t('autoTocNote'))}</p>
+      <div class="glist outline">${items.map((r, k) => `
+      <button class="glist-row" data-k="${k}" style="padding-left:${16 + r.level * 18}px">
+        <span class="glist-label">${esc(r.title)}</span>
+        <span class="glist-value">${r.page + 1}</span>
+      </button>`).join('')}</div>`;
+    $$('.glist-row', body).forEach((b) => {
+      b.onclick = () => { this.closeSheet(); this.goToPage(items[+b.dataset.k].page, { instant: true }); };
     });
   }
 

@@ -40,6 +40,7 @@
 · 밤에는 눈부시지 않게 페이지를 어둡게
 · 엄지로 넘기는 페이지 슬라이더, 탭 한 번으로 전체화면
 · 페이지 썸네일, 책갈피, 목차(개요), 플래너 PDF의 링크 이동
+· 목차가 없는 PDF도 장(章)을 자동으로 찾아 바로 이동 (베타)
 
 ■ 필요한 페이지만 추출
 페이지 목록에서 원하는 페이지를 골라 PDF 또는 이미지(PNG)로 저장하고, 이미지는 ZIP 파일 하나로 묶을 수도 있습니다.
@@ -102,6 +103,7 @@ Even with the app closed, changed notes are detected and you get a notification;
 · Dark pages for reading at night
 · Thumb-friendly page slider, tap once for full screen
 · Page thumbnails, bookmarks, outline and working links in planner PDFs
+· Chapters found automatically in PDFs without a table of contents (beta)
 
 ■ Export just the pages you need
 Pick pages in the page list and save them as a PDF or as PNG images, optionally bundled into one ZIP file.
@@ -164,6 +166,7 @@ Drive access is read-only; the app never modifies or deletes your files.
 · 夜でも眩しくないダークページ
 · ページスライダー、タップ一回で全画面
 · サムネイル、しおり、目次、プランナー PDF のリンク
+· 目次のない PDF でも章を自動で見つけてすぐ移動（ベータ）
 
 ■ 必要なページだけ書き出し
 ページ一覧で選んだページを PDF または PNG 画像で保存。画像は 1 つの ZIP にまとめることもできます。
@@ -226,6 +229,7 @@ Drive access is read-only; the app never modifies or deletes your files.
 · 夜间不刺眼的深色页面
 · 页面滑块，单击即可全屏
 · 缩略图、书签、目录以及规划本 PDF 中的链接
+· 没有目录的 PDF 也能自动识别章节并跳转（测试版）
 
 ■ 只导出需要的页面
 在页面列表中选择页面，保存为 PDF 或 PNG 图片，图片也可以打包为一个 ZIP 文件。
@@ -288,6 +292,7 @@ Incluso con la app cerrada, detecta las notas que cambian y te avisa; con Wi‑F
 · Páginas oscuras para leer de noche
 · Barra de páginas, un toque para pantalla completa
 · Miniaturas, marcadores, índice y enlaces en agendas PDF
+· Capítulos detectados automáticamente en PDF sin índice (beta)
 
 ■ Exporta solo las páginas que necesitas
 Elige páginas en la lista y guárdalas como PDF o como imágenes PNG, también juntas en un archivo ZIP.
