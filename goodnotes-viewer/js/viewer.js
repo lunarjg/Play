@@ -154,7 +154,15 @@ export class Viewer {
     this.maxRatio = Math.min(4, Math.max(...this.pages.map((p) => p.h / p.w)));
     // Zoomed in or pinching: don't pull the page away; lay out again once back at full view.
     if (this.zoom > 1.001 || this.pinch) { this.relayoutPending = true; return; }
-    this.relayoutAt(Math.max(0, this.current));
+    if (this.single) { this.relayoutAt(Math.max(0, this.current)); return; }
+    // Keep the spot being read where it is on screen (not the top of its page).
+    const h = this.scroller.clientHeight;
+    const y = this.scroller.scrollTop + h / 2;
+    const i = this.pageAt(y);
+    const frac = this.pages[i] ? (y - this.tops[i]) / Math.max(1, this.pages[i].height) : 0;
+    this.layout();
+    if (this.pages[i]) this.scroller.scrollTop = this.tops[i] + frac * this.pages[i].height - h / 2;
+    this.update();
   }
 
   /** Replace the document with a newer version, keeping the reading position. */
@@ -644,8 +652,8 @@ export class Viewer {
     if (!text || !p.el || !p.el.isConnected) return;
     const div = document.createElement('div');
     div.className = 'sr-only';
-    div.textContent = text.slice(0, 20000);
-    p.el.appendChild(div);
+    div.textContent = t('pageN', { n: p.i + 1 }) + '. ' + text.slice(0, 20000); // where one page ends
+    p.el.insertBefore(div, p.el.querySelector('.plink')); // the text before the page's links
   }
 
   async addLinks(p, page) {

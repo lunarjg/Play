@@ -382,12 +382,17 @@ button.glist-row:active, a.glist-row:active, label.glist-row:active { background
 /* Rows whose three-way switch would squeeze the label: the switch goes on its own line. */
 .glist-row.stack { flex-wrap: wrap; row-gap: 8px; }
 .glist-row.stack .glist-label { flex: 1 1 calc(100% - 50px); }
-.glist-row.stack .seg { margin-left: 44px; }
-.glist-row.stack .seg button { min-height: 40px; }
+.glist-row.stack .seg { margin-left: 44px; max-width: calc(100% - 44px); grid-auto-columns: auto; }
+.glist-row.stack .seg button { min-height: 40px; white-space: normal; }
+/* A switch beside its label: with large text or long words it moves below instead of squeezing it. */
+.glist-row:has(> .seg) { flex-wrap: wrap; row-gap: 8px; }
+.glist-row:has(> .seg) .glist-label { flex: 1 1 7em; }
+.glist-row:has(> .seg) > .seg { margin-left: auto; max-width: 100%; }
+.glist-row:has(> .seg) > .seg button { min-height: 40px; }
 .glist-row .pill-btn { min-height: 40px; }
 .ocrbusy .textbtn { min-height: 44px; }
 /* Korean: break lines between words, not inside them. */
-:lang(ko) .ocrbusy span, :lang(ko) .glist-label small, :lang(ko) .sr-ocr, :lang(ko) .autotoc-note, :lang(ko) .outline .glist-label { word-break: keep-all; }
+:lang(ko) .ocrbusy span, :lang(ko) .glist-label, :lang(ko) .glist-label small, :lang(ko) #toast span, :lang(ko) .sr-ocr, :lang(ko) .autotoc-note, :lang(ko) .outline .glist-label { word-break: keep-all; }
 .autotoc-note { color: var(--text); }
 @media (min-width: 700px) { .autotoc-note { max-width: 720px; margin-left: auto; margin-right: auto; } }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -779,6 +784,11 @@ body.selecting .dock { display: none; }
   transition: opacity .2s, transform .2s;
 }
 #toast.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+#toast span { min-width: 0; overflow-wrap: anywhere; } /* a long address wraps inside the box */
+/* Narrow phones: the sync chip shows only its icon (its name stays for screen readers). */
+@media (max-width: 400px) {
+  .hdr .syncline > span:not(.spinner):not(.warn), .hdr .syncline .warn > span { display: none; }
+}
 #toast button { color: var(--marker); font-weight: 800; white-space: nowrap; padding: 10px 8px; margin: -10px -8px -10px 0; } /* bigger touch target */
 body.in-viewer #toast { bottom: calc(84px + var(--sab)); }
 

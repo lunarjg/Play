@@ -577,7 +577,7 @@ async function addRepo(prefill = '') {
   if (!e) { retry(t('ghBadUrl')); return; }
   if (e.only === 'releases' && !NATIVE) { toast(t('ghReleaseWeb'), { duration: 5000 }); return; }
   if (!navigator.onLine) { toast(t('noInternet')); return; }
-  toast(t('ghChecking'));
+  toast(t('ghChecking'), { duration: 30_000 }); // the answer replaces it
   let r;
   let key;
   try {
