@@ -437,7 +437,6 @@ async function sync({ manual = false } = {}) {
     carryOverReplaced(prev.files || {}, files);
     library.set({ sig, folders, files, syncedAt: Date.now() });
     saveCursors(); // only once the library they lead on from is saved
-    const complete = !failed.length; // every folder read: the background check may start from this list
     if (failed.length) {
       status.error = t('acctFailed', { email: failed.map((x) => x.acct).join(', ') });
       if (manual) toast(status.error);
@@ -448,7 +447,7 @@ async function sync({ manual = false } = {}) {
     sweepGone((id) => !/^(local|demo|gh):/.test(id) && !files[id]);
     if (currentRoute && !currentRoute.doc) render({ keepScroll: true });
     offerNewVersion(files);
-    pushBackgroundConfig({ listed: complete });
+    pushBackgroundConfig({ listed: true, failed });
     maybeAskNotifications();
     await importBackgroundUpdates(); // reuse files the background check already downloaded
     prefetch();
@@ -2839,7 +2838,7 @@ document.addEventListener('keydown', (e) => {
  * listed: sent right after every folder was read (a sync that succeeded); the background check
  * then forgets what it learnt about folders by itself and starts again from this list.
  */
-function pushBackgroundConfig({ clear = false, listed = false } = {}) {
+function pushBackgroundConfig({ clear = false, listed = false, failed = [] } = {}) {
   if (!NATIVE || !NATIVE.setBackgroundSync) return;
   const lib = snapshot();
   const main = drive.account();
@@ -2855,11 +2854,13 @@ function pushBackgroundConfig({ clear = false, listed = false } = {}) {
     const single = settings.sources.length === 1 ? settings.sources[0].root : null;
     for (const f of Object.values(lib.folders || {})) {
       const a = byAcct.get(f.acct || '');
-      if (!a || f.repo || a.roots.includes(f.id)) continue;
+      if (!a || f.repo) continue;
+      if (hidden[f.id] === true) a.hidden.push(f.id); // a whole note folder may be deleted too
+      if (a.roots.includes(f.id)) continue;
       a.folders[f.id] = f.parent === ROOT && single ? single : f.parent; // one folder: its top is the library's
-      if (hidden[f.id] === true) a.hidden.push(f.id);
     }
-    for (const a of byAcct.values()) a.listed = listed;
+    // Per account: one that couldn't be read keeps what the background check learnt.
+    for (const [key, a] of byAcct) a.listed = listed && !failed.some((x) => (x.acct || '') === key);
   }
   const driveOn = drive.isConnected() && settings.sources.length > 0;
   NATIVE.setBackgroundSync(JSON.stringify({

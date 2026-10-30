@@ -67,6 +67,13 @@ public class SyncWorker extends Worker {
     private static final String SCOPE = "https://www.googleapis.com/auth/drive.readonly";
     private static final String FOLDER_MIME = "application/vnd.google-apps.folder";
     private static final int MAX_DOWNLOADS_PER_RUN = 25;
+    private static final int MAX_CHANGES = 20_000;
+    /** The page's settings version when this run started (see configure). */
+    private long genAtStart;
+
+    private boolean configChanged() {
+        return prefs(getApplicationContext()).getLong("configGen", 0) != genAtStart;
+    }
     private static final long MAX_FILE_BYTES = 80L * 1024 * 1024;
 
     public SyncWorker(@NonNull Context context, @NonNull WorkerParameters params) {
@@ -140,6 +147,7 @@ public class SyncWorker extends Worker {
                 .putString("roots", roots.toString())
                 .putString("pageTokens", keep.toString())
                 .putString("tree", keepTree.toString())
+                .putLong("configGen", sp.getLong("configGen", 0) + 1)
                 .remove("found") // 1.15.0 and before: a plain list of folders
                 .putBoolean("download", cfg.optBoolean("download", true))
                 .putBoolean("downloadWifiOnly", cfg.optBoolean("downloadWifiOnly", true))
@@ -294,19 +302,24 @@ public class SyncWorker extends Worker {
             }
             if (added) {
                 synchronized (LOCK) { // only add starting points; the page may have changed others meanwhile
-                    JSONObject now = json(sp.getString("pageTokens", "{}"));
-                    JSONObject roots = json(sp.getString("roots", "{}"));
-                    for (java.util.Iterator<String> it = tokens.keys(); it.hasNext(); ) {
-                        String k = it.next();
-                        if (!now.has(k) && roots.has(k)) now.put(k, tokens.opt(k));
+                    try {
+                        JSONObject now = json(sp.getString("pageTokens", "{}"));
+                        JSONObject roots = json(sp.getString("roots", "{}"));
+                        for (java.util.Iterator<String> it = tokens.keys(); it.hasNext(); ) {
+                            String k = it.next();
+                            if (!now.has(k) && roots.has(k)) now.put(k, tokens.opt(k));
+                        }
+                        sp.edit().putString("pageTokens", now.toString()).apply();
+                    } catch (Exception ignored) {
+                        // next run
                     }
-                    sp.edit().putString("pageTokens", now.toString()).apply();
                 }
             }
             return Result.success();
         }
-        String rootsAtStart = sp.getString("roots", "{}");
+        genAtStart = sp.getLong("configGen", 0);
         JSONObject tree = json(sp.getString("tree", "{}")); // per account: {folder id: parent id or OUT}
+        JSONObject legacyFound = json(sp.getString("found", "{}")); // from 1.15 until the app sends its folders
         boolean download = sp.getBoolean("download", true)
                 && !(sp.getBoolean("downloadWifiOnly", true) && isMetered(ctx));
         List<String> names = new ArrayList<>();
@@ -324,7 +337,7 @@ public class SyncWorker extends Worker {
             }
             if (token == null) continue; // needs the user to reconnect in the app
             try {
-                checkAccount(ctx, acct, a, token, tokens, tree, download, downloads, names);
+                checkAccount(ctx, acct, a, token, tokens, tree, legacyFound, download, downloads, names);
             } catch (HttpError err) {
                 if (err.code == 401) {
                     try {
@@ -335,6 +348,7 @@ public class SyncWorker extends Worker {
                     retry = true;
                 } else if (err.code == 400 || err.code == 404 || err.code == 410) {
                     tokens.remove(acct); // stale page token: start a new baseline
+                    tree.remove(acct); // and take the page's folders again
                 }
             } catch (IOException e) {
                 retry = true;
@@ -343,8 +357,8 @@ public class SyncWorker extends Worker {
             }
         }
         synchronized (LOCK) {
-            // The page changed the folders meanwhile: its new settings win; next run starts from them.
-            if (rootsAtStart.equals(sp.getString("roots", "{}"))) {
+            // The page sent new settings meanwhile: they win; the next run starts from them.
+            if (!configChanged()) {
                 sp.edit().putString("pageTokens", tokens.toString()).putString("tree", tree.toString()).apply();
             }
         }
@@ -362,7 +376,8 @@ public class SyncWorker extends Worker {
 
     /** Changes in one account since its last check: record (and download) updated PDFs. */
     private void checkAccount(Context ctx, String acct, JSONObject a, String token, JSONObject tokens,
-                              JSONObject trees, boolean download, int[] downloads, List<String> names) throws Exception {
+                              JSONObject trees, JSONObject legacyFound, boolean download, int[] downloads,
+                              List<String> names) throws Exception {
         String pageToken = tokens.optString(acct, null);
         if (pageToken == null) {
             // First run: remember "now" and report changes from here on.
@@ -370,16 +385,25 @@ public class SyncWorker extends Worker {
             tokens.put(acct, r.getString("startPageToken"));
             return;
         }
-        Set<String> roots = toSet(a.optJSONArray("roots"));
+        Set<String> roots = new java.util.LinkedHashSet<>(toSet(a.optJSONArray("roots")));
         Set<String> hidden = toSet(a.optJSONArray("hidden")); // folders deleted in the app
         // Every known folder with its parent: the page's list, then what changes taught here.
         JSONObject tree = trees.optJSONObject(acct);
+        // Settings from 1.15 (before the app was opened after the update) have no parents: count
+        // their folders as inside the first notes folder for now, and don't keep that guess.
+        boolean legacy = tree == null && !a.has("folders");
         if (tree == null) {
             tree = new JSONObject();
             JSONObject listed = a.optJSONObject("folders");
             for (java.util.Iterator<String> it = listed == null ? null : listed.keys(); it != null && it.hasNext(); ) {
                 String id = it.next();
                 tree.put(id, listed.optString(id));
+            }
+            if (legacy && !roots.isEmpty()) {
+                String root = roots.iterator().next();
+                Set<String> old = toSet(a.optJSONArray("folderIds"));
+                old.addAll(toSet(legacyFound.optJSONArray(acct)));
+                for (String id : old) if (!roots.contains(id)) tree.put(id, root);
             }
         }
         List<JSONObject> changes = new ArrayList<>();
@@ -392,8 +416,15 @@ public class SyncWorker extends Worker {
             JSONArray page = r.optJSONArray("changes");
             for (int i = 0; page != null && i < page.length(); i++) {
                 JSONObject f = page.getJSONObject(i).optJSONObject("file");
-                if (f != null) changes.add(f);
+                String mime = f == null ? "" : f.optString("mimeType");
+                if (FOLDER_MIME.equals(mime) || "application/pdf".equals(mime)) changes.add(f); // only what matters
             }
+            if (changes.size() > MAX_CHANGES) { // too far behind: start again from now, the app reads in full
+                tokens.remove(acct);
+                trees.remove(acct);
+                return;
+            }
+            if (isStopped()) return; // time is up: these changes are read again next run
             next = r.has("nextPageToken") ? r.getString("nextPageToken") : null;
             if (r.has("newStartPageToken")) newStart = r.getString("newStartPageToken");
         }
@@ -429,7 +460,8 @@ public class SyncWorker extends Worker {
 
         boolean finished = true;
         for (JSONObject f : updated.values()) {
-            if (isStopped()) { finished = false; break; } // time limit / network lost: resume next run
+            // Time limit / network lost, or the app changed the settings (e.g. disconnected): next run.
+            if (isStopped() || configChanged()) { finished = false; break; }
             String id = f.optString("id");
             if (known(ctx, id, f.optString("modifiedTime"))) continue;
             JSONObject entry = new JSONObject()
@@ -451,7 +483,7 @@ public class SyncWorker extends Worker {
             }
             if (putEntry(ctx, id, entry)) names.add(f.optString("name").replaceAll("(?i)\\.pdf$", ""));
         }
-        trees.put(acct, tree);
+        if (!legacy) trees.put(acct, tree);
         if (newStart != null && finished) tokens.put(acct, newStart); // else re-read these changes
     }
 

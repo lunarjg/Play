@@ -187,7 +187,8 @@ async function revokeHeld(held, email) {
   if (held && native) native.clearToken(held.accessToken);
   if (!tok && native) {
     try {
-      const r = await askNative(false, email);
+      // The app may be closing and never answer: give up after 10 s.
+      const r = await Promise.race([askNative(false, email), new Promise((res) => setTimeout(() => res(null), 10_000))]);
       tok = r && r.token ? r.token : '';
       if (tok) native.clearToken(tok);
     } catch { tok = ''; }
