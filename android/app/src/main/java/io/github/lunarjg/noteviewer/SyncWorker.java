@@ -86,6 +86,17 @@ public class SyncWorker extends Worker {
      * the GitHub repositories (see GitHub.check).
      */
     static void configure(Context ctx, JSONObject cfg) {
+        synchronized (LOCK) {
+            configureLocked(ctx, cfg);
+        }
+    }
+
+    /** Guards the stored settings shared by the page (configure) and the worker. */
+    private static final Object LOCK = new Object();
+    /** In "tree": a folder that left the notes folders (moved out or trashed). */
+    private static final String OUT = "";
+
+    private static void configureLocked(Context ctx, JSONObject cfg) {
         SharedPreferences sp = prefs(ctx);
         // Disconnected from Google: drop what was fetched first (GitHub checks may go on).
         if (cfg.optBoolean("clear", false)) clearAll(ctx);
@@ -99,10 +110,10 @@ public class SyncWorker extends Worker {
         // An account whose note folders changed starts a new baseline; one no longer listed is forgotten.
         JSONObject tokens = json(sp.getString("pageTokens", "{}"));
         JSONObject oldRoots = json(sp.getString("roots", "{}"));
-        JSONObject oldFound = json(sp.getString("found", "{}"));
+        JSONObject oldTree = json(sp.getString("tree", "{}"));
         JSONObject roots = new JSONObject();
         JSONObject keep = new JSONObject();
-        JSONObject keepFound = new JSONObject(); // sub-folders found earlier, only while the roots stay
+        JSONObject keepTree = new JSONObject(); // folders learnt from changes, only while the roots stay
         for (int i = 0; i < accounts.length(); i++) {
             try {
                 JSONObject a = accounts.optJSONObject(i);
@@ -113,9 +124,9 @@ public class SyncWorker extends Worker {
                 roots.put(acct, sig);
                 if (!sig.equals(oldRoots.optString(acct, null))) continue;
                 if (tokens.has(acct)) keep.put(acct, tokens.getString(acct));
-                // The page listed every folder it has just read ("listed"): that list replaces the
-                // ones found here, so a folder moved away, deleted or hidden in the app stays out.
-                if (oldFound.has(acct) && !a.optBoolean("listed")) keepFound.put(acct, oldFound.get(acct));
+                // The page has just read every folder ("listed"): its list replaces what was learnt
+                // here; otherwise what was learnt here is newer than the page's list.
+                if (oldTree.has(acct) && !a.optBoolean("listed")) keepTree.put(acct, oldTree.get(acct));
             } catch (Exception ignored) {
                 // malformed entry: it simply gets a new baseline
             }
@@ -128,7 +139,8 @@ public class SyncWorker extends Worker {
                 .putLong("githubWait", cfg.optLong("githubWait", 0))
                 .putString("roots", roots.toString())
                 .putString("pageTokens", keep.toString())
-                .putString("found", keepFound.toString())
+                .putString("tree", keepTree.toString())
+                .remove("found") // 1.15.0 and before: a plain list of folders
                 .putBoolean("download", cfg.optBoolean("download", true))
                 .putBoolean("downloadWifiOnly", cfg.optBoolean("downloadWifiOnly", true))
                 .putBoolean("notify", cfg.optBoolean("notify", true))
@@ -234,7 +246,7 @@ public class SyncWorker extends Worker {
             //noinspection ResultOfMethodCallIgnored
             for (File f : files) f.delete();
         }
-        prefs(ctx).edit().remove("pageTokens").remove("found").remove("pendingNames").apply();
+        prefs(ctx).edit().remove("pageTokens").remove("found").remove("tree").remove("pendingNames").apply();
     }
 
     /** Whether GitHub changes were announced since the last call (then cleared). */
@@ -280,10 +292,21 @@ public class SyncWorker extends Worker {
                     // next run
                 }
             }
-            if (added) sp.edit().putString("pageTokens", tokens.toString()).apply();
+            if (added) {
+                synchronized (LOCK) { // only add starting points; the page may have changed others meanwhile
+                    JSONObject now = json(sp.getString("pageTokens", "{}"));
+                    JSONObject roots = json(sp.getString("roots", "{}"));
+                    for (java.util.Iterator<String> it = tokens.keys(); it.hasNext(); ) {
+                        String k = it.next();
+                        if (!now.has(k) && roots.has(k)) now.put(k, tokens.opt(k));
+                    }
+                    sp.edit().putString("pageTokens", now.toString()).apply();
+                }
+            }
             return Result.success();
         }
-        JSONObject found = json(sp.getString("found", "{}")); // sub-folders discovered here, per account
+        String rootsAtStart = sp.getString("roots", "{}");
+        JSONObject tree = json(sp.getString("tree", "{}")); // per account: {folder id: parent id or OUT}
         boolean download = sp.getBoolean("download", true)
                 && !(sp.getBoolean("downloadWifiOnly", true) && isMetered(ctx));
         List<String> names = new ArrayList<>();
@@ -301,7 +324,7 @@ public class SyncWorker extends Worker {
             }
             if (token == null) continue; // needs the user to reconnect in the app
             try {
-                checkAccount(ctx, acct, a, token, tokens, found, download, downloads, names);
+                checkAccount(ctx, acct, a, token, tokens, tree, download, downloads, names);
             } catch (HttpError err) {
                 if (err.code == 401) {
                     try {
@@ -319,7 +342,12 @@ public class SyncWorker extends Worker {
                 // malformed answer: skip this account this time
             }
         }
-        sp.edit().putString("pageTokens", tokens.toString()).putString("found", found.toString()).apply();
+        synchronized (LOCK) {
+            // The page changed the folders meanwhile: its new settings win; next run starts from them.
+            if (rootsAtStart.equals(sp.getString("roots", "{}"))) {
+                sp.edit().putString("pageTokens", tokens.toString()).putString("tree", tree.toString()).apply();
+            }
+        }
         JSONArray github = jsonArray(sp.getString("github", "[]"));
         if (github.length() > 0 && !isStopped()) {
             int before = names.size();
@@ -334,7 +362,7 @@ public class SyncWorker extends Worker {
 
     /** Changes in one account since its last check: record (and download) updated PDFs. */
     private void checkAccount(Context ctx, String acct, JSONObject a, String token, JSONObject tokens,
-                              JSONObject found, boolean download, int[] downloads, List<String> names) throws Exception {
+                              JSONObject trees, boolean download, int[] downloads, List<String> names) throws Exception {
         String pageToken = tokens.optString(acct, null);
         if (pageToken == null) {
             // First run: remember "now" and report changes from here on.
@@ -343,36 +371,60 @@ public class SyncWorker extends Worker {
             return;
         }
         Set<String> roots = toSet(a.optJSONArray("roots"));
-        Set<String> folders = toSet(a.optJSONArray("roots"));
-        folders.addAll(toSet(a.optJSONArray("folderIds")));
-        folders.addAll(toSet(found.optJSONArray(acct)));
-        Map<String, JSONObject> updated = new LinkedHashMap<>();
+        Set<String> hidden = toSet(a.optJSONArray("hidden")); // folders deleted in the app
+        // Every known folder with its parent: the page's list, then what changes taught here.
+        JSONObject tree = trees.optJSONObject(acct);
+        if (tree == null) {
+            tree = new JSONObject();
+            JSONObject listed = a.optJSONObject("folders");
+            for (java.util.Iterator<String> it = listed == null ? null : listed.keys(); it != null && it.hasNext(); ) {
+                String id = it.next();
+                tree.put(id, listed.optString(id));
+            }
+        }
+        List<JSONObject> changes = new ArrayList<>();
         String next = pageToken;
         String newStart = null;
         while (next != null) {
             JSONObject r = getJson(token, API + "/changes?pageToken=" + enc(next)
                     + "&pageSize=1000&spaces=drive&includeRemoved=false&fields="
                     + enc("nextPageToken,newStartPageToken,changes(fileId,file(id,name,mimeType,modifiedTime,size,parents,trashed))"));
-            JSONArray changes = r.optJSONArray("changes");
-            for (int i = 0; changes != null && i < changes.length(); i++) {
-                JSONObject f = changes.getJSONObject(i).optJSONObject("file");
-                if (f == null) continue;
-                String mime = f.optString("mimeType");
-                String parent = f.optBoolean("trashed") ? null : firstParentIn(f.optJSONArray("parents"), folders);
-                if (parent == null) {
-                    // A folder moved out of the notes folders or trashed: its notes are no longer ours.
-                    if (FOLDER_MIME.equals(mime) && !roots.contains(f.optString("id"))) folders.remove(f.optString("id"));
-                    continue;
-                }
-                if (FOLDER_MIME.equals(mime)) {
-                    folders.add(f.optString("id"));
-                } else if ("application/pdf".equals(mime)) {
-                    f.put("parent", parent);
-                    updated.put(f.optString("id"), f);
-                }
+            JSONArray page = r.optJSONArray("changes");
+            for (int i = 0; page != null && i < page.length(); i++) {
+                JSONObject f = page.getJSONObject(i).optJSONObject("file");
+                if (f != null) changes.add(f);
             }
             next = r.has("nextPageToken") ? r.getString("nextPageToken") : null;
             if (r.has("newStartPageToken")) newStart = r.getString("newStartPageToken");
+        }
+        // Folders first, until nothing moves (a folder may be listed before the one it moved into).
+        for (int pass = 0; pass < 20; pass++) {
+            boolean moved = false;
+            for (JSONObject f : changes) {
+                if (!FOLDER_MIME.equals(f.optString("mimeType"))) continue;
+                String id = f.optString("id");
+                if (roots.contains(id)) continue;
+                String parent = f.optBoolean("trashed") ? null : firstParentIn(f.optJSONArray("parents"), tree, roots);
+                String now = parent == null ? (tree.has(id) ? OUT : null) : parent;
+                if (now != null && !now.equals(tree.optString(id, null))) {
+                    tree.put(id, now);
+                    moved = true;
+                }
+            }
+            if (!moved) break;
+        }
+        Map<String, JSONObject> updated = new LinkedHashMap<>();
+        for (JSONObject f : changes) {
+            if (f.optBoolean("trashed") || !"application/pdf".equals(f.optString("mimeType"))) continue;
+            JSONArray parents = f.optJSONArray("parents");
+            for (int i = 0; parents != null && i < parents.length(); i++) {
+                String p = parents.optString(i);
+                if (tracked(p, tree, roots, hidden)) {
+                    f.put("parent", p);
+                    updated.put(f.optString("id"), f);
+                    break;
+                }
+            }
         }
 
         boolean finished = true;
@@ -399,7 +451,7 @@ public class SyncWorker extends Worker {
             }
             if (putEntry(ctx, id, entry)) names.add(f.optString("name").replaceAll("(?i)\\.pdf$", ""));
         }
-        found.put(acct, new JSONArray(folders));
+        trees.put(acct, tree);
         if (newStart != null && finished) tokens.put(acct, newStart); // else re-read these changes
     }
 
@@ -517,12 +569,28 @@ public class SyncWorker extends Worker {
         }
     }
 
-    private static String firstParentIn(JSONArray parents, Set<String> folders) {
+    /** The first of `parents` that is a notes folder or a folder known to be inside one. */
+    private static String firstParentIn(JSONArray parents, JSONObject tree, Set<String> roots) {
         for (int i = 0; parents != null && i < parents.length(); i++) {
             String p = parents.optString(i);
-            if (folders.contains(p)) return p;
+            if (roots.contains(p) || (tree.has(p) && !OUT.equals(tree.optString(p)))) return p;
         }
         return null;
+    }
+
+    /**
+     * Whether a folder is inside the notes folders now: its chain of parents reaches a notes
+     * folder without passing a folder that left them or that the user deleted in the app.
+     */
+    private static boolean tracked(String id, JSONObject tree, Set<String> roots, Set<String> hidden) {
+        for (int depth = 0; depth < 64 && id != null; depth++) {
+            if (hidden.contains(id)) return false;
+            if (roots.contains(id)) return true;
+            String parent = tree.optString(id, null);
+            if (parent == null || OUT.equals(parent)) return false;
+            id = parent;
+        }
+        return false;
     }
 
     private static Set<String> toSet(String json) {

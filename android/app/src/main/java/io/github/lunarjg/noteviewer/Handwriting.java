@@ -38,6 +38,9 @@ final class Handwriting {
     private synchronized TextRecognizer client(String script) {
         TextRecognizer r = recognizers.get(script);
         if (r == null) {
+            // The app's language changed: let go of the other model (each holds its own memory).
+            for (TextRecognizer old : recognizers.values()) old.close();
+            recognizers.clear();
             if ("ja".equals(script)) r = TextRecognition.getClient(new JapaneseTextRecognizerOptions.Builder().build());
             else if ("zh".equals(script)) r = TextRecognition.getClient(new ChineseTextRecognizerOptions.Builder().build());
             else r = TextRecognition.getClient(new KoreanTextRecognizerOptions.Builder().build());

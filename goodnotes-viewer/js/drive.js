@@ -46,11 +46,7 @@ export function nativeAuthorize(interactive, acct = '') {
   const started = gen(acct);
   // Name the account once it is known, so a token never comes back for a different one.
   const email = acct || (account() && account().email) || '';
-  const ask = (name) => new Promise((resolve) => {
-    const id = String(++nativeSeq);
-    nativeWaiters.set(id, resolve);
-    native.authorize(!!interactive, id, name);
-  });
+  const ask = (name) => askNative(interactive, name);
   const p = ask(email).then((r) => {
     // The main account's Drive address may not be its name on the phone (alias, letter case):
     // with no other account to confuse it with, let Play services pick it as before 1.13.
@@ -179,32 +175,57 @@ export function consumeAuthResponse() {
  * Revoke the grant at Google (the app disappears from the account's connected apps), then drop
  * the token. Best effort: offline or already expired is fine.
  */
-function revoke(acct) {
-  const t = token(acct);
-  setToken(acct, null);
-  if (!t) return Promise.resolve(false); // nothing to revoke with: Google may still list the app
-  if (native) native.clearToken(t.accessToken);
-  return fetch('https://oauth2.googleapis.com/revoke?token=' + encodeURIComponent(t.accessToken), {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-  }).then((res) => res.ok, () => false);
+/**
+ * Ask Google to revoke a grant; resolves to whether it confirmed. `held` is the token the
+ * account had; in the app an expired one is renewed silently first (Google needs a working one),
+ * without storing anything: the account is already disconnected here.
+ */
+async function revokeHeld(held, email) {
+  let tok = held && held.expiresAt - Date.now() > 60_000 ? held.accessToken : '';
+  if (held && native) native.clearToken(held.accessToken);
+  if (!tok && native) {
+    try {
+      const r = await askNative(false, email);
+      tok = r && r.token ? r.token : '';
+      if (tok) native.clearToken(tok);
+    } catch { tok = ''; }
+  }
+  if (!tok) return false; // nothing to revoke with: Google may still list the app
+  try {
+    const res = await fetch('https://oauth2.googleapis.com/revoke?token=' + encodeURIComponent(tok), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      signal: AbortSignal.timeout ? AbortSignal.timeout(10_000) : undefined,
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+function askNative(interactive, name) {
+  return new Promise((resolve) => {
+    const id = String(++nativeSeq);
+    nativeWaiters.set(id, resolve);
+    native.authorize(!!interactive, id, name);
+  });
 }
 
 /**
- * Disconnect every account. Resolves to true when Google confirmed every revocation; false means
- * the user should remove the app in their Google Account (offline, or no working token).
+ * Disconnect every account: done here at once (nothing waits for the network). Returns a promise
+ * of whether Google confirmed every revocation; false means the user should remove the app in
+ * their Google Account (offline, or no working token).
  */
-export async function disconnect() {
+export function disconnect() {
+  const main = account();
   const accts = ['', ...Object.keys(kv.get('xaccounts', {}))];
-  // Google revokes only with a working token: in the app, renew an expired one silently first.
-  if (native) await Promise.all(accts.map((a) => (hasValidToken(a) ? null : nativeAuthorize(false, a).catch(() => null))));
-  for (const a of accts) forgetPending(a);
-  const done = accts.map(revoke);
+  const held = accts.map((a) => ({ t: token(a), email: a || (main && main.email) || '' }));
+  for (const a of accts) { forgetPending(a); setToken(a, null); }
   kv.set('xtokens', null);
   kv.set('xaccounts', null);
   kv.set('connected', false);
   kv.set('account', null);
-  return (await Promise.all(done)).every(Boolean);
+  return Promise.all(held.map((h) => revokeHeld(h.t, h.email))).then((all) => all.every(Boolean));
 }
 
 /** Drop an added account without revoking (it turned out to be the main account). */
@@ -217,16 +238,16 @@ export function forgetAccount(acct) {
   kv.set('xaccounts', all);
 }
 
-/** Disconnect one of the accounts added later. Resolves like disconnect(). */
-export async function removeAccount(acct) {
-  if (!acct) return true;
-  if (native && !hasValidToken(acct)) await nativeAuthorize(false, acct).catch(() => null);
+/** Disconnect one of the accounts added later, at once. Returns a promise like disconnect(). */
+export function removeAccount(acct) {
+  if (!acct) return Promise.resolve(true);
+  const held = token(acct);
   forgetPending(acct);
-  const done = revoke(acct);
+  setToken(acct, null);
   const all = kv.get('xaccounts', {});
   delete all[acct];
   kv.set('xaccounts', all);
-  return done;
+  return revokeHeld(held, acct);
 }
 
 async function request(url, { signal, acct = '' } = {}, retried = false) {

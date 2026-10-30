@@ -436,6 +436,7 @@ async function sync({ manual = false } = {}) {
     if (sourcesSig() !== sig) { resyncPending = true; return; } // folders changed meanwhile: read them again
     carryOverReplaced(prev.files || {}, files);
     library.set({ sig, folders, files, syncedAt: Date.now() });
+    const complete = !failed.length; // every folder read: the background check may start from this list
     if (failed.length) {
       status.error = t('acctFailed', { email: failed.map((x) => x.acct).join(', ') });
       if (manual) toast(status.error);
@@ -449,7 +450,7 @@ async function sync({ manual = false } = {}) {
     if (open && open.source === 'drive' && files[open.id] && files[open.id].modifiedTime !== open.modifiedTime) {
       toast(t('newVersion'), { action: t('refresh'), onAction: () => reloadOpenDoc() });
     }
-    pushBackgroundConfig();
+    pushBackgroundConfig({ listed: complete });
     maybeAskNotifications();
     await importBackgroundUpdates(); // reuse files the background check already downloaded
     prefetch();
@@ -1974,7 +1975,7 @@ async function removeAccount(acct) {
   pushBackgroundConfig();
   render({ keepScroll: true });
   sync();
-  if (!(await revoked)) toast(t('revokeFailed'), { duration: 8000 });
+  if (!(await revoked)) toast(t('revokeFailed'), { duration: 10000 });
 }
 
 /** Show a bundled static page (privacy policy, licenses) in a sheet. */
@@ -2269,14 +2270,14 @@ document.addEventListener('click', (e) => {
   else if (act === 'disconnect') {
     dialog({ title: t('disconnectTitle'), message: t('disconnectMsg'), okText: t('disconnect'), danger: true }).then(async (ok) => {
       if (!ok) return;
-      const revoked = await drive.disconnect(); // every account
+      const revoked = drive.disconnect(); // every account, at once; Google answers later
       setSources(settings.sources.filter((x) => !x.acct));
       dropFromLibrary((x) => !!x.acct);
       markReauth(false);
       pushBackgroundConfig({ clear: true });
       render();
       // Disconnected here either way; Google's list of connected apps may still show it.
-      if (!revoked) toast(t('revokeFailed'), { duration: 8000 });
+      if (!(await revoked)) toast(t('revokeFailed'), { duration: 10000 });
     });
   } else if (act === 'pickroot') openFolderPicker(suggestFolders());
   else if (act === 'srcmenu') sourceMenu(+a.dataset.i);
@@ -2698,21 +2699,31 @@ document.addEventListener('keydown', (e) => {
  * The Android app checks Drive about every 15 minutes even while closed (SyncWorker), using the
  * Drive changes feed. It needs the notes folder and its subfolders, plus the user's rules.
  */
-function pushBackgroundConfig({ clear = false } = {}) {
+/**
+ * listed: sent right after every folder was read (a sync that succeeded); the background check
+ * then forgets what it learnt about folders by itself and starts again from this list.
+ */
+function pushBackgroundConfig({ clear = false, listed = false } = {}) {
   if (!NATIVE || !NATIVE.setBackgroundSync) return;
   const lib = snapshot();
   const main = drive.account();
-  // One entry per account: its note folders and every folder below them seen so far.
+  // One entry per account: its note folders, the folders below them with their parent, and the
+  // folders deleted in the app (they and what is below them stay quiet).
   const byAcct = new Map();
   for (const src of settings.sources) {
-    if (!byAcct.has(src.acct)) byAcct.set(src.acct, { acct: src.acct || (main && main.email) || '', roots: [], folderIds: [], listed: false });
+    if (!byAcct.has(src.acct)) byAcct.set(src.acct, { acct: src.acct || (main && main.email) || '', roots: [], folders: {}, hidden: [], listed: false });
     byAcct.get(src.acct).roots.push(src.root);
   }
   if (lib.sig === sourcesSig()) {
-    for (const f of Object.values(allFolders())) { // hidden folders stay quiet
-      if (!f.virtual && !f.repo && byAcct.has(f.acct || '')) byAcct.get(f.acct || '').folderIds.push(f.id);
+    const hidden = hiddenMap();
+    const single = settings.sources.length === 1 ? settings.sources[0].root : null;
+    for (const f of Object.values(lib.folders || {})) {
+      const a = byAcct.get(f.acct || '');
+      if (!a || f.repo || a.roots.includes(f.id)) continue;
+      a.folders[f.id] = f.parent === ROOT && single ? single : f.parent; // one folder: its top is the library's
+      if (hidden[f.id] === true) a.hidden.push(f.id);
     }
-    for (const a of byAcct.values()) a.listed = true; // complete: the background check may forget others
+    for (const a of byAcct.values()) a.listed = listed;
   }
   const driveOn = drive.isConnected() && settings.sources.length > 0;
   NATIVE.setBackgroundSync(JSON.stringify({

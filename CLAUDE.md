@@ -19,7 +19,12 @@ APK is handed over:
      verification, store listing, security log), Google Play / Google API User Data policy.
 2. Verify each finding against the code (reproduce when possible); fix only what is real,
    test, commit, push, wait for CI, then send the APK (and AAB when relevant).
-3. Tell the owner in Korean what the reviewers found, what was fixed, and what was left and why.
+3. **Last, an adversarial Codex review** (the owner's request): run OpenAI Codex through the
+   codex-plugin-cc companion script in adversarial-review mode on the same diff, e.g.
+   `node <codex-plugin-cc>/plugins/codex/scripts/codex-companion.mjs adversarial-review --base <last reviewed> --wait "<focus>"`
+   (clone https://github.com/openai/codex-plugin-cc; install `@openai/codex`; the owner logs in with
+   `codex login --device-auth`). Verify its findings like the others and fix what is real.
+4. Tell the owner in Korean what the reviewers found, what was fixed, and what was left and why.
 
 ## Project facts
 - Web app in `goodnotes-viewer/` (vanilla ES modules, no build), bundled into the Android app
