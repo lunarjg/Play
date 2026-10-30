@@ -806,7 +806,7 @@ async function applyAccount(acct, sources, single, folders, files, token) {
     };
     for (const id of arrived) {
       if (!folders[id] || within(id)) continue; // left again in the same batch, or read with its parent
-      const tree = await drive.listTree(id, null, acct);
+      const tree = await drive.listTree(id, null, acct, { stopAt: chosen });
       const src = folders[id].src;
       for (const x of [...Object.values(tree.folders), ...Object.values(tree.files)]) x.src = src;
       Object.assign(folders, tree.folders);
@@ -823,6 +823,7 @@ async function applyAccount(acct, sources, single, folders, files, token) {
  */
 async function listSources(sources, prev) {
   const single = sources.length === 1;
+  const chosen = new Set(sources.map((x) => x.root)); // a note folder inside another is read on its own
   const folders = {};
   const files = {};
   const failed = [];
@@ -833,7 +834,7 @@ async function listSources(sources, prev) {
         scanned++;
         status.detail = t('foldersScanned', { n: scanned });
         renderStatus();
-      }, src.acct);
+      }, src.acct, { stopAt: chosen });
       for (const x of [...Object.values(tree.folders), ...Object.values(tree.files)]) {
         x.src = src.root;
         if (x.parent === src.root) x.parent = single ? ROOT : src.root;

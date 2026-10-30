@@ -280,8 +280,19 @@ public class SyncWorker extends Worker {
         Context ctx = getApplicationContext();
         SharedPreferences sp = prefs(ctx);
         if (!sp.getBoolean("enabled", false)) return Result.success();
-        JSONArray accounts = jsonArray(sp.getString("accounts", "[]"));
-        JSONObject tokens = json(sp.getString("pageTokens", "{}"));
+        // One consistent snapshot of the page's settings and their version (configure writes
+        // them together under the same lock); results are kept only if the version still holds.
+        JSONArray accounts;
+        JSONObject tokens;
+        JSONObject tree;
+        JSONObject legacyFound;
+        synchronized (LOCK) {
+            genAtStart = sp.getLong("configGen", 0);
+            accounts = jsonArray(sp.getString("accounts", "[]"));
+            tokens = json(sp.getString("pageTokens", "{}"));
+            tree = json(sp.getString("tree", "{}")); // per account: {folder id: parent id or OUT}
+            legacyFound = json(sp.getString("found", "{}")); // from 1.15 until the app sends its folders
+        }
         // The app is open and syncing by itself; leave the changes for the next run. Only start
         // counting changes from now for accounts that have no starting point yet, or the changes
         // made before the first run with the app closed would never be noticed.
@@ -302,6 +313,7 @@ public class SyncWorker extends Worker {
             }
             if (added) {
                 synchronized (LOCK) { // only add starting points; the page may have changed others meanwhile
+                    if (configChanged()) return Result.success(); // new settings: the next run starts from them
                     try {
                         JSONObject now = json(sp.getString("pageTokens", "{}"));
                         JSONObject roots = json(sp.getString("roots", "{}"));
@@ -317,9 +329,6 @@ public class SyncWorker extends Worker {
             }
             return Result.success();
         }
-        genAtStart = sp.getLong("configGen", 0);
-        JSONObject tree = json(sp.getString("tree", "{}")); // per account: {folder id: parent id or OUT}
-        JSONObject legacyFound = json(sp.getString("found", "{}")); // from 1.15 until the app sends its folders
         boolean download = sp.getBoolean("download", true)
                 && !(sp.getBoolean("downloadWifiOnly", true) && isMetered(ctx));
         List<String> names = new ArrayList<>();

@@ -86,12 +86,19 @@ export function nativeAuthorize(interactive, acct = '') {
  */
 export function nativeAddAccount() {
   if (!native || !native.addAccount) return Promise.resolve({ ok: false, error: 'not_native' });
-  // An account just disconnected may be picked again: let its revocation land first.
-  return Promise.all([...revoking.values()]).then(() => new Promise((resolve) => {
-    const id = String(++nativeSeq);
-    nativeWaiters.set(id, resolve);
-    native.addAccount(id);
-  })).then((r) => {
+  const started = gen('');
+  // An account just disconnected may be picked again: let every revocation land first (also
+  // ones that start while waiting).
+  const settled = async () => { while (revoking.size) await Promise.all([...revoking.values()]); };
+  return settled().then(() => {
+    if (gen('') !== started || !isConnected()) return { error: 'canceled' }; // disconnected meanwhile
+    return new Promise((resolve) => {
+      const id = String(++nativeSeq);
+      nativeWaiters.set(id, resolve);
+      native.addAccount(id);
+    });
+  }).then((r) => {
+    if (gen('') !== started || !isConnected()) return { ok: false, error: 'canceled' };
     if (!r.token || !r.account) return { ok: false, error: r.error || 'failed' };
     const main = account();
     const acct = main && main.email && main.email.toLowerCase() === String(r.account).toLowerCase() ? '' : String(r.account);
@@ -446,7 +453,7 @@ export const FOLDER_TYPE = FOLDER;
 /**
  * Walk the backup folder breadth-first and return every sub-folder and PDF.
  */
-export async function listTree(rootId, onProgress, acct = '') {
+export async function listTree(rootId, onProgress, acct = '', { stopAt = null } = {}) {
   const folders = {};
   const files = {};
   let queue = [rootId];
@@ -464,6 +471,7 @@ export async function listTree(rootId, onProgress, acct = '') {
       for (const { id, items } of results) {
         for (const it of items) {
           if (it.mimeType === FOLDER) {
+            if (stopAt && stopAt.has(it.id)) continue; // another chosen note folder: read on its own
             folders[it.id] = { id: it.id, name: it.name, parent: id, modifiedTime: it.modifiedTime, acct };
             next.push(it.id);
           } else {
