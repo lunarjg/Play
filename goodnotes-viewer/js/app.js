@@ -432,10 +432,11 @@ async function sync({ manual = false } = {}) {
     const sig = sourcesSig(sources);
     syncingSig = sig;
     const prev = snapshot();
-    const { folders, files, failed } = await listSources(sources, prev);
+    const { folders, files, failed, saveCursors } = await readLibrary(sources, prev, sig);
     if (sourcesSig() !== sig) { resyncPending = true; return; } // folders changed meanwhile: read them again
     carryOverReplaced(prev.files || {}, files);
     library.set({ sig, folders, files, syncedAt: Date.now() });
+    saveCursors(); // only once the library they lead on from is saved
     const complete = !failed.length; // every folder read: the background check may start from this list
     if (failed.length) {
       status.error = t('acctFailed', { email: failed.map((x) => x.acct).join(', ') });
@@ -446,10 +447,7 @@ async function sync({ manual = false } = {}) {
     // Drop offline copies of notes that were deleted from Drive.
     sweepGone((id) => !/^(local|demo|gh):/.test(id) && !files[id]);
     if (currentRoute && !currentRoute.doc) render({ keepScroll: true });
-    const open = viewer.meta;
-    if (open && open.source === 'drive' && files[open.id] && files[open.id].modifiedTime !== open.modifiedTime) {
-      toast(t('newVersion'), { action: t('refresh'), onAction: () => reloadOpenDoc() });
-    }
+    offerNewVersion(files);
     pushBackgroundConfig({ listed: complete });
     maybeAskNotifications();
     await importBackgroundUpdates(); // reuse files the background check already downloaded
@@ -528,10 +526,7 @@ async function syncGithub({ manual = false, force = false } = {}) {
     if ((manual || force) && r.failed.length) toast(ghErrorText(r.failed[0]), { duration: 5000 });
     sweepGone((id) => id.startsWith('gh:') && !r.files[id]);
     if (currentRoute && !currentRoute.doc) render({ keepScroll: true });
-    const open = viewer.meta;
-    if (open && open.source === 'github' && r.files[open.id] && r.files[open.id].modifiedTime !== open.modifiedTime) {
-      toast(t('newVersion'), { action: t('refresh'), onAction: () => reloadOpenDoc() });
-    }
+    offerNewVersion(r.files);
     sendWidget();
     pushBackgroundConfig();
     prefetch();
@@ -644,6 +639,131 @@ async function removeRepo(i) {
   pushBackgroundConfig();
   sendWidget();
   render({ keepScroll: true });
+}
+
+// ---------------------------------------------------------------------- Drive: changes only
+const FULL_READ_EVERY = 24 * 3600_000; // a full read now and then, in case anything was missed
+
+/**
+ * The library as Drive has it now. Usually only what changed since last time is asked for (one
+ * request per account when nothing did), from where each account's changes list stood; the
+ * folders are read in full the first time, when the note folders change, once a day, or when
+ * the saved place is no longer valid. Returns {folders, files, failed, saveCursors}.
+ */
+async function readLibrary(sources, prev, sig) {
+  const accts = [...new Set(sources.map((x) => x.acct || ''))];
+  const cur = kv.get('cursors', null);
+  const recent = cur && cur.sig === sig && prev.sig === sig && prev.syncedAt && Date.now() - (cur.fullAt || 0) < FULL_READ_EVERY;
+  if (recent && accts.every((a) => cur.tokens && cur.tokens[a])) {
+    try {
+      const r = await applyChanges(sources, prev, cur.tokens);
+      return { ...r, saveCursors: () => kv.set('cursors', { ...cur, tokens: { ...cur.tokens, ...r.tokens } }) };
+    } catch (e) {
+      if (e instanceof drive.AuthError) throw e;
+      console.warn('changes: reading the folders again', e);
+    }
+  }
+  // Take each account's place first, so what changes during the read is caught next time.
+  const tokens = {};
+  await Promise.all(accts.map(async (a) => {
+    // Without a place the next sync simply reads in full again.
+    try { tokens[a] = await drive.startCursor(a); } catch (e) { if (e instanceof drive.AuthError && !a) throw e; }
+  }));
+  const r = await listSources(sources, prev);
+  for (const f of r.failed) delete tokens[f.acct || '']; // read in full again next time
+  return { ...r, saveCursors: () => kv.set('cursors', { sig, fullAt: r.failed.length ? 0 : Date.now(), tokens }) };
+}
+
+/**
+ * Apply each account's changes since `tokens` to the library `prev`. A folder that comes into a
+ * note folder is read in full (its notes didn't change, so they aren't in the list); one that
+ * leaves (moved out, trashed, deleted) takes everything below it along.
+ */
+async function applyChanges(sources, prev, tokens) {
+  const single = sources.length === 1;
+  const folders = { ...prev.folders };
+  const files = { ...prev.files };
+  const failed = [];
+  const next = {};
+  for (const acct of [...new Set(sources.map((x) => x.acct || ''))]) {
+    let list;
+    try {
+      list = await drive.listChanges(tokens[acct], acct);
+    } catch (e) {
+      if (e instanceof drive.CursorError || !acct) throw e; // the main account: as a full read would
+      console.warn('changes of', acct, e);
+      failed.push(...sources.filter((x) => (x.acct || '') === acct));
+      continue;
+    }
+    const roots = sources.filter((x) => (x.acct || '') === acct).map((x) => x.root);
+    const mine = (x) => x && (x.acct || '') === acct;
+    const inside = (id) => roots.includes(id) || mine(folders[id]);
+    const placeOf = (driveParent) => (roots.includes(driveParent) ? (single ? ROOT : driveParent) : driveParent);
+    const srcOf = (driveParent) => (roots.includes(driveParent) ? driveParent : (folders[driveParent] || {}).src || '');
+    const parentIn = (f) => (f && !f.trashed ? (f.parents || []).find(inside) : undefined);
+    const drop = (id) => { // a folder and everything below it
+      const gone = new Set([id]);
+      for (let grew = true; grew;) {
+        grew = false;
+        for (const x of Object.values(folders)) if (!gone.has(x.id) && gone.has(x.parent)) { gone.add(x.id); grew = true; }
+      }
+      for (const fid of gone) delete folders[fid];
+      for (const x of Object.values(files)) if (gone.has(x.parent)) delete files[x.id];
+    };
+    const arrived = [];
+    // Folders first, until nothing moves (a folder may be listed before the one it moved into).
+    for (let pass = 0; pass < 20; pass++) {
+      let moved = false;
+      for (const c of list.changes) {
+        const f = c.file;
+        const id = c.fileId || (f && f.id);
+        if (!id || roots.includes(id)) continue;
+        const isFolder = f ? f.mimeType === drive.FOLDER_TYPE : !!folders[id];
+        if (!isFolder) continue;
+        const p = c.removed ? undefined : parentIn(f);
+        if (p === undefined) {
+          if (mine(folders[id])) { drop(id); moved = true; }
+          continue;
+        }
+        const was = folders[id];
+        const now = { id, name: f.name, parent: placeOf(p), modifiedTime: f.modifiedTime, acct, src: srcOf(p) };
+        if (!was) arrived.push(id);
+        if (!was || was.name !== now.name || was.parent !== now.parent || was.src !== now.src) { folders[id] = now; moved = true; }
+      }
+      if (!moved) break;
+    }
+    for (const c of list.changes) {
+      const f = c.file;
+      const id = c.fileId || (f && f.id);
+      if (!id || folders[id] || (f && f.mimeType === drive.FOLDER_TYPE)) continue;
+      const p = c.removed || !f || f.mimeType !== 'application/pdf' ? undefined : parentIn(f);
+      if (p === undefined) { if (mine(files[id])) delete files[id]; continue; }
+      const was = files[id] || {};
+      files[id] = {
+        ...was,
+        id,
+        name: String(f.name || '').replace(/\.pdf$/i, ''),
+        parent: placeOf(p),
+        modifiedTime: f.modifiedTime,
+        size: Number(f.size || 0),
+        thumb: f.thumbnailLink || '',
+        source: 'drive',
+        acct,
+        src: srcOf(p),
+      };
+    }
+    // Folders that came in from elsewhere: their notes and sub-folders, read in full.
+    for (const id of arrived) {
+      if (!folders[id]) continue; // left again in the same batch
+      const tree = await drive.listTree(id, null, acct);
+      const src = folders[id].src;
+      for (const x of [...Object.values(tree.folders), ...Object.values(tree.files)]) x.src = src;
+      Object.assign(folders, tree.folders);
+      Object.assign(files, tree.files);
+    }
+    next[acct] = list.next || tokens[acct];
+  }
+  return { folders, files, failed, tokens: next };
 }
 
 /**
@@ -1094,6 +1214,7 @@ function restoreHidden(ids) {
     else delete hidden[id];
   }
   kv.set('hidden', hidden);
+  pushBackgroundConfig();
 }
 
 function openHiddenList() {
@@ -1184,7 +1305,9 @@ async function deleteItems(items) {
     }
     updateDocState(it.id, { fav: false });
   }
-  kv.set('hidden', hidden);
+  // Re-read what is stored: another change may have landed while the copies were being removed.
+  kv.set('hidden', { ...hiddenMap(), ...hidden });
+  pushBackgroundConfig(); // deleted folders go quiet in the background check at once
   // Re-read: a PDF imported while the copies were being removed must stay.
   const now = localFiles.get();
   for (const id of dropped) delete now[id];
@@ -1970,6 +2093,7 @@ async function removeAccount(acct) {
   const ok = await dialog({ title: t('removeAcctTitle'), message: t('removeAcctMsg', { email: acct }), okText: t('disconnect'), danger: true });
   if (!ok) return;
   const revoked = drive.removeAccount(acct);
+  kv.set('cursors', null); // its changes list is gone: read the folders again in full
   const left = settings.sources.filter((x) => x.acct !== acct);
   if (left.length !== settings.sources.length) { setSources(left); dropFromLibrary((x) => x.acct === acct); }
   pushBackgroundConfig();
@@ -2198,6 +2322,15 @@ async function openDoc(id, page) {
   }
 }
 
+/** The open note has a newer version: offer it, once per version (not again at every sync). */
+function offerNewVersion(files) {
+  const open = viewer.meta;
+  const f = open && files[open.id];
+  if (!f || !remote(open) || f.modifiedTime === open.modifiedTime || open.offered === f.modifiedTime) return;
+  open.offered = f.modifiedTime;
+  toast(t('newVersion'), { action: t('refresh'), onAction: () => reloadOpenDoc() });
+}
+
 async function reloadOpenDoc(force = false) {
   const meta = viewer.meta;
   if (!meta) return;
@@ -2218,6 +2351,8 @@ async function reloadOpenDoc(force = false) {
       blob = await getPdf(f, (p) => stillHere() && viewer.showLoading(t('downloadingLatest'), p));
     }
     if (!stillHere()) return; // the user switched notes or left the viewer meanwhile
+    // Still only the old copy (the download failed again): getPdf said so; nothing to reload.
+    if (blob.staleVersion && blob.staleVersion === meta.modifiedTime) { viewer.loading.hidden = true; return; }
     const added = await viewer.reload(blob.staleVersion ? { ...f, modifiedTime: blob.staleVersion } : f, blob);
     if (!added) toast(t('updatedToLatest')); // otherwise the "new pages" offer is showing
   } catch (e) {
@@ -2271,6 +2406,7 @@ document.addEventListener('click', (e) => {
     dialog({ title: t('disconnectTitle'), message: t('disconnectMsg'), okText: t('disconnect'), danger: true }).then(async (ok) => {
       if (!ok) return;
       const revoked = drive.disconnect(); // every account, at once; Google answers later
+      kv.set('cursors', null);
       setSources(settings.sources.filter((x) => !x.acct));
       dropFromLibrary((x) => !!x.acct);
       markReauth(false);
@@ -2842,10 +2978,7 @@ async function doImportBackground() {
   }
   if (changed) {
     library.set(lib);
-    const open = viewer.meta;
-    if (open && open.source === 'drive' && lib.files[open.id] && lib.files[open.id].modifiedTime !== open.modifiedTime) {
-      toast(t('newVersion'), { action: t('refresh'), onAction: () => reloadOpenDoc() });
-    }
+    offerNewVersion(lib.files);
     if (currentRoute && !currentRoute.doc) render({ keepScroll: true });
   }
   for (const u of fresh) {

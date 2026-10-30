@@ -85,8 +85,9 @@ export const library = {
 let ghMemo;
 export const ghLibrary = {
   get() {
-    if (ghMemo === undefined) ghMemo = readJSON('ghlib', null);
-    return ghMemo || { sig: '', folders: {}, files: {}, states: {}, checkedAt: 0 };
+    // One object until it changes (the library's cache compares it by identity).
+    if (ghMemo === undefined) ghMemo = readJSON('ghlib', null) || { sig: '', folders: {}, files: {}, states: {}, checkedAt: 0 };
+    return ghMemo;
   },
   set(v) { ghMemo = v; writeJSON('ghlib', v); },
 };

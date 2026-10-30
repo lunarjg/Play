@@ -83,6 +83,7 @@ export class Viewer {
     const doc = await openPdf(blob);
     if (gen !== this.gen) { doc.destroy(); return; }
     this.doc = doc;
+    this.relayoutPending = false;
     this.docId = meta.id;
     this.blob = blob;
     this.texts = null;
@@ -142,7 +143,7 @@ export class Viewer {
       let batch;
       try {
         batch = await Promise.all(Array.from({ length: Math.min(25, doc.numPages - i) }, (_, k) => sizeOf(i + k)));
-      } catch { return; } // a broken page keeps the assumed size
+      } catch { break; } // a broken page keeps the assumed size
       if (gen !== this.gen) return;
       batch.forEach((sz, k) => {
         const p = this.pages[i + k];
@@ -151,6 +152,8 @@ export class Viewer {
     }
     if (!changed || gen !== this.gen) return;
     this.maxRatio = Math.min(4, Math.max(...this.pages.map((p) => p.h / p.w)));
+    // Zoomed in or pinching: don't pull the page away; lay out again once back at full view.
+    if (this.zoom > 1.001 || this.pinch) { this.relayoutPending = true; return; }
     this.relayoutAt(Math.max(0, this.current));
   }
 
@@ -703,6 +706,7 @@ export class Viewer {
     this.scroller.scrollTop = cy * s - fy;
     this.resnap(keep);
     this.scheduleUpdate();
+    if (this.relayoutPending && this.zoom <= 1.001) { this.relayoutPending = false; this.relayoutAt(Math.max(0, keep)); }
   }
 
   /**

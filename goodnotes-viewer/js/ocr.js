@@ -114,7 +114,7 @@ export function indexDoc({ id, modifiedTime, doc, texts, onPage, onWait, isCance
     let unsaved = 0;
     let savedAt = Date.now();
     const save = async () => {
-      if (!unsaved || stop()) return;
+      if (!unsaved || !ocrOn()) return; // switched off: what was read must not come back
       unsaved = 0;
       savedAt = Date.now();
       try { await idb.put('ocr', id, rec); } catch (e) { console.warn('ocr save failed', e); }
@@ -128,8 +128,9 @@ export function indexDoc({ id, modifiedTime, doc, texts, onPage, onWait, isCance
         const page = await doc.getPage(i + 1);
         if (stop()) break;
         const read = await recognize(page, onWait, stop, rec.model || model);
-        if (stop()) break; // switched off while reading: what was deleted must stay deleted
+        if (!ocrOn()) break; // switched off while reading: what was deleted must stay deleted
         rec.pages[i] = read;
+        if (stop()) { unsaved++; break; } // closed meanwhile: keep this page anyway
       }
       if (stop()) break;
       unsaved++;

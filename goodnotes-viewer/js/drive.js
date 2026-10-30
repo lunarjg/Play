@@ -13,6 +13,8 @@ const API = 'https://www.googleapis.com/drive/v3';
 const FOLDER = 'application/vnd.google-apps.folder';
 
 export class AuthError extends Error {}
+/** The saved place in the changes list is no longer valid: read the folders again in full. */
+export class CursorError extends Error {}
 
 /** Set when running inside the Android app (see /android); sign-in then goes through Play services. */
 export const native = typeof window !== 'undefined' && window.GNVNative ? window.GNVNative : null;
@@ -265,7 +267,9 @@ async function request(url, { signal, acct = '' } = {}, retried = false) {
   if (res.status === 401) {
     const stale = token(acct);
     setToken(acct, null);
-    if (native && !retried) {
+    // Disconnected while this request was out: don't sign in again behind the user's back.
+    const still = acct ? !!kv.get('xaccounts', {})[acct] : isConnected();
+    if (native && !retried && still) {
       if (stale) native.clearToken(stale.accessToken);
       const r = await nativeAuthorize(false, acct);
       if (r.ok) return request(url, { signal, acct }, true);
@@ -275,7 +279,9 @@ async function request(url, { signal, acct = '' } = {}, retried = false) {
   if (!res.ok) {
     let msg = res.status + ' ' + res.statusText;
     try { msg = (await res.json()).error.message || msg; } catch { /* ignore */ }
-    throw new Error(t('errDrive', { msg }));
+    const err = new Error(t('errDrive', { msg }));
+    err.status = res.status;
+    throw err;
   }
   return res;
 }
@@ -383,6 +389,46 @@ export async function findPdfFolders(limit = 4, acct = '') {
 export async function getFolder(id, acct = '') {
   return api('/files/' + encodeURIComponent(id), { fields: 'id,name' }, acct);
 }
+
+/** Where the account's list of changes stands now (read changes after this point later). */
+export async function startCursor(acct = '') {
+  const r = await api('/changes/startPageToken', {}, acct);
+  return r.startPageToken;
+}
+
+const MAX_CHANGES = 20_000; // more than this since last time: reading the folders again is cheaper
+
+/**
+ * Everything that changed in the account's Drive since `cursor`: {changes: [{removed, fileId,
+ * file}], next} where `next` is the cursor for the next time. One request when nothing changed.
+ */
+export async function listChanges(cursor, acct = '') {
+  const changes = [];
+  let page = cursor;
+  let next = null;
+  while (page) {
+    let r;
+    try {
+      r = await api('/changes', {
+        pageToken: page,
+        pageSize: '1000',
+        spaces: 'drive',
+        includeRemoved: 'true',
+        fields: 'nextPageToken,newStartPageToken,changes(removed,fileId,file(id,name,mimeType,modifiedTime,size,parents,trashed,thumbnailLink))',
+      }, acct);
+    } catch (e) {
+      if (e && [400, 404, 410].includes(e.status)) throw new CursorError(e.message);
+      throw e;
+    }
+    changes.push(...(r.changes || []));
+    if (changes.length > MAX_CHANGES) throw new CursorError('too many changes');
+    page = r.nextPageToken || null;
+    if (r.newStartPageToken) next = r.newStartPageToken;
+  }
+  return { changes, next };
+}
+
+export const FOLDER_TYPE = FOLDER;
 
 /**
  * Walk the backup folder breadth-first and return every sub-folder and PDF.
