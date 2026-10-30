@@ -55,7 +55,8 @@ import java.util.concurrent.TimeUnit;
 /**
  * Background sync: about every 15 minutes (whenever Android lets it run) asks Google Drive what
  * changed since last time, downloads updated PDFs from the notes folder into app storage and
- * posts a notification. The page imports those files the next time the app opens.
+ * posts a notification. The page imports those files the next time the app opens. Public GitHub
+ * repositories are checked too (see GitHub.check); the app downloads their files itself.
  */
 public class SyncWorker extends Worker {
     static final String WORK_NAME = "drive-background-sync";
@@ -81,13 +82,18 @@ public class SyncWorker extends Worker {
     /**
      * Store the page's settings and schedule (or cancel) the periodic check. Each entry of
      * "accounts" is {acct (e-mail, "" = Play services' default), roots, folderIds}: the note
-     * folders of that Google account and the folders below them the page knows of.
+     * folders of that Google account and the folders below them the page knows of. "github" lists
+     * the GitHub repositories (see GitHub.check).
      */
     static void configure(Context ctx, JSONObject cfg) {
         SharedPreferences sp = prefs(ctx);
+        // Disconnected from Google: drop what was fetched first (GitHub checks may go on).
+        if (cfg.optBoolean("clear", false)) clearAll(ctx);
         JSONArray accounts = cfg.optJSONArray("accounts");
         if (accounts == null) accounts = new JSONArray();
-        boolean enabled = cfg.optBoolean("enabled", false) && accounts.length() > 0;
+        JSONArray github = cfg.optJSONArray("github");
+        if (github == null) github = new JSONArray();
+        boolean enabled = cfg.optBoolean("enabled", false) && (accounts.length() > 0 || github.length() > 0);
         boolean wifiOnly = cfg.optBoolean("syncWifiOnly", false);
 
         // An account whose note folders changed starts a new baseline; one no longer listed is forgotten.
@@ -116,6 +122,7 @@ public class SyncWorker extends Worker {
         SharedPreferences.Editor e = sp.edit()
                 .putBoolean("enabled", enabled)
                 .putString("accounts", accounts.toString())
+                .putString("github", github.toString())
                 .putString("roots", roots.toString())
                 .putString("pageTokens", keep.toString())
                 .putString("found", keepFound.toString())
@@ -132,7 +139,6 @@ public class SyncWorker extends Worker {
         WorkManager wm = WorkManager.getInstance(ctx);
         if (!enabled) {
             wm.cancelUniqueWork(WORK_NAME);
-            if (cfg.optBoolean("clear", false)) clearAll(ctx); // disconnected: drop what it fetched
             return;
         }
         Constraints constraints = new Constraints.Builder()
@@ -285,6 +291,8 @@ public class SyncWorker extends Worker {
             }
         }
         sp.edit().putString("pageTokens", tokens.toString()).putString("found", found.toString()).apply();
+        JSONArray github = jsonArray(sp.getString("github", "[]"));
+        if (github.length() > 0 && !isStopped()) GitHub.check(sp, github, names);
         if (!names.isEmpty() && sp.getBoolean("notify", true) && !MainActivity.onScreen) {
             notifyUpdates(ctx, sp, names);
         }

@@ -63,6 +63,7 @@ import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.net.HttpURLConnection;
 import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -84,7 +85,7 @@ public class MainActivity extends ComponentActivity {
     private static final String START_URL = ORIGIN + "/assets/index.html";
     private static final Scope DRIVE_READONLY = new Scope("https://www.googleapis.com/auth/drive.readonly");
     /** Same policy as the meta tag in index.html: our own scripts only, network only to Google. */
-    private static final String CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.googleusercontent.com; font-src 'self' data: blob:; connect-src 'self' blob: data: https://www.googleapis.com https://oauth2.googleapis.com https://*.googleusercontent.com; worker-src 'self' blob:; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'";
+    private static final String CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.googleusercontent.com; font-src 'self' data: blob:; connect-src 'self' blob: data: https://www.googleapis.com https://oauth2.googleapis.com https://*.googleusercontent.com https://api.github.com; worker-src 'self' blob:; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'";
 
     private WebView web;
     private FrameLayout root;
@@ -205,8 +206,9 @@ public class MainActivity extends ComponentActivity {
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {
                 Uri u = req.getUrl();
                 if (!HOST.equals(u.getHost())) {
-                    // Anything the page loads from the web must come from Google Drive's servers.
-                    // Even if a script ever got injected, it could not send data anywhere else.
+                    // Anything the page loads from the web must come from Google Drive's servers
+                    // or GitHub's API. Even if a script ever got injected, it could not send data
+                    // anywhere else.
                     String scheme = u.getScheme();
                     if ("http".equals(scheme) || "https".equals(scheme)) return isAllowedRemote(u, req.getMethod()) ? null : forbidden();
                     return null; // data:/blob: (file: and content: are switched off in the settings)
@@ -216,6 +218,7 @@ public class MainActivity extends ComponentActivity {
                 if (path.startsWith("/assets/")) return serveAsset(path.substring("/assets/".length()));
                 if (path.startsWith("/shared/")) return serveShared(path.substring("/shared/".length()));
                 if (path.startsWith("/bg/")) return serveBackground(path.substring("/bg/".length()));
+                if (path.equals("/gh")) return serveGitHub(u.getQueryParameter("u"));
                 return notFound();
             }
 
@@ -448,6 +451,35 @@ public class MainActivity extends ComponentActivity {
         }
     }
 
+    /**
+     * A file of a public GitHub repository, fetched for the page (GitHub's release downloads
+     * don't allow other origins). Only GitHub file URLs, and redirects only to GitHub's hosts.
+     */
+    private static WebResourceResponse serveGitHub(String url) {
+        if (url == null || !GitHub.isFileUrl(Uri.parse(url))) return forbidden();
+        HttpURLConnection c = null;
+        try {
+            c = GitHub.open(url, "application/octet-stream");
+            int code = c.getResponseCode();
+            if (code != 200) {
+                c.disconnect();
+                return new WebResourceResponse("text/plain", "utf-8", code == 404 ? 404 : 502,
+                        code == 404 ? "Not Found" : "Bad Gateway", new HashMap<>(), null);
+            }
+            WebResourceResponse r = ok("application/pdf", c.getInputStream());
+            long length = c.getContentLengthLong();
+            if (length > 0) {
+                Map<String, String> headers = new HashMap<>(r.getResponseHeaders());
+                headers.put("Content-Length", String.valueOf(length));
+                r.setResponseHeaders(headers);
+            }
+            return r;
+        } catch (IOException | RuntimeException e) {
+            if (c != null) c.disconnect();
+            return new WebResourceResponse("text/plain", "utf-8", 502, "Bad Gateway", new HashMap<>(), null);
+        }
+    }
+
     private static WebResourceResponse ok(String mime, InputStream in) {
         boolean text = mime.startsWith("text/") || mime.endsWith("json");
         Map<String, String> headers = new HashMap<>();
@@ -467,8 +499,9 @@ public class MainActivity extends ComponentActivity {
 
     /**
      * What the page may fetch from the web: reading the Drive API (GET /drive/v3/…, no uploads),
-     * revoking our token, and Drive thumbnails/downloads. A script could otherwise use another
-     * Google API on the same host (e.g. an upload into someone else's Drive) to send data out.
+     * revoking our token, Drive thumbnails/downloads, and reading public repositories from
+     * GitHub's API (GET /repos/…; their files come through serveGitHub). A script could otherwise
+     * use another API on the same host (e.g. an upload into someone else's Drive) to send data out.
      */
     private static boolean isAllowedRemote(Uri u, String method) {
         String host = u.getHost();
@@ -479,6 +512,7 @@ public class MainActivity extends ComponentActivity {
                 || "OPTIONS".equalsIgnoreCase(method);
         if (host.equals("www.googleapis.com")) return read && path.startsWith("/drive/v3/");
         if (host.equals("oauth2.googleapis.com")) return path.equals("/revoke") && !"GET".equalsIgnoreCase(method);
+        if (host.equals("api.github.com")) return read && path.startsWith("/repos/");
         return read && host.endsWith(".googleusercontent.com");
     }
 

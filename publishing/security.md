@@ -57,3 +57,14 @@
 
 ## 1.14.0 추가 기능 점검
 - **자동 목차**: 새 권한·브리지·네트워크 없음. PDF에서 읽은 제목은 `esc()`로 이스케이프해 화면에 넣습니다. 결과는 기기의 IndexedDB(`texts` 저장소, `toc:<id>`)에만 보관하고, 오프라인 사본 삭제·필기 검색 끄기 때 함께 지웁니다.
+
+## 1.15.0 추가 기능 점검 (GitHub 공개 저장소)
+- **로그인·토큰 없음**: 공개 저장소만 읽고, GitHub 계정·OAuth·토큰을 쓰지 않습니다. 새 Android 권한도 없습니다.
+- **네트워크 허용 목록**: 페이지가 직접 부를 수 있는 GitHub 주소는 `api.github.com`의 `GET /repos/…`뿐입니다(CSP `connect-src`에도 이 호스트만 추가).
+  파일은 앱 내부 경로 `/gh?u=…`를 거쳐 받으며, 앱(`GitHub.isFileUrl`)이 다음 형식만 허용합니다: `raw.githubusercontent.com/<owner>/<repo>/<커밋 SHA>/…`,
+  `media.githubusercontent.com/media/<owner>/<repo>/<커밋 SHA>/…`(Git LFS), `github.com/<owner>/<repo>/releases/download/<tag>/<file>`. 쿼리 문자열은 거부합니다.
+  리디렉션은 직접 따라가며 `github.com`·`api.github.com`·`*.githubusercontent.com`으로만 갈 수 있습니다(최대 6번).
+- **받은 데이터**: 저장소·파일 이름은 모두 `esc()`로 이스케이프해 화면에 넣고, 노트 id는 해시(`gh:` + 영숫자)라 링크·위젯·파일 이름에 경로 문자가 들어가지 않습니다.
+  저장소당 PDF 2000개, 릴리스 파일 100개, 백그라운드 응답 16MB로 제한합니다.
+- **요청 한도**: 로그인 없는 호출은 GitHub가 네트워크(IP)당 시간당 약 60회로 제한합니다. 앱은 15분마다(당겨서 새로고침은 30초마다) 저장소당 1번(바뀌었을 때만 파일 목록 1번 더) 확인하고,
+  한도에 걸리면 GitHub가 알려 준 시각(최대 1시간)까지 호출하지 않습니다.

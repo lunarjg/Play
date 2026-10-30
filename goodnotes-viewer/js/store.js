@@ -38,6 +38,7 @@ const DEFAULT_SETTINGS = {
   bgSync: true, // Android app: check Drive for updated notes in the background
   bgNotify: true,
   lang: 'auto', // auto | ko | en | ja | zh | es
+  ghRepos: [], // public GitHub repositories: [{owner, repo, ref, path, only}] (see github.js)
 };
 
 export const settings = Object.assign({}, DEFAULT_SETTINGS, readJSON('settings', {}));
@@ -75,6 +76,19 @@ export const library = {
     return v;
   },
   set(v) { writeJSON('library', v); },
+};
+
+/**
+ * What the GitHub repositories hold: { sig, folders, files, states: {repoKey: {head, release, …}},
+ * checkedAt }. Kept in memory too: the library reads it on every render.
+ */
+let ghMemo;
+export const ghLibrary = {
+  get() {
+    if (ghMemo === undefined) ghMemo = readJSON('ghlib', null);
+    return ghMemo || { sig: '', folders: {}, files: {}, states: {}, checkedAt: 0 };
+  },
+  set(v) { ghMemo = v; writeJSON('ghlib', v); },
 };
 
 /** Files imported from the phone itself. {id:{id,name,modifiedTime,size}} */

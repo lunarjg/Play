@@ -1,8 +1,9 @@
-// App shell: routing, library (문서), favorites, search, settings and Drive sync.
+// App shell: routing, library (문서), favorites, search, settings, Drive and GitHub sync.
 
 import { DEFAULT_CLIENT_ID, APP_VERSION } from './config.js';
-import { settings, saveSettings, setSources, sourcesSig, library, localFiles, docState, updateDocState, allDocStates, moveDocState, cache, idb, kv } from './store.js';
+import { settings, saveSettings, setSources, sourcesSig, library, ghLibrary, localFiles, docState, updateDocState, allDocStates, moveDocState, cache, idb, kv } from './store.js';
 import * as drive from './drive.js';
+import * as github from './github.js';
 import { makeCover, openPdf, extractText } from './pdf.js';
 import { Viewer } from './viewer.js';
 import { icon, hydrateIcons, LOGO } from './icons.js';
@@ -12,6 +13,7 @@ import { ocrSupported, ocrOn, loadOcr, indexDoc, doneCount, findAll } from './oc
 import { base64Of } from './export.js';
 
 if (!settings.clientId && DEFAULT_CLIENT_ID) saveSettings({ clientId: DEFAULT_CLIENT_ID });
+settings.ghRepos = github.cleanRepos(settings.ghRepos);
 
 // Defense in depth: the app never uses WebRTC, and WebRTC traffic isn't covered by the CSP or the
 // app's network allowlist, so take it away from any script that might ever get in.
@@ -45,7 +47,27 @@ function snapshot() {
 }
 
 function demoVisible() {
-  return !drive.isConnected() && !kv.get('hideDemo', false);
+  return !drive.isConnected() && !settings.ghRepos.length && !kv.get('hideDemo', false);
+}
+
+/** Notes from somewhere else that the app downloads: Google Drive or GitHub. */
+const remote = (f) => f.source === 'drive' || f.source === 'github';
+/** Whether a remote note can be downloaded right now. */
+const canFetch = (f) => (f.source === 'github' ? navigator.onLine : driveUsable());
+function fetchRemote(f, opts = {}) {
+  if (f.source === 'github') return github.download(f, opts);
+  return drive.download(f.id, { size: f.size, acct: f.acct || '', ...opts });
+}
+
+/** Every folder and note from Drive and GitHub, hidden ones included. */
+function libData() {
+  const lib = snapshot();
+  const gh = ghLibrary.get();
+  const ghFolders = {};
+  for (const [id, f] of Object.entries(gh.folders || {})) {
+    ghFolders[id] = f.relTag ? { ...f, name: t('ghReleases', { tag: f.relTag }) } : f;
+  }
+  return { folders: { ...lib.folders, ...ghFolders }, files: { ...lib.files, ...(gh.files || {}) } };
 }
 
 /**
@@ -61,7 +83,7 @@ function isHiddenItem(item, hidden = hiddenMap()) {
 }
 
 function allFolders() {
-  const lib = snapshot();
+  const lib = libData();
   const hidden = hiddenMap();
   const visible = {};
   const reachable = (id, depth = 0) => {
@@ -79,7 +101,7 @@ function allFolders() {
 }
 
 function allFiles() {
-  const lib = snapshot();
+  const lib = libData();
   const hidden = hiddenMap();
   const folders = allFolders();
   const out = {};
@@ -159,9 +181,9 @@ async function getPdf(f, onProgress) {
     if (b) return b;
   }
   const cachedInfo = cache.info(f.id);
-  if (driveUsable()) {
+  if (canFetch(f)) {
     try {
-      const blob = await drive.download(f.id, { size: f.size, onProgress, acct: f.acct || '' });
+      const blob = await fetchRemote(f, { onProgress });
       if (await cachePdf(f, blob)) queueCover(f); // a full disk only means no offline copy
       return blob;
     } catch (e) {
@@ -266,10 +288,10 @@ async function fillCover(cell, f) {
       const pc = $('.pagecount', cell);
       if (pc) pc.textContent = t('pagesCount', { n: c.pages });
     }
-    if (c.modifiedTime !== f.modifiedTime && (f.source !== 'drive' || cache.isFresh(f))) queueCover(f);
+    if (c.modifiedTime !== f.modifiedTime && (!remote(f) || cache.isFresh(f))) queueCover(f);
     return;
   }
-  if (f.source !== 'drive' || cache.isFresh(f)) queueCover(f);
+  if (!remote(f) || cache.isFresh(f)) queueCover(f);
   else if (f.thumb && /^https:\/\/[a-z0-9.-]+\.googleusercontent\.com\//i.test(f.thumb)) {
     img.referrerPolicy = 'no-referrer';
     img.src = f.thumb;
@@ -279,23 +301,24 @@ async function fillCover(cell, f) {
 // ====================================================================== background download
 let prefetching = false;
 async function prefetch() {
-  if (prefetching || !driveUsable()) return;
+  if (prefetching || !navigator.onLine) return;
   prefetching = true;
   try {
-    const files = sortItems(Object.values(allFiles()).filter((f) => f.source === 'drive'));
+    const files = sortItems(Object.values(allFiles()).filter(remote));
+    let driveFailed = false; // signed out: the GitHub notes can still come
     for (const f of files) {
       if (cache.isFresh(f)) { queueCover(f); continue; }
-      if (!canAutoDownload() || !driveUsable()) continue;
+      if (!canAutoDownload() || !canFetch(f) || (driveFailed && f.source === 'drive')) continue;
       status.detail = t('downloadingNote', { name: f.name });
       renderStatus();
       try {
-        const blob = await drive.download(f.id, { size: f.size, acct: f.acct || '' });
+        const blob = await fetchRemote(f);
         if (!(await cachePdf(f, blob))) break; // storage full: stop downloading the rest
         queueCover(f);
         refreshCells(f.id);
       } catch (e) {
         console.warn('prefetch failed', f.name, e);
-        if (e instanceof drive.AuthError) break;
+        if (e instanceof drive.AuthError) driveFailed = true;
       }
     }
   } finally {
@@ -335,9 +358,11 @@ function trySilentAuth() {
 
 let resyncPending = false; // the folders changed while a sync was running
 async function sync({ manual = false } = {}) {
+  syncGithub({ manual });
   if (status.syncing) { if (sourcesSig() !== syncingSig) resyncPending = true; return; }
-  if (!configured()) { if (manual) openSetupGuide(); return; }
-  if (!drive.isConnected()) { if (manual) connectDrive(); return; }
+  const driveWanted = manual && !settings.ghRepos.length; // GitHub alone needs no Google sign-in
+  if (!configured()) { if (driveWanted) openSetupGuide(); return; }
+  if (!drive.isConnected()) { if (driveWanted) connectDrive(); return; }
   if (!navigator.onLine) { if (manual) toast(t('offlineNow')); renderStatus(); return; }
   if (settings.syncWifiOnly && !onWifi()) {
     if (!manual) { status.waitWifi = true; renderStatus(); return; }
@@ -376,18 +401,7 @@ async function sync({ manual = false } = {}) {
     sendWidget(); // names may have changed, notes may be gone
     markReauth(false);
     // Drop offline copies of notes that were deleted from Drive.
-    for (const id of cache.ids()) {
-      if (!id.startsWith('local:') && !files[id]) cache.remove(id);
-    }
-    idb.keys('ocr').then((ids) => { // also what was read of notes never saved offline
-      for (const id of ids) if (!files[id] && !/^(local|demo):/.test(id)) idb.del('ocr', id).catch(() => {});
-    }).catch(() => {});
-    idb.keys('texts').then((keys) => { // and chapter lists of notes gone from Drive
-      for (const k of keys) {
-        const id = typeof k === 'string' && k.startsWith('toc:') ? k.slice(4) : null;
-        if (id && !files[id] && !/^(local|demo):/.test(id)) idb.del('texts', k).catch(() => {});
-      }
-    }).catch(() => {});
+    sweepGone((id) => !/^(local|demo|gh):/.test(id) && !files[id]);
     if (currentRoute && !currentRoute.doc) render({ keepScroll: true });
     const open = viewer.meta;
     if (open && open.source === 'drive' && files[open.id] && files[open.id].modifiedTime !== open.modifiedTime) {
@@ -414,6 +428,152 @@ async function sync({ manual = false } = {}) {
   }
 }
 let syncingSig = null;
+
+/** Delete what is stored for notes that are gone: offline copies, handwriting, chapter lists. */
+function sweepGone(gone) {
+  for (const id of cache.ids()) if (gone(id)) cache.remove(id);
+  idb.keys('ocr').then((ids) => { // also what was read of notes never saved offline
+    for (const id of ids) if (typeof id === 'string' && gone(id)) idb.del('ocr', id).catch(() => {});
+  }).catch(() => {});
+  idb.keys('texts').then((keys) => {
+    for (const k of keys) {
+      const id = typeof k === 'string' && k.startsWith('toc:') ? k.slice(4) : null;
+      if (id && gone(id)) idb.del('texts', k).catch(() => {});
+    }
+  }).catch(() => {});
+}
+
+// ---------------------------------------------------------------------- GitHub
+const GH_EVERY = 15 * 60_000; // anonymous calls are scarce (about 60 an hour per network)
+let ghResync = false;
+
+/** Check the GitHub repositories (at most every 15 minutes; pulling down: every 30 seconds). */
+async function syncGithub({ manual = false, force = false } = {}) {
+  if (!settings.ghRepos.length) return;
+  if (status.ghSyncing) { ghResync = ghResync || force; return; }
+  const repos = settings.ghRepos.slice();
+  const sig = github.reposSig(repos);
+  const lib = ghLibrary.get();
+  const age = Date.now() - (lib.checkedAt || 0);
+  if (!force && lib.sig === sig && age < (manual ? 30_000 : GH_EVERY)) return;
+  if (!navigator.onLine) return;
+  if (settings.syncWifiOnly && !onWifi() && !manual && !force) return;
+  const until = github.limitedUntil();
+  if (until) {
+    status.ghError = new github.RateLimitError(until).message;
+    if (manual || force) toast(status.ghError);
+    renderStatus();
+    return;
+  }
+  status.ghSyncing = true;
+  renderStatus();
+  try {
+    const r = await github.checkAll(repos, lib);
+    if (github.reposSig(settings.ghRepos) !== sig) { ghResync = true; return; } // changed meanwhile
+    const offline = r.failed.length === repos.length
+      && r.failed.every((x) => !(x.error instanceof github.NotFoundError || x.error instanceof github.RateLimitError));
+    ghLibrary.set({ sig, folders: r.folders, files: r.files, states: r.states, checkedAt: offline ? lib.checkedAt || 0 : Date.now() });
+    status.ghError = r.failed.length ? ghErrorText(r.failed) : '';
+    if ((manual || force) && status.ghError) toast(status.ghError);
+    sweepGone((id) => id.startsWith('gh:') && !r.files[id]);
+    if (currentRoute && !currentRoute.doc) render({ keepScroll: true });
+    const open = viewer.meta;
+    if (open && open.source === 'github' && r.files[open.id] && r.files[open.id].modifiedTime !== open.modifiedTime) {
+      toast(t('newVersion'), { action: t('refresh'), onAction: () => reloadOpenDoc() });
+    }
+    sendWidget();
+    pushBackgroundConfig();
+    prefetch();
+  } catch (e) {
+    console.warn('GitHub', e);
+    status.ghError = e.message || String(e);
+  } finally {
+    status.ghSyncing = false;
+    renderStatus();
+    if (ghResync) { ghResync = false; syncGithub({ force: true }); }
+  }
+}
+
+function ghErrorText(failed) {
+  const first = failed[0];
+  if (first.error instanceof github.RateLimitError) return first.error.message;
+  const name = github.repoName(first.entry); // toasts escape
+  if (first.error instanceof github.NotFoundError) return t('ghGone', { name });
+  return t('ghFailed', { name, msg: first.error.message || String(first.error) });
+}
+
+/** Settings → GitHub → 저장소 추가: paste a link, check it, add it. */
+async function addRepo() {
+  const v = await dialog({
+    title: t('ghAddTitle'),
+    message: t('ghAddMsg'),
+    input: '',
+    placeholder: 'github.com/owner/repo',
+    okText: t('ghAddOk'),
+  });
+  if (v === null || !v.trim()) return;
+  const e = github.parseRepoUrl(v);
+  if (!e) { toast(t('ghBadUrl'), { duration: 5000 }); return; }
+  const key = github.repoKey(e);
+  if (settings.ghRepos.some((x) => github.repoKey(x) === key)) { toast(t('ghAlready')); return; }
+  if (!navigator.onLine) { toast(t('noInternet')); return; }
+  toast(t('ghChecking'));
+  let r;
+  try {
+    r = await github.checkRepo(e);
+  } catch (err) {
+    toast(err instanceof github.NotFoundError ? t('ghNotFound') : err.message || String(err), { duration: 6000 });
+    return;
+  }
+  if (settings.ghRepos.some((x) => github.repoKey(x) === key)) return; // added twice in a hurry
+  saveSettings({ ghRepos: [...settings.ghRepos, e] });
+  const lib = ghLibrary.get();
+  ghLibrary.set({
+    sig: github.reposSig(settings.ghRepos),
+    folders: { ...lib.folders, ...r.folders },
+    files: { ...lib.files, ...r.files },
+    states: { ...lib.states, [key]: r.state },
+    checkedAt: lib.checkedAt || Date.now(),
+  });
+  const n = Object.keys(r.files).length;
+  toast(n ? t('ghAdded', { n, name: github.repoName(e) }) : t('ghAddedNone'), { duration: 5000 });
+  render({ keepScroll: true });
+  pushBackgroundConfig();
+  maybeAskNotifications();
+  prefetch();
+}
+
+function repoMenu(i) {
+  const e = settings.ghRepos[i];
+  if (!e) return;
+  actionSheet({
+    title: github.repoName(e),
+    subtitle: github.repoLabel(e),
+    items: [
+      { label: t('syncNow'), icon: 'sync', onClick: () => syncGithub({ force: true }) },
+      { label: t('removeFolder'), icon: 'trash', danger: true, onClick: () => removeRepo(i) },
+    ],
+  });
+}
+
+async function removeRepo(i) {
+  const e = settings.ghRepos[i];
+  if (!e) return;
+  const ok = await dialog({ title: t('removeFolder'), message: t('ghRemoveMsg', { name: github.repoName(e) }), okText: t('removeFolder'), danger: true });
+  if (!ok || settings.ghRepos[i] !== e) return;
+  const key = github.repoKey(e);
+  saveSettings({ ghRepos: settings.ghRepos.filter((x) => x !== e) });
+  const lib = ghLibrary.get();
+  const keep = (map) => Object.fromEntries(Object.entries(map || {}).filter(([, x]) => x.repo !== key));
+  const states = { ...lib.states };
+  delete states[key];
+  ghLibrary.set({ ...lib, sig: github.reposSig(settings.ghRepos), folders: keep(lib.folders), files: keep(lib.files), states });
+  const files = ghLibrary.get().files;
+  sweepGone((id) => id.startsWith('gh:') && !files[id]);
+  pushBackgroundConfig();
+  sendWidget();
+  render({ keepScroll: true });
+}
 
 /**
  * Read every note folder. With one folder its contents are the library's top level; with several,
@@ -595,14 +755,20 @@ function render({ keepScroll = false } = {}) {
 /** Short sync state for the header chip (tap it to sync now). */
 function statusLine() {
   const warn = (ic, text) => `<span class="warn">${icon(ic)}<span>${esc(text)}</span></span>`;
+  const ghOnly = !drive.isConnected() && settings.ghRepos.length > 0; // GitHub without Google
   // Not set up / not connected: the banner right below explains it, so the chip is icon-only.
-  if (!configured()) return `<span class="warn" title="${t('chipNotSetUp')}">${icon('cloudOff')}</span>`;
-  if (status.syncing) return `<span class="spinner sm"></span><span>${status.detail ? t('chipDownloading') : t('chipSyncing')}</span>`;
+  if (!configured() && !ghOnly) return `<span class="warn" title="${t('chipNotSetUp')}">${icon('cloudOff')}</span>`;
+  if (status.syncing || status.ghSyncing) return `<span class="spinner sm"></span><span>${status.detail ? t('chipDownloading') : t('chipSyncing')}</span>`;
   if (!navigator.onLine) return `${icon('cloudOff')}<span>${t('chipOffline')}</span>`;
   if (status.waitWifi && settings.syncWifiOnly && !onWifi()) return `${icon('wifi')}<span>${t('chipWaitWifi')}</span>`;
+  if (ghOnly) {
+    if (status.ghError) return warn('cloudOff', t('chipFailed'));
+    const at = ghLibrary.get().checkedAt;
+    return `${icon('sync')}<span>${at ? esc(fmtAgo(at)) : t('sync')}</span>`;
+  }
   if (!drive.isConnected()) return `<span class="warn" title="${t('chipNotConnected')}">${icon('cloudOff')}</span>`;
   if (status.reauth) return warn('cloudOff', t('reconnect'));
-  if (status.error) return warn('cloudOff', t('chipFailed'));
+  if (status.error || status.ghError) return warn('cloudOff', t('chipFailed'));
   const lib = snapshot();
   return `${icon('sync')}<span>${lib.syncedAt ? esc(fmtAgo(lib.syncedAt)) : t('sync')}</span>`;
 }
@@ -620,17 +786,19 @@ function renderStatus() {
 }
 
 function bannerHTML() {
-  if (!configured()) {
+  const orGithub = `<button class="banner-alt" data-a="ghadd">${icon('branch')}<span>${t('ghInstead')}</span></button>`;
+  if (!configured() && !settings.ghRepos.length) {
     return `<div class="banner">
       <div class="banner-ic">${icon('google')}</div>
       <div class="banner-txt"><b>${t('bannerSetupTitle')}</b><p>${t('bannerSetupText')}</p></div>
-      <button class="pill-btn" data-a="setup">${t('setUp')}</button></div>`;
+      <button class="pill-btn" data-a="setup">${t('setUp')}</button>${orGithub}</div>`;
   }
   if (!drive.isConnected()) {
+    if (settings.ghRepos.length) return '';
     return `<div class="banner">
       <div class="banner-ic">${icon('google')}</div>
       <div class="banner-txt"><b>${t('bannerConnectTitle')}</b><p>${t('bannerConnectText')}</p></div>
-      <button class="pill-btn" data-a="connect">${t('connect')}</button></div>`;
+      <button class="pill-btn" data-a="connect">${t('connect')}</button>${orGithub}</div>`;
   }
   if (status.reauth) {
     return `<div class="banner warn">
@@ -658,7 +826,7 @@ function folderSVG(color = 'var(--folder)') {
 
 function folderCell(f) {
   const n = countIn(f.id);
-  const special = f.id === LOCAL_FOLDER ? icon('phone') : f.id === DEMO_FOLDER ? icon('star') : '';
+  const special = f.id === LOCAL_FOLDER ? icon('phone') : f.id === DEMO_FOLDER ? icon('star') : f.repo && f.parent === ROOT ? icon('branch') : '';
   return `<a class="item folder" data-fid="${esc(f.id)}" href="#/docs/${encodeURIComponent(f.id)}">
     <div class="thumb"><span class="selmark">${icon('check')}</span>${folderSVG(f.id === DEMO_FOLDER ? 'var(--folder-demo)' : 'var(--folder)')}${special ? `<span class="folder-badge">${special}</span>` : ''}</div>
     <div class="name"><span>${esc(f.name)}</span></div>
@@ -668,8 +836,8 @@ function folderCell(f) {
 
 function fileBadges(f) {
   const st = docState(f.id);
-  const updated = f.source === 'drive' && st.seenModified && st.seenModified !== f.modifiedTime;
-  const notCached = f.source === 'drive' && !cache.isFresh(f);
+  const updated = remote(f) && st.seenModified && st.seenModified !== f.modifiedTime;
+  const notCached = remote(f) && !cache.isFresh(f);
   return { updated, notCached, fav: !!st.fav };
 }
 
@@ -804,10 +972,12 @@ async function confirmDelete(ids) {
   const items = ids.map((id) => files[id] || folders[id]).filter(Boolean);
   if (!items.length) return false;
   const isLocal = (x) => x.source === 'local' || x.id === LOCAL_FOLDER;
-  const isDrive = (x) => x.source === 'drive' || (!x.virtual && !x.source);
+  const isGithub = (x) => !!x.repo;
+  const isDrive = (x) => !isGithub(x) && (x.source === 'drive' || (!x.virtual && !x.source));
   const lines = [];
   if (items.some(isLocal)) lines.push(t('delLocalLine'));
   if (items.some(isDrive)) lines.push(t('delDriveLine'));
+  if (items.some(isGithub)) lines.push(t('delGithubLine'));
   const title = items.length === 1 ? t('delOneTitle', { name: items[0].name }) : t('delManyTitle', { n: items.length });
   if (!(await dialog({ title, message: lines.join('\n'), okText: t('delete'), danger: true }))) return false;
   await deleteItems(items);
@@ -816,7 +986,7 @@ async function confirmDelete(ids) {
 
 /** Items currently hidden with 삭제 (Drive notes/folders still in the backup, plus the samples). */
 function hiddenEntries() {
-  const lib = snapshot();
+  const lib = libData();
   const hidden = hiddenMap();
   const out = [];
   for (const [id, v] of Object.entries(hidden)) {
@@ -829,9 +999,9 @@ function hiddenEntries() {
   return out.sort((a, b) => a.name.localeCompare(b.name, 'ko', { numeric: true }));
 }
 
-/** Folder path using every Drive folder, including hidden ones. */
+/** Folder path using every Drive and GitHub folder, including hidden ones. */
 function rawPath(folderId) {
-  const folders = snapshot().folders;
+  const folders = libData().folders;
   const names = [];
   for (let f = folders[folderId], guard = 0; f && guard < 60; f = folders[f.parent], guard++) names.unshift(f.name);
   return names;
@@ -894,7 +1064,7 @@ function openHiddenList() {
         restoreHidden([e.id]);
         const blocked = e.kind !== 'demo' && rawPathIds(e.parent).find((pid) => hiddenMap()[pid] === true);
         toast(blocked
-          ? t('restoredNeedParent', { name: e.name, parent: snapshot().folders[blocked].name })
+          ? t('restoredNeedParent', { name: e.name, parent: libData().folders[blocked].name })
           : t('restoredOne', { name: e.name }));
         draw();
       };
@@ -904,7 +1074,7 @@ function openHiddenList() {
 }
 
 function rawPathIds(folderId) {
-  const folders = snapshot().folders;
+  const folders = libData().folders;
   const ids = [];
   for (let f = folders[folderId], guard = 0; f && guard < 60; f = folders[f.parent], guard++) ids.push(f.id);
   return ids;
@@ -914,8 +1084,8 @@ async function deleteItems(items) {
   const hidden = hiddenMap();
   const locals = localFiles.get();
   const files = Object.values(allFiles());
+  const folders = libData().folders;
   const insideFolder = (f, folderId) => {
-    const folders = snapshot().folders;
     for (let p = f.parent, guard = 0; p && p !== ROOT && guard < 60; p = folders[p] && folders[p].parent, guard++) {
       if (p === folderId) return true;
     }
@@ -926,10 +1096,10 @@ async function deleteItems(items) {
     if (it.source === 'local') await dropLocal(it.id);
     else if (it.source === 'demo' || it.id === DEMO_FOLDER) kv.set('hideDemo', true);
     else if (it.id === LOCAL_FOLDER) { for (const id of Object.keys(locals)) await dropLocal(id); }
-    else if (it.source === 'drive') { hidden[it.id] = it.modifiedTime; await cache.remove(it.id); }
+    else if (remote(it)) { hidden[it.id] = it.modifiedTime; await cache.remove(it.id); }
     else {
-      hidden[it.id] = true; // a Drive folder: hide it and drop offline copies inside
-      for (const f of files) if (f.source === 'drive' && insideFolder(f, it.id)) await cache.remove(f.id);
+      hidden[it.id] = true; // a Drive or GitHub folder: hide it and drop offline copies inside
+      for (const f of files) if (remote(f) && insideFolder(f, it.id)) await cache.remove(f.id);
     }
     updateDocState(it.id, { fav: false });
   }
@@ -979,7 +1149,7 @@ function homeSections() {
   const states = allDocStates();
   const recent = resumeNotes().slice(0, 10);
   const updated = Object.values(files)
-    .filter((f) => { const st = states[f.id] || {}; return f.source === 'drive' && st.seenModified && st.seenModified !== f.modifiedTime; })
+    .filter((f) => { const st = states[f.id] || {}; return remote(f) && st.seenModified && st.seenModified !== f.modifiedTime; })
     .sort((a, b) => (b.modifiedTime || '').localeCompare(a.modifiedTime || ''))
     .slice(0, 10);
   const favs = sortItems(Object.values(files).filter((f) => (states[f.id] || {}).fav));
@@ -1245,6 +1415,20 @@ function renderSettings() {
           <span class="glist-label">${t('startSetup')}<small>${t('startSetupSub')}</small></span>${icon('chevronRight', 'chev')}
         </button>`}
       </div>
+
+      <h3 class="sechead">GitHub</h3>
+      <div class="glist">
+        ${settings.ghRepos.map((e, i) => `
+        <button class="glist-row" data-a="ghmenu" data-i="${i}">
+          <span class="glist-ic dark">${icon('branch')}</span>
+          <span class="glist-label">${esc(github.repoName(e))}<small>${esc(github.repoLabel(e))}</small></span>${icon('chevronRight', 'chev')}
+        </button>`).join('')}
+        <button class="glist-row" data-a="ghadd">
+          <span class="glist-ic green">${icon('plus')}</span>
+          <span class="glist-label">${t('ghAdd')}<small>${t('ghAddSub')}</small></span>
+        </button>
+      </div>
+      <p class="muted small pad">${t('ghNote')}</p>
 
       <h3 class="sechead">${t('syncDownloads')}</h3>
       <div class="glist">
@@ -1731,7 +1915,7 @@ function itemMenu(id, { resume = false } = {}) {
     ...(resume ? [{ label: t('hideFromResume'), icon: 'x', onClick: () => hideFromResume(id) }] : []),
     { label: st.fav ? t('removeFav') : t('addFav'), icon: st.fav ? 'star' : 'starFill', onClick: () => toggleFav(id) },
   ];
-  if (f.source === 'drive') {
+  if (remote(f)) {
     if (cache.isFresh(f)) items.push({ label: t('deleteOffline'), icon: 'trash', onClick: async () => { await cache.remove(id); refreshCells(id); toast(t('offlineDeleted')); } });
     else items.push({ label: t('downloadOffline'), icon: 'download', onClick: () => downloadOne(f) });
   }
@@ -1786,10 +1970,10 @@ function toggleFav(id) {
 }
 
 async function downloadOne(f) {
-  if (!driveUsable()) { toast(t('reconnectDrive')); return; }
+  if (!canFetch(f)) { toast(f.source === 'github' ? t('noInternet') : t('reconnectDrive')); return; }
   toast(t('downloadingName', { name: f.name }));
   try {
-    const blob = await drive.download(f.id, { size: f.size, acct: f.acct || '' });
+    const blob = await fetchRemote(f);
     await cache.putPdf(f.id, blob, f.modifiedTime);
     queueCover(f);
     refreshCells(f.id);
@@ -1867,7 +2051,7 @@ const viewer = new Viewer($('#viewer'), {
     const items = [
       { label: st.fav ? t('removeFav') : t('addFav'), icon: st.fav ? 'star' : 'starFill', onClick: () => toggleFav(meta.id) },
     ];
-    if (meta.source === 'drive') items.push({ label: t('redownload'), icon: 'refresh', onClick: () => reloadOpenDoc(true) });
+    if (remote(meta)) items.push({ label: t('redownload'), icon: 'refresh', onClick: () => reloadOpenDoc(true) });
     return items;
   },
 });
@@ -1904,9 +2088,10 @@ async function openDoc(id, page) {
   }
   viewer.prepare(f);
   try {
-    const needDownload = f.source === 'drive' && !cache.isFresh(f);
-    if (needDownload) viewer.showLoading(t('downloadingFromDrive'), 0);
-    const blob = await getPdf(f, (p) => viewer.showLoading(t('downloadingFromDrive'), p));
+    const needDownload = remote(f) && !cache.isFresh(f);
+    const from = f.source === 'github' ? t('downloadingFromGithub') : t('downloadingFromDrive');
+    if (needDownload) viewer.showLoading(from, 0);
+    const blob = await getPdf(f, (p) => viewer.showLoading(from, p));
     if (!viewer.meta || viewer.meta.id !== id) return;
     await viewer.open(f, blob, { page });
     if (needDownload) refreshCells(id);
@@ -1936,11 +2121,11 @@ async function reloadOpenDoc(force = false) {
   f.path = meta.path;
   try {
     let blob;
-    if (force && f.source === 'drive') {
+    if (force && remote(f)) {
       // Fetch first and only then replace the cached copy, so a failed download keeps it.
-      if (!driveUsable()) throw new Error(t('checkConnection'));
+      if (!canFetch(f)) throw new Error(t('checkConnection'));
       viewer.showLoading(t('downloadingLatest'), 0);
-      blob = await drive.download(f.id, { size: f.size, acct: f.acct || '', onProgress: (p) => stillHere() && viewer.showLoading(t('downloadingLatest'), p) });
+      blob = await fetchRemote(f, { onProgress: (p) => stillHere() && viewer.showLoading(t('downloadingLatest'), p) });
       if (await cachePdf(f, blob)) queueCover(f);
     } else {
       viewer.showLoading(t('downloadingLatest'), 0);
@@ -2010,6 +2195,8 @@ document.addEventListener('click', (e) => {
   else if (act === 'srcmenu') sourceMenu(+a.dataset.i);
   else if (act === 'addsource') addSource();
   else if (act === 'removeacct') removeAccount(a.dataset.acct);
+  else if (act === 'ghadd') addRepo();
+  else if (act === 'ghmenu') repoMenu(+a.dataset.i);
   else if (act === 'clearcache') {
     dialog({ title: t('deleteAllOffline'), message: t('deleteAllOfflineMsg'), okText: t('delete'), danger: true }).then(async (ok) => {
       if (!ok) return;
@@ -2140,6 +2327,7 @@ document.addEventListener('visibilitychange', () => {
 });
 setInterval(() => {
   if (document.visibilityState === 'visible' && driveUsable()) sync();
+  else if (document.visibilityState === 'visible') { syncGithub(); renderStatus(); }
   else renderStatus();
 }, Math.max(1, settings.syncMinutes) * 60_000);
 
@@ -2437,9 +2625,11 @@ function pushBackgroundConfig({ clear = false } = {}) {
       if (!f.virtual && byAcct.has(f.acct || '')) byAcct.get(f.acct || '').folderIds.push(f.id);
     }
   }
+  const driveOn = drive.isConnected() && settings.sources.length > 0;
   NATIVE.setBackgroundSync(JSON.stringify({
-    enabled: !!(settings.bgSync && drive.isConnected() && settings.sources.length),
-    accounts: [...byAcct.values()],
+    enabled: !!(settings.bgSync && (driveOn || settings.ghRepos.length)),
+    accounts: driveOn ? [...byAcct.values()] : [],
+    github: backgroundRepos(),
     syncWifiOnly: settings.syncWifiOnly,
     download: settings.autoDownload,
     downloadWifiOnly: settings.wifiOnly || settings.syncWifiOnly,
@@ -2448,6 +2638,32 @@ function pushBackgroundConfig({ clear = false } = {}) {
     channelName: t('bgChannel'),
     clear, // disconnected: delete what the background check downloaded
   }));
+}
+
+/**
+ * The GitHub repositories for the background check, with what the app already has of each
+ * (newest commit, PDF versions) so only newer changes are announced.
+ */
+function backgroundRepos() {
+  const lib = ghLibrary.get();
+  const shown = allFiles(); // deleted notes and the notes in deleted folders stay quiet
+  return settings.ghRepos.map((e) => {
+    const key = github.repoKey(e);
+    const st = (lib.states || {})[key] || {};
+    const known = {};
+    const assets = {};
+    for (const f of Object.values(lib.files || {})) {
+      if (f.repo !== key) continue;
+      if (f.gh.asset) assets[f.gh.asset] = f.modifiedTime;
+      else known[f.gh.p] = shown[f.id] ? f.gh.blob : 'quiet';
+    }
+    return {
+      key, owner: e.owner, repo: e.repo, ref: e.ref, path: e.path, only: e.only,
+      head: st.head ? st.head.sha : '',
+      releases: e.only === 'releases' || !!st.release, // ones without a release: the app checks
+      known, assets,
+    };
+  });
 }
 
 /** Ask for the notification permission (Android 13+) once background updates are on. */
@@ -2606,7 +2822,7 @@ function boot() {
   if (!location.hash || location.hash === '#') history.replaceState(null, '', '#/docs');
   onRoute();
   if (driveUsable()) sync();
-  else prefetchCoversOnly();
+  else { prefetchCoversOnly(); syncGithub(); prefetch(); }
   if (NATIVE) {
     window.__gnvShares();
     window.__gnvOpenNote();
@@ -2620,7 +2836,7 @@ function boot() {
 }
 
 function prefetchCoversOnly() {
-  for (const f of Object.values(allFiles())) if (f.source !== 'drive' || cache.isFresh(f)) queueCover(f);
+  for (const f of Object.values(allFiles())) if (!remote(f) || cache.isFresh(f)) queueCover(f);
 }
 
 boot();

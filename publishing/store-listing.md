@@ -55,6 +55,7 @@
 · 손글씨까지 찾는 필기 검색 (베타, 휴대폰 안에서 인식)
 · 다른 앱에서 공유한 PDF 바로 열기 (같은 이름이면 새 버전으로 바꾸기)
 · 노트 폴더 여러 개, 여러 Google 계정 함께 보기
+· GitHub 공개 저장소의 PDF와 릴리스 파일도 로그인 없이 서재에 (바뀌면 새 버전으로)
 · 한국어, English, 日本語, 简体中文, Español
 
 ■ 개인정보를 지킵니다
@@ -64,6 +65,7 @@
 ※ GoodNotes 등 PDF 자동 백업을 지원하는 노트 앱과 함께 사용할 수 있습니다.
 ※ GoodNotes는 Goodnotes Limited의 상표이며, 노트 뷰어는 Goodnotes Limited와 제휴 관계가 없습니다.
 ※ Google 드라이브는 Google LLC의 상표입니다.
+※ GitHub는 GitHub, Inc.의 상표이며, 노트 뷰어는 GitHub와 제휴 관계가 없습니다.
 ```
 
 ---
@@ -118,6 +120,7 @@ Downloaded notes open without a connection.
 · Handwriting search (beta, recognized on your phone)
 · Open PDFs shared from other apps (same name? update it to the new version)
 · Several notes folders and Google accounts together
+· PDFs and release files from public GitHub repositories, no sign-in (new versions appear automatically)
 · 한국어, English, 日本語, 简体中文, Español
 
 ■ Private by design
@@ -127,6 +130,7 @@ Drive access is read-only; the app never modifies or deletes your files.
 ※ Works with note apps that auto-back up PDFs to Google Drive, such as GoodNotes.
 ※ GoodNotes is a trademark of Goodnotes Limited. Note Viewer is not affiliated with Goodnotes Limited.
 ※ Google Drive is a trademark of Google LLC.
+※ GitHub is a trademark of GitHub, Inc. Note Viewer is not affiliated with GitHub.
 ```
 
 ---
@@ -181,6 +185,7 @@ Drive access is read-only; the app never modifies or deletes your files.
 · 手書きも探せる手書き検索（ベータ、端末内で認識）
 · 他のアプリから共有された PDF をそのまま開く（同じ名前なら新しい版に置き換え）
 · 複数のノートフォルダ・複数の Google アカウントをまとめて表示
+· 公開 GitHub リポジトリの PDF とリリースファイルもログインなしで本棚に（更新されると新しい版に）
 · 한국어, English, 日本語, 简体中文, Español
 
 ■ プライバシー
@@ -190,6 +195,7 @@ Drive access is read-only; the app never modifies or deletes your files.
 ※ GoodNotes など、PDF を Google ドライブに自動バックアップできるノートアプリと一緒に使えます。
 ※ GoodNotes は Goodnotes Limited の商標です。ノートビューアは Goodnotes Limited と提携していません。
 ※ Google ドライブは Google LLC の商標です。
+※ GitHub は GitHub, Inc. の商標です。ノートビューアは GitHub と提携していません。
 ```
 
 ---
@@ -244,6 +250,7 @@ Drive access is read-only; the app never modifies or deletes your files.
 · 手写搜索（测试版，在手机上识别）
 · 直接打开从其他应用分享的 PDF（同名时可替换为新版本）
 · 同时显示多个笔记文件夹和多个 Google 账号
+· 公开 GitHub 仓库中的 PDF 和发行版文件也能免登录加入书架（更新后自动换成新版本）
 · 한국어, English, 日本語, 简体中文, Español
 
 ■ 保护隐私
@@ -253,6 +260,7 @@ Drive access is read-only; the app never modifies or deletes your files.
 ※ 可与 GoodNotes 等支持将 PDF 自动备份到 Google 云端硬盘的笔记应用配合使用。
 ※ GoodNotes 是 Goodnotes Limited 的商标，笔记查看器与 Goodnotes Limited 无任何关联。
 ※ Google 云端硬盘是 Google LLC 的商标。
+※ GitHub 是 GitHub, Inc. 的商标。笔记查看器与 GitHub 无关联。
 ```
 
 ---
@@ -307,6 +315,7 @@ Las notas descargadas se abren sin internet.
 · Búsqueda en la escritura a mano (beta, reconocida en tu móvil)
 · Abre PDF compartidos desde otras apps (si tiene el mismo nombre, se actualiza)
 · Varias carpetas de notas y cuentas de Google a la vez
+· PDF y archivos de versiones de repositorios públicos de GitHub, sin iniciar sesión (las versiones nuevas llegan solas)
 · 한국어, English, 日本語, 简体中文, Español
 
 ■ Privacidad
@@ -316,6 +325,7 @@ El acceso a Drive es de solo lectura: la app nunca modifica ni borra tus archivo
 ※ Funciona con apps de notas que hacen copias PDF automáticas en Google Drive, como GoodNotes.
 ※ GoodNotes es una marca de Goodnotes Limited. Visor de notas no está afiliado a Goodnotes Limited.
 ※ Google Drive es una marca de Google LLC.
+※ GitHub es una marca de GitHub, Inc. Visor de notas no está afiliado a GitHub.
 ```
 
 ---
