@@ -822,6 +822,7 @@ export class Viewer {
       this.scroller.scrollLeft = cx * s + this.pagesLeft - pz.f1.x;
       this.scroller.scrollTop = cy * s - pz.f1.y;
       this.resnap(keep);
+      if (this.relayoutPending && this.zoom <= 1.001) { this.relayoutPending = false; this.relayoutAt(Math.max(0, keep)); }
       this.touchStart = null;
       this.scheduleUpdate();
       return;

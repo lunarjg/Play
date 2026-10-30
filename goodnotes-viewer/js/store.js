@@ -10,12 +10,15 @@ function readJSON(key, fallback) {
     return fallback;
   }
 }
+/** Returns whether the value was stored (a full storage refuses it). */
 function writeJSON(key, value) {
   try {
     if (value === undefined || value === null) localStorage.removeItem(LS + key);
     else localStorage.setItem(LS + key, JSON.stringify(value));
+    return true;
   } catch (e) {
     console.warn('localStorage write failed', e);
+    return false;
   }
 }
 
@@ -75,7 +78,7 @@ export const library = {
     if (v && v.sig === undefined) v.sig = v.rootId && v.rootId === settings.rootId ? sourcesSig() : '';
     return v;
   },
-  set(v) { writeJSON('library', v); },
+  set(v) { return writeJSON('library', v); },
 };
 
 /**

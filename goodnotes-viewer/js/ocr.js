@@ -119,25 +119,28 @@ export function indexDoc({ id, modifiedTime, doc, texts, onPage, onWait, isCance
       savedAt = Date.now();
       try { await idb.put('ocr', id, rec); } catch (e) { console.warn('ocr save failed', e); }
     };
-    for (let i = 0; i < doc.numPages; i++) {
-      if (rec.pages[i]) continue;
-      if (stop()) break;
-      if (texts && (texts[i] || '').replace(/\s+/g, '').length >= TEXT_PAGE) {
-        rec.pages[i] = { t: '', l: [], typed: true };
-      } else {
-        const page = await doc.getPage(i + 1);
+    try {
+      for (let i = 0; i < doc.numPages; i++) {
+        if (rec.pages[i]) continue;
         if (stop()) break;
-        const read = await recognize(page, onWait, stop, rec.model || model);
-        if (!ocrOn()) break; // switched off while reading: what was deleted must stay deleted
-        rec.pages[i] = read;
-        if (stop()) { unsaved++; break; } // closed meanwhile: keep this page anyway
+        if (texts && (texts[i] || '').replace(/\s+/g, '').length >= TEXT_PAGE) {
+          rec.pages[i] = { t: '', l: [], typed: true };
+        } else {
+          const page = await doc.getPage(i + 1);
+          if (stop()) break;
+          const read = await recognize(page, onWait, stop, rec.model || model);
+          if (!ocrOn()) break; // switched off while reading: what was deleted must stay deleted
+          rec.pages[i] = read;
+          if (stop()) { unsaved++; break; } // closed meanwhile: keep this page anyway
+        }
+        if (stop()) break;
+        unsaved++;
+        if (unsaved >= 8 || Date.now() - savedAt > 5000) await save();
+        if (onPage) onPage(rec, i);
       }
-      if (stop()) break;
-      unsaved++;
-      if (unsaved >= 8 || Date.now() - savedAt > 5000) await save();
-      if (onPage) onPage(rec, i);
+    } finally {
+      await save(); // also when the note was closed under it (the PDF is gone)
     }
-    await save();
     return rec;
   });
   chain = job.catch(() => {});
