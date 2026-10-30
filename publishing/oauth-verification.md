@@ -45,10 +45,13 @@
 
   The user picks one or more backup folders once (the app suggests likely folders by looking at the names
   and locations of folders and recently changed PDFs). The app then lists that folder and its
-  subfolders, downloads the PDFs to show them on the phone, and checks Drive's change feed in
-  the background so that notebooks the note app creates or updates later appear automatically.
-  Metadata of items outside the chosen folder is only used on the device to make these
-  decisions and is not stored; file contents are read only inside the chosen folder.
+  subfolders, downloads the PDFs to show them on the phone, and reads Drive's changes list
+  (when the user opens or refreshes the app, and in the background) so that notebooks the note
+  app creates or updates later appear automatically. The changes list cannot be limited to one
+  folder, so it also reports metadata (name, type, size, parent, modification time) of changes
+  elsewhere in the user's Drive; the app only uses it on the device to tell whether an item is
+  inside the chosen folders and then discards it - it is never stored or sent anywhere. File
+  contents are read only inside the chosen folders.
 
   Narrower scopes do not work for this: drive.file only covers files the app created or files
   the user picks one by one, and picking a folder does not grant access to the files inside it.
