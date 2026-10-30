@@ -11,9 +11,10 @@ import { t } from './i18n.js';
 const API = 'https://api.github.com';
 const OWNER = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
 const REPO = /^[A-Za-z0-9._-]{1,100}$/;
-const REF = /^[A-Za-z0-9._\/-]{1,200}$/;
+const REF = /^[^\s~^:?*[\\\x00-\x1f\x7f]{1,200}$/u; // what git allows in a branch name
 const SHA = /^[0-9a-f]{40}([0-9a-f]{24})?$/;
-const MAX_FILES = 2000; // PDFs per repository
+const MAX_FILES = 1000; // PDFs per repository
+const MAX_TOTAL = 3000; // in all repositories (the list is kept in the app's small storage)
 const MAX_ASSETS = 100;
 const RELEASE_RECHECK = 6 * 3600_000; // no release last time: look again after 6 hours
 
@@ -166,7 +167,8 @@ export async function checkRepo(e, prev = null, { signal } = {}) {
   const key = repoKey(e);
   const base = `/repos/${encodeURIComponent(e.owner)}/${encodeURIComponent(e.repo)}`;
   const rootId = 'ghr:' + hash(key);
-  const folders = { [rootId]: { id: rootId, name: repoName(e), parent: 'root', repo: key, modifiedTime: '' } };
+  // p: the folder's path in the repository (the background check keeps deleted folders quiet).
+  const folders = { [rootId]: { id: rootId, name: repoName(e), parent: 'root', repo: key, modifiedTime: '', p: e.only ? null : e.path } };
   const files = {};
   const before = prev ? prev.files || {} : {};
   const was = prev && prev.state ? prev.state : {};
@@ -204,18 +206,21 @@ export async function checkRepo(e, prev = null, { signal } = {}) {
           for (const d of dirs) {
             at += (at ? '/' : '') + d;
             const id = 'ghf:' + hash(key + '\n' + at);
-            if (!folders[id]) folders[id] = { id, name: d, parent, repo: key, modifiedTime: '' };
+            if (!folders[id]) folders[id] = { id, name: d, parent, repo: key, modifiedTime: '', p: prefix + at };
             parent = id;
           }
           const id = 'gh:' + hash(key + '\n' + it.path);
           const old = before[id];
+          let modifiedTime = date;
+          // A changed file must get a new date even when its commit has the old one (same second).
+          if (old && old.gh.blob !== it.sha && old.modifiedTime === date) modifiedTime = new Date(Date.parse(date) + 1).toISOString();
           files[id] = {
             id,
             name: name.replace(/\.pdf$/i, ''),
             parent,
             // GitHub doesn't say when each file last changed (one call per file); a changed file
             // gets the date of the commit that brought it, an unchanged one keeps its date.
-            modifiedTime: old && old.gh.blob === it.sha ? old.modifiedTime : date,
+            modifiedTime: old && old.gh.blob === it.sha ? old.modifiedTime : modifiedTime,
             size: Number(it.size) || 0,
             source: 'github',
             repo: key,
@@ -247,13 +252,13 @@ export async function checkRepo(e, prev = null, { signal } = {}) {
         state.release = { tag };
         let parent = rootId;
         if (e.only !== 'releases') {
-          parent = 'ghf:' + hash(key + '\nrelease');
+          parent = 'ghrel:' + hash(key); // its own kind of id: a folder may be called "release"
           folders[parent] = { id: parent, name: tag, relTag: tag, parent: rootId, repo: key, modifiedTime: '' };
         }
         const prefix = `https://github.com/${encodeURIComponent(e.owner)}/${encodeURIComponent(e.repo)}/releases/download/`;
         for (const a of pdfs) {
           // Same file name in a newer release = a new version of the same note.
-          const id = 'gh:' + hash(key + '\nrelease\n' + a.name);
+          const id = 'gh:' + hash(key + '\0release\0' + a.name);
           const url = typeof a.browser_download_url === 'string' && a.browser_download_url.startsWith(prefix)
             ? a.browser_download_url
             : prefix + encodeURIComponent(tag) + '/' + encodeURIComponent(a.name);
@@ -294,7 +299,11 @@ export async function checkAll(entries, prev, { signal } = {}) {
       if (limited) throw limited; // GitHub said stop: don't spend more calls now
       const r = await checkRepo(e, last, { signal });
       Object.assign(folders, r.folders);
-      Object.assign(files, r.files);
+      let room = MAX_TOTAL - Object.keys(files).length;
+      for (const [id, f] of Object.entries(r.files)) {
+        if (room-- <= 0) { r.state.truncated = true; break; }
+        files[id] = f;
+      }
       states[key] = r.state;
     } catch (error) {
       if (error instanceof RateLimitError) limited = error;

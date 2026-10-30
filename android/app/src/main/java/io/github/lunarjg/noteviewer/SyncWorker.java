@@ -123,6 +123,7 @@ public class SyncWorker extends Worker {
                 .putBoolean("enabled", enabled)
                 .putString("accounts", accounts.toString())
                 .putString("github", github.toString())
+                .putLong("githubWait", cfg.optLong("githubWait", 0))
                 .putString("roots", roots.toString())
                 .putString("pageTokens", keep.toString())
                 .putString("found", keepFound.toString())
@@ -234,6 +235,14 @@ public class SyncWorker extends Worker {
         prefs(ctx).edit().remove("pageTokens").remove("found").remove("pendingNames").apply();
     }
 
+    /** Whether GitHub changes were announced since the last call (then cleared). */
+    static synchronized boolean takeGithubChanged(Context ctx) {
+        SharedPreferences sp = prefs(ctx);
+        boolean changed = sp.getBoolean("ghChanged", false);
+        if (changed) sp.edit().remove("ghChanged").apply();
+        return changed;
+    }
+
     /** The app was opened: the notification has served its purpose. */
     static void clearNotice(Context ctx) {
         prefs(ctx).edit().remove("pendingNames").apply();
@@ -292,7 +301,11 @@ public class SyncWorker extends Worker {
         }
         sp.edit().putString("pageTokens", tokens.toString()).putString("found", found.toString()).apply();
         JSONArray github = jsonArray(sp.getString("github", "[]"));
-        if (github.length() > 0 && !isStopped()) GitHub.check(sp, github, names, this::isStopped);
+        if (github.length() > 0 && !isStopped()) {
+            int before = names.size();
+            GitHub.check(sp, github, names, this::isStopped);
+            if (names.size() > before) sp.edit().putBoolean("ghChanged", true).apply(); // the app checks at once
+        }
         if (!names.isEmpty() && sp.getBoolean("notify", true) && !MainActivity.onScreen) {
             notifyUpdates(ctx, sp, names);
         }

@@ -123,14 +123,15 @@ final class GitHub {
     /**
      * Look for PDFs that changed since the app last saw them. Each of `repos` is
      * {key, owner, repo, ref, path, only, head, releases, known: [hash of path + blob sha],
-     * quiet: [hash of path], assets: {name: updated_at}} (see backgroundRepos() in app.js; the
+     * quiet: [hash of path], quietDirs: [folder paths], quietRelease, assets: {name: updated_at}} (see backgroundRepos() in app.js; the
      * hashes keep the stored settings small). Names of changed notes are added to `names`.
      * Anonymous calls are scarce (about 60 an hour per network, shared with the app), so this runs
      * at most every 30 minutes and spends about 20 calls an hour at most.
      */
     static void check(SharedPreferences sp, JSONArray repos, List<String> names, BooleanSupplier stopped) {
         long now = System.currentTimeMillis();
-        if (now < sp.getLong("ghWaitUntil", 0)) return;
+        // GitHub's limit is per network: when it told the app to wait, this waits too.
+        if (now < Math.max(sp.getLong("ghWaitUntil", 0), sp.getLong("githubWait", 0))) return;
         int calls = 0;
         for (int i = 0; i < repos.length(); i++) {
             JSONObject r = repos.optJSONObject(i);
@@ -154,7 +155,7 @@ final class GitHub {
             String base = API + "/repos/" + owner + "/" + repo;
             try {
                 if (!"releases".equals(r.optString("only"))) checkBranch(r, base, seen, next, key, names);
-                if (r.optBoolean("releases")) checkRelease(r, base, seen, next, key, names);
+                if (r.optBoolean("releases") && !r.optBoolean("quietRelease")) checkRelease(r, base, seen, next, key, names);
             } catch (NotFound e) {
                 // gone or private now: the app says so when it opens
             } catch (RateLimited e) {
@@ -195,6 +196,7 @@ final class GitHub {
             JSONArray items = ((JSONObject) tree).optJSONArray("tree");
             Set<String> known = toSet(r.optJSONArray("known"));
             Set<String> quiet = toSet(r.optJSONArray("quiet"));
+            JSONArray quietDirs = r.optJSONArray("quietDirs");
             String prefix = path.isEmpty() ? "" : path + "/";
             for (int i = 0; items != null && i < items.length() && names.size() < MAX_NAMES; i++) {
                 JSONObject it = items.optJSONObject(i);
@@ -203,13 +205,22 @@ final class GitHub {
                 if (!p.toLowerCase(Locale.ROOT).endsWith(".pdf")) continue;
                 if (!path.isEmpty() && !p.equals(path) && !p.startsWith(prefix)) continue;
                 if (quiet.contains(hash(p)) || known.contains(hash(p + "\n" + it.optString("sha")))) continue;
+                if (inside(p, quietDirs)) continue; // a folder deleted in the app
                 names.add(fileName(p));
             }
         }
         put(next, key, sha); // only once its changes were looked at
     }
 
-    /** FNV-1a over UTF-16 code units, as hex: the same as shortHash() in app.js. */
+    private static boolean inside(String path, JSONArray dirs) {
+        for (int i = 0; dirs != null && i < dirs.length(); i++) {
+            String d = dirs.optString(i);
+            if (d.isEmpty() || path.equals(d) || path.startsWith(d + "/")) return true;
+        }
+        return false;
+    }
+
+    /** FNV-1a over UTF-16 code units, as hex: the same as shortHash() in github.js. */
     static String hash(String s) {
         int h = 0x811c9dc5;
         for (int i = 0; i < s.length(); i++) {

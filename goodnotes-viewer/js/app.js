@@ -207,6 +207,7 @@ async function getPdf(f, onProgress) {
 /** Store a downloaded note for offline use. Returns false (and keeps going) when storage fails. */
 let storageFullWarned = false;
 async function cachePdf(f, blob) {
+  if (f.source === 'github' && !ghLibrary.get().files[f.id]) return false; // its repository was removed meanwhile
   try {
     await cache.putPdf(f.id, blob, f.modifiedTime);
     return true;
@@ -476,8 +477,8 @@ async function syncGithub({ manual = false, force = false } = {}) {
   try {
     const r = await github.checkAll(repos, lib);
     if (github.reposSig(settings.ghRepos) !== sig) { ghResync = true; return; } // changed meanwhile
-    const offline = r.failed.length === repos.length
-      && r.failed.every((x) => !(x.error instanceof github.NotFoundError || x.error instanceof github.RateLimitError));
+    // Only when GitHub couldn't be reached at all is it tried again soon; any answer counts as a check.
+    const offline = r.failed.length === repos.length && r.failed.every((x) => x.error instanceof github.NetworkError);
     ghLibrary.set({ sig, folders: r.folders, files: r.files, states: r.states, checkedAt: offline ? lib.checkedAt || 0 : Date.now() });
     status.ghErrors = {};
     for (const x of r.failed) {
@@ -1023,7 +1024,7 @@ function hiddenEntries() {
     if (folder && v === true) out.push({ id, kind: 'folder', name: folder.name, parent: folder.parent, modifiedTime: folder.modifiedTime });
     else if (file && isHiddenItem(file, hidden)) out.push({ id, kind: 'file', name: file.name, parent: file.parent, modifiedTime: file.modifiedTime });
   }
-  if (kv.get('hideDemo', false) && !drive.isConnected()) out.push({ id: DEMO_FOLDER, kind: 'demo', name: t('folderSamples'), parent: ROOT });
+  if (kv.get('hideDemo', false) && !drive.isConnected() && !settings.ghRepos.length) out.push({ id: DEMO_FOLDER, kind: 'demo', name: t('folderSamples'), parent: ROOT });
   return out.sort((a, b) => a.name.localeCompare(b.name, 'ko', { numeric: true }));
 }
 
@@ -1270,7 +1271,7 @@ function fullTextHTML(res) {
 
 /** Notes whose saved copy is up to date (a stale PDF would be indexed under the new version's time). */
 function searchableFiles() {
-  return Object.values(allFiles()).filter((f) => f.source !== 'drive' || cache.isFresh(f));
+  return Object.values(allFiles()).filter((f) => !remote(f) || cache.isFresh(f)); // not an old copy
 }
 
 async function fileBlob(f) {
@@ -2350,6 +2351,7 @@ if (navigator.connection && navigator.connection.addEventListener) navigator.con
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') { viewer.saveState(); sendWidget(); return; }
   importBackgroundUpdates();
+  githubAnnounced();
   const lib = snapshot();
   if (Date.now() - (lib.syncedAt || 0) > 60_000) sync();
 });
@@ -2650,7 +2652,7 @@ function pushBackgroundConfig({ clear = false } = {}) {
   }
   if (lib.sig === sourcesSig()) {
     for (const f of Object.values(allFolders())) { // hidden folders stay quiet
-      if (!f.virtual && byAcct.has(f.acct || '')) byAcct.get(f.acct || '').folderIds.push(f.id);
+      if (!f.virtual && !f.repo && byAcct.has(f.acct || '')) byAcct.get(f.acct || '').folderIds.push(f.id);
     }
   }
   const driveOn = drive.isConnected() && settings.sources.length > 0;
@@ -2658,6 +2660,7 @@ function pushBackgroundConfig({ clear = false } = {}) {
     enabled: !!(settings.bgSync && (driveOn || settings.ghRepos.length)),
     accounts: driveOn ? [...byAcct.values()] : [],
     github: backgroundRepos(),
+    githubWait: github.limitedUntil(), // the same hourly limit: the app was just told to wait
     syncWifiOnly: settings.syncWifiOnly,
     download: settings.autoDownload,
     downloadWifiOnly: settings.wifiOnly || settings.syncWifiOnly,
@@ -2681,6 +2684,12 @@ function backgroundRepos() {
     const known = []; // short hashes keep the app's stored settings small
     const quiet = [];
     const assets = {};
+    // Deleted folders (and what is below them) stay quiet, new files there too.
+    const shownFolders = allFolders();
+    const quietDirs = Object.values(lib.folders || {})
+      .filter((d) => d.repo === key && !d.relTag && typeof d.p === 'string' && !shownFolders[d.id])
+      .map((d) => d.p);
+    const quietRelease = Object.values(lib.folders || {}).some((d) => d.repo === key && d.relTag && !shownFolders[d.id]);
     for (const f of Object.values(lib.files || {})) {
       if (f.repo !== key) continue;
       if (f.gh.asset) assets[f.gh.asset] = f.modifiedTime;
@@ -2691,7 +2700,7 @@ function backgroundRepos() {
       key, owner: e.owner, repo: e.repo, ref: e.ref, path: e.path, only: e.only,
       head: st.head ? st.head.sha : '',
       releases: e.only === 'releases' || (!e.path && !!st.release), // ones without a release: the app checks
-      known, quiet, assets,
+      known, quiet, assets, quietDirs, quietRelease,
     };
   });
 }
@@ -2859,10 +2868,19 @@ function boot() {
     sendWidget();
     pushBackgroundConfig();
     importBackgroundUpdates();
+    githubAnnounced();
   } else if ('serviceWorker' in navigator && location.protocol === 'https:') {
     navigator.serviceWorker.register('sw.js').catch((e) => console.warn('SW', e));
   }
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  // Copies of GitHub notes whose repository went away while they were downloading.
+  const gh = ghLibrary.get().files || {};
+  sweepGone((id) => id.startsWith('gh:') && !gh[id]);
+}
+
+/** The background check announced GitHub changes: show them now rather than at the next check. */
+function githubAnnounced() {
+  if (NATIVE && NATIVE.takeGithubChanged && NATIVE.takeGithubChanged()) syncGithub({ force: true });
 }
 
 function prefetchCoversOnly() {

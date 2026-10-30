@@ -950,6 +950,12 @@ public class MainActivity extends ComponentActivity {
             }
         }
 
+        /** Whether the background check announced GitHub changes since the page last asked. */
+        @JavascriptInterface
+        public boolean takeGithubChanged() {
+            return SyncWorker.takeGithubChanged(getApplicationContext());
+        }
+
         /** Notes the background check found changed: [{id,name,modifiedTime,size,parent,url?}]. */
         @JavascriptInterface
         public String takeBackgroundUpdates() {
