@@ -2,4 +2,4 @@
 // picks it up automatically. Leaving it empty is fine — you can enter it in 설정 instead.
 export const DEFAULT_CLIENT_ID = '';
 
-export const APP_VERSION = '1.15.0';
+export const APP_VERSION = '1.15.1';

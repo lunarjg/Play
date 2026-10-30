@@ -82,7 +82,31 @@ function isHiddenItem(item, hidden = hiddenMap()) {
   return v === true || (v !== undefined && v === item.modifiedTime);
 }
 
+/**
+ * allFolders()/allFiles() are asked for many times per screen (every folder cell counts its
+ * contents): keep the last answer while what it is made from stays the same. The stored texts
+ * are compared as they are (cheap) instead of being parsed again.
+ */
+let libMemo = { key: null, folders: null, files: null };
+function memoKey() {
+  let raw = [];
+  try { raw = ['library', 'local', 'hidden', 'hideDemo', 'connected'].map((k) => localStorage.getItem('gnv.' + k)); } catch { /* storage off */ }
+  return [...raw, ghLibrary.get(), settings.ghRepos.length, currentLang()];
+}
+function memoFresh() {
+  const key = memoKey();
+  if (libMemo.key && key.every((v, i) => v === libMemo.key[i])) return true;
+  libMemo = { key, folders: null, files: null };
+  return false;
+}
+
 function allFolders() {
+  if (memoFresh() && libMemo.folders) return libMemo.folders;
+  libMemo.folders = computeFolders();
+  return libMemo.folders;
+}
+
+function computeFolders() {
   const lib = libData();
   const hidden = hiddenMap();
   const visible = {};
@@ -101,6 +125,13 @@ function allFolders() {
 }
 
 function allFiles() {
+  if (memoFresh() && libMemo.files) return libMemo.files;
+  const files = computeFiles();
+  libMemo.files = files;
+  return files;
+}
+
+function computeFiles() {
   const lib = libData();
   const hidden = hiddenMap();
   const folders = allFolders();
@@ -143,9 +174,16 @@ function childrenOf(folderId) {
 }
 
 function countIn(folderId) {
-  const folders = Object.values(allFolders()).filter((f) => f.parent === folderId).length;
-  const files = Object.values(allFiles()).filter((f) => f.parent === folderId).length;
-  return folders + files;
+  const folders = allFolders();
+  const files = allFiles();
+  if (!libMemo.counts) { // items per folder, counted once for the whole screen
+    const counts = new Map();
+    const add = (p) => counts.set(p, (counts.get(p) || 0) + 1);
+    for (const f of Object.values(folders)) add(f.parent);
+    for (const f of Object.values(files)) add(f.parent);
+    libMemo.counts = counts;
+  }
+  return libMemo.counts.get(folderId) || 0;
 }
 
 // ====================================================================== PDF access
@@ -195,6 +233,7 @@ async function getPdf(f, onProgress) {
     const b = await cache.getPdf(f.id);
     if (b) {
       toast(navigator.onLine ? t('staleOnline') : t('staleOffline'));
+      b.staleVersion = cachedInfo.modifiedTime; // an older version: read it as that one
       return b;
     }
   }
@@ -393,7 +432,7 @@ async function sync({ manual = false } = {}) {
     const sig = sourcesSig(sources);
     syncingSig = sig;
     const prev = snapshot();
-    const { folders, files, failed } = await listSources(sources, prev.sig === sig ? prev : null);
+    const { folders, files, failed } = await listSources(sources, prev);
     if (sourcesSig() !== sig) { resyncPending = true; return; } // folders changed meanwhile: read them again
     carryOverReplaced(prev.files || {}, files);
     library.set({ sig, folders, files, syncedAt: Date.now() });
@@ -538,15 +577,17 @@ async function addRepo(prefill = '') {
   if (v === null || !v.trim()) return;
   // Something went wrong: say why, then offer the dialog again with what was typed.
   const retry = (msg) => { toast(msg, { duration: 6000 }); setTimeout(() => addRepo(v), 400); };
-  const e = github.parseRepoUrl(v);
+  let e = github.parseRepoUrl(v);
   if (!e) { retry(t('ghBadUrl')); return; }
   if (e.only === 'releases' && !NATIVE) { toast(t('ghReleaseWeb'), { duration: 5000 }); return; }
-  const key = github.repoKey(e);
-  if (settings.ghRepos.some((x) => github.repoKey(x) === key)) { toast(t('ghAlready')); return; }
   if (!navigator.onLine) { toast(t('noInternet')); return; }
   toast(t('ghChecking'));
   let r;
+  let key;
   try {
+    e = await github.resolveRef(e, { file: /\/blob\//.test(v) }); // a branch named "a/b"
+    key = github.repoKey(e);
+    if (settings.ghRepos.some((x) => github.repoKey(x) === key)) { toast(t('ghAlready')); return; }
     r = await github.checkRepo(e);
   } catch (err) {
     if (err instanceof github.NotFoundError) retry(t('ghNotFound'));
@@ -633,9 +674,18 @@ async function listSources(sources, prev) {
       if (!src.acct) throw e; // the main account: reconnect banner / error as before
       console.warn('folder of', src.acct, e);
       failed.push(src);
-      if (prev) {
-        for (const x of Object.values(prev.folders)) if (x.src === src.root) folders[x.id] = x;
-        for (const x of Object.values(prev.files)) if (x.src === src.root) files[x.id] = x;
+      // Keep what was seen last time, also when other folders were added or removed meanwhile
+      // (then its top level moves: the library's top with one folder, its own folder with several).
+      const mine = (x) => x.src === src.root && (x.acct || '') === (src.acct || '');
+      const place = (x) => {
+        if (x.parent === ROOT || x.parent === src.root) return { ...x, parent: single ? ROOT : src.root };
+        return x;
+      };
+      if (prev && prev.folders) {
+        for (const x of Object.values(prev.folders)) if (mine(x) && x.id !== src.root) folders[x.id] = place(x);
+        for (const x of Object.values(prev.files || {})) if (mine(x)) files[x.id] = place(x);
+        const seen = Object.values(prev.files || {}).some(mine) || Object.values(prev.folders).some(mine);
+        if (!single && seen) folders[src.root] = { id: src.root, name: src.name, parent: ROOT, acct: src.acct, src: src.root };
       }
     }
   }
@@ -1120,7 +1170,8 @@ async function deleteItems(items) {
     }
     return false;
   };
-  const dropLocal = async (id) => { await cache.remove(id); delete locals[id]; };
+  const dropped = [];
+  const dropLocal = async (id) => { await cache.remove(id); dropped.push(id); };
   for (const it of items) {
     if (it.source === 'local') await dropLocal(it.id);
     else if (it.source === 'demo' || it.id === DEMO_FOLDER) kv.set('hideDemo', true);
@@ -1133,7 +1184,10 @@ async function deleteItems(items) {
     updateDocState(it.id, { fav: false });
   }
   kv.set('hidden', hidden);
-  localFiles.set(locals);
+  // Re-read: a PDF imported while the copies were being removed must stay.
+  const now = localFiles.get();
+  for (const id of dropped) delete now[id];
+  localFiles.set(now);
   toast(items.length === 1 ? t('deleted') : t('nDeleted', { n: items.length }));
   render({ keepScroll: true });
 }
@@ -1914,12 +1968,13 @@ async function removeAccount(acct) {
   if (!acct) return;
   const ok = await dialog({ title: t('removeAcctTitle'), message: t('removeAcctMsg', { email: acct }), okText: t('disconnect'), danger: true });
   if (!ok) return;
-  drive.removeAccount(acct);
+  const revoked = drive.removeAccount(acct);
   const left = settings.sources.filter((x) => x.acct !== acct);
   if (left.length !== settings.sources.length) { setSources(left); dropFromLibrary((x) => x.acct === acct); }
   pushBackgroundConfig();
   render({ keepScroll: true });
   sync();
+  if (!(await revoked)) toast(t('revokeFailed'), { duration: 8000 });
 }
 
 /** Show a bundled static page (privacy policy, licenses) in a sheet. */
@@ -2122,7 +2177,8 @@ async function openDoc(id, page) {
     if (needDownload) viewer.showLoading(from, 0);
     const blob = await getPdf(f, (p) => viewer.showLoading(from, p));
     if (!viewer.meta || viewer.meta.id !== id) return;
-    await viewer.open(f, blob, { page });
+    // An older offline copy: reading position, handwriting and chapters belong to that version.
+    await viewer.open(blob.staleVersion ? { ...f, modifiedTime: blob.staleVersion } : f, blob, { page });
     if (needDownload) refreshCells(id);
   } catch (e) {
     console.error(e);
@@ -2161,7 +2217,7 @@ async function reloadOpenDoc(force = false) {
       blob = await getPdf(f, (p) => stillHere() && viewer.showLoading(t('downloadingLatest'), p));
     }
     if (!stillHere()) return; // the user switched notes or left the viewer meanwhile
-    const added = await viewer.reload(f, blob);
+    const added = await viewer.reload(blob.staleVersion ? { ...f, modifiedTime: blob.staleVersion } : f, blob);
     if (!added) toast(t('updatedToLatest')); // otherwise the "new pages" offer is showing
   } catch (e) {
     if (!stillHere()) return;
@@ -2211,14 +2267,16 @@ document.addEventListener('click', (e) => {
   else if (act === 'setup') openSetupGuide();
   else if (act === 'connect') { sessionStorage.removeItem('gnv.silentAt'); connectDrive(); }
   else if (act === 'disconnect') {
-    dialog({ title: t('disconnectTitle'), message: t('disconnectMsg'), okText: t('disconnect'), danger: true }).then((ok) => {
+    dialog({ title: t('disconnectTitle'), message: t('disconnectMsg'), okText: t('disconnect'), danger: true }).then(async (ok) => {
       if (!ok) return;
-      drive.disconnect(); // every account
+      const revoked = await drive.disconnect(); // every account
       setSources(settings.sources.filter((x) => !x.acct));
       dropFromLibrary((x) => !!x.acct);
       markReauth(false);
       pushBackgroundConfig({ clear: true });
       render();
+      // Disconnected here either way; Google's list of connected apps may still show it.
+      if (!revoked) toast(t('revokeFailed'), { duration: 8000 });
     });
   } else if (act === 'pickroot') openFolderPicker(suggestFolders());
   else if (act === 'srcmenu') sourceMenu(+a.dataset.i);
@@ -2647,13 +2705,14 @@ function pushBackgroundConfig({ clear = false } = {}) {
   // One entry per account: its note folders and every folder below them seen so far.
   const byAcct = new Map();
   for (const src of settings.sources) {
-    if (!byAcct.has(src.acct)) byAcct.set(src.acct, { acct: src.acct || (main && main.email) || '', roots: [], folderIds: [] });
+    if (!byAcct.has(src.acct)) byAcct.set(src.acct, { acct: src.acct || (main && main.email) || '', roots: [], folderIds: [], listed: false });
     byAcct.get(src.acct).roots.push(src.root);
   }
   if (lib.sig === sourcesSig()) {
     for (const f of Object.values(allFolders())) { // hidden folders stay quiet
       if (!f.virtual && !f.repo && byAcct.has(f.acct || '')) byAcct.get(f.acct || '').folderIds.push(f.id);
     }
+    for (const a of byAcct.values()) a.listed = true; // complete: the background check may forget others
   }
   const driveOn = drive.isConnected() && settings.sources.length > 0;
   NATIVE.setBackgroundSync(JSON.stringify({

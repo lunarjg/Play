@@ -3,6 +3,7 @@
 // in IndexedDB, so each page is recognized once.
 
 import { idb, settings } from './store.js';
+import { currentLang } from './i18n.js';
 
 const OCR_WIDTH = 1600; // px across the page handed to the recognizer
 const MAX_PX = 5e6;
@@ -21,12 +22,23 @@ window.__gnvOcr = (id, json) => {
   try { p.resolve(JSON.parse(json)); } catch (e) { p.reject(e); }
 };
 
-function callNative(b64) {
+/**
+ * Which ML Kit recognizer reads the handwriting: Japanese or Chinese with the app in that
+ * language, otherwise the Korean one (it also reads Latin letters). Older apps know only Korean.
+ */
+export function ocrModel() {
+  if (!window.GNVNative || !window.GNVNative.ocrIn) return 'ko';
+  const l = currentLang();
+  return l === 'ja' || l === 'zh' ? l : 'ko';
+}
+
+function callNative(b64, model) {
   return new Promise((resolve, reject) => {
     const id = 'o' + (++seq);
     const timer = setTimeout(() => { pending.delete(id); reject(new Error('timeout')); }, 90_000);
     pending.set(id, { resolve, reject, timer });
-    window.GNVNative.ocr(id, b64);
+    if (window.GNVNative.ocrIn) window.GNVNative.ocrIn(id, b64, model);
+    else window.GNVNative.ocr(id, b64);
   });
 }
 
@@ -37,7 +49,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
  * lines joined with "\n". `onWait` runs while Google Play services is still fetching the
  * recognizer (first use only).
  */
-async function recognize(page, onWait, stop) {
+async function recognize(page, onWait, stop, model) {
   const base = page.getViewport({ scale: 1 });
   let scale = OCR_WIDTH / base.width;
   const px = base.width * base.height * scale * scale;
@@ -57,7 +69,7 @@ async function recognize(page, onWait, stop) {
     canvas.width = canvas.height = 0;
   }
   for (let tries = 0; ; tries++) {
-    const r = await callNative(b64);
+    const r = await callNative(b64, model);
     if (r.error === 'model' && tries < 60) {
       if (onWait) onWait();
       await sleep(3000);
@@ -70,11 +82,14 @@ async function recognize(page, onWait, stop) {
   }
 }
 
-/** Saved results for this version of the note, or null. {modifiedTime, n, pages: {index: page}} */
+/**
+ * Saved results for this version of the note, read by the current recognizer, or null.
+ * {modifiedTime, model, n, pages: {index: page}}
+ */
 export async function loadOcr(id, modifiedTime) {
   try {
     const rec = await idb.get('ocr', id);
-    return rec && rec.modifiedTime === (modifiedTime || '') ? rec : null;
+    return rec && rec.modifiedTime === (modifiedTime || '') && (rec.model || 'ko') === ocrModel() ? rec : null;
   } catch {
     return null;
   }
@@ -93,7 +108,17 @@ export function indexDoc({ id, modifiedTime, doc, texts, onPage, onWait, isCance
   const job = chain.then(async () => {
     const stop = () => !ocrOn() || (isCancelled && isCancelled()); // switched off: stop too
     if (stop()) return null;
-    const rec = (await loadOcr(id, modifiedTime)) || { modifiedTime: modifiedTime || '', n: doc.numPages, pages: {} };
+    const model = ocrModel();
+    const rec = (await loadOcr(id, modifiedTime)) || { modifiedTime: modifiedTime || '', model, n: doc.numPages, pages: {} };
+    // Saving rewrites the whole record: every few pages (and at the end), not after each one.
+    let unsaved = 0;
+    let savedAt = Date.now();
+    const save = async () => {
+      if (!unsaved || stop()) return;
+      unsaved = 0;
+      savedAt = Date.now();
+      try { await idb.put('ocr', id, rec); } catch (e) { console.warn('ocr save failed', e); }
+    };
     for (let i = 0; i < doc.numPages; i++) {
       if (rec.pages[i]) continue;
       if (stop()) break;
@@ -102,11 +127,16 @@ export function indexDoc({ id, modifiedTime, doc, texts, onPage, onWait, isCance
       } else {
         const page = await doc.getPage(i + 1);
         if (stop()) break;
-        rec.pages[i] = await recognize(page, onWait, stop);
+        const read = await recognize(page, onWait, stop, rec.model || model);
+        if (stop()) break; // switched off while reading: what was deleted must stay deleted
+        rec.pages[i] = read;
       }
-      try { await idb.put('ocr', id, rec); } catch (e) { console.warn('ocr save failed', e); }
+      if (stop()) break;
+      unsaved++;
+      if (unsaved >= 8 || Date.now() - savedAt > 5000) await save();
       if (onPage) onPage(rec, i);
     }
+    await save();
     return rec;
   });
   chain = job.catch(() => {});

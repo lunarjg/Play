@@ -113,7 +113,9 @@ public class SyncWorker extends Worker {
                 roots.put(acct, sig);
                 if (!sig.equals(oldRoots.optString(acct, null))) continue;
                 if (tokens.has(acct)) keep.put(acct, tokens.getString(acct));
-                if (oldFound.has(acct)) keepFound.put(acct, oldFound.get(acct));
+                // The page listed every folder it has just read ("listed"): that list replaces the
+                // ones found here, so a folder moved away, deleted or hidden in the app stays out.
+                if (oldFound.has(acct) && !a.optBoolean("listed")) keepFound.put(acct, oldFound.get(acct));
             } catch (Exception ignored) {
                 // malformed entry: it simply gets a new baseline
             }
@@ -258,11 +260,29 @@ public class SyncWorker extends Worker {
         Context ctx = getApplicationContext();
         SharedPreferences sp = prefs(ctx);
         if (!sp.getBoolean("enabled", false)) return Result.success();
-        // The app is open and syncing by itself; leave the changes for the next run.
-        if (MainActivity.onScreen) return Result.success();
-
         JSONArray accounts = jsonArray(sp.getString("accounts", "[]"));
         JSONObject tokens = json(sp.getString("pageTokens", "{}"));
+        // The app is open and syncing by itself; leave the changes for the next run. Only start
+        // counting changes from now for accounts that have no starting point yet, or the changes
+        // made before the first run with the app closed would never be noticed.
+        if (MainActivity.onScreen) {
+            boolean added = false;
+            for (int i = 0; i < accounts.length(); i++) {
+                JSONObject a = accounts.optJSONObject(i);
+                String acct = a == null ? "" : a.optString("acct", "");
+                if (a == null || tokens.has(acct)) continue;
+                try {
+                    String token = fetchToken(ctx, acct);
+                    if (token == null) continue;
+                    tokens.put(acct, getJson(token, API + "/changes/startPageToken").getString("startPageToken"));
+                    added = true;
+                } catch (Exception ignored) {
+                    // next run
+                }
+            }
+            if (added) sp.edit().putString("pageTokens", tokens.toString()).apply();
+            return Result.success();
+        }
         JSONObject found = json(sp.getString("found", "{}")); // sub-folders discovered here, per account
         boolean download = sp.getBoolean("download", true)
                 && !(sp.getBoolean("downloadWifiOnly", true) && isMetered(ctx));
@@ -322,6 +342,7 @@ public class SyncWorker extends Worker {
             tokens.put(acct, r.getString("startPageToken"));
             return;
         }
+        Set<String> roots = toSet(a.optJSONArray("roots"));
         Set<String> folders = toSet(a.optJSONArray("roots"));
         folders.addAll(toSet(a.optJSONArray("folderIds")));
         folders.addAll(toSet(found.optJSONArray(acct)));
@@ -335,10 +356,14 @@ public class SyncWorker extends Worker {
             JSONArray changes = r.optJSONArray("changes");
             for (int i = 0; changes != null && i < changes.length(); i++) {
                 JSONObject f = changes.getJSONObject(i).optJSONObject("file");
-                if (f == null || f.optBoolean("trashed")) continue;
-                String parent = firstParentIn(f.optJSONArray("parents"), folders);
-                if (parent == null) continue;
+                if (f == null) continue;
                 String mime = f.optString("mimeType");
+                String parent = f.optBoolean("trashed") ? null : firstParentIn(f.optJSONArray("parents"), folders);
+                if (parent == null) {
+                    // A folder moved out of the notes folders or trashed: its notes are no longer ours.
+                    if (FOLDER_MIME.equals(mime) && !roots.contains(f.optString("id"))) folders.remove(f.optString("id"));
+                    continue;
+                }
                 if (FOLDER_MIME.equals(mime)) {
                     folders.add(f.optString("id"));
                 } else if ("application/pdf".equals(mime)) {

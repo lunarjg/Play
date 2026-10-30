@@ -196,7 +196,8 @@ public class MainActivity extends ComponentActivity {
         s.setAllowContentAccess(false); // shared PDFs are read natively and served as /shared/i
         s.setSupportZoom(false);
         s.setBuiltInZoomControls(false);
-        s.setTextZoom(100);
+        // Follow the phone's text size for people who need it bigger, up to what the layout fits.
+        s.setTextZoom(Math.round(Math.max(1f, Math.min(1.3f, getResources().getConfiguration().fontScale)) * 100));
         s.setSupportMultipleWindows(false);
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         web.addJavascriptInterface(new Bridge(), "GNVNative");
@@ -800,7 +801,13 @@ public class MainActivity extends ComponentActivity {
         /** Read the handwriting on a page image (base64 JPEG); the answer arrives via window.__gnvOcr. */
         @JavascriptInterface
         public void ocr(String id, String base64Jpeg) {
-            handwriting.read(base64Jpeg, json -> runOnUiThread(() -> {
+            ocrIn(id, base64Jpeg, "ko");
+        }
+
+        /** Like ocr(), with the script to read: "ko" (Korean and Latin), "ja" or "zh". */
+        @JavascriptInterface
+        public void ocrIn(String id, String base64Jpeg, String script) {
+            handwriting.read(base64Jpeg, script, json -> runOnUiThread(() -> {
                 if (web == null || isDestroyed()) return;
                 web.evaluateJavascript("window.__gnvOcr && window.__gnvOcr(" + JSONObject.quote(id) + ","
                         + JSONObject.quote(json) + ")", null);
@@ -922,19 +929,23 @@ public class MainActivity extends ComponentActivity {
         @JavascriptInterface
         public String takeShares() {
             JSONArray arr = new JSONArray();
+            // Copy the list, then ask the other apps for names without holding the lock: a slow
+            // provider must not block a new share arriving on the main thread.
+            List<Uri> uris;
             synchronized (sharedUris) {
-                for (int i = 0; i < sharedUris.size(); i++) {
-                    Uri u = sharedUris.get(i);
-                    if (u == null) continue;
-                    try {
-                        JSONObject o = new JSONObject();
-                        o.put("index", i);
-                        o.put("name", displayName(u));
-                        o.put("url", ORIGIN + "/shared/" + i);
-                        arr.put(o);
-                    } catch (Exception ignored) {
-                        // skip
-                    }
+                uris = new ArrayList<>(sharedUris);
+            }
+            for (int i = 0; i < uris.size(); i++) {
+                Uri u = uris.get(i);
+                if (u == null) continue;
+                try {
+                    JSONObject o = new JSONObject();
+                    o.put("index", i);
+                    o.put("name", displayName(u));
+                    o.put("url", ORIGIN + "/shared/" + i);
+                    arr.put(o);
+                } catch (Exception ignored) {
+                    // skip
                 }
             }
             return arr.toString();

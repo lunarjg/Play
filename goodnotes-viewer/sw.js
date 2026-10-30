@@ -1,5 +1,5 @@
 // Offline support: app shell and PDF.js are cached; Google APIs always go to the network.
-const VERSION = 'gnv-1.15.0';
+const VERSION = 'gnv-1.15.1';
 const SHELL = [
   './',
   'index.html',
@@ -32,7 +32,8 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k))))
+      // Only our own old caches: another app on the same site keeps its own.
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('gnv-') && k !== VERSION).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });

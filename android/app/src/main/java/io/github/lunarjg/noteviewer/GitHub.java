@@ -49,6 +49,18 @@ final class GitHub {
     static boolean isFileUrl(Uri u) {
         if (!"https".equals(u.getScheme()) || u.getHost() == null || u.getEncodedQuery() != null) return false;
         String host = u.getHost().toLowerCase(Locale.ROOT);
+        if (host.equals("github.com")) {
+            // /<owner>/<repo>/releases/download/<tag>/<file>; a tag may contain "/" (as is or encoded).
+            String encoded = u.getEncodedPath();
+            String[] e = encoded == null ? new String[0] : encoded.split("/", -1);
+            if (e.length < 7 || !e[0].isEmpty() || !repo(e[1], e[2]) || !e[3].equals("releases") || !e[4].equals("download")) {
+                return false;
+            }
+            StringBuilder tag = new StringBuilder();
+            for (int i = 5; i < e.length - 1; i++) tag.append(i > 5 ? "/" : "").append(Uri.decode(e[i]));
+            String file = Uri.decode(e[e.length - 1]);
+            return plain(tag.toString()) && plain(file) && file.indexOf('/') < 0;
+        }
         List<String> p = u.getPathSegments();
         // No way out of the file's own repository and commit (the connection would resolve "..").
         for (String seg : p) {
@@ -60,10 +72,14 @@ final class GitHub {
         if (host.equals("media.githubusercontent.com")) {
             return p.size() >= 5 && p.get(0).equals("media") && repo(p.get(1), p.get(2)) && SHA.matcher(p.get(3)).matches();
         }
-        if (host.equals("github.com")) {
-            return p.size() == 6 && repo(p.get(0), p.get(1)) && p.get(2).equals("releases") && p.get(3).equals("download");
-        }
         return false;
+    }
+
+    /** A tag or file name: not empty and no "." or ".." among its parts. */
+    private static boolean plain(String s) {
+        if (s == null || s.isEmpty() || s.indexOf('\\') >= 0) return false;
+        for (String part : s.split("/", -1)) if (part.equals(".") || part.equals("..")) return false;
+        return true;
     }
 
     private static boolean repo(String owner, String repo) {

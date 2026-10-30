@@ -20,6 +20,13 @@ export const native = typeof window !== 'undefined' && window.GNVNative ? window
 const nativeWaiters = new Map();
 let nativeSeq = 0;
 const silentInFlight = new Map(); // acct -> pending silent renewal
+// Bumped when an account is disconnected: a sign-in answer that arrives later is dropped.
+const authGen = new Map(); // acct -> number
+const gen = (acct) => authGen.get(acct) || 0;
+function forgetPending(acct) {
+  authGen.set(acct, gen(acct) + 1);
+  silentInFlight.delete(acct);
+}
 window.__gnvAuthResult = (id, json) => {
   const done = nativeWaiters.get(id);
   nativeWaiters.delete(id);
@@ -36,6 +43,7 @@ const nativeToken = (r) => ({ accessToken: r.token, expiresAt: Date.now() + 45 *
 export function nativeAuthorize(interactive, acct = '') {
   if (!native) return Promise.resolve({ ok: false, error: 'not_native' });
   if (!interactive && silentInFlight.has(acct)) return silentInFlight.get(acct);
+  const started = gen(acct);
   // Name the account once it is known, so a token never comes back for a different one.
   const email = acct || (account() && account().email) || '';
   const ask = (name) => new Promise((resolve) => {
@@ -49,6 +57,7 @@ export function nativeAuthorize(interactive, acct = '') {
     const notFound = !r.token && !r.needsInteraction && !['network_error', 'canceled', 'busy'].includes(r.error);
     return !acct && email && notFound && !extraAccounts().length ? ask('') : r;
   }).then((r) => {
+    if (gen(acct) !== started) return { ok: false, error: 'canceled' }; // disconnected meanwhile
     if (r.token) {
       setToken(acct, nativeToken(r));
       if (!acct) kv.set('connected', true);
@@ -172,42 +181,52 @@ export function consumeAuthResponse() {
  */
 function revoke(acct) {
   const t = token(acct);
-  if (t) {
-    fetch('https://oauth2.googleapis.com/revoke?token=' + encodeURIComponent(t.accessToken), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    }).catch(() => {});
-    if (native) native.clearToken(t.accessToken);
-  }
   setToken(acct, null);
+  if (!t) return Promise.resolve(false); // nothing to revoke with: Google may still list the app
+  if (native) native.clearToken(t.accessToken);
+  return fetch('https://oauth2.googleapis.com/revoke?token=' + encodeURIComponent(t.accessToken), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+  }).then((res) => res.ok, () => false);
 }
 
-/** Disconnect every account. */
-export function disconnect() {
-  revoke('');
-  for (const a of Object.keys(kv.get('xaccounts', {}))) revoke(a);
+/**
+ * Disconnect every account. Resolves to true when Google confirmed every revocation; false means
+ * the user should remove the app in their Google Account (offline, or no working token).
+ */
+export async function disconnect() {
+  const accts = ['', ...Object.keys(kv.get('xaccounts', {}))];
+  // Google revokes only with a working token: in the app, renew an expired one silently first.
+  if (native) await Promise.all(accts.map((a) => (hasValidToken(a) ? null : nativeAuthorize(false, a).catch(() => null))));
+  for (const a of accts) forgetPending(a);
+  const done = accts.map(revoke);
   kv.set('xtokens', null);
   kv.set('xaccounts', null);
   kv.set('connected', false);
   kv.set('account', null);
+  return (await Promise.all(done)).every(Boolean);
 }
 
 /** Drop an added account without revoking (it turned out to be the main account). */
 export function forgetAccount(acct) {
   if (!acct) return;
+  forgetPending(acct);
   setToken(acct, null);
   const all = kv.get('xaccounts', {});
   delete all[acct];
   kv.set('xaccounts', all);
 }
 
-/** Disconnect one of the accounts added later. */
-export function removeAccount(acct) {
-  if (!acct) return;
-  revoke(acct);
+/** Disconnect one of the accounts added later. Resolves like disconnect(). */
+export async function removeAccount(acct) {
+  if (!acct) return true;
+  if (native && !hasValidToken(acct)) await nativeAuthorize(false, acct).catch(() => null);
+  forgetPending(acct);
+  const done = revoke(acct);
   const all = kv.get('xaccounts', {});
   delete all[acct];
   kv.set('xaccounts', all);
+  return done;
 }
 
 async function request(url, { signal, acct = '' } = {}, retried = false) {

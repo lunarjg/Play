@@ -55,8 +55,10 @@ export function parseRepoUrl(input) {
   if (!owner || !OWNER.test(owner) || !REPO.test(repo) || /^\.+$/.test(repo)) return null;
   const out = { owner, repo, ref: '', path: '', only: '' };
   if (kind === 'tree' || kind === 'blob') {
+    // A branch name may contain "/": resolveRef() finds where it ends (first segment for now).
     out.ref = rest[0] || '';
     out.path = rest.slice(1).join('/');
+    if (rest.length > 1) Object.defineProperty(out, 'segs', { value: rest, enumerable: false });
   } else if (kind === 'releases') {
     out.only = 'releases';
   }
@@ -73,6 +75,28 @@ export function cleanRepos(list) {
     && typeof e.path === 'string' && (e.only === '' || e.only === 'releases'));
 }
 
+/**
+ * For a …/tree/<a>/<b>/… address: which leading segments are the branch name ("feature/notes"
+ * is one branch). Asks GitHub about each candidate, shortest first (usually one call); when none
+ * is a branch (a tag or a commit), the first segment stays.
+ */
+export async function resolveRef(e, { file = false } = {}) {
+  const segs = e.segs;
+  if (!segs || segs.length < 2) return e;
+  const base = `/repos/${encodeURIComponent(e.owner)}/${encodeURIComponent(e.repo)}`;
+  const most = Math.min(file ? segs.length - 1 : segs.length, 5);
+  for (let n = 1; n <= most; n++) {
+    const ref = segs.slice(0, n).join('/');
+    try {
+      await api(`${base}/branches/${encodeURIComponent(ref)}`);
+      return { owner: e.owner, repo: e.repo, ref, path: segs.slice(n).join('/'), only: e.only };
+    } catch (err) {
+      if (!(err instanceof NotFoundError)) throw err;
+    }
+  }
+  return e;
+}
+
 export function repoKey(e) {
   return `${e.owner.toLowerCase()}/${e.repo.toLowerCase()}@${e.ref}:${e.path}#${e.only}`;
 }
@@ -86,6 +110,13 @@ export function repoName(e) {
 /** owner/repo · branch · /folder — for Settings. */
 export function repoLabel(e) {
   return [`${e.owner}/${e.repo}`, e.ref, e.path && '/' + e.path, e.only && t('ghReleasesOnly')].filter(Boolean).join(' · ');
+}
+
+/** A commit date with nine digits of fractions of a second taken from a blob's id. */
+function versionOf(date, blob) {
+  const t = Date.parse(date);
+  const iso = new Date(Number.isFinite(t) ? t - (t % 1000) : 0).toISOString().slice(0, 19);
+  return `${iso}.${String(parseInt(blob.slice(0, 8), 16) % 1e9 || 0).padStart(9, '0')}Z`;
 }
 
 /** Short stable id (note ids appear in links, the widget and file names: no slashes). */
@@ -211,9 +242,9 @@ export async function checkRepo(e, prev = null, { signal } = {}) {
           }
           const id = 'gh:' + hash(key + '\n' + it.path);
           const old = before[id];
-          let modifiedTime = date;
-          // A changed file must get a new date even when its commit has the old one (same second).
-          if (old && old.gh.blob !== it.sha && old.modifiedTime === date) modifiedTime = new Date(Date.parse(date) + 1).toISOString();
+          // The date doubles as the version (offline copies, reading position): its fraction of a
+          // second comes from the file's content id, so different contents never share it.
+          const modifiedTime = versionOf(date, String(it.sha || ''));
           files[id] = {
             id,
             name: name.replace(/\.pdf$/i, ''),
@@ -276,6 +307,15 @@ export async function checkRepo(e, prev = null, { signal } = {}) {
       }
     }
   }
+  // An incomplete list (GitHub cut a huge tree short, or our own limit) doesn't mean the files
+  // left out were deleted: keep the ones seen before, so their offline copies aren't swept.
+  if (state.truncated) {
+    for (const f of Object.values(before)) {
+      if (files[f.id] || f.gh.asset) continue;
+      files[f.id] = f;
+      for (let p = f.parent; p && !folders[p] && prev.folders && prev.folders[p]; p = prev.folders[p].parent) folders[p] = prev.folders[p];
+    }
+  }
   return { folders, files, state };
 }
 
@@ -301,8 +341,10 @@ export async function checkAll(entries, prev, { signal } = {}) {
       Object.assign(folders, r.folders);
       let room = MAX_TOTAL - Object.keys(files).length;
       for (const [id, f] of Object.entries(r.files)) {
-        if (room-- <= 0) { r.state.truncated = true; break; }
+        // Over the limit: only notes already in the library stay (nothing is swept), no new ones.
+        if (room <= 0 && !(last && last.files[id])) { r.state.truncated = true; continue; }
         files[id] = f;
+        room--;
       }
       states[key] = r.state;
     } catch (error) {

@@ -17,6 +17,7 @@ const GAP = 14; // gap between pages at zoom 1
 const MAX_PAGE_W = 920; // pages never get wider than this at zoom 1 (tablets / desktop)
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 5;
+const QUICK_OPEN = 60; // pages: longer documents show before every page size is known
 const MAX_CANVAS_PX = 12e6; // pixel budget per page canvas (memory safety on phones)
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -85,11 +86,22 @@ export class Viewer {
     this.docId = meta.id;
     this.blob = blob;
     this.texts = null;
-    const sizes = await Promise.all(Array.from({ length: doc.numPages }, (_, i) =>
-      doc.getPage(i + 1).then((p) => {
-        const v = p.getViewport({ scale: 1 });
-        return { w: v.width, h: v.height };
-      })));
+    const sizeOf = (i) => doc.getPage(i + 1).then((p) => {
+      const v = p.getViewport({ scale: 1 });
+      return { w: v.width, h: v.height };
+    });
+    // A long document opens at once with the first page's size for every page (notes rarely
+    // change size); the real sizes are read afterwards and the pages adjusted if they differ.
+    const quick = doc.numPages > QUICK_OPEN;
+    const want = clamp((page || docState(meta.id).lastPage || 1) - 1, 0, doc.numPages - 1);
+    let sizes;
+    if (quick) {
+      const [first, at] = await Promise.all([sizeOf(0), sizeOf(want)]);
+      sizes = Array.from({ length: doc.numPages }, () => first);
+      sizes[want] = at;
+    } else {
+      sizes = await Promise.all(Array.from({ length: doc.numPages }, (_, i) => sizeOf(i)));
+    }
     if (gen !== this.gen) return;
     this.pages = sizes.map((s, i) => ({ i, ...s, el: null, canvas: null, scale: 0, links: false }));
     this.maxRatio = Math.min(4, Math.max(...sizes.map((s) => s.h / s.w)));
@@ -107,6 +119,7 @@ export class Viewer {
     this.current = -1;
     this.update();
     this.updateScrub();
+    if (quick) this.measurePages(doc, gen, sizeOf);
     // A newer version with more pages than last time: offer to jump to the new ones.
     const added = st.pages && st.seenModified && meta.modifiedTime && st.seenModified !== meta.modifiedTime
       ? doc.numPages - st.pages : 0;
@@ -120,6 +133,25 @@ export class Viewer {
       });
     }
     return added;
+  }
+
+  /** The real size of every page of a long document, a few at a time after it opened. */
+  async measurePages(doc, gen, sizeOf) {
+    let changed = false;
+    for (let i = 0; i < doc.numPages; i += 25) {
+      let batch;
+      try {
+        batch = await Promise.all(Array.from({ length: Math.min(25, doc.numPages - i) }, (_, k) => sizeOf(i + k)));
+      } catch { return; } // a broken page keeps the assumed size
+      if (gen !== this.gen) return;
+      batch.forEach((sz, k) => {
+        const p = this.pages[i + k];
+        if (Math.abs(p.w - sz.w) > 0.5 || Math.abs(p.h - sz.h) > 0.5) { p.w = sz.w; p.h = sz.h; changed = true; }
+      });
+    }
+    if (!changed || gen !== this.gen) return;
+    this.maxRatio = Math.min(4, Math.max(...this.pages.map((p) => p.h / p.w)));
+    this.relayoutAt(Math.max(0, this.current));
   }
 
   /** Replace the document with a newer version, keeping the reading position. */
@@ -507,9 +539,10 @@ export class Viewer {
       this.saveTimer = setTimeout(() => this.saveState(), 800);
     }
     this.showPill();
-    // free canvases far from the viewport
+    // Free canvases far from the viewport; zoomed in, each one is big: keep only what is on screen.
+    const keep = this.zoom > 1.5 ? 0 : 3;
     for (const p of this.pages) {
-      if (p.canvas && (p.i < this.first - 3 || p.i > this.last + 3)) this.releasePage(p);
+      if (p.canvas && (p.i < this.first - keep || p.i > this.last + keep)) this.releasePage(p);
     }
     this.pump();
   }
@@ -524,13 +557,16 @@ export class Viewer {
 
   needsRender(i) {
     const p = this.pages[i];
-    return p && p.scale < this.targetScale(p) * 0.92;
+    if (!p) return false;
+    const target = this.targetScale(p);
+    // Too coarse, or far sharper than needed after zooming back out (memory).
+    return p.scale < target * 0.92 || p.scale > target * 1.6;
   }
 
   nextToRender() {
     const order = [];
     for (let i = this.first; i <= this.last; i++) order.push(i);
-    order.push(this.last + 1, this.first - 1, this.last + 2);
+    if (this.zoom <= 1.5) order.push(this.last + 1, this.first - 1, this.last + 2); // neighbours ahead, not when zoomed
     for (const i of order) if (i >= 0 && i < this.pages.length && this.needsRender(i)) return i;
     return -1;
   }
@@ -579,7 +615,7 @@ export class Viewer {
     if (p.canvas) { p.canvas.replaceWith(canvas); p.canvas.width = p.canvas.height = 0; } else p.el.prepend(canvas);
     p.canvas = canvas;
     p.scale = scale;
-    if (!p.links) { p.links = true; this.addLinks(p, page); }
+    if (!p.links) { p.links = true; this.addLinks(p, page); this.addPageText(p, page); }
   }
 
   releasePage(p) {
@@ -588,8 +624,25 @@ export class Viewer {
       p.canvas.width = p.canvas.height = 0;
       p.canvas.remove();
       p.canvas = null;
+      // PDF.js keeps a page's parsed drawing commands and images until told otherwise.
+      const doc = this.doc;
+      if (doc) doc.getPage(p.i + 1).then((pg) => { if (this.doc === doc && !p.canvas) pg.cleanup(); }).catch(() => {});
     }
     p.scale = 0;
+  }
+
+  /** The page's own text, for screen readers (the page itself is a picture). */
+  async addPageText(p, page) {
+    let text = '';
+    try {
+      const tc = await page.getTextContent();
+      text = tc.items.map((it) => it.str || '').join(' ').replace(/\s+/g, ' ').trim();
+    } catch { return; }
+    if (!text || !p.el || !p.el.isConnected) return;
+    const div = document.createElement('div');
+    div.className = 'sr-only';
+    div.textContent = text.slice(0, 20000);
+    p.el.appendChild(div);
   }
 
   async addLinks(p, page) {
@@ -609,8 +662,10 @@ export class Viewer {
         el.href = a.url;
         el.target = '_blank';
         el.rel = 'noopener noreferrer';
+        el.setAttribute('aria-label', String(a.url).replace(/^https?:\/\//, '').slice(0, 80));
       } else {
         el.href = '#';
+        el.setAttribute('aria-label', t('linkInPdf'));
         el.onclick = (e) => { e.preventDefault(); this.goToDest(a.dest); };
       }
       p.el.appendChild(el);
@@ -1292,8 +1347,9 @@ export class Viewer {
     if (this.autoToc && this.autoToc.version === version) return this.autoToc.items;
     const running = this.autoTocJob;
     if (running && running.version === version && running.gen === gen) { running.onProgress = onProgress; return running.promise; }
+    if (running) running.cancelled = true; // an older version: one scan at a time
     const key = 'toc:' + meta.id;
-    const job = { version, gen, onProgress };
+    const job = { version, gen, onProgress, cancelled: false };
     job.promise = (async () => {
       try {
         const rec = await idb.get('texts', key);
@@ -1301,7 +1357,7 @@ export class Viewer {
       } catch { /* not cached */ }
       let items;
       try {
-        items = await detectToc(this.doc, { ink, onProgress: (i, n) => job.onProgress && job.onProgress(i, n), isCancelled: () => gen !== this.gen });
+        items = await detectToc(this.doc, { ink, onProgress: (i, n) => job.onProgress && job.onProgress(i, n), isCancelled: () => gen !== this.gen || job.cancelled });
       } catch (e) {
         console.warn('auto contents', e);
         return []; // shown as "none found", not remembered: a passing failure tries again
@@ -1608,8 +1664,8 @@ export class Viewer {
     this.searchInput.addEventListener('focus', () => { if (this.hits) this.searchResults.hidden = false; });
     document.addEventListener('keydown', (e) => {
       if (!this.isOpen || e.target.matches('input') || document.querySelector('#overlay .ov')) return;
-      if (e.key === 'ArrowRight' || e.key === 'PageDown') { this.goToPage(this.current + 1); e.preventDefault(); }
-      if (e.key === 'ArrowLeft' || e.key === 'PageUp') { this.goToPage(this.current - 1); e.preventDefault(); }
+      if (e.key === 'ArrowRight' || e.key === 'PageDown') { this.flip(1); e.preventDefault(); } // a whole spread
+      if (e.key === 'ArrowLeft' || e.key === 'PageUp') { this.flip(-1); e.preventDefault(); }
       if (e.key === 'f') this.setBarsHidden(!this.barsHidden);
       if (e.key === 'Escape') {
         if (this.barsHidden) this.setBarsHidden(false);

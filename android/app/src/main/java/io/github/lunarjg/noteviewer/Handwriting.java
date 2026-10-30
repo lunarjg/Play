@@ -10,6 +10,8 @@ import com.google.mlkit.vision.common.InputImage;
 import com.google.mlkit.vision.text.Text;
 import com.google.mlkit.vision.text.TextRecognition;
 import com.google.mlkit.vision.text.TextRecognizer;
+import com.google.mlkit.vision.text.chinese.ChineseTextRecognizerOptions;
+import com.google.mlkit.vision.text.japanese.JapaneseTextRecognizerOptions;
 import com.google.mlkit.vision.text.korean.KoreanTextRecognizerOptions;
 
 import org.json.JSONArray;
@@ -30,20 +32,30 @@ final class Handwriting {
     private static final int MAX_BASE64 = 16 * 1024 * 1024;
     private static final long MAX_PIXELS = 12_000_000L;
 
-    private TextRecognizer recognizer;
+    /** One recognizer per script: "ko" (Korean and Latin letters), "ja", "zh". */
+    private final java.util.Map<String, TextRecognizer> recognizers = new java.util.HashMap<>();
 
-    private synchronized TextRecognizer client() {
-        if (recognizer == null) {
-            recognizer = TextRecognition.getClient(new KoreanTextRecognizerOptions.Builder().build());
+    private synchronized TextRecognizer client(String script) {
+        TextRecognizer r = recognizers.get(script);
+        if (r == null) {
+            if ("ja".equals(script)) r = TextRecognition.getClient(new JapaneseTextRecognizerOptions.Builder().build());
+            else if ("zh".equals(script)) r = TextRecognition.getClient(new ChineseTextRecognizerOptions.Builder().build());
+            else r = TextRecognition.getClient(new KoreanTextRecognizerOptions.Builder().build());
+            recognizers.put(script, r);
         }
-        return recognizer;
+        return r;
+    }
+
+    /** Which recognizer a request asks for; anything unknown reads Korean and Latin letters. */
+    static String script(String s) {
+        return "ja".equals(s) || "zh".equals(s) ? s : "ko";
     }
 
     /**
      * Answers {"lines":[{"t":text,"b":[x,y,w,h]}]} with boxes as fractions of the image, or
      * {"error":"model"} while the recognizer is still being downloaded, or {"error":…}.
      */
-    void read(String base64Jpeg, Callback cb) {
+    void read(String base64Jpeg, String script, Callback cb) {
         if (base64Jpeg == null || base64Jpeg.length() > MAX_BASE64) {
             cb.done(error("bad_image"));
             return;
@@ -67,7 +79,7 @@ final class Handwriting {
         final Bitmap image = bmp;
         final int w = image.getWidth();
         final int h = image.getHeight();
-        client().process(InputImage.fromBitmap(image, 0))
+        client(script(script)).process(InputImage.fromBitmap(image, 0))
                 .addOnSuccessListener(text -> {
                     image.recycle();
                     cb.done(lines(text, w, h));
@@ -81,10 +93,8 @@ final class Handwriting {
     }
 
     synchronized void close() {
-        if (recognizer != null) {
-            recognizer.close();
-            recognizer = null;
-        }
+        for (TextRecognizer r : recognizers.values()) r.close();
+        recognizers.clear();
     }
 
     private static String lines(Text text, int w, int h) {
