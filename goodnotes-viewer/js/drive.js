@@ -22,6 +22,14 @@ export const native = typeof window !== 'undefined' && window.GNVNative ? window
 const nativeWaiters = new Map();
 let nativeSeq = 0;
 const silentInFlight = new Map(); // acct -> pending silent renewal
+// acct -> revocation still on its way to Google: signing in again waits for it, or the late
+// revocation would cancel the new connection (Google revokes every token of the grant).
+const revoking = new Map();
+function trackRevoke(acct, p) {
+  revoking.set(acct, p);
+  p.finally(() => { if (revoking.get(acct) === p) revoking.delete(acct); });
+  return p;
+}
 // Bumped when an account is disconnected: a sign-in answer that arrives later is dropped.
 const authGen = new Map(); // acct -> number
 const gen = (acct) => authGen.get(acct) || 0;
@@ -44,6 +52,8 @@ const nativeToken = (r) => ({ accessToken: r.token, expiresAt: Date.now() + 45 *
  */
 export function nativeAuthorize(interactive, acct = '') {
   if (!native) return Promise.resolve({ ok: false, error: 'not_native' });
+  const pending = revoking.get(acct);
+  if (pending) return pending.then(() => nativeAuthorize(interactive, acct));
   if (!interactive && silentInFlight.has(acct)) return silentInFlight.get(acct);
   const started = gen(acct);
   // Name the account once it is known, so a token never comes back for a different one.
@@ -76,11 +86,12 @@ export function nativeAuthorize(interactive, acct = '') {
  */
 export function nativeAddAccount() {
   if (!native || !native.addAccount) return Promise.resolve({ ok: false, error: 'not_native' });
-  return new Promise((resolve) => {
+  // An account just disconnected may be picked again: let its revocation land first.
+  return Promise.all([...revoking.values()]).then(() => new Promise((resolve) => {
     const id = String(++nativeSeq);
     nativeWaiters.set(id, resolve);
     native.addAccount(id);
-  }).then((r) => {
+  })).then((r) => {
     if (!r.token || !r.account) return { ok: false, error: r.error || 'failed' };
     const main = account();
     const acct = main && main.email && main.email.toLowerCase() === String(r.account).toLowerCase() ? '' : String(r.account);
@@ -228,7 +239,8 @@ export function disconnect() {
   kv.set('xaccounts', null);
   kv.set('connected', false);
   kv.set('account', null);
-  return Promise.all(held.map((h) => revokeHeld(h.t, h.email))).then((all) => all.every(Boolean));
+  const each = accts.map((a, i) => trackRevoke(a, revokeHeld(held[i].t, held[i].email)));
+  return Promise.all(each).then((all) => all.every(Boolean));
 }
 
 /** Drop an added account without revoking (it turned out to be the main account). */
@@ -250,7 +262,7 @@ export function removeAccount(acct) {
   const all = kv.get('xaccounts', {});
   delete all[acct];
   kv.set('xaccounts', all);
-  return revokeHeld(held, acct);
+  return trackRevoke(acct, revokeHeld(held, acct));
 }
 
 async function request(url, { signal, acct = '' } = {}, retried = false) {

@@ -472,16 +472,35 @@ public class SyncWorker extends Worker {
                     .put("parent", f.optString("parent"))
                     .put("acct", acct)
                     .put("downloaded", false);
+            // Downloaded beside its final name first: it becomes the note only if the app's
+            // settings are still the same (not disconnected or changed while it was coming).
+            File staged = new File(pdfFile(ctx, id).getPath() + ".new");
+            boolean got = false;
             if (download && downloads[0] < MAX_DOWNLOADS_PER_RUN && f.optLong("size", 0) <= MAX_FILE_BYTES) {
                 try {
-                    downloadTo(token, id, pdfFile(ctx, id));
-                    entry.put("downloaded", true);
+                    downloadTo(token, id, staged);
+                    got = true;
                     downloads[0]++;
                 } catch (IOException ignored) {
                     // keep the metadata; the app downloads it when the note is opened
                 }
             }
-            if (putEntry(ctx, id, entry)) names.add(f.optString("name").replaceAll("(?i)\\.pdf$", ""));
+            boolean added;
+            synchronized (LOCK) {
+                if (configChanged()) {
+                    //noinspection ResultOfMethodCallIgnored
+                    staged.delete();
+                    finished = false;
+                    break;
+                }
+                if (got && staged.renameTo(pdfFile(ctx, id))) entry.put("downloaded", true);
+                else if (got) {
+                    //noinspection ResultOfMethodCallIgnored
+                    staged.delete();
+                }
+                added = putEntry(ctx, id, entry);
+            }
+            if (added) names.add(f.optString("name").replaceAll("(?i)\\.pdf$", ""));
         }
         if (!legacy) trees.put(acct, tree);
         if (newStart != null && finished) tokens.put(acct, newStart); // else re-read these changes

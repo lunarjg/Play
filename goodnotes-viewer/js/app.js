@@ -347,8 +347,11 @@ let thumbsRenewedAt = 0;
 function thumbsExpired() {
   if (Date.now() - thumbsRenewedAt < 10 * 60_000) return;
   thumbsRenewedAt = Date.now();
+  // Only when the links are old enough to have expired: a preview that fails for another reason
+  // (blocked, needs sign-in) must not make every sync read all folders.
   const cur = kv.get('cursors', null);
-  if (cur) kv.set('cursors', { ...cur, fullAt: 0 });
+  if (!cur || Date.now() - (cur.fullAt || 0) < 3 * 3600_000) return;
+  kv.set('cursors', { ...cur, fullAt: 0 });
   setTimeout(() => sync(), 3000);
 }
 
@@ -728,14 +731,24 @@ async function applyAccount(acct, sources, single, folders, files, token) {
     const placeOf = (driveParent) => (roots.includes(driveParent) ? (single ? ROOT : driveParent) : driveParent);
     const srcOf = (driveParent) => (roots.includes(driveParent) ? driveParent : (folders[driveParent] || {}).src || '');
     const parentIn = (f) => (f && !f.trashed ? (f.parents || []).find(inside) : undefined);
-    const drop = (id) => { // a folder and everything below it
+    // Every note folder (any account): one chosen inside another stays even when the folder
+    // between them leaves.
+    const chosen = new Set(sources.map((x) => x.root));
+    const drop = (id) => { // a folder and everything below it, except note folders of their own
       const gone = new Set([id]);
       for (let grew = true; grew;) {
         grew = false;
-        for (const x of Object.values(folders)) if (!gone.has(x.id) && gone.has(x.parent)) { gone.add(x.id); grew = true; }
+        for (const x of Object.values(folders)) {
+          if (!gone.has(x.id) && gone.has(x.parent) && !chosen.has(x.id)) { gone.add(x.id); grew = true; }
+        }
       }
       for (const fid of gone) delete folders[fid];
       for (const x of Object.values(files)) if (gone.has(x.parent)) delete files[x.id];
+      // A note folder that was inside: back at the top, as its own folder.
+      for (const src of sources) {
+        const x = folders[src.root];
+        if (x && gone.has(x.parent)) folders[src.root] = { id: src.root, name: src.name, parent: ROOT, acct: src.acct, src: src.root };
+      }
     };
     const arrived = new Set();
     // Folders first, until nothing moves (a folder may be listed before the one it moved into).
@@ -845,6 +858,13 @@ async function listSources(sources, prev) {
         const seen = Object.values(prev.files || {}).some(mine) || Object.values(prev.folders).some(mine);
         if (!single && seen) folders[src.root] = { id: src.root, name: src.name, parent: ROOT, acct: src.acct, src: src.root };
       }
+    }
+  }
+  // A note folder chosen inside another one stays a folder of its own at the top (reading the
+  // outer one also listed it, as a sub-folder).
+  if (!single) {
+    for (const src of sources) {
+      if (folders[src.root]) folders[src.root] = { id: src.root, name: src.name, parent: ROOT, acct: src.acct, src: src.root };
     }
   }
   return { folders, files, failed };
