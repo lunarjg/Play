@@ -82,14 +82,14 @@ export function actionSheet({ title, subtitle, items, onCancel }) {
 
 let dialogSeq = 0;
 /** iOS alert-style dialog. Resolves to the input value (prompt), true (confirm) or null. */
-export function dialog({ title, message, input, placeholder, okText = t('ok'), cancelText = t('cancel'), danger = false }) {
+export function dialog({ title, message, input, placeholder, url = false, okText = t('ok'), cancelText = t('cancel'), danger = false }) {
   return new Promise((resolve) => {
     const html = `
       <div class="alert" role="alertdialog" ${title ? `aria-labelledby="dlg${++dialogSeq}t"` : ''} ${message ? `aria-describedby="dlg${dialogSeq}d"` : ''}>
         <div class="alert-body">
           ${title ? `<b id="dlg${dialogSeq}t">${esc(title)}</b>` : ''}
           ${message ? `<p id="dlg${dialogSeq}d">${esc(message)}</p>` : ''}
-          ${input !== undefined ? `<input class="alert-input" value="${esc(input)}" placeholder="${esc(placeholder || '')}" />` : ''}
+          ${input !== undefined ? `<input class="alert-input" value="${esc(input)}" placeholder="${esc(placeholder || '')}"${url ? ' type="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false"' : ''} />` : ''}
         </div>
         <div class="alert-btns">
           ${cancelText ? `<button data-r="cancel">${esc(cancelText)}</button>` : ''}

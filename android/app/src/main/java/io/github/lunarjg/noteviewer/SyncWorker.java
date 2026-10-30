@@ -292,7 +292,7 @@ public class SyncWorker extends Worker {
         }
         sp.edit().putString("pageTokens", tokens.toString()).putString("found", found.toString()).apply();
         JSONArray github = jsonArray(sp.getString("github", "[]"));
-        if (github.length() > 0 && !isStopped()) GitHub.check(sp, github, names);
+        if (github.length() > 0 && !isStopped()) GitHub.check(sp, github, names, this::isStopped);
         if (!names.isEmpty() && sp.getBoolean("notify", true) && !MainActivity.onScreen) {
             notifyUpdates(ctx, sp, names);
         }
@@ -384,9 +384,13 @@ public class SyncWorker extends Worker {
                 CHANNEL, sp.getString("channelName", "Note updates"), NotificationManager.IMPORTANCE_DEFAULT));
 
         // Accumulate names until the user opens the app, newest first, without duplicates.
+        Set<String> before = toSet(sp.getString("pendingNames", "[]"));
         Set<String> all = new java.util.LinkedHashSet<>(names);
-        all.addAll(toSet(sp.getString("pendingNames", "[]")));
-        sp.edit().putString("pendingNames", new JSONArray(all).toString()).apply();
+        all.addAll(before);
+        if (before.containsAll(all)) return; // nothing new: don't ring again for the same notes
+        List<String> kept = new ArrayList<>(all);
+        if (kept.size() > 100) kept = kept.subList(0, 100);
+        sp.edit().putString("pendingNames", new JSONArray(kept).toString()).apply();
 
         String title = sp.getString("notifTitle", "{n} notes updated").replace("{n}", String.valueOf(all.size()));
         String text = TextUtils.join(", ", all);

@@ -42,7 +42,10 @@
     드라이브 동기화는 설정 → 연결 → 위 Google 계정 선택 → 'GoodNotes' 폴더를 고르면 됩니다.
     The app opens with a 'Sample notes' folder that shows every viewing feature without signing in.
     To test Drive sync: Settings → Connect → choose the Google account above → pick the 'GoodNotes' folder.
+    GitHub(로그인 없음): 설정 → GitHub → 'GitHub 저장소 추가' → github.com/lunarjg/noteviewer-samples 붙여 넣기.
+    GitHub (no sign-in): Settings → GitHub → 'Add a GitHub repository' → paste github.com/lunarjg/noteviewer-samples.
     ```
+  - 👤 위 GitHub 예시 저장소(`lunarjg/noteviewer-samples`, 공개, PDF 몇 개 + PDF를 붙인 릴리스 1개)를 심사 전에 만들어 두세요. 없으면 심사자가 GitHub 기능을 시험할 수 없습니다.
   - 심사 계정은 2단계 인증을 끄고, Google Cloud 테스트 사용자에 꼭 추가해 두세요 (안 하면 심사자에게 "Access blocked"가 뜸).
 
 ### 광고

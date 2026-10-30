@@ -300,6 +300,7 @@ async function fillCover(cell, f) {
 
 // ====================================================================== background download
 let prefetching = false;
+const GH_PREFETCH_MAX = 150 * 1024 * 1024;
 async function prefetch() {
   if (prefetching || !navigator.onLine) return;
   prefetching = true;
@@ -309,6 +310,7 @@ async function prefetch() {
     for (const f of files) {
       if (cache.isFresh(f)) { queueCover(f); continue; }
       if (!canAutoDownload() || !canFetch(f) || (driveFailed && f.source === 'drive')) continue;
+      if (f.source === 'github' && f.size > GH_PREFETCH_MAX) continue; // someone else's big file: only when opened
       status.detail = t('downloadingNote', { name: f.name });
       renderStatus();
       try {
@@ -444,10 +446,12 @@ function sweepGone(gone) {
 }
 
 // ---------------------------------------------------------------------- GitHub
-const GH_EVERY = 15 * 60_000; // anonymous calls are scarce (about 60 an hour per network)
 let ghResync = false;
 
-/** Check the GitHub repositories (at most every 15 minutes; pulling down: every 30 seconds). */
+/**
+ * Check the GitHub repositories: every 15 minutes (less often with many repositories, see
+ * github.checkInterval), and at most every 30 seconds when pulled down.
+ */
 async function syncGithub({ manual = false, force = false } = {}) {
   if (!settings.ghRepos.length) return;
   if (status.ghSyncing) { ghResync = ghResync || force; return; }
@@ -455,14 +459,16 @@ async function syncGithub({ manual = false, force = false } = {}) {
   const sig = github.reposSig(repos);
   const lib = ghLibrary.get();
   const age = Date.now() - (lib.checkedAt || 0);
-  if (!force && lib.sig === sig && age < (manual ? 30_000 : GH_EVERY)) return;
+  if (!force && lib.sig === sig && age < (manual ? 30_000 : github.checkInterval(repos, lib.states))) {
+    if (manual && ghProblem()) toast(ghProblem()); // a red chip tapped right after a failure
+    return;
+  }
   if (!navigator.onLine) return;
   if (settings.syncWifiOnly && !onWifi() && !manual && !force) return;
   const until = github.limitedUntil();
   if (until) {
-    status.ghError = new github.RateLimitError(until).message;
-    if (manual || force) toast(status.ghError);
-    renderStatus();
+    // Normal and temporary: the chip stays calm, the reason comes when the user asks.
+    if (manual || force) toast(new github.RateLimitError(until).message, { duration: 5000 });
     return;
   }
   status.ghSyncing = true;
@@ -473,8 +479,12 @@ async function syncGithub({ manual = false, force = false } = {}) {
     const offline = r.failed.length === repos.length
       && r.failed.every((x) => !(x.error instanceof github.NotFoundError || x.error instanceof github.RateLimitError));
     ghLibrary.set({ sig, folders: r.folders, files: r.files, states: r.states, checkedAt: offline ? lib.checkedAt || 0 : Date.now() });
-    status.ghError = r.failed.length ? ghErrorText(r.failed) : '';
-    if ((manual || force) && status.ghError) toast(status.ghError);
+    status.ghErrors = {};
+    for (const x of r.failed) {
+      const quiet = x.error instanceof github.RateLimitError || x.error instanceof github.NetworkError;
+      status.ghErrors[github.repoKey(x.entry)] = { msg: ghErrorText(x), quiet };
+    }
+    if ((manual || force) && r.failed.length) toast(ghErrorText(r.failed[0]), { duration: 5000 });
     sweepGone((id) => id.startsWith('gh:') && !r.files[id]);
     if (currentRoute && !currentRoute.doc) render({ keepScroll: true });
     const open = viewer.meta;
@@ -486,7 +496,6 @@ async function syncGithub({ manual = false, force = false } = {}) {
     prefetch();
   } catch (e) {
     console.warn('GitHub', e);
-    status.ghError = e.message || String(e);
   } finally {
     status.ghSyncing = false;
     renderStatus();
@@ -494,26 +503,43 @@ async function syncGithub({ manual = false, force = false } = {}) {
   }
 }
 
-function ghErrorText(failed) {
-  const first = failed[0];
-  if (first.error instanceof github.RateLimitError) return first.error.message;
-  const name = github.repoName(first.entry); // toasts escape
-  if (first.error instanceof github.NotFoundError) return t('ghGone', { name });
-  return t('ghFailed', { name, msg: first.error.message || String(first.error) });
+/** What went wrong with one repository, for a toast and its row in Settings. */
+function ghErrorText({ entry, error }) {
+  if (error instanceof github.RateLimitError || error instanceof github.NetworkError) return error.message;
+  const name = github.repoName(entry); // toasts escape
+  if (error instanceof github.NotFoundError) return t('ghGone', { name });
+  return t('ghFailed', { name, msg: error.message || String(error) });
+}
+
+/** A GitHub problem worth a red chip: not the rate limit or being offline, which pass by themselves. */
+function ghProblem() {
+  const errs = status.ghErrors || {};
+  const found = settings.ghRepos.map((e) => errs[github.repoKey(e)]).find((x) => x && !x.quiet);
+  return found ? found.msg : '';
+}
+
+function ghRowError(e) {
+  const err = (status.ghErrors || {})[github.repoKey(e)];
+  return err ? `<small class="${err.quiet ? '' : 'err'}">${esc(err.msg)}</small>` : '';
 }
 
 /** Settings → GitHub → 저장소 추가: paste a link, check it, add it. */
-async function addRepo() {
+async function addRepo(prefill = '') {
+  if (settings.ghRepos.length >= github.MAX_REPOS) { toast(t('ghTooMany', { n: github.MAX_REPOS })); return; }
   const v = await dialog({
     title: t('ghAddTitle'),
     message: t('ghAddMsg'),
-    input: '',
-    placeholder: 'github.com/owner/repo',
+    input: prefill,
+    placeholder: t('ghPlaceholder'),
+    url: true,
     okText: t('ghAddOk'),
   });
   if (v === null || !v.trim()) return;
+  // Something went wrong: say why, then offer the dialog again with what was typed.
+  const retry = (msg) => { toast(msg, { duration: 6000 }); setTimeout(() => addRepo(v), 400); };
   const e = github.parseRepoUrl(v);
-  if (!e) { toast(t('ghBadUrl'), { duration: 5000 }); return; }
+  if (!e) { retry(t('ghBadUrl')); return; }
+  if (e.only === 'releases' && !NATIVE) { toast(t('ghReleaseWeb'), { duration: 5000 }); return; }
   const key = github.repoKey(e);
   if (settings.ghRepos.some((x) => github.repoKey(x) === key)) { toast(t('ghAlready')); return; }
   if (!navigator.onLine) { toast(t('noInternet')); return; }
@@ -522,7 +548,8 @@ async function addRepo() {
   try {
     r = await github.checkRepo(e);
   } catch (err) {
-    toast(err instanceof github.NotFoundError ? t('ghNotFound') : err.message || String(err), { duration: 6000 });
+    if (err instanceof github.NotFoundError) retry(t('ghNotFound'));
+    else toast(err.message || String(err), { duration: 6000 });
     return;
   }
   if (settings.ghRepos.some((x) => github.repoKey(x) === key)) return; // added twice in a hurry
@@ -536,7 +563,8 @@ async function addRepo() {
     checkedAt: lib.checkedAt || Date.now(),
   });
   const n = Object.keys(r.files).length;
-  toast(n ? t('ghAdded', { n, name: github.repoName(e) }) : t('ghAddedNone'), { duration: 5000 });
+  const name = github.repoName(e);
+  toast(n ? t('ghAdded', { n, name }) : t('ghAddedNone', { name }), { duration: 5000 });
   render({ keepScroll: true });
   pushBackgroundConfig();
   maybeAskNotifications();
@@ -762,13 +790,13 @@ function statusLine() {
   if (!navigator.onLine) return `${icon('cloudOff')}<span>${t('chipOffline')}</span>`;
   if (status.waitWifi && settings.syncWifiOnly && !onWifi()) return `${icon('wifi')}<span>${t('chipWaitWifi')}</span>`;
   if (ghOnly) {
-    if (status.ghError) return warn('cloudOff', t('chipFailed'));
+    if (ghProblem()) return warn('cloudOff', t('chipFailed'));
     const at = ghLibrary.get().checkedAt;
     return `${icon('sync')}<span>${at ? esc(fmtAgo(at)) : t('sync')}</span>`;
   }
   if (!drive.isConnected()) return `<span class="warn" title="${t('chipNotConnected')}">${icon('cloudOff')}</span>`;
   if (status.reauth) return warn('cloudOff', t('reconnect'));
-  if (status.error || status.ghError) return warn('cloudOff', t('chipFailed'));
+  if (status.error) return warn('cloudOff', t('chipFailed'));
   const lib = snapshot();
   return `${icon('sync')}<span>${lib.syncedAt ? esc(fmtAgo(lib.syncedAt)) : t('sync')}</span>`;
 }
@@ -829,7 +857,7 @@ function folderCell(f) {
   const special = f.id === LOCAL_FOLDER ? icon('phone') : f.id === DEMO_FOLDER ? icon('star') : f.repo && f.parent === ROOT ? icon('branch') : '';
   return `<a class="item folder" data-fid="${esc(f.id)}" href="#/docs/${encodeURIComponent(f.id)}">
     <div class="thumb"><span class="selmark">${icon('check')}</span>${folderSVG(f.id === DEMO_FOLDER ? 'var(--folder-demo)' : 'var(--folder)')}${special ? `<span class="folder-badge">${special}</span>` : ''}</div>
-    <div class="name"><span>${esc(f.name)}</span></div>
+    <div class="name"><span>${esc(f.name)}</span>${f.repo && f.parent === ROOT ? `<span class="sr-only"> · ${t('ghFolderLabel')}</span>` : ''}</div>
     <div class="meta">${t('itemsCount', { n })}</div>
   </a>`;
 }
@@ -1421,7 +1449,7 @@ function renderSettings() {
         ${settings.ghRepos.map((e, i) => `
         <button class="glist-row" data-a="ghmenu" data-i="${i}">
           <span class="glist-ic dark">${icon('branch')}</span>
-          <span class="glist-label">${esc(github.repoName(e))}<small>${esc(github.repoLabel(e))}</small></span>${icon('chevronRight', 'chev')}
+          <span class="glist-label">${esc(github.repoName(e))}<small>${esc(github.repoLabel(e))}</small>${ghRowError(e)}</span>${icon('chevronRight', 'chev')}
         </button>`).join('')}
         <button class="glist-row" data-a="ghadd">
           <span class="glist-ic green">${icon('plus')}</span>
@@ -2123,7 +2151,7 @@ async function reloadOpenDoc(force = false) {
     let blob;
     if (force && remote(f)) {
       // Fetch first and only then replace the cached copy, so a failed download keeps it.
-      if (!canFetch(f)) throw new Error(t('checkConnection'));
+      if (!canFetch(f)) throw new Error(f.source === 'github' ? t('ghNetwork') : t('checkConnection'));
       viewer.showLoading(t('downloadingLatest'), 0);
       blob = await fetchRemote(f, { onProgress: (p) => stillHere() && viewer.showLoading(t('downloadingLatest'), p) });
       if (await cachePdf(f, blob)) queueCover(f);
@@ -2650,18 +2678,20 @@ function backgroundRepos() {
   return settings.ghRepos.map((e) => {
     const key = github.repoKey(e);
     const st = (lib.states || {})[key] || {};
-    const known = {};
+    const known = []; // short hashes keep the app's stored settings small
+    const quiet = [];
     const assets = {};
     for (const f of Object.values(lib.files || {})) {
       if (f.repo !== key) continue;
       if (f.gh.asset) assets[f.gh.asset] = f.modifiedTime;
-      else known[f.gh.p] = shown[f.id] ? f.gh.blob : 'quiet';
+      else if (shown[f.id]) known.push(github.shortHash(f.gh.p + '\n' + f.gh.blob));
+      else quiet.push(github.shortHash(f.gh.p));
     }
     return {
       key, owner: e.owner, repo: e.repo, ref: e.ref, path: e.path, only: e.only,
       head: st.head ? st.head.sha : '',
-      releases: e.only === 'releases' || !!st.release, // ones without a release: the app checks
-      known, assets,
+      releases: e.only === 'releases' || (!e.path && !!st.release), // ones without a release: the app checks
+      known, quiet, assets,
     };
   });
 }

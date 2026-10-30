@@ -24,6 +24,10 @@ export class RateLimitError extends Error {
   }
 }
 export class NotFoundError extends Error {}
+export class NetworkError extends Error {}
+
+/** The most repositories one can add: each check spends some of the anonymous hourly calls. */
+export const MAX_REPOS = 10;
 
 /** In the Android app files come through it: release downloads don't allow other origins (CORS). */
 const native = typeof window !== 'undefined' && window.GNVNative ? window.GNVNative : null;
@@ -96,6 +100,26 @@ function hash(s) {
   return (a >>> 0).toString(36) + (b >>> 0).toString(36);
 }
 
+/**
+ * How often the app may check: every 15 minutes, less often with many repositories, so a check
+ * an hour stays well inside the anonymous limit (the background check needs some too).
+ */
+export function checkInterval(entries, states = {}) {
+  let calls = 0;
+  for (const e of entries) {
+    const st = states[repoKey(e)] || {};
+    calls += e.only === 'releases' ? 1 : 1 + (native && !e.path && st.release ? 1 : 0);
+  }
+  return Math.max(15 * 60_000, calls * 2 * 60_000); // at most ~30 calls an hour
+}
+
+/** Short hash of a text, as hex (FNV-1a; the Android app's GitHub.hash() is the same). */
+export function shortHash(s) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193);
+  return (h >>> 0).toString(16);
+}
+
 /** Until when GitHub asked us to wait (rate limit), as a timestamp; 0 when it didn't. */
 export function limitedUntil() {
   const v = kv.get('ghWait', 0);
@@ -105,12 +129,18 @@ export function limitedUntil() {
 async function api(path, signal) {
   const until = limitedUntil();
   if (until) throw new RateLimitError(until);
-  const res = await fetch(API + path, {
-    headers: { Accept: 'application/vnd.github+json' }, // no other headers: no CORS preflight
-    credentials: 'omit',
-    referrerPolicy: 'no-referrer',
-    signal,
-  });
+  let res;
+  try {
+    res = await fetch(API + path, {
+      headers: { Accept: 'application/vnd.github+json' }, // no other headers: no CORS preflight
+      credentials: 'omit',
+      referrerPolicy: 'no-referrer',
+      signal,
+    });
+  } catch (e) {
+    if (e && e.name === 'AbortError') throw e;
+    throw new NetworkError(t('ghNetwork'));
+  }
   if ((res.status === 403 || res.status === 429)
       && (res.headers.get('x-ratelimit-remaining') === '0' || res.headers.get('retry-after'))) {
     const reset = Number(res.headers.get('x-ratelimit-reset')) * 1000 || 0;
@@ -196,8 +226,9 @@ export async function checkRepo(e, prev = null, { signal } = {}) {
     }
   }
 
-  // The latest release's PDFs, unless the link pointed into a folder.
-  if (e.only === 'releases' || !e.path) {
+  // The latest release's PDFs, unless the link pointed into a folder. A browser can't download
+  // them (no CORS headers on GitHub's release downloads): only the Android app lists them.
+  if (native && (e.only === 'releases' || !e.path)) {
     if (e.only !== 'releases' && !was.release && was.releaseCheckedAt && Date.now() - was.releaseCheckedAt < RELEASE_RECHECK) {
       state.releaseCheckedAt = was.releaseCheckedAt; // had none a moment ago: spare the call
     } else {
@@ -298,10 +329,10 @@ async function get(url, size, onProgress, signal) {
     res = await fetch(native ? '/gh?u=' + encodeURIComponent(url) : url, { credentials: 'omit', referrerPolicy: 'no-referrer', signal });
   } catch (e) {
     if (e && e.name === 'AbortError') throw e;
-    // In a browser, release downloads are refused (no CORS headers); the app can fetch them.
-    throw new Error(!native && url.startsWith('https://github.com/') ? t('ghReleaseWeb') : t('checkConnection'));
+    throw new NetworkError(t('ghNetwork'));
   }
   if (res.status === 404) throw new Error(t('ghFileGone'));
+  if (res.status === 413) throw new Error(t('ghTooLarge'));
   if (!res.ok) throw new Error(t('ghHttp', { code: res.status }));
   const total = Number(res.headers.get('content-length')) || size;
   if (!res.body || !total || !onProgress) return new Blob([await res.blob()], { type: 'application/pdf' });

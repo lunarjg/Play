@@ -4,6 +4,7 @@ import android.content.SharedPreferences;
 import android.net.Uri;
 
 import org.json.JSONArray;
+import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
@@ -13,9 +14,11 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
-import java.util.Iterator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
+import java.util.function.BooleanSupplier;
 import java.util.regex.Pattern;
 
 /**
@@ -30,6 +33,9 @@ final class GitHub {
     private static final Pattern SHA = Pattern.compile("[0-9a-f]{40}([0-9a-f]{24})?");
     private static final int MAX_JSON = 16 * 1024 * 1024;
     private static final int MAX_NAMES = 50;
+    /** GitHub asks API clients to name themselves; this also keeps the phone model out of it. */
+    private static final String USER_AGENT = "NoteViewer (Android)";
+    private static final long MIN_INTERVAL = 30 * 60_000L;
 
     private GitHub() {
     }
@@ -45,6 +51,10 @@ final class GitHub {
         if (!"https".equals(u.getScheme()) || u.getHost() == null || u.getEncodedQuery() != null) return false;
         String host = u.getHost().toLowerCase(Locale.ROOT);
         List<String> p = u.getPathSegments();
+        // No way out of the file's own repository and commit (the connection would resolve "..").
+        for (String seg : p) {
+            if (seg.equals(".") || seg.equals("..") || seg.indexOf('/') >= 0 || seg.indexOf('\\') >= 0) return false;
+        }
         if (host.equals("raw.githubusercontent.com")) {
             return p.size() >= 4 && repo(p.get(0), p.get(1)) && SHA.matcher(p.get(2)).matches();
         }
@@ -81,6 +91,7 @@ final class GitHub {
             c.setConnectTimeout(20_000);
             c.setReadTimeout(60_000);
             c.setRequestProperty("Accept", accept);
+            c.setRequestProperty("User-Agent", USER_AGENT);
             int code = c.getResponseCode();
             if (code >= 300 && code < 400) {
                 String location = c.getHeaderField("Location");
@@ -111,43 +122,58 @@ final class GitHub {
 
     /**
      * Look for PDFs that changed since the app last saw them. Each of `repos` is
-     * {key, owner, repo, ref, path, only, head, releases, known: {path: blob sha | "quiet"},
-     * assets: {name: updated_at}} (see backgroundRepos() in app.js). Names of changed notes are
-     * added to `names`. One call per repository when nothing changed.
+     * {key, owner, repo, ref, path, only, head, releases, known: [hash of path + blob sha],
+     * quiet: [hash of path], assets: {name: updated_at}} (see backgroundRepos() in app.js; the
+     * hashes keep the stored settings small). Names of changed notes are added to `names`.
+     * Anonymous calls are scarce (about 60 an hour per network, shared with the app), so this runs
+     * at most every 30 minutes and spends about 20 calls an hour at most.
      */
-    static void check(SharedPreferences sp, JSONArray repos, List<String> names) {
-        if (System.currentTimeMillis() < sp.getLong("ghWaitUntil", 0)) return;
+    static void check(SharedPreferences sp, JSONArray repos, List<String> names, BooleanSupplier stopped) {
+        long now = System.currentTimeMillis();
+        if (now < sp.getLong("ghWaitUntil", 0)) return;
+        int calls = 0;
+        for (int i = 0; i < repos.length(); i++) {
+            JSONObject r = repos.optJSONObject(i);
+            if (r != null) calls += r.optBoolean("releases") && !"releases".equals(r.optString("only")) ? 2 : 1;
+        }
+        if (now - sp.getLong("ghCheckedAt", 0) < Math.max(MIN_INTERVAL, calls * 3 * 60_000L)) return;
         JSONObject seen = json(sp.getString("ghSeen", "{}")); // what this check already reported
         JSONObject next = new JSONObject();
-        try {
-            for (int i = 0; i < repos.length(); i++) {
-                JSONObject r = repos.optJSONObject(i);
-                if (r == null) continue;
-                String key = r.optString("key");
-                String owner = r.optString("owner");
-                String repo = r.optString("repo");
-                if (key.isEmpty() || !repo(owner, repo)) continue;
-                String base = API + "/repos/" + owner + "/" + repo;
-                try {
-                    if (!"releases".equals(r.optString("only"))) {
-                        checkBranch(r, base, seen, next, key, names);
-                    }
-                    if (r.optBoolean("releases")) checkRelease(r, base, seen, next, key, names);
-                } catch (NotFound e) {
-                    // gone or private now: the app says so when it opens
-                }
+        boolean limited = false;
+        for (int i = 0; i < repos.length(); i++) {
+            JSONObject r = repos.optJSONObject(i);
+            if (r == null) continue;
+            String key = r.optString("key");
+            String owner = r.optString("owner");
+            String repo = r.optString("repo");
+            if (key.isEmpty() || !repo(owner, repo)) continue;
+            if (limited || stopped.getAsBoolean()) { // not reached this time: keep what it had
+                keep(seen, next, key);
+                continue;
             }
-        } catch (RateLimited e) {
-            sp.edit().putLong("ghWaitUntil", System.currentTimeMillis() + 3_600_000L).apply();
-            // keep what the repositories not reached yet had
-            for (Iterator<String> it = seen.keys(); it.hasNext(); ) {
-                String k = it.next();
-                if (!next.has(k)) put(next, k, seen.opt(k));
+            String base = API + "/repos/" + owner + "/" + repo;
+            try {
+                if (!"releases".equals(r.optString("only"))) checkBranch(r, base, seen, next, key, names);
+                if (r.optBoolean("releases")) checkRelease(r, base, seen, next, key, names);
+            } catch (NotFound e) {
+                // gone or private now: the app says so when it opens
+            } catch (RateLimited e) {
+                limited = true;
+                keep(seen, next, key);
+            } catch (IOException | JSONException | RuntimeException e) {
+                keep(seen, next, key); // offline, a server error or a malformed answer: next time
             }
-        } catch (Exception e) {
-            return; // offline or a malformed answer: try again next period, nothing recorded
         }
-        sp.edit().putString("ghSeen", next.toString()).apply();
+        SharedPreferences.Editor e = sp.edit().putString("ghSeen", next.toString()).putLong("ghCheckedAt", now);
+        if (limited) e.putLong("ghWaitUntil", now + 3_600_000L);
+        e.apply();
+    }
+
+    /** A repository not checked this time keeps what was reported for it. */
+    private static void keep(JSONObject seen, JSONObject next, String key) {
+        for (String k : new String[] {key, key + "#release"}) {
+            if (seen.has(k) && !next.has(k)) put(next, k, seen.opt(k));
+        }
     }
 
     private static void checkBranch(JSONObject r, String base, JSONObject seen, JSONObject next, String key,
@@ -159,25 +185,44 @@ final class GitHub {
         if (!(answer instanceof JSONArray) || ((JSONArray) answer).length() == 0) return;
         String sha = ((JSONArray) answer).getJSONObject(0).optString("sha");
         if (!SHA.matcher(sha).matches()) return;
-        put(next, key, sha);
         // The app already has this commit, or this check already reported it.
-        if (sha.equals(r.optString("head")) || sha.equals(seen.optString(key))) return;
-        Object tree = getJson(base + "/git/trees/" + sha + "?recursive=1");
-        if (!(tree instanceof JSONObject)) return;
-        JSONArray items = ((JSONObject) tree).optJSONArray("tree");
-        JSONObject known = r.optJSONObject("known");
-        if (known == null) known = new JSONObject();
-        String prefix = path.isEmpty() ? "" : path + "/";
-        for (int i = 0; items != null && i < items.length() && names.size() < MAX_NAMES; i++) {
-            JSONObject it = items.optJSONObject(i);
-            if (it == null || !"blob".equals(it.optString("type"))) continue;
-            String p = it.optString("path");
-            if (!p.toLowerCase(Locale.ROOT).endsWith(".pdf")) continue;
-            if (!path.isEmpty() && !p.equals(path) && !p.startsWith(prefix)) continue;
-            String had = known.optString(p, "");
-            if ("quiet".equals(had) || had.equals(it.optString("sha"))) continue;
-            names.add(fileName(p));
+        if (sha.equals(r.optString("head")) || sha.equals(seen.optString(key))) {
+            put(next, key, sha);
+            return;
         }
+        Object tree = getJson(base + "/git/trees/" + sha + "?recursive=1");
+        if (tree instanceof JSONObject) {
+            JSONArray items = ((JSONObject) tree).optJSONArray("tree");
+            Set<String> known = toSet(r.optJSONArray("known"));
+            Set<String> quiet = toSet(r.optJSONArray("quiet"));
+            String prefix = path.isEmpty() ? "" : path + "/";
+            for (int i = 0; items != null && i < items.length() && names.size() < MAX_NAMES; i++) {
+                JSONObject it = items.optJSONObject(i);
+                if (it == null || !"blob".equals(it.optString("type"))) continue;
+                String p = it.optString("path");
+                if (!p.toLowerCase(Locale.ROOT).endsWith(".pdf")) continue;
+                if (!path.isEmpty() && !p.equals(path) && !p.startsWith(prefix)) continue;
+                if (quiet.contains(hash(p)) || known.contains(hash(p + "\n" + it.optString("sha")))) continue;
+                names.add(fileName(p));
+            }
+        }
+        put(next, key, sha); // only once its changes were looked at
+    }
+
+    /** FNV-1a over UTF-16 code units, as hex: the same as shortHash() in app.js. */
+    static String hash(String s) {
+        int h = 0x811c9dc5;
+        for (int i = 0; i < s.length(); i++) {
+            h ^= s.charAt(i);
+            h *= 0x01000193;
+        }
+        return Integer.toHexString(h);
+    }
+
+    private static Set<String> toSet(JSONArray a) {
+        Set<String> out = new HashSet<>();
+        for (int i = 0; a != null && i < a.length(); i++) out.add(a.optString(i));
+        return out;
     }
 
     private static void checkRelease(JSONObject r, String base, JSONObject seen, JSONObject next, String key,
@@ -203,6 +248,7 @@ final class GitHub {
         String now = sig.toString();
         put(next, relKey, now);
         if (now.equals(seen.optString(relKey))) return; // reported already
+        // (names are only collected after this point, so nothing is lost if this run stops here)
         for (int i = 0; assets != null && i < assets.length() && names.size() < MAX_NAMES; i++) {
             JSONObject a = assets.optJSONObject(i);
             if (a == null) continue;

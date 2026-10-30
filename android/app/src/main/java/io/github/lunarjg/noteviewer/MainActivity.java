@@ -84,7 +84,7 @@ public class MainActivity extends ComponentActivity {
     private static final String ORIGIN = "https://" + HOST;
     private static final String START_URL = ORIGIN + "/assets/index.html";
     private static final Scope DRIVE_READONLY = new Scope("https://www.googleapis.com/auth/drive.readonly");
-    /** Same policy as the meta tag in index.html: our own scripts only, network only to Google. */
+    /** Our own scripts only; network only to Google Drive and, of GitHub, its API (files come through /gh). Stricter than the meta tag in index.html, which the web version also uses. */
     private static final String CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.googleusercontent.com; font-src 'self' data: blob:; connect-src 'self' blob: data: https://www.googleapis.com https://oauth2.googleapis.com https://*.googleusercontent.com https://api.github.com; worker-src 'self' blob:; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'";
 
     private WebView web;
@@ -455,6 +455,8 @@ public class MainActivity extends ComponentActivity {
      * A file of a public GitHub repository, fetched for the page (GitHub's release downloads
      * don't allow other origins). Only GitHub file URLs, and redirects only to GitHub's hosts.
      */
+    private static final long MAX_GITHUB_FILE = 500L * 1024 * 1024;
+
     private static WebResourceResponse serveGitHub(String url) {
         if (url == null || !GitHub.isFileUrl(Uri.parse(url))) return forbidden();
         HttpURLConnection c = null;
@@ -466,8 +468,12 @@ public class MainActivity extends ComponentActivity {
                 return new WebResourceResponse("text/plain", "utf-8", code == 404 ? 404 : 502,
                         code == 404 ? "Not Found" : "Bad Gateway", new HashMap<>(), null);
             }
-            WebResourceResponse r = ok("application/pdf", c.getInputStream());
             long length = c.getContentLengthLong();
+            if (length > MAX_GITHUB_FILE) {
+                c.disconnect();
+                return new WebResourceResponse("text/plain", "utf-8", 413, "Too Large", new HashMap<>(), null);
+            }
+            WebResourceResponse r = ok("application/pdf", c.getInputStream());
             if (length > 0) {
                 Map<String, String> headers = new HashMap<>(r.getResponseHeaders());
                 headers.put("Content-Length", String.valueOf(length));
@@ -512,7 +518,8 @@ public class MainActivity extends ComponentActivity {
                 || "OPTIONS".equalsIgnoreCase(method);
         if (host.equals("www.googleapis.com")) return read && path.startsWith("/drive/v3/");
         if (host.equals("oauth2.googleapis.com")) return path.equals("/revoke") && !"GET".equalsIgnoreCase(method);
-        if (host.equals("api.github.com")) return read && path.startsWith("/repos/");
+        // (a renamed repository answers with a redirect to /repositories/<id>/…)
+        if (host.equals("api.github.com")) return read && (path.startsWith("/repos/") || path.startsWith("/repositories/"));
         return read && host.endsWith(".googleusercontent.com");
     }
 

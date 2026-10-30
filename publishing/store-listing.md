@@ -55,11 +55,11 @@
 · 손글씨까지 찾는 필기 검색 (베타, 휴대폰 안에서 인식)
 · 다른 앱에서 공유한 PDF 바로 열기 (같은 이름이면 새 버전으로 바꾸기)
 · 노트 폴더 여러 개, 여러 Google 계정 함께 보기
-· GitHub 공개 저장소의 PDF와 릴리스 파일도 로그인 없이 서재에 (바뀌면 새 버전으로)
+· GitHub 공개 저장소와 최신 릴리스의 PDF도 로그인 없이 서재에 (바뀌면 새 버전으로)
 · 한국어, English, 日本語, 简体中文, Español
 
 ■ 개인정보를 지킵니다
-노트는 Google 드라이브와 내 휴대폰에만 있습니다. 개발자 서버가 없고, 광고와 추적도 없습니다.
+드라이브의 노트는 Google 드라이브와 내 휴대폰에만 있습니다. 개발자 서버가 없고, 광고와 추적도 없습니다.
 드라이브는 읽기 전용으로만 접근하며 파일을 수정하거나 삭제하지 않습니다.
 
 ※ GoodNotes 등 PDF 자동 백업을 지원하는 노트 앱과 함께 사용할 수 있습니다.
@@ -79,7 +79,7 @@ Note Viewer: PDF Notes Reader
 
 **Short description**
 ```
-Read the notes you wrote on your tablet on your phone. Clean Google Drive PDF viewer.
+Read the notes you wrote on your tablet on your phone. Google Drive PDF viewer.
 ```
 
 **Full description**
@@ -120,11 +120,11 @@ Downloaded notes open without a connection.
 · Handwriting search (beta, recognized on your phone)
 · Open PDFs shared from other apps (same name? update it to the new version)
 · Several notes folders and Google accounts together
-· PDFs and release files from public GitHub repositories, no sign-in (new versions appear automatically)
+· PDFs from public GitHub repositories and their latest release, no sign-in (new versions appear automatically)
 · 한국어, English, 日本語, 简体中文, Español
 
 ■ Private by design
-Your notes stay in your Google Drive and on your phone. No developer servers, no ads, no tracking.
+Your Drive notes stay in your Google Drive and on your phone. No developer servers, no ads, no tracking.
 Drive access is read-only; the app never modifies or deletes your files.
 
 ※ Works with note apps that auto-back up PDFs to Google Drive, such as GoodNotes.
@@ -185,11 +185,11 @@ Drive access is read-only; the app never modifies or deletes your files.
 · 手書きも探せる手書き検索（ベータ、端末内で認識）
 · 他のアプリから共有された PDF をそのまま開く（同じ名前なら新しい版に置き換え）
 · 複数のノートフォルダ・複数の Google アカウントをまとめて表示
-· 公開 GitHub リポジトリの PDF とリリースファイルもログインなしで本棚に（更新されると新しい版に）
+· 公開 GitHub リポジトリと最新リリースの PDF もログインなしで本棚に（更新されると新しい版に）
 · 한국어, English, 日本語, 简体中文, Español
 
 ■ プライバシー
-ノートは Google ドライブとスマホの中だけにあります。開発者のサーバー、広告、トラッキングはありません。
+ドライブのノートは Google ドライブとスマホの中だけにあります。開発者のサーバー、広告、トラッキングはありません。
 ドライブには読み取り専用でアクセスし、ファイルを変更・削除することはありません。
 
 ※ GoodNotes など、PDF を Google ドライブに自動バックアップできるノートアプリと一緒に使えます。
@@ -250,11 +250,11 @@ Drive access is read-only; the app never modifies or deletes your files.
 · 手写搜索（测试版，在手机上识别）
 · 直接打开从其他应用分享的 PDF（同名时可替换为新版本）
 · 同时显示多个笔记文件夹和多个 Google 账号
-· 公开 GitHub 仓库中的 PDF 和发行版文件也能免登录加入书架（更新后自动换成新版本）
+· 公开 GitHub 仓库及其最新发行版中的 PDF 也能免登录加入书架（更新后自动换成新版本）
 · 한국어, English, 日本語, 简体中文, Español
 
 ■ 保护隐私
-笔记只保存在您的 Google 云端硬盘和手机中。没有开发者服务器，没有广告和跟踪。
+云端硬盘中的笔记只保存在您的 Google 云端硬盘和手机中。没有开发者服务器，没有广告和跟踪。
 仅以只读方式访问云端硬盘，绝不会修改或删除您的文件。
 
 ※ 可与 GoodNotes 等支持将 PDF 自动备份到 Google 云端硬盘的笔记应用配合使用。
@@ -315,11 +315,11 @@ Las notas descargadas se abren sin internet.
 · Búsqueda en la escritura a mano (beta, reconocida en tu móvil)
 · Abre PDF compartidos desde otras apps (si tiene el mismo nombre, se actualiza)
 · Varias carpetas de notas y cuentas de Google a la vez
-· PDF y archivos de versiones de repositorios públicos de GitHub, sin iniciar sesión (las versiones nuevas llegan solas)
+· PDF de repositorios públicos de GitHub y de su última versión publicada, sin iniciar sesión (las versiones nuevas llegan solas)
 · 한국어, English, 日本語, 简体中文, Español
 
 ■ Privacidad
-Tus notas solo están en tu Google Drive y en tu móvil. Sin servidores del desarrollador, sin anuncios ni seguimiento.
+Tus notas de Drive solo están en tu Google Drive y en tu móvil. Sin servidores del desarrollador, sin anuncios ni seguimiento.
 El acceso a Drive es de solo lectura: la app nunca modifica ni borra tus archivos.
 
 ※ Funciona con apps de notas que hacen copias PDF automáticas en Google Drive, como GoodNotes.

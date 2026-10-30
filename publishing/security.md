@@ -60,11 +60,14 @@
 
 ## 1.15.0 추가 기능 점검 (GitHub 공개 저장소)
 - **로그인·토큰 없음**: 공개 저장소만 읽고, GitHub 계정·OAuth·토큰을 쓰지 않습니다. 새 Android 권한도 없습니다.
-- **네트워크 허용 목록**: 페이지가 직접 부를 수 있는 GitHub 주소는 `api.github.com`의 `GET /repos/…`뿐입니다(CSP `connect-src`에도 이 호스트만 추가).
+- **네트워크 허용 목록**: 페이지가 직접 부를 수 있는 GitHub 주소는 `api.github.com`의 `GET /repos/…`(이름이 바뀐 저장소의 `/repositories/…` 포함)뿐입니다. CSP: 앱(WebView) 헤더에는 api.github.com만 추가했고, 웹 버전용 meta CSP에는 raw.githubusercontent.com·media.githubusercontent.com도 있습니다(브라우저에는 /gh 경로가 없음). 앱 안에서는 두 정책이 함께 적용돼 api.github.com만 열립니다.
   파일은 앱 내부 경로 `/gh?u=…`를 거쳐 받으며, 앱(`GitHub.isFileUrl`)이 다음 형식만 허용합니다: `raw.githubusercontent.com/<owner>/<repo>/<커밋 SHA>/…`,
-  `media.githubusercontent.com/media/<owner>/<repo>/<커밋 SHA>/…`(Git LFS), `github.com/<owner>/<repo>/releases/download/<tag>/<file>`. 쿼리 문자열은 거부합니다.
+  `media.githubusercontent.com/media/<owner>/<repo>/<커밋 SHA>/…`(Git LFS), `github.com/<owner>/<repo>/releases/download/<tag>/<file>`. 쿼리 문자열과 `.`·`..` 경로 조각은 거부합니다. 500MB가 넘는 파일은 받지 않고, 150MB가 넘는 GitHub 파일은 자동으로 미리 받지 않습니다.
   리디렉션은 직접 따라가며 `github.com`·`api.github.com`·`*.githubusercontent.com`으로만 갈 수 있습니다(최대 6번).
 - **받은 데이터**: 저장소·파일 이름은 모두 `esc()`로 이스케이프해 화면에 넣고, 노트 id는 해시(`gh:` + 영숫자)라 링크·위젯·파일 이름에 경로 문자가 들어가지 않습니다.
   저장소당 PDF 2000개, 릴리스 파일 100개, 백그라운드 응답 16MB로 제한합니다.
-- **요청 한도**: 로그인 없는 호출은 GitHub가 네트워크(IP)당 시간당 약 60회로 제한합니다. 앱은 15분마다(당겨서 새로고침은 30초마다) 저장소당 1번(바뀌었을 때만 파일 목록 1번 더) 확인하고,
-  한도에 걸리면 GitHub가 알려 준 시각(최대 1시간)까지 호출하지 않습니다.
+- **요청 한도**: 로그인 없는 호출은 GitHub가 네트워크(IP)당 시간당 약 60회로 제한합니다. 앱 화면은 15분마다(저장소가 많으면 더 드물게, 시간당 약 30회 이내; 당겨서 새로고침은 30초마다),
+  백그라운드는 30분 이상 간격으로(시간당 약 20회 이내, 앱이 화면에 있으면 쉼) 저장소당 1번, 릴리스도 따라가는 저장소는 2번 확인하고, 바뀌었을 때만 파일 목록을 1번 더 읽습니다.
+  저장소는 10개까지 추가할 수 있습니다. 한도에 걸리면 앱 화면은 GitHub가 알려 준 시각(1분~1시간)까지, 백그라운드는 1시간 동안 호출하지 않습니다.
+  한 저장소의 오류는 다른 저장소 확인을 막지 않고, 같은 노트에 대한 알림은 앱을 열 때까지 다시 울리지 않습니다. 백그라운드 요청은 User-Agent를 `NoteViewer (Android)`로 보내 기기 모델을 알리지 않습니다.
+- **남은 위험**: 스크립트가 주입되면 아무 공개 저장소의 릴리스 파일 다운로드 횟수로 소량의 정보를 흘릴 수 있는 경로가 이론상 있습니다(CSP와 이스케이프가 1차 방어선). GitHub의 PDF는 다른 사람이 만든 파일이므로 PDF.js `isEvalSupported:false`를 그대로 쓰고, 저장소·파일 이름의 이스케이프를 `<b>` 같은 이름으로 시험했습니다.
