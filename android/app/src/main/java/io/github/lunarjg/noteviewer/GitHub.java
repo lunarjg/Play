@@ -4,7 +4,6 @@ import android.content.SharedPreferences;
 import android.net.Uri;
 
 import org.json.JSONArray;
-import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
@@ -161,7 +160,7 @@ final class GitHub {
             } catch (RateLimited e) {
                 limited = true;
                 keep(seen, next, key);
-            } catch (IOException | JSONException | RuntimeException e) {
+            } catch (Exception e) {
                 keep(seen, next, key); // offline, a server error or a malformed answer: next time
             }
         }
