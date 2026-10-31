@@ -762,9 +762,22 @@ async function readOnedrive(chosen, prev) {
   }
   return { folders, files, errors, truncated };
 }
+/**
+ * What was below a chosen folder that can't be read now, by where it was (not by which chosen
+ * folder listed it: a folder just chosen inside another one keeps what the outer one showed).
+ */
 function keepOdRoot(prev, root, folders, files) {
-  for (const [id, d] of Object.entries(prev.folders || {})) if (d.odRoot === root && d.parent !== ROOT) folders[id] = d;
-  for (const [id, f] of Object.entries(prev.files || {})) if (f.odRoot === root) files[id] = f;
+  const rootKey = 'odf:' + root;
+  const pf = prev.folders || {};
+  const under = (p) => {
+    for (let n = 0; p && n < 200; n++) {
+      if (p === rootKey) return true;
+      p = pf[p] ? pf[p].parent : null;
+    }
+    return false;
+  };
+  for (const [id, d] of Object.entries(pf)) if (id !== rootKey && !folders[id] && under(d.parent)) folders[id] = { ...d, odRoot: root };
+  for (const [id, f] of Object.entries(prev.files || {})) if (!files[id] && under(f.parent)) files[id] = { ...f, odRoot: root };
 }
 
 /**
@@ -812,15 +825,22 @@ async function syncOnedrive({ manual = false, force = false } = {}) {
     // Where the changes list stands, taken before reading: what changes meanwhile shows next time.
     const link = await onedrive.latestLink();
     // What was there before stays where a folder can't be read now (same account only).
-    const r = await readOnedrive(settings.odFolders.slice(), lib.acct === acc.email ? lib : { folders: {}, files: {} });
+    const same = lib.acct === acc.email;
+    const r = await readOnedrive(settings.odFolders.slice(), same ? lib : { folders: {}, files: {} });
     const now = onedrive.account();
     if (odSig() !== sig || !now || now.email !== acc.email) { odResync = true; return; } // changed meanwhile
-    odLibrary.set({ sig, acct: acc.email, folders: r.folders, files: r.files, link, fullAt: Date.now(), checkedAt: Date.now(), errors: r.errors, truncated: r.truncated });
+    // A note missing from this read keeps its offline copy until a second read agrees: listing a
+    // folder isn't a snapshot (a note moved meanwhile from a folder not read yet to one already
+    // read is in neither list), and its move shows up in the changes list next time.
+    const wasMissing = new Set(same ? lib.missing || [] : []);
+    const missing = Object.keys(same ? lib.files || {} : {}).filter((id) => !r.files[id]).slice(0, 5000);
+    const missingNow = new Set(missing);
+    odLibrary.set({ sig, acct: acc.email, folders: r.folders, files: r.files, link, fullAt: Date.now(), checkedAt: Date.now(), errors: r.errors, truncated: r.truncated, missing });
     status.odError = '';
     const shown = Object.values(r.errors).find((x) => !x.quiet) || Object.values(r.errors)[0];
     if (manual && shown) toast(odProblem() || shown.msg, { duration: 6000 });
     else if (manual && r.truncated) toast(t('odTruncated'), { duration: 5000 });
-    sweepGone((id) => id.startsWith('od:') && !r.files[id]);
+    sweepGone((id) => id.startsWith('od:') && !r.files[id] && (!missingNow.has(id) || wasMissing.has(id)));
     if (currentRoute && !currentRoute.doc) render({ keepScroll: true });
     offerNewVersion(r.files);
     sendWidget();
@@ -2598,7 +2618,8 @@ async function downloadOne(f) {
   toast(t('downloadingName', { name: f.name }));
   try {
     const blob = await fetchRemote(f);
-    await cache.putPdf(f.id, blob, f.modifiedTime);
+    // Not when its repository or folder (or the whole account) was removed meanwhile.
+    if (!(await cachePdf(f, blob))) return;
     queueCover(f);
     refreshCells(f.id);
     toast(t('availableOffline'));
@@ -3522,8 +3543,10 @@ function boot() {
   // Copies of GitHub notes whose repository went away while they were downloading.
   const gh = ghLibrary.get().files || {};
   sweepGone((id) => id.startsWith('gh:') && !gh[id]);
-  const od = odLibrary.get().files || {};
-  sweepGone((id) => id.startsWith('od:') && !od[id]);
+  const odl = odLibrary.get();
+  const od = odl.files || {};
+  const waiting = new Set(odl.missing || []); // missing from one read only: see syncOnedrive
+  sweepGone((id) => id.startsWith('od:') && !od[id] && !waiting.has(id));
 }
 
 /** The background check announced OneDrive changes: look now. */
