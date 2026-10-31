@@ -642,6 +642,8 @@ export class Viewer {
       p.canvas.width = p.canvas.height = 0;
       p.canvas.remove();
       p.canvas = null;
+      for (const el of $$('.memo-cover', p.el)) el.remove(); // they come back from p.memo when drawn again
+      if (p.el) delete p.el.dataset.memo;
       // PDF.js keeps a page's parsed drawing commands and images until told otherwise.
       const doc = this.doc;
       if (doc) doc.getPage(p.i + 1).then((pg) => { if (this.doc === doc && !p.canvas) pg.cleanup(); }).catch(() => {});
@@ -1809,16 +1811,26 @@ export class Viewer {
     const key = 'fp:' + meta.id;
     let rec = null;
     try { rec = await idb.get('texts', key); } catch { /* none */ }
-    if (rec && rec.tag === FP_TAG && rec.version === meta.modifiedTime) return; // this version is known
+    const same = rec && rec.tag === FP_TAG && rec.version === meta.modifiedTime;
+    if (same && rec.fp.length >= Math.min(this.doc ? this.doc.numPages : 0, 1500)) return; // this version is known
     await new Promise((r) => setTimeout(r, 1500)); // let the first pages draw first
-    const fps = [];
+    const fps = same ? rec.fp.slice() : []; // a pass cut short earlier goes on where it stopped
     const n = Math.min(this.doc ? this.doc.numPages : 0, 1500);
-    for (let i = 0; i < n; i++) {
+    const t0 = performance.now();
+    for (let i = fps.length; i < n; i++) {
       if (gen !== this.gen || !this.doc) return;
-      fps.push(await fingerprint(this.doc, i));
+      // Not while the app is in the background, and not for more than 90 s of work at a time.
+      if (document.hidden) await new Promise((r) => document.addEventListener('visibilitychange', r, { once: true }));
+      if (gen !== this.gen || !this.doc) return;
+      if (performance.now() - t0 > 90_000) break;
+      fps.push(await fingerprint(this.doc, i, !!(this.pages[i] && this.pages[i].canvas)));
       if (i % 3 === 2) await new Promise((r) => setTimeout(r, 20)); // reading stays smooth
     }
     if (gen !== this.gen) return;
+    if (same) { // finishing this version's prints: nothing to compare yet
+      try { await idb.put('texts', key, { ...rec, fp: fps }); } catch { /* full storage */ }
+      return;
+    }
     try { await idb.put('texts', key, { tag: FP_TAG, version: meta.modifiedTime, fp: fps }); } catch { /* full storage */ }
     if (!rec || rec.tag !== FP_TAG || !Array.isArray(rec.fp) || !rec.version) return; // first time: nothing to compare
     const pages = changedPages(rec.fp, fps);

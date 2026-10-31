@@ -35,7 +35,8 @@ function isInk(r, g, b, hueOk) {
 export function findInk(source, color) {
   const hueOk = MEMO_COLORS[color];
   if (!hueOk || !source.width || !source.height) return [];
-  const scale = Math.min(1, WIDTH / source.width);
+  // 480 px across, and never more pixels than a 480 × 960 page (a very tall page is shrunk too).
+  const scale = Math.min(1, WIDTH / source.width, Math.sqrt((WIDTH * WIDTH * 2) / (source.width * source.height)));
   const w = Math.max(1, Math.round(source.width * scale));
   const h = Math.max(1, Math.round(source.height * scale));
   const c = document.createElement('canvas');

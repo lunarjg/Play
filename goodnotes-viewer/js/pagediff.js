@@ -3,10 +3,15 @@
 // whose fingerprint differs from the version read before are the ones that changed.
 
 const WIDTH = 128; // px across the page for the fingerprint: small edits still show
-export const FP_TAG = 'v1'; // a different drawing method gives different prints: don't compare
+// A different drawing method (or browser engine, which updates by itself) gives different prints:
+// prints are compared only with ones made the same way.
+export const FP_TAG = 'v1/' + ((typeof navigator !== 'undefined' && (navigator.userAgent.match(/Chrome\/(\d+)/) || [])[1]) || '');
 
-/** Fingerprint of one page (a number), or null when it can't be drawn. */
-export async function fingerprint(doc, i) {
+/**
+ * Fingerprint of one page (a number), or null when it can't be drawn. `keep`: the page is on
+ * screen, so PDF.js keeps its parsed drawing; otherwise it is let go afterwards (memory).
+ */
+export async function fingerprint(doc, i, keep = false) {
   let page;
   try {
     page = await doc.getPage(i + 1);
@@ -14,10 +19,11 @@ export async function fingerprint(doc, i) {
     return null;
   }
   const base = page.getViewport({ scale: 1 });
-  const vp = page.getViewport({ scale: WIDTH / base.width });
+  // 128 px across, or less for a very tall page so all of it fits in 512 px.
+  const vp = page.getViewport({ scale: Math.min(WIDTH / base.width, (4 * WIDTH) / base.height) });
   const canvas = document.createElement('canvas');
   canvas.width = Math.max(1, Math.round(vp.width));
-  canvas.height = Math.max(1, Math.min(4 * WIDTH, Math.round(vp.height)));
+  canvas.height = Math.max(1, Math.round(vp.height));
   try {
     const ctx = canvas.getContext('2d', { alpha: false, willReadFrequently: true });
     ctx.fillStyle = '#fff';
@@ -35,6 +41,7 @@ export async function fingerprint(doc, i) {
     return null;
   } finally {
     canvas.width = canvas.height = 0;
+    if (!keep) try { page.cleanup(); } catch { /* still drawing elsewhere: it frees itself later */ }
   }
 }
 
