@@ -55,19 +55,22 @@ export function changedPages(before, after) {
   const b = after.slice(0, 1500);
   const n = a.length;
   const m = b.length;
-  // A page that couldn't be drawn (either side) is unknown, not a change: it matches anything.
-  const same = (i, j) => a[i] == null || b[j] == null || a[i] === b[j];
-  // Lengths of the common sequence from (i, j) to the end.
-  const L = new Uint16Array((n + 1) * (m + 1));
+  // Equal prints match (worth 2); a page that couldn't be drawn (either side) is unknown, not a
+  // change: it may match anything, but only where that doesn't cost a real match (worth 1).
+  const score = (i, j) => (a[i] == null || b[j] == null ? 1 : a[i] === b[j] ? 2 : 0);
+  // Best score of lining up from (i, j) to the end.
+  const W = m + 1;
+  const L = new Uint16Array((n + 1) * W);
   for (let i = n - 1; i >= 0; i--) {
     for (let j = m - 1; j >= 0; j--) {
-      L[i * (m + 1) + j] = same(i, j) ? L[(i + 1) * (m + 1) + j + 1] + 1
-        : Math.max(L[(i + 1) * (m + 1) + j], L[i * (m + 1) + j + 1]);
+      const s = score(i, j);
+      L[i * W + j] = Math.max(s ? L[(i + 1) * W + j + 1] + s : 0, L[(i + 1) * W + j], L[i * W + j + 1]);
     }
   }
   const matched = new Uint8Array(m);
   for (let i = 0, j = 0; i < n && j < m;) {
-    if (same(i, j)) { matched[j] = 1; i++; j++; } else if (L[(i + 1) * (m + 1) + j] >= L[i * (m + 1) + j + 1]) i++; else j++;
+    const s = score(i, j);
+    if (s && L[i * W + j] === L[(i + 1) * W + j + 1] + s) { matched[j] = 1; i++; j++; } else if (L[(i + 1) * W + j] >= L[i * W + j + 1]) i++; else j++;
   }
   const out = [];
   for (let j = 0; j < m; j++) if (!matched[j] && b[j] != null) out.push(j + 1);

@@ -1788,7 +1788,7 @@ export class Viewer {
     if (!p.memo || p.memo.color !== color) {
       // Looked for on the page drawn at a fixed width (not the screen's copy): thin pens are
       // found the same on a phone, a tablet or zoomed in.
-      if (p.memoJob && p.memoJob.color === color) return; // already looking
+      if (p.memoJob && p.memoJob.color === color) { p.el.classList.add('memo-wait'); return; } // already looking
       const job = { color };
       p.memoJob = job;
       p.el.classList.add('memo-wait'); // the answers stay hidden until they are covered
@@ -1877,6 +1877,7 @@ export class Viewer {
     // Stored per note: {tag, version, fp, done} for the version read last, and while its prints
     // are still being made (done: false) the finished prints of the version before (prev).
     const key = 'fp:' + meta.id;
+    const epoch = cache.epoch; // before any wait: a deletion from now on stops all writes
     let rec = null;
     try { rec = await idb.get('texts', key); } catch { /* none */ }
     if (rec && rec.tag !== FP_TAG) rec = null; // made another way: start again
@@ -1888,7 +1889,6 @@ export class Viewer {
     else if (rec) prev = rec.prev || null;
     // Only compare with an older version (an old offline copy opened later compares nothing).
     if (prev && !(String(meta.modifiedTime) > String(prev.version))) prev = null;
-    const epoch = cache.epoch;
     await new Promise((r) => setTimeout(r, 1500)); // let the first pages draw first
     // A pass cut short earlier goes on where it stopped (from the first page it couldn't draw).
     const fps = mine ? rec.fp.slice() : [];
