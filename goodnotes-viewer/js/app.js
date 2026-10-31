@@ -842,7 +842,11 @@ async function syncOnedrive({ manual = false, force = false } = {}) {
     const complete = !Object.keys(r.errors).length && !r.truncated;
     const pending = {};
     for (const [id, f] of Object.entries(same ? lib.files || {} : {})) if (!r.files[id]) pending[id] = f;
-    if (!complete) for (const [id, f] of Object.entries(same ? lib.pending || {} : {})) if (!r.files[id] && !pending[id]) pending[id] = f;
+    if (!complete) {
+      for (const [id, f] of Object.entries(same ? lib.pending || {} : {})) if (!r.files[id] && !pending[id]) pending[id] = f;
+      // (test builds kept these as a plain list)
+      for (const id of same && Array.isArray(lib.missing) ? lib.missing : []) if (typeof id === 'string' && !r.files[id] && !pending[id]) pending[id] = { id, source: 'onedrive' };
+    }
     odLibrary.set({ sig, acct: acc.email, folders: r.folders, files: r.files, link, fullAt: Date.now(), checkedAt: Date.now(), errors: r.errors, truncated: r.truncated, pending });
     status.odError = '';
     const shown = Object.values(r.errors).find((x) => !x.quiet) || Object.values(r.errors)[0];
