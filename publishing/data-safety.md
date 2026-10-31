@@ -6,9 +6,9 @@
 - 앱은 사용자의 Google 드라이브에서 PDF와 폴더 목록을 **읽기만** 하고, 결과를 기기 안에만 저장합니다.
 - 네트워크 통신은 Google 로그인(Play 서비스), Google Drive API, 필기 검색을 켠 경우 ML Kit(모델 다운로드·진단), 사용자가 GitHub 저장소를 추가한 경우 GitHub(1.15.0, 아래), 그리고 OneDrive를 연결한 경우 Microsoft 로그인·Microsoft Graph API(1.18.0, 아래)뿐이며, 모두 HTTPS입니다.
 - **GitHub 공개 저장소 (1.15.0부터, 선택)**: 사용자가 주소를 입력한 공개 저장소의 PDF 목록·파일을 GitHub(api.github.com, raw.githubusercontent.com, github.com)에서 **로그인 없이** 직접 받습니다. 요청에는 사용자가 입력한 저장소·파일 주소가 담기고, GitHub는 일반 웹 요청처럼 IP 주소와 User-Agent(기기 종류·Android 버전; 백그라운드 확인은 앱 이름만) 같은 요청 헤더를 받습니다. 개발자 서버를 거치지 않으며 GitHub 계정·토큰·노트·드라이브 데이터는 보내지 않습니다.
-- **Microsoft OneDrive (1.18.0부터, 선택, Android 앱)**: Microsoft 계정으로 로그인(휴대폰 브라우저, OAuth 2.0 + PKCE)하고 `Files.Read`·`User.Read`·`offline_access` 권한으로 사용자가 고른 OneDrive 폴더의 PDF를 **읽기만** 합니다. 데이터는 Microsoft 서버와 기기 사이에서만 오가며 개발자 서버를 거치지 않습니다. 갱신 토큰은 Android Keystore 키로 암호화해 앱 내부 저장소에만 둡니다. OneDrive의 변경 목록(드라이브 전체의 바뀐 항목 메타데이터)은 기기 안에서 고른 폴더와의 관련만 확인하고 저장하지 않습니다.
+- **Microsoft OneDrive (1.18.0부터, 선택, Android 앱)**: Microsoft 계정으로 로그인(휴대폰 브라우저, OAuth 2.0 + PKCE)하고 `Files.Read`·`User.Read`·`offline_access` 권한으로 사용자가 고른 OneDrive 폴더의 PDF를 **읽기만** 합니다. 데이터는 Microsoft 서버와 기기 사이에서만 오가며 개발자 서버를 거치지 않습니다. 갱신 토큰은 Android Keystore 키로 암호화해 앱 내부 저장소에만 둡니다. OneDrive의 변경 목록(드라이브 전체의 바뀐 항목 메타데이터)은 필요한 필드만(`$select`: id, 이름, 종류, 크기, 상위 폴더, 수정 시각, 삭제 여부) 받아 기기 안에서 고른 폴더와의 관련만 확인하고 저장하지 않습니다.
 - 계정 이메일과 이름(Google·Microsoft)은 설정 화면에 표시하는 데만 씁니다 (기기 안에만 저장).
-- 백그라운드 동기화와 업데이트 알림도 기기 안에서 Google Drive API(와 GitHub 저장소를 추가한 경우 GitHub API)를 직접 호출합니다. 알림 내용(노트 이름)은 기기 밖으로 나가지 않습니다.
+- 백그라운드 동기화와 업데이트 알림도 기기 안에서 Google Drive API(와 GitHub 저장소를 추가한 경우 GitHub API, OneDrive를 연결한 경우 Microsoft Graph)를 직접 호출합니다. 알림 내용(노트 이름)은 기기 밖으로 나가지 않습니다.
 - 페이지 추출(PDF·이미지·ZIP)은 기기 안에서 만들어 휴대폰의 다운로드 폴더에 저장합니다.
 - 개요가 없는 PDF의 장 목록(1.14.0)은 PDF 글자(필기 검색을 켠 경우 인식된 글자 포함)로 기기 안에서 만들어 기기 안에만 저장합니다. AI 모델이 아니라 글자 크기·위치·번호 형식 규칙으로 찾습니다.
 - 바뀐 페이지 표시(1.17.0)는 각 페이지를 기기 안에서 가로 128px로 그려 만든 숫자 지문(페이지당 하나)만 기기 안에 저장합니다. 암기 모드(1.17.0)는 화면에 그린 페이지에서 펜 색 위치를 기기 안에서 찾을 뿐 저장·전송하지 않습니다. 둘 다 AI 모델이 아닌 픽셀 규칙이며, 양식 답변은 바뀌지 않습니다.
@@ -20,7 +20,7 @@
 |---|---|
 | 앱이 필수 사용자 데이터 유형을 수집하거나 공유하나요? | **예** — ML Kit 때문 (아래 "ML Kit 신고") |
 | 전송 중 데이터 암호화 | 예 (HTTPS) |
-| 사용자가 데이터 삭제를 요청할 수 있나요? | **아니요** — 수집되는 것은 Google이 받는 ML Kit 진단 정보뿐이고 개발자가 지울 수 없습니다. (기기 안의 데이터는 **설정 → 오프라인 사본 모두 삭제**나 앱 삭제로 지워지고, **연결 해제**는 Google에 접근 권한 철회를 요청하고, 확인되지 않으면 Google 계정(myaccount.google.com/connections)에서 직접 지우도록 안내합니다) |
+| 사용자가 데이터 삭제를 요청할 수 있나요? | **아니요** — 수집되는 것은 Google이 받는 ML Kit 진단 정보뿐이고 개발자가 지울 수 없습니다. (기기 안의 데이터는 **설정 → 오프라인 사본 모두 삭제**나 앱 삭제로 지워지고, **연결 해제**는 Google에 접근 권한 철회를 요청하고, 확인되지 않으면 Google 계정(myaccount.google.com/connections)에서 직접 지우도록 안내합니다. OneDrive는 연결 해제가 기기 안의 로그인 정보·OneDrive 데이터를 지우고, 권한은 account.live.com/consent/Manage에서 직접 철회하도록 안내합니다) |
 
 ### ML Kit 신고 (1.12.0부터)
 > 1.15.1: 일본어·중국어 인식기 추가. 같은 Text recognition v2 API라 신고 항목은 바뀌지 않습니다.

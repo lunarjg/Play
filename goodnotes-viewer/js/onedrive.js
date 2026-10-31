@@ -44,11 +44,11 @@ if (typeof window !== 'undefined') {
     if (done) { try { done(JSON.parse(json)); } catch { done({ error: 'failed' }); } }
   };
 }
-function ask(method) {
+function ask(method, ...args) {
   return new Promise((resolve) => {
     const id = 'ms' + ++seq;
     waiters.set(id, resolve);
-    try { native[method](id); } catch { waiters.delete(id); resolve({ error: 'failed' }); }
+    try { native[method](id, ...args); } catch { waiters.delete(id); resolve({ error: 'failed' }); }
   });
 }
 
@@ -72,10 +72,11 @@ export function signOut() {
   try { native && native.msSignOut && native.msSignOut(); } catch { /* not in the app */ }
 }
 
-async function token(force = false) {
-  if (!force && tok && tok.until - Date.now() > 60_000) return tok.token;
+/** refused: a token Graph just turned down (the app then fetches a new one). */
+async function token(refused = '') {
+  if (!refused && tok && tok.until - Date.now() > 60_000) return tok.token;
   const started = gen;
-  const r = await ask('msToken');
+  const r = await ask('msToken', refused);
   if (started !== gen) throw new AuthError('signed_out');
   if (r && r.token) {
     tok = { token: r.token, until: Date.now() + Math.max(60, Number(r.expiresIn) || 0) * 1000 };
@@ -85,9 +86,9 @@ async function token(force = false) {
   throw new AuthError((r && r.error) || 'reauth');
 }
 
-async function get(url, { signal } = {}, retried = false) {
+async function get(url, { signal } = {}, refused = '') {
   if (typeof url !== 'string' || !url.startsWith(GRAPH + '/')) throw new Error('not Graph');
-  const bearer = await token(retried);
+  const bearer = await token(refused);
   let res;
   try {
     res = await fetch(url, { headers: { Authorization: 'Bearer ' + bearer }, credentials: 'omit', referrerPolicy: 'no-referrer', signal });
@@ -97,7 +98,7 @@ async function get(url, { signal } = {}, retried = false) {
   }
   if (res.status === 401) {
     if (tok && tok.token === bearer) tok = null;
-    if (!retried) return get(url, { signal }, true);
+    if (!refused) return get(url, { signal }, bearer);
     throw new AuthError('unauthorized');
   }
   if (res.status === 404) throw new NotFoundError(t('odFolderGone'));
@@ -190,7 +191,9 @@ export const newBudget = () => ({ folders: MAX_TREE_FOLDERS, files: MAX_FILES })
 
 /** Where the changes list stands now (changes from now on are listed by changes()). */
 export async function latestLink() {
-  const r = await get(`${GRAPH}/me/drive/root/delta?token=latest`);
+  // Only the fields needed to tell whether a change touches the chosen folders (the links
+  // that follow keep this choice).
+  const r = await get(`${GRAPH}/me/drive/root/delta?token=latest&$select=id,name,file,folder,deleted,size,parentReference,lastModifiedDateTime`);
   const link = r && r['@odata.deltaLink'];
   if (typeof link !== 'string' || !link.startsWith(GRAPH + '/')) throw new Error(t('odError', { msg: 'delta' }));
   return link;

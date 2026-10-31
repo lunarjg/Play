@@ -385,6 +385,7 @@ public class MainActivity extends ComponentActivity {
             if (cm != null) cm.unregisterNetworkCallback(netCallback);
         }
         if (OneDrive.listener == odListener) OneDrive.listener = null;
+        OneDrive.detach(this); // a sign-in still open answers the next page instead
         if (web != null) {
             root.removeView(web);
             web.destroy();
@@ -555,7 +556,8 @@ public class MainActivity extends ComponentActivity {
         // (a renamed repository answers with a redirect to /repositories/<id>/…)
         if (host.equals("api.github.com")) return read && (path.startsWith("/repos/") || path.startsWith("/repositories/"));
         // OneDrive: reading the signed-in user's own drive and name (Files.Read, User.Read).
-        if (host.equals("graph.microsoft.com")) return read && (path.equals("/v1.0/me") || path.startsWith("/v1.0/me/drive/"));
+        // (Graph may hand out its next-page links in the /drives/{id}/… form.)
+        if (host.equals("graph.microsoft.com")) return read && (path.equals("/v1.0/me") || path.startsWith("/v1.0/me/drive/") || path.startsWith("/v1.0/drives/"));
         return read && host.endsWith(".googleusercontent.com");
     }
 
@@ -1029,11 +1031,14 @@ public class MainActivity extends ComponentActivity {
             runOnUiThread(() -> OneDrive.signIn(MainActivity.this, r -> sendMs(cb, r)));
         }
 
-        /** A short-lived access token for Microsoft Graph, via window.__gnvMsResult. */
+        /**
+         * A short-lived access token for Microsoft Graph, via window.__gnvMsResult. refused: a
+         * token Graph just turned down (then a new one is fetched), or "".
+         */
         @JavascriptInterface
-        public void msToken(String callbackId) {
+        public void msToken(String callbackId, String refused) {
             String cb = callbackId == null ? "" : callbackId;
-            OneDrive.tokenForPage(getApplicationContext(), r -> sendMs(cb, r));
+            OneDrive.tokenForPage(getApplicationContext(), refused, r -> sendMs(cb, r));
         }
 
         /** Forget the OneDrive account on this phone. */

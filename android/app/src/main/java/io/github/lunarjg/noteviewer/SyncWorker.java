@@ -275,7 +275,10 @@ public class SyncWorker extends Worker {
     /** Signed out of OneDrive: its starting point goes too. */
     static void forgetOneDrive(Context ctx) {
         synchronized (LOCK) {
-            prefs(ctx).edit().remove("onedrive").remove("odLink").remove("odTold").remove("odSig").remove("odChanged").apply();
+            SharedPreferences sp = prefs(ctx);
+            // A check still running finds the settings changed and keeps nothing.
+            sp.edit().remove("onedrive").remove("odLink").remove("odTold").remove("odSig").remove("odChanged")
+                    .putLong("configGen", sp.getLong("configGen", 0) + 1).apply();
         }
     }
 
@@ -321,7 +324,7 @@ public class SyncWorker extends Worker {
         if (MainActivity.onScreen) {
             // OneDrive too: a starting point now, so later changes with the app closed are noticed.
             JSONObject od = json(sp.getString("onedrive", ""));
-            if (od.length() > 0 && !sp.contains("odLink")) OneDrive.check(ctx, sp, od, new ArrayList<>(), this::isStopped);
+            if (od.length() > 0 && !sp.contains("odLink")) OneDrive.check(ctx, sp, od, new ArrayList<>(), this::isStopped, LOCK, this::configChanged);
             boolean added = false;
             for (int i = 0; i < accounts.length(); i++) {
                 JSONObject a = accounts.optJSONObject(i);
@@ -404,7 +407,7 @@ public class SyncWorker extends Worker {
         }
         JSONObject onedrive = json(sp.getString("onedrive", ""));
         if (onedrive.length() > 0 && !isStopped()) {
-            if (OneDrive.check(ctx, sp, onedrive, names, this::isStopped)) sp.edit().putBoolean("odChanged", true).apply();
+            if (OneDrive.check(ctx, sp, onedrive, names, this::isStopped, LOCK, this::configChanged)) sp.edit().putBoolean("odChanged", true).apply();
         }
         if (!names.isEmpty() && sp.getBoolean("notify", true) && !MainActivity.onScreen) {
             notifyUpdates(ctx, sp, names);

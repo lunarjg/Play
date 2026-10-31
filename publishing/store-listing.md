@@ -1,5 +1,7 @@
 # 스토어 등록정보 (Play Console → 성장 → 스토어 등록정보)
 
+> 👤 **OneDrive 문구**(기능 줄, 개인정보 문단의 OneDrive, Microsoft·OneDrive 상표 줄)는 `ms_client_id`를 넣은 빌드를 올릴 때만 씁니다. 비어 있으면 앱에 OneDrive가 보이지 않으므로 그때는 OneDrive 부분을 빼고 올리세요(오해 소지 메타데이터 정책).
+
 글자 수 제한: 제목 30자, 간단한 설명 80자, 자세한 설명 4000자. 기본 언어는 **한국어(ko-KR)**, 나머지는 "번역 추가"로 넣습니다.
 그래픽은 [`assets/`](assets/)에 있습니다 (아래 "그래픽" 참고).
 
@@ -61,8 +63,8 @@
 · 한국어, English, 日本語, 简体中文, Español
 
 ■ 개인정보를 지킵니다
-드라이브의 노트는 Google 드라이브와 내 휴대폰에만 있습니다. 개발자 서버가 없고, 광고와 추적도 없습니다.
-드라이브는 읽기 전용으로만 접근하며 파일을 수정하거나 삭제하지 않습니다.
+노트는 Google 드라이브·OneDrive와 내 휴대폰에만 있습니다. 개발자 서버가 없고, 광고와 추적도 없습니다.
+드라이브와 OneDrive는 읽기 전용으로만 접근하며 파일을 수정하거나 삭제하지 않습니다.
 
 ※ GoodNotes 등 PDF 자동 백업을 지원하는 노트 앱과 함께 사용할 수 있습니다.
 ※ GoodNotes는 Goodnotes Limited의 상표이며, 노트 뷰어는 Goodnotes Limited와 제휴 관계가 없습니다.
@@ -129,8 +131,8 @@ Downloaded notes open without a connection.
 · 한국어, English, 日本語, 简体中文, Español
 
 ■ Private by design
-Your Drive notes stay in your Google Drive and on your phone. No developer servers, no ads, no tracking.
-Drive access is read-only; the app never modifies or deletes your files.
+Your notes stay in your Google Drive or OneDrive and on your phone. No developer servers, no ads, no tracking.
+Drive and OneDrive access is read-only; the app never modifies or deletes your files.
 
 ※ Works with note apps that auto-back up PDFs to Google Drive, such as GoodNotes.
 ※ GoodNotes is a trademark of Goodnotes Limited. Note Viewer is not affiliated with Goodnotes Limited.
@@ -197,8 +199,8 @@ Drive access is read-only; the app never modifies or deletes your files.
 · 한국어, English, 日本語, 简体中文, Español
 
 ■ プライバシー
-ドライブのノートは Google ドライブとスマホの中だけにあります。開発者のサーバー、広告、トラッキングはありません。
-ドライブには読み取り専用でアクセスし、ファイルを変更・削除することはありません。
+ノートは Google ドライブ・OneDrive とスマホの中だけにあります。開発者のサーバー、広告、トラッキングはありません。
+ドライブと OneDrive には読み取り専用でアクセスし、ファイルを変更・削除することはありません。
 
 ※ GoodNotes など、PDF を Google ドライブに自動バックアップできるノートアプリと一緒に使えます。
 ※ GoodNotes は Goodnotes Limited の商標です。ノートビューアは Goodnotes Limited と提携していません。
@@ -265,8 +267,8 @@ Drive access is read-only; the app never modifies or deletes your files.
 · 한국어, English, 日本語, 简体中文, Español
 
 ■ 保护隐私
-云端硬盘中的笔记只保存在您的 Google 云端硬盘和手机中。没有开发者服务器，没有广告和跟踪。
-仅以只读方式访问云端硬盘，绝不会修改或删除您的文件。
+笔记只保存在您的 Google 云端硬盘、OneDrive 和手机中。没有开发者服务器，没有广告和跟踪。
+仅以只读方式访问云端硬盘和 OneDrive，绝不会修改或删除您的文件。
 
 ※ 可与 GoodNotes 等支持将 PDF 自动备份到 Google 云端硬盘的笔记应用配合使用。
 ※ GoodNotes 是 Goodnotes Limited 的商标，笔记查看器与 Goodnotes Limited 无任何关联。
@@ -333,8 +335,8 @@ Las notas descargadas se abren sin internet.
 · 한국어, English, 日本語, 简体中文, Español
 
 ■ Privacidad
-Tus notas de Drive solo están en tu Google Drive y en tu móvil. Sin servidores del desarrollador, sin anuncios ni seguimiento.
-El acceso a Drive es de solo lectura: la app nunca modifica ni borra tus archivos.
+Tus notas solo están en tu Google Drive u OneDrive y en tu móvil. Sin servidores del desarrollador, sin anuncios ni seguimiento.
+El acceso a Drive y OneDrive es de solo lectura: la app nunca modifica ni borra tus archivos.
 
 ※ Funciona con apps de notas que hacen copias PDF automáticas en Google Drive, como GoodNotes.
 ※ GoodNotes es una marca de Goodnotes Limited. Visor de notas no está afiliado a Goodnotes Limited.

@@ -8,6 +8,7 @@ import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Bundle;
 import android.security.keystore.KeyGenParameterSpec;
+import android.security.keystore.KeyPermanentlyInvalidatedException;
 import android.security.keystore.KeyProperties;
 import android.util.Base64;
 
@@ -25,7 +26,10 @@ import java.nio.charset.StandardCharsets;
 import java.security.KeyStore;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
+import java.security.UnrecoverableKeyException;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -34,6 +38,7 @@ import java.util.concurrent.Executors;
 import java.util.function.BooleanSupplier;
 import java.util.regex.Pattern;
 
+import javax.crypto.AEADBadTagException;
 import javax.crypto.Cipher;
 import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
@@ -56,7 +61,7 @@ final class OneDrive {
     private static final String SCOPES = "https://graph.microsoft.com/Files.Read https://graph.microsoft.com/User.Read offline_access";
     private static final String KEY_ALIAS = "onedrive-token";
     /** What an item id from Graph looks like (personal "ABC!123", work "01ABC…"). */
-    static final Pattern ITEM_ID = Pattern.compile("[A-Za-z0-9!._-]{1,200}");
+    static final Pattern ITEM_ID = Pattern.compile("[A-Za-z0-9!_-][A-Za-z0-9!._-]{0,199}");
 
     static final ExecutorService EXEC = Executors.newSingleThreadExecutor();
 
@@ -65,6 +70,7 @@ final class OneDrive {
     interface Listener { void accountChanged(); }
 
     private static Callback pendingCallback;
+    private static Object pendingOwner; // the activity that asked: its page gets the answer
     private static boolean redirectArrived;
     static volatile Listener listener;
 
@@ -105,6 +111,7 @@ final class OneDrive {
 
     /** Open Microsoft's sign-in page. The result arrives at cb (also "canceled"). */
     static synchronized void signIn(Activity activity, Callback cb) {
+        pendingOwner = activity;
         if (!available(activity)) { fail(cb, "not_configured"); return; }
         if (pendingCallback != null) fail(pendingCallback, "canceled"); // an older attempt left open
         String verifier = random(48);
@@ -133,6 +140,7 @@ final class OneDrive {
                 .appendQueryParameter("prompt", "select_account")
                 .build();
         Intent i = new Intent(Intent.ACTION_VIEW, u);
+        i.addCategory(Intent.CATEGORY_BROWSABLE); // only to apps that are browsers
         // A Custom Tab when the browser has them (Chrome and most others): the sign-in page is
         // the browser's own, shown over the app.
         Bundle extras = new Bundle();
@@ -145,6 +153,16 @@ final class OneDrive {
             prefs(activity).edit().remove("pendingState").remove("pendingVerifier").apply();
             fail(cb, "no_browser");
         }
+    }
+
+    /**
+     * The activity that asked is going away (rotated into a new one, dark mode switched): the
+     * answer then goes to the listener, i.e. the new page.
+     */
+    static synchronized void detach(Object owner) {
+        if (pendingOwner != owner) return;
+        pendingOwner = null;
+        pendingCallback = null;
     }
 
     /** The app came back to the front: without an answer from the browser, sign-in was closed. */
@@ -231,43 +249,66 @@ final class OneDrive {
 
     // ------------------------------------------------------------------ tokens
 
+    /** One renewal at a time; held without the class lock, so the screen never waits on the network. */
+    private static final Object REFRESH = new Object();
+
     /** A working access token (renewed when needed), or null when the user must sign in again. Blocks: not on the UI thread. */
-    static synchronized String accessToken(Context ctx) throws IOException {
-        if (access != null && accessUntil - System.currentTimeMillis() > 120_000) return access;
-        SharedPreferences sp = prefs(ctx);
-        String sealed = sp.getString("rt", null);
-        if (sealed == null) return null;
-        String rt;
-        try {
-            rt = open(sealed);
-        } catch (Exception e) {
-            sp.edit().remove("rt").putBoolean("reauth", true).apply(); // key lost (phone restored)
-            return null;
-        }
-        JSONObject tok;
-        try {
-            tok = tokenRequest(ctx, "grant_type=refresh_token&refresh_token=" + enc(rt));
-        } catch (HttpError e) {
-            if (e.code == 400 || e.code == 401) { // revoked, expired, password changed
-                sp.edit().remove("rt").putBoolean("reauth", true).apply();
-                access = null;
-                return null;
+    static String accessToken(Context ctx) throws IOException {
+        synchronized (REFRESH) {
+            SharedPreferences sp = prefs(ctx);
+            String sealed;
+            long started;
+            synchronized (OneDrive.class) {
+                if (access != null && accessUntil - System.currentTimeMillis() > 120_000) return access;
+                sealed = sp.getString("rt", null);
+                started = gen;
             }
-            throw new IOException("token " + e.code);
-        } catch (IOException e) {
-            throw e;
-        } catch (Exception e) {
-            throw new IOException("token answer");
+            if (sealed == null) return null;
+            String rt;
+            try {
+                rt = open(sealed);
+            } catch (AEADBadTagException | UnrecoverableKeyException | KeyPermanentlyInvalidatedException | IllegalArgumentException e) {
+                lost(sp, started); // the key is gone or changed (e.g. the phone was restored): sign in again
+                return null;
+            } catch (Exception e) {
+                throw new IOException("keystore busy"); // passes (e.g. just after a restart): next time
+            }
+            JSONObject tok;
+            try {
+                tok = tokenRequest(ctx, "grant_type=refresh_token&refresh_token=" + enc(rt));
+            } catch (HttpError e) {
+                if (e.code == 400 || e.code == 401) { // revoked, expired, password changed
+                    lost(sp, started);
+                    return null;
+                }
+                throw new IOException("token " + e.code);
+            } catch (IOException e) {
+                throw e;
+            } catch (Exception e) {
+                throw new IOException("token answer");
+            }
+            try {
+                String at = tok.getString("access_token");
+                String next = tok.optString("refresh_token", "");
+                String sealedNext = !next.isEmpty() && !next.equals(rt) ? seal(next) : null;
+                synchronized (OneDrive.class) {
+                    if (gen != started) return null; // signed out meanwhile
+                    access = at;
+                    accessUntil = System.currentTimeMillis() + tok.optLong("expires_in", 3600) * 1000L;
+                    if (sealedNext != null) sp.edit().putString("rt", sealedNext).apply();
+                    return access;
+                }
+            } catch (Exception e) {
+                throw new IOException("token answer");
+            }
         }
-        try {
-            access = tok.getString("access_token");
-            accessUntil = System.currentTimeMillis() + tok.optLong("expires_in", 3600) * 1000L;
-            String next = tok.optString("refresh_token", "");
-            if (!next.isEmpty() && !next.equals(rt)) sp.edit().putString("rt", seal(next)).apply();
-            return access;
-        } catch (Exception e) {
-            throw new IOException("token answer");
-        }
+    }
+
+    private static synchronized void lost(SharedPreferences sp, long started) {
+        if (gen != started) return;
+        sp.edit().remove("rt").putBoolean("reauth", true).apply();
+        access = null;
+        accessUntil = 0;
     }
 
     /** The access token was refused: get a new one next time. */
@@ -276,10 +317,11 @@ final class OneDrive {
     }
 
     /** For the page: {token, expiresIn} or {error}. */
-    static void tokenForPage(Context ctx, Callback cb) {
+    static void tokenForPage(Context ctx, String refused, Callback cb) {
         Context app = ctx.getApplicationContext();
         EXEC.execute(() -> {
             try {
+                if (refused != null && !refused.isEmpty()) dropAccess(refused); // Graph said no: a new one
                 String t = accessToken(app);
                 if (t == null) { fail(cb, "reauth"); return; }
                 JSONObject r = new JSONObject();
@@ -380,7 +422,8 @@ final class OneDrive {
      * list), added to `names`. cfg: {acct, folders: [item ids], known: [short hashes of
      * "id\nmodified" the app has]}. Returns whether something was found.
      */
-    static boolean check(Context ctx, SharedPreferences sp, JSONObject cfg, List<String> names, BooleanSupplier stopped) {
+    static boolean check(Context ctx, SharedPreferences sp, JSONObject cfg, List<String> names, BooleanSupplier stopped,
+                         Object lock, BooleanSupplier configChanged) {
         JSONObject acc = account(ctx);
         if (acc == null || acc.optBoolean("reauth") || !acc.optString("email").equalsIgnoreCase(cfg.optString("acct"))) return false;
         Set<String> folders = new HashSet<>();
@@ -390,40 +433,45 @@ final class OneDrive {
         Set<String> known = new HashSet<>();
         JSONArray k = cfg.optJSONArray("known");
         for (int i = 0; k != null && i < k.length(); i++) known.add(k.optString(i));
-        Set<String> told = new HashSet<>();
+        Set<String> told = new LinkedHashSet<>(); // oldest first
         JSONArray tl = jsonArray(sp.getString("odTold", "[]"));
         for (int i = 0; i < tl.length(); i++) told.add(tl.optString(i));
+        String token = null;
         try {
-            String token = accessToken(ctx);
+            token = accessToken(ctx);
             if (token == null) return false;
             String link = sp.getString("odLink", null);
             if (link == null || !link.startsWith(GRAPH + "/")) {
                 // First run: changes are counted from now on.
-                String latest = getJson(token, GRAPH + "/me/drive/root/delta?token=latest").optString("@odata.deltaLink", "");
-                if (latest.startsWith(GRAPH + "/")) sp.edit().putString("odLink", latest).apply();
+                String latest = getJson(token, GRAPH + "/me/drive/root/delta?token=latest&$select=" + DELTA_SELECT).optString("@odata.deltaLink", "");
+                if (latest.startsWith(GRAPH + "/")) save(sp, lock, configChanged, latest, null);
                 return false;
             }
             JSONArray items = new JSONArray();
             String next = link;
             String newLink = null;
-            for (int page = 0; page < 20 && next != null && !stopped.getAsBoolean(); page++) {
+            int page = 0;
+            for (; page < 20 && next != null; page++) {
+                if (stopped.getAsBoolean()) return false; // the starting point stays for next time
                 JSONObject r;
                 try {
                     r = getJson(token, next);
                 } catch (HttpError e) {
-                    if (e.code == 410) { sp.edit().remove("odLink").apply(); return false; } // too old: a new baseline
-                    throw e;
+                    // Too old (410) or not valid any more: a new baseline next time.
+                    if (e.code == 410 || e.code == 400 || e.code == 404) save(sp, lock, configChanged, null, null);
+                    if (e.code == 401) dropAccess(token);
+                    return false;
                 }
                 JSONArray v = r.optJSONArray("value");
                 for (int i = 0; v != null && i < v.length(); i++) items.put(v.opt(i));
                 String nl = r.optString("@odata.nextLink", "");
                 String dl = r.optString("@odata.deltaLink", "");
                 next = nl.startsWith(GRAPH + "/") ? nl : null;
-                if (dl.startsWith(GRAPH + "/")) newLink = dl;
+                if (dl.startsWith(GRAPH + "/")) { newLink = dl; break; }
             }
             if (newLink == null) {
-                // Cut short (stopped, or very many changes): start again from now next time.
-                if (next != null) sp.edit().remove("odLink").apply();
+                // Very many changes: start again from now next time.
+                if (next != null) save(sp, lock, configChanged, null, null);
                 return false;
             }
             // Folders created below the chosen ones count too (their files may be in this list).
@@ -438,7 +486,7 @@ final class OneDrive {
                     if (!folders.contains(id) && p != null && folders.contains(p.optString("id"))) { folders.add(id); grew = true; }
                 }
             }
-            int before = names.size();
+            List<String> found = new ArrayList<>();
             for (int i = 0; i < items.length(); i++) {
                 JSONObject it = items.optJSONObject(i);
                 if (it == null || !it.has("file") || it.has("deleted")) continue;
@@ -449,14 +497,35 @@ final class OneDrive {
                 String h = GitHub.hash(it.optString("id") + "\n" + it.optString("lastModifiedDateTime"));
                 if (known.contains(h) || told.contains(h)) continue;
                 told.add(h);
-                names.add(name.substring(0, name.length() - 4));
+                found.add(name.substring(0, name.length() - 4));
             }
             JSONArray keepTold = new JSONArray();
-            for (String h : told) { if (keepTold.length() >= 500) break; keepTold.put(h); }
-            sp.edit().putString("odLink", newLink).putString("odTold", keepTold.toString()).apply();
-            return names.size() > before;
+            int skip = Math.max(0, told.size() - 500); // the newest 500
+            for (String h : told) { if (skip-- > 0) continue; keepTold.put(h); }
+            // Settings changed or signed out meanwhile: nothing of this is kept or told.
+            if (!save(sp, lock, configChanged, newLink, keepTold.toString())) return false;
+            names.addAll(found);
+            return !found.isEmpty();
+        } catch (HttpError e) {
+            if (e.code == 401 && token != null) dropAccess(token);
+            return false;
         } catch (Exception e) {
             return false; // offline or a bad answer: next period
+        }
+    }
+
+    /** Fields asked of the changes list: no more than the check needs. */
+    static final String DELTA_SELECT = "id,name,file,folder,deleted,size,parentReference,lastModifiedDateTime";
+
+    /** Store where the changes list stands (null: start again), unless the settings changed. */
+    private static boolean save(SharedPreferences sp, Object lock, BooleanSupplier configChanged, String link, String told) {
+        synchronized (lock) {
+            if (configChanged.getAsBoolean()) return false;
+            SharedPreferences.Editor e = sp.edit();
+            if (link == null) e.remove("odLink"); else e.putString("odLink", link);
+            if (told != null) e.putString("odTold", told);
+            e.apply();
+            return true;
         }
     }
 

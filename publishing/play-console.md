@@ -44,10 +44,12 @@
     To test Drive sync: Settings → Connect → choose the Google account above → pick the 'GoodNotes' folder.
     GitHub(로그인 없음): 설정 → GitHub → 'GitHub 저장소 추가' → github.com/lunarjg/noteviewer-samples 붙여 넣기.
     GitHub (no sign-in): Settings → GitHub → 'Add a GitHub repository' → paste github.com/lunarjg/noteviewer-samples.
-    OneDrive: 설정 → OneDrive → 연결 → 아래 Microsoft 계정으로 로그인 → 'GoodNotes' 폴더 선택.
-    OneDrive: Settings → OneDrive → Connect → sign in with the Microsoft account below → choose the 'GoodNotes' folder.
     ```
-  - 👤 OneDrive 심사용: 새 Microsoft 계정(outlook.com)을 만들어 OneDrive에 `GoodNotes` 폴더와 예시 PDF 몇 개를 올리고, 위 안내 칸에 그 계정의 이메일·비밀번호를 함께 적으세요 (2단계 인증 끄기). 앱의 Microsoft 등록 방법은 [`onedrive-setup.md`](onedrive-setup.md).
+  - 👤 **OneDrive** (`ms_client_id`를 넣은 빌드를 올릴 때만; 비어 있으면 앱에 OneDrive가 보이지 않으니 이 항목도 넣지 마세요): 앱 액세스 권한에 안내를 **하나 더** 추가하세요.
+    - 이름 `OneDrive 연결`, 사용자 이름/비밀번호 = 심사용 Microsoft 계정
+    - 안내: `설정 → OneDrive → 연결 → 이 Microsoft 계정으로 로그인 → 'GoodNotes' 폴더 선택 / Settings → OneDrive → Connect → sign in with this Microsoft account → choose the 'GoodNotes' folder.`
+    - 계정 준비: 새 Microsoft 계정(outlook.com)을 만들어 OneDrive에 `GoodNotes` 폴더와 예시 PDF 몇 개를 올립니다. 새 계정은 기본이 '암호 없음'이므로 account.microsoft.com → 보안 → 고급 보안 옵션에서 **암호를 추가**하고, 2단계 인증과 '암호 없는 계정'을 끄고, 패스키·Authenticator를 제거한 뒤, 다른 기기·브라우저에서 암호만으로 로그인되는지 확인하세요.
+    - 앱의 Microsoft 등록 방법은 [`onedrive-setup.md`](onedrive-setup.md).
   - 👤 위 GitHub 예시 저장소(`lunarjg/noteviewer-samples`, 공개, PDF 몇 개 + PDF를 붙인 릴리스 1개)를 심사 전에 만들어 두세요. 없으면 심사자가 GitHub 기능을 시험할 수 없습니다.
   - 심사 계정은 2단계 인증을 끄고, Google Cloud 테스트 사용자에 꼭 추가해 두세요 (안 하면 심사자에게 "Access blocked"가 뜸).
 
