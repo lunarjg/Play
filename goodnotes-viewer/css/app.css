@@ -840,3 +840,4 @@ body.in-viewer #toast { bottom: calc(84px + var(--sab)); }
   background-color: var(--sheet);
 }
 @media (max-height: 500px) { .asheet-item { height: 44px; } }
+.page.memo-wait > canvas { visibility: hidden; } /* memorize mode: until this page's covers are on */

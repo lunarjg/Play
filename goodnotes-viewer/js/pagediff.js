@@ -48,14 +48,15 @@ export async function fingerprint(doc, i, keep = false) {
 /**
  * Pages (1-based) of the newer version that are new or changed: the two lists of prints are
  * lined up by content (longest common sequence), so a page inserted in the middle doesn't make
- * every page after it look changed. A page that couldn't be drawn (null) never counts.
+ * every page after it look changed.
  */
 export function changedPages(before, after) {
   const a = before.slice(0, 1500);
   const b = after.slice(0, 1500);
   const n = a.length;
   const m = b.length;
-  const same = (i, j) => a[i] != null && a[i] === b[j];
+  // A page that couldn't be drawn (either side) is unknown, not a change: it matches anything.
+  const same = (i, j) => a[i] == null || b[j] == null || a[i] === b[j];
   // Lengths of the common sequence from (i, j) to the end.
   const L = new Uint16Array((n + 1) * (m + 1));
   for (let i = n - 1; i >= 0; i--) {

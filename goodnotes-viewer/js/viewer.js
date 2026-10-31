@@ -4,7 +4,7 @@
 // working PDF links.
 
 import { openPdf, renderToCanvas, extractText } from './pdf.js';
-import { docState, updateDocState, kv, settings, saveSettings, idb } from './store.js';
+import { docState, updateDocState, kv, settings, saveSettings, idb, cache } from './store.js';
 import { $, $$, esc, toast, dialog, actionSheet, mountOverlay, fmtDate, fmtSize } from './ui.js';
 import { icon, hydrateIcons } from './icons.js';
 import { extractPdf, pageToPng, makeZip, saveFile, safeFileName } from './export.js';
@@ -1763,6 +1763,10 @@ export class Viewer {
     this.memoAllShown = false;
     const jobs = [];
     for (const p of this.pages) {
+      // Each time it is turned on, everything starts covered again.
+      if (p.memo) p.memo.shown = new Set();
+      for (const el of $$('.memo-cover.shown', p.el)) el.classList.remove('shown');
+      if (!color) { p.memoJob = null; if (p.el) p.el.classList.remove('memo-wait'); }
       if (color && p.canvas) jobs.push(this.applyMemo(p).then(() => (p.memo && p.memo.color === color ? p.memo.boxes.length : 0)));
       else if (!color) {
         for (const el of $$('.memo-cover', p.el)) el.remove();
@@ -1787,6 +1791,7 @@ export class Viewer {
       if (p.memoJob && p.memoJob.color === color) return; // already looking
       const job = { color };
       p.memoJob = job;
+      p.el.classList.add('memo-wait'); // the answers stay hidden until they are covered
       const doc = this.doc;
       let boxes = [];
       try {
@@ -1804,14 +1809,14 @@ export class Viewer {
           boxes = findInk(canvas, color);
         } finally { canvas.width = canvas.height = 0; }
       } catch (e) { console.warn('memo', e); }
-      if (p.memoJob !== job) return;
+      if (p.memoJob !== job) return; // a newer search shows the page when it is done
       p.memoJob = null;
-      if (this.doc !== doc || settings.memo !== color) return;
+      if (this.doc !== doc || settings.memo !== color) { p.el.classList.remove('memo-wait'); return; }
       p.memo = { color, boxes, shown: new Set(this.memoAllShown ? boxes.map((_, k) => k) : []) };
       p.el.dataset.memo = '';
-      if (!p.canvas) return; // scrolled away meanwhile: drawn when it comes back
+      if (!p.canvas) { p.el.classList.remove('memo-wait'); return; } // scrolled away: covered when drawn again
     }
-    if (p.el.querySelector('.memo-cover') && p.el.dataset.memo === color) return; // already there
+    if (p.el.querySelector('.memo-cover') && p.el.dataset.memo === color) { p.el.classList.remove('memo-wait'); return; } // already there
     for (const el of $$('.memo-cover', p.el)) el.remove();
     p.el.dataset.memo = color;
     const frag = document.createDocumentFragment();
@@ -1821,15 +1826,21 @@ export class Viewer {
       el.className = 'memo-cover ' + color + (p.memo.shown.has(k) ? ' shown' : '');
       el.setAttribute('aria-hidden', 'true'); // the page's text is read out anyway
       el.style.cssText = `left:${b.x * 100}%;top:${b.y * 100}%;width:${b.w * 100}%;height:${b.h * 100}%`;
+      el.dataset.k = k;
       el.addEventListener('click', (e) => {
         e.stopPropagation();
         clearTimeout(this.tapTimer); // not also the bars of a tap just before
-        el.classList.add('shown');
-        p.memo.shown.add(k);
+        // The enlarged tap area of a cover can lie over the line above it: a cover the tap is
+        // really on wins.
+        const inside = (n) => { const r = n.getBoundingClientRect(); return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; };
+        const hit = inside(el) ? el : $$('.memo-cover:not(.shown)', p.el).find(inside) || el;
+        hit.classList.add('shown');
+        p.memo.shown.add(+hit.dataset.k);
       });
       frag.appendChild(el);
     });
     p.el.appendChild(frag);
+    p.el.classList.remove('memo-wait');
   }
 
   memoReveal(show) {
@@ -1877,10 +1888,15 @@ export class Viewer {
     else if (rec) prev = rec.prev || null;
     // Only compare with an older version (an old offline copy opened later compares nothing).
     if (prev && !(String(meta.modifiedTime) > String(prev.version))) prev = null;
+    const epoch = cache.epoch;
     await new Promise((r) => setTimeout(r, 1500)); // let the first pages draw first
-    const fps = mine ? rec.fp.slice() : []; // a pass cut short earlier goes on where it stopped
+    // A pass cut short earlier goes on where it stopped (from the first page it couldn't draw).
+    const fps = mine ? rec.fp.slice() : [];
+    const gap = fps.indexOf(null);
+    if (gap >= 0) fps.length = gap;
     const n = Math.min(this.doc ? this.doc.numPages : 0, 1500);
-    const save = (done) => idb.put('texts', key, done
+    // Not after the note's stored data was deleted meanwhile (that would bring it back).
+    const save = (done) => cache.epoch !== epoch ? Promise.resolve() : idb.put('texts', key, done
       ? { tag: FP_TAG, version: meta.modifiedTime, fp: fps, done: true }
       : { tag: FP_TAG, version: meta.modifiedTime, fp: fps, done: false, prev }).catch(() => {});
     const t0 = performance.now();
@@ -1889,7 +1905,11 @@ export class Viewer {
       // was made is kept, and the next opening goes on from there.
       if (gen === this.gen && document.hidden) await new Promise((r) => document.addEventListener('visibilitychange', r, { once: true }));
       if (gen !== this.gen || !this.doc || performance.now() - t0 > 90_000) { await save(false); return; }
-      fps.push(await fingerprint(this.doc, i, !!(this.pages[i] && this.pages[i].canvas)));
+      const doc = this.doc;
+      const fp = await fingerprint(doc, i, !!(this.pages[i] && this.pages[i].canvas));
+      // Closed meanwhile: the drawing may have failed only because of that. Not kept.
+      if (gen !== this.gen || this.doc !== doc) { await save(false); return; }
+      fps.push(fp);
       if (i % 20 === 19) await save(false);
       if (i % 3 === 2) await new Promise((r) => setTimeout(r, 20)); // reading stays smooth
     }

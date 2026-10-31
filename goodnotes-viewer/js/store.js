@@ -184,12 +184,16 @@ export const cache = {
     cacheIndex[id] = { modifiedTime, size: blob.size };
     writeJSON('cacheIndex', cacheIndex);
   },
+  /** Bumped when stored data goes: background work started before must not write it back. */
+  epoch: 0,
   async remove(id) {
+    this.epoch++;
     await Promise.all([idb.del('pdfs', id), idb.del('covers', id), idb.del('texts', id), idb.del('texts', 'toc:' + id), idb.del('texts', 'fp:' + id), idb.del('ocr', id)]);
     delete cacheIndex[id];
     writeJSON('cacheIndex', cacheIndex);
   },
   async clearAll() {
+    this.epoch++;
     await Promise.all([idb.clear('pdfs'), idb.clear('covers'), idb.clear('texts'), idb.clear('ocr')]);
     cacheIndex = {};
     writeJSON('cacheIndex', cacheIndex);
