@@ -254,6 +254,11 @@ async function cachePdf(f, blob) {
   if (f.source === 'onedrive' && !odLibrary.get().files[f.id]) return false; // its folder was removed meanwhile
   try {
     await cache.putPdf(f.id, blob, f.modifiedTime);
+    // Disconnected or removed while it was being written: it doesn't stay.
+    if ((f.source === 'github' && !ghLibrary.get().files[f.id]) || (f.source === 'onedrive' && !odLibrary.get().files[f.id])) {
+      await cache.remove(f.id).catch(() => {});
+      return false;
+    }
     return true;
   } catch (e) {
     console.warn('offline copy not saved', f.name, e);
@@ -832,15 +837,18 @@ async function syncOnedrive({ manual = false, force = false } = {}) {
     // A note missing from this read keeps its offline copy until a second read agrees: listing a
     // folder isn't a snapshot (a note moved meanwhile from a folder not read yet to one already
     // read is in neither list), and its move shows up in the changes list next time.
-    const wasMissing = new Set(same ? lib.missing || [] : []);
-    const missing = Object.keys(same ? lib.files || {} : {}).filter((id) => !r.files[id]).slice(0, 5000);
-    const missingNow = new Set(missing);
-    odLibrary.set({ sig, acct: acc.email, folders: r.folders, files: r.files, link, fullAt: Date.now(), checkedAt: Date.now(), errors: r.errors, truncated: r.truncated, missing });
+    // Only a read with no folder failing and nothing cut short can confirm a note is gone.
+    const complete = !Object.keys(r.errors).length && !r.truncated;
+    const pending = {};
+    for (const [id, f] of Object.entries(same ? lib.files || {} : {})) if (!r.files[id]) pending[id] = f;
+    if (!complete) for (const [id, f] of Object.entries(same ? lib.pending || {} : {})) if (!r.files[id] && !pending[id]) pending[id] = f;
+    for (const id of Object.keys(pending).slice(5000)) delete pending[id];
+    odLibrary.set({ sig, acct: acc.email, folders: r.folders, files: r.files, link, fullAt: Date.now(), checkedAt: Date.now(), errors: r.errors, truncated: r.truncated, pending });
     status.odError = '';
     const shown = Object.values(r.errors).find((x) => !x.quiet) || Object.values(r.errors)[0];
     if (manual && shown) toast(odProblem() || shown.msg, { duration: 6000 });
     else if (manual && r.truncated) toast(t('odTruncated'), { duration: 5000 });
-    sweepGone((id) => id.startsWith('od:') && !r.files[id] && (!missingNow.has(id) || wasMissing.has(id)));
+    sweepGone((id) => id.startsWith('od:') && !r.files[id] && !pending[id]);
     if (currentRoute && !currentRoute.doc) render({ keepScroll: true });
     offerNewVersion(r.files);
     sendWidget();
@@ -3545,8 +3553,8 @@ function boot() {
   sweepGone((id) => id.startsWith('gh:') && !gh[id]);
   const odl = odLibrary.get();
   const od = odl.files || {};
-  const waiting = new Set(odl.missing || []); // missing from one read only: see syncOnedrive
-  sweepGone((id) => id.startsWith('od:') && !od[id] && !waiting.has(id));
+  const waiting = odl.pending || {}; // missing from a read, not confirmed gone yet: see syncOnedrive
+  sweepGone((id) => id.startsWith('od:') && !od[id] && !waiting[id]);
 }
 
 /** The background check announced OneDrive changes: look now. */
