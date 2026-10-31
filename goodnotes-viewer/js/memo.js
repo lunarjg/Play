@@ -3,6 +3,7 @@
 // stored or sent anywhere.
 
 const WIDTH = 480; // px across the page when looking for ink
+export const INK_WIDTH = WIDTH; // the width the viewer draws a page at for this
 const CELL = 4; // px per grid cell
 const MAX_COVERS = 400;
 
@@ -62,6 +63,43 @@ export function findInk(source, color) {
   }
   const ink = new Uint8Array(gw * gh);
   for (let k = 0; k < ink.length; k++) ink[k] = count[k] >= 2 ? 1 : 0;
+  // The faint edges of a stroke (one coloured pixel in a cell) count when they touch real ink:
+  // the tops and bottoms of letters are covered too.
+  const edge = [];
+  for (let k = 0; k < ink.length; k++) {
+    if (ink[k] || !count[k]) continue;
+    const x = k % gw;
+    if ((x > 0 && ink[k - 1]) || (x < gw - 1 && ink[k + 1]) || (k >= gw && ink[k - gw]) || (k + gw < ink.length && ink[k + gw])) edge.push(k);
+  }
+  for (const k of edge) ink[k] = 1;
+  // Long thin lines (a template's margin or rules) go before letters are joined, or writing next
+  // to the margin would join it into one cover as tall as the page.
+  // A line runs across much of the page (a third of its height, or 40% of its width) and is at
+  // most 2 cells thick; writing is broken into letters and words long before that.
+  const LINE_DOWN = Math.max(20, Math.round(gh / 3));
+  const LINE_ACROSS = Math.max(20, Math.round(gw * 0.4));
+  const thinAcross = (x, y) => { let k = 0; for (let d = -2; d <= 2; d++) if (x + d >= 0 && x + d < gw && ink[y * gw + x + d]) k++; return k <= 2; };
+  const thinDown = (x, y) => { let k = 0; for (let d = -2; d <= 2; d++) if (y + d >= 0 && y + d < gh && ink[(y + d) * gw + x]) k++; return k <= 2; };
+  const clear = [];
+  for (let x = 0; x < gw; x++) {
+    for (let y = 0; y < gh;) {
+      if (!ink[y * gw + x]) { y++; continue; }
+      let e = y;
+      while (e < gh && ink[e * gw + x]) e++;
+      if (e - y >= LINE_DOWN) for (let k = y; k < e; k++) if (thinAcross(x, k)) clear.push(k * gw + x);
+      y = e;
+    }
+  }
+  for (let y = 0; y < gh; y++) {
+    for (let x = 0; x < gw;) {
+      if (!ink[y * gw + x]) { x++; continue; }
+      let e = x;
+      while (e < gw && ink[y * gw + e]) e++;
+      if (e - x >= LINE_ACROSS) for (let k = x; k < e; k++) if (thinDown(k, y)) clear.push(y * gw + k);
+      x = e;
+    }
+  }
+  for (const k of clear) ink[k] = 0;
   // Join letters of a word: grow each ink cell 2 cells sideways (not up or down: the lines of a
   // list stay separate covers).
   const grown = new Uint8Array(gw * gh);
@@ -108,11 +146,11 @@ export function findInk(source, color) {
     const bh = y1 - y0 + 1;
     if ((bw <= 1 && bh > 20) || (bh <= 1 && bw > 20)) continue; // a ruled or margin line
     if (bw * bh > gw * gh * 0.4) continue; // most of the page: a coloured background, not writing
-    boxes.push({
-      x: Math.max(0, (x0 - 0.5) / gw),
-      y: Math.max(0, (y0 - 0.5) / gh),
-      w: Math.min(1, (bw + 1) / gw),
-      h: Math.min(1, (bh + 1) / gh),
+    boxes.push({ // a little margin all round, so no edge of a letter peeks out
+      x: Math.max(0, (x0 - 0.75) / gw),
+      y: Math.max(0, (y0 - 1) / gh),
+      w: Math.min(1, (bw + 1.5) / gw),
+      h: Math.min(1, (bh + 2) / gh),
     });
   }
   return boxes;

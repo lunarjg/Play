@@ -11,7 +11,7 @@ import { extractPdf, pageToPng, makeZip, saveFile, safeFileName } from './export
 import { t } from './i18n.js';
 import { ocrSupported, ocrOn, loadOcr, indexDoc, doneCount, findAll, boxFor } from './ocr.js';
 import { detectToc } from './toc.js';
-import { findInk } from './memo.js';
+import { findInk, INK_WIDTH } from './memo.js';
 import { fingerprint, changedPages, FP_TAG } from './pagediff.js';
 
 const PAD = 10; // side/top padding at zoom 1 (CSS px)
@@ -1758,29 +1758,58 @@ export class Viewer {
     });
   }
 
-  setMemo(color) {
+  async setMemo(color) {
     saveSettings({ memo: color });
-    let covers = 0;
+    this.memoAllShown = false;
+    const jobs = [];
     for (const p of this.pages) {
-      if (color && p.canvas) { this.applyMemo(p); covers += p.memo ? p.memo.boxes.length : 0; } else if (!color) {
+      if (color && p.canvas) jobs.push(this.applyMemo(p).then(() => (p.memo && p.memo.color === color ? p.memo.boxes.length : 0)));
+      else if (!color) {
         for (const el of $$('.memo-cover', p.el)) el.remove();
         if (p.el) delete p.el.dataset.memo;
       }
     }
     if (!color) return;
+    const covers = (await Promise.all(jobs)).reduce((a, b) => a + b, 0);
+    if (settings.memo !== color) return;
     const name = t('memo_' + color);
     // Nothing of that colour on the pages in view (maybe the "red" is really orange): say so.
     toast(covers ? t('memoHint', { color: name }) : t('memoNone', { color: name }), { duration: 6000 });
   }
 
   /** Cover this page's ink of the chosen colour (found once per page and colour). */
-  applyMemo(p) {
+  async applyMemo(p) {
     const color = settings.memo;
     if (!color || !p.canvas || !p.el) return;
     if (!p.memo || p.memo.color !== color) {
+      // Looked for on the page drawn at a fixed width (not the screen's copy): thin pens are
+      // found the same on a phone, a tablet or zoomed in.
+      if (p.memoJob && p.memoJob.color === color) return; // already looking
+      const job = { color };
+      p.memoJob = job;
+      const doc = this.doc;
       let boxes = [];
-      try { boxes = findInk(p.canvas, color); } catch (e) { console.warn('memo', e); }
-      p.memo = { color, boxes };
+      try {
+        const page = await doc.getPage(p.i + 1);
+        const base = page.getViewport({ scale: 1 });
+        const vp = page.getViewport({ scale: Math.min(INK_WIDTH / base.width, (4 * INK_WIDTH) / base.height) });
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(vp.width));
+        canvas.height = Math.max(1, Math.round(vp.height));
+        try {
+          const ctx = canvas.getContext('2d', { alpha: false });
+          ctx.fillStyle = '#fff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          await page.render({ canvasContext: ctx, viewport: vp }).promise;
+          boxes = findInk(canvas, color);
+        } finally { canvas.width = canvas.height = 0; }
+      } catch (e) { console.warn('memo', e); }
+      if (p.memoJob !== job) return;
+      p.memoJob = null;
+      if (this.doc !== doc || settings.memo !== color) return;
+      p.memo = { color, boxes, shown: new Set(this.memoAllShown ? boxes.map((_, k) => k) : []) };
+      p.el.dataset.memo = '';
+      if (!p.canvas) return; // scrolled away meanwhile: drawn when it comes back
     }
     if (p.el.querySelector('.memo-cover') && p.el.dataset.memo === color) return; // already there
     for (const el of $$('.memo-cover', p.el)) el.remove();
@@ -1804,6 +1833,7 @@ export class Viewer {
   }
 
   memoReveal(show) {
+    this.memoAllShown = show; // pages drawn later follow too
     for (const p of this.pages) {
       if (!p.memo) continue;
       p.memo.shown = show ? new Set(p.memo.boxes.map((_, k) => k)) : new Set();
@@ -1833,41 +1863,55 @@ export class Viewer {
    * the pages whose prints differ are the changed ones: offer them and mark them.
    */
   async diffPages(meta, gen) {
+    // Stored per note: {tag, version, fp, done} for the version read last, and while its prints
+    // are still being made (done: false) the finished prints of the version before (prev).
     const key = 'fp:' + meta.id;
     let rec = null;
     try { rec = await idb.get('texts', key); } catch { /* none */ }
-    const same = rec && rec.tag === FP_TAG && rec.version === meta.modifiedTime;
-    if (same && rec.fp.length >= Math.min(this.doc ? this.doc.numPages : 0, 1500)) return; // this version is known
+    if (rec && rec.tag !== FP_TAG) rec = null; // made another way: start again
+    const mine = rec && rec.version === meta.modifiedTime;
+    if (mine && rec.done !== false) return; // this version is known
+    let prev = null;
+    if (mine) prev = rec.prev || null;
+    else if (rec && rec.done !== false) prev = { version: rec.version, fp: rec.fp };
+    else if (rec) prev = rec.prev || null;
+    // Only compare with an older version (an old offline copy opened later compares nothing).
+    if (prev && !(String(meta.modifiedTime) > String(prev.version))) prev = null;
     await new Promise((r) => setTimeout(r, 1500)); // let the first pages draw first
-    const fps = same ? rec.fp.slice() : []; // a pass cut short earlier goes on where it stopped
+    const fps = mine ? rec.fp.slice() : []; // a pass cut short earlier goes on where it stopped
     const n = Math.min(this.doc ? this.doc.numPages : 0, 1500);
+    const save = (done) => idb.put('texts', key, done
+      ? { tag: FP_TAG, version: meta.modifiedTime, fp: fps, done: true }
+      : { tag: FP_TAG, version: meta.modifiedTime, fp: fps, done: false, prev }).catch(() => {});
     const t0 = performance.now();
     for (let i = fps.length; i < n; i++) {
-      if (gen !== this.gen || !this.doc) return;
-      // Not while the app is in the background, and not for more than 90 s of work at a time.
-      if (document.hidden) await new Promise((r) => document.addEventListener('visibilitychange', r, { once: true }));
-      if (gen !== this.gen || !this.doc) return;
-      if (performance.now() - t0 > 90_000) break;
+      // Not while the app is in the background, not for more than 90 s of work at a time; what
+      // was made is kept, and the next opening goes on from there.
+      if (gen === this.gen && document.hidden) await new Promise((r) => document.addEventListener('visibilitychange', r, { once: true }));
+      if (gen !== this.gen || !this.doc || performance.now() - t0 > 90_000) { await save(false); return; }
       fps.push(await fingerprint(this.doc, i, !!(this.pages[i] && this.pages[i].canvas)));
+      if (i % 20 === 19) await save(false);
       if (i % 3 === 2) await new Promise((r) => setTimeout(r, 20)); // reading stays smooth
     }
-    if (gen !== this.gen) return;
-    if (same) { // finishing this version's prints: nothing to compare yet
-      try { await idb.put('texts', key, { ...rec, fp: fps }); } catch { /* full storage */ }
-      return;
-    }
-    try { await idb.put('texts', key, { tag: FP_TAG, version: meta.modifiedTime, fp: fps }); } catch { /* full storage */ }
-    if (!rec || rec.tag !== FP_TAG || !Array.isArray(rec.fp) || !rec.version) return; // first time: nothing to compare
-    const pages = changedPages(rec.fp, fps);
+    if (gen !== this.gen) { await save(false); return; }
+    await save(true);
+    if (!prev || !Array.isArray(prev.fp)) return; // first time: nothing to compare
+    const pages = changedPages(prev.fp, fps);
     updateDocState(meta.id, { changed: { version: meta.modifiedTime, pages } });
     if (gen !== this.gen || !pages.length) return;
     this.changed = new Set(pages);
     for (const p of this.pages) if (p.canvas && this.changed.has(p.i + 1)) this.markChanged(p);
-    const added = this.added && this.added.gen === gen ? this.added : null;
-    const first = added ? Math.min(pages[0], added.from) : pages[0];
+    let added = this.added && this.added.gen === gen ? this.added : null;
+    // Pages new at the end were told already when the note opened: here they come together. When
+    // the new pages were put in the middle instead (the end pages match old ones), that toast named
+    // the wrong pages: this one names every new or changed page.
+    if (added && pages.filter((x) => x >= added.from).length < added.n) added = null;
+    const edited = added ? pages.filter((x) => x < added.from) : pages;
+    if (added && !edited.length) return;
+    const first = added ? Math.min(edited[0], added.from) : edited[0];
     toast(added
-      ? t('changedAndNew', { n: pages.length, range: pageRanges(pages), added: added.n })
-      : t('changedPages', { n: pages.length, range: pageRanges(pages) }), {
+      ? t('changedAndNew', { n: edited.length, range: pageRanges(edited), added: added.n })
+      : t('changedPages', { n: edited.length, range: pageRanges(edited) }), {
       action: t('newPagesGo'),
       duration: 8000,
       onAction: () => { if (gen === this.gen) this.goToPage(first - 1); },
@@ -1878,6 +1922,7 @@ export class Viewer {
     const pages = [...(this.changed || [])].sort((a, b) => a - b);
     actionSheet({
       title: t('changedMenu', { n: pages.length }),
+      subtitle: pageRanges(pages),
       items: [
         ...pages.slice(0, 40).map((n) => ({ label: t('pageN', { n }), icon: 'page', onClick: () => this.goToPage(n - 1) })),
         { label: t('changedClear'), icon: 'x', onClick: () => this.clearChanged() },

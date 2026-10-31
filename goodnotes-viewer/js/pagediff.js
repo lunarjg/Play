@@ -45,11 +45,30 @@ export async function fingerprint(doc, i, keep = false) {
   }
 }
 
-/** Pages (1-based) whose prints differ; pages only in the newer version don't count here. */
+/**
+ * Pages (1-based) of the newer version that are new or changed: the two lists of prints are
+ * lined up by content (longest common sequence), so a page inserted in the middle doesn't make
+ * every page after it look changed. A page that couldn't be drawn (null) never counts.
+ */
 export function changedPages(before, after) {
-  const out = [];
-  for (let i = 0; i < Math.min(before.length, after.length); i++) {
-    if (before[i] != null && after[i] != null && before[i] !== after[i]) out.push(i + 1);
+  const a = before.slice(0, 1500);
+  const b = after.slice(0, 1500);
+  const n = a.length;
+  const m = b.length;
+  const same = (i, j) => a[i] != null && a[i] === b[j];
+  // Lengths of the common sequence from (i, j) to the end.
+  const L = new Uint16Array((n + 1) * (m + 1));
+  for (let i = n - 1; i >= 0; i--) {
+    for (let j = m - 1; j >= 0; j--) {
+      L[i * (m + 1) + j] = same(i, j) ? L[(i + 1) * (m + 1) + j + 1] + 1
+        : Math.max(L[(i + 1) * (m + 1) + j], L[i * (m + 1) + j + 1]);
+    }
   }
+  const matched = new Uint8Array(m);
+  for (let i = 0, j = 0; i < n && j < m;) {
+    if (same(i, j)) { matched[j] = 1; i++; j++; } else if (L[(i + 1) * (m + 1) + j] >= L[i * (m + 1) + j + 1]) i++; else j++;
+  }
+  const out = [];
+  for (let j = 0; j < m; j++) if (!matched[j] && b[j] != null) out.push(j + 1);
   return out;
 }
