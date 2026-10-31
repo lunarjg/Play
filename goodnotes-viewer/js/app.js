@@ -495,7 +495,7 @@ function sweepGone(gone) {
   }).catch(() => {});
   idb.keys('texts').then((keys) => {
     for (const k of keys) {
-      const id = typeof k === 'string' && k.startsWith('toc:') ? k.slice(4) : null;
+      const id = typeof k === 'string' && /^(toc|fp):/.test(k) ? k.slice(k.indexOf(':') + 1) : null; // chapters, page prints
       if (id && gone(id)) idb.del('texts', k).catch(() => {});
     }
   }).catch(() => {});

@@ -41,6 +41,7 @@ const DEFAULT_SETTINGS = {
   bgSync: true, // Android app: check Drive for updated notes in the background
   bgNotify: true,
   lang: 'auto', // auto | ko | en | ja | zh | es
+  memo: '', // viewer: memorize mode, the pen colour covered ('' off | red | blue | green)
   ghRepos: [], // public GitHub repositories: [{owner, repo, ref, path, only}] (see github.js)
 };
 
@@ -184,7 +185,7 @@ export const cache = {
     writeJSON('cacheIndex', cacheIndex);
   },
   async remove(id) {
-    await Promise.all([idb.del('pdfs', id), idb.del('covers', id), idb.del('texts', id), idb.del('texts', 'toc:' + id), idb.del('ocr', id)]);
+    await Promise.all([idb.del('pdfs', id), idb.del('covers', id), idb.del('texts', id), idb.del('texts', 'toc:' + id), idb.del('texts', 'fp:' + id), idb.del('ocr', id)]);
     delete cacheIndex[id];
     writeJSON('cacheIndex', cacheIndex);
   },

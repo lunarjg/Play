@@ -11,6 +11,8 @@ import { extractPdf, pageToPng, makeZip, saveFile, safeFileName } from './export
 import { t } from './i18n.js';
 import { ocrSupported, ocrOn, loadOcr, indexDoc, doneCount, findAll, boxFor } from './ocr.js';
 import { detectToc } from './toc.js';
+import { findInk } from './memo.js';
+import { fingerprint, changedPages, FP_TAG } from './pagediff.js';
 
 const PAD = 10; // side/top padding at zoom 1 (CSS px)
 const GAP = 14; // gap between pages at zoom 1
@@ -121,6 +123,8 @@ export class Viewer {
     this.update();
     this.updateScrub();
     if (quick) this.measurePages(doc, gen, sizeOf);
+    this.loadChanged(meta);
+    this.diffPages(meta, gen);
     // A newer version with more pages than last time: offer to jump to the new ones.
     const added = st.pages && st.seenModified && meta.modifiedTime && st.seenModified !== meta.modifiedTime
       ? doc.numPages - st.pages : 0;
@@ -205,6 +209,7 @@ export class Viewer {
     this.ocrWaiting = false;
     this.hlEl = null;
     this.thumbCache = null;
+    this.changed = null;
     this.current = -1;
   }
 
@@ -627,6 +632,8 @@ export class Viewer {
     p.canvas = canvas;
     p.scale = scale;
     if (!p.links) { p.links = true; this.addLinks(p, page); this.addPageText(p, page); }
+    if (settings.memo) this.applyMemo(p);
+    if (this.changed && this.changed.has(p.i + 1)) this.markChanged(p);
   }
 
   releasePage(p) {
@@ -831,7 +838,7 @@ export class Viewer {
     const ts = this.touchStart;
     this.touchStart = null;
     if (!ts || ts.moved || e.touches.length || Date.now() - ts.time > 300) return;
-    if (e.target.closest && e.target.closest('.plink')) return;
+    if (e.target.closest && e.target.closest('.plink, .memo-cover')) return;
     const now = Date.now();
     this.lastTouch = now;
     const edge = this.edgeTap(ts.x);
@@ -995,10 +1002,11 @@ export class Viewer {
     }
     body.innerHTML = `<div class="thumbgrid">${nums.map((n) => {
       const p = this.pages[n - 1];
-      return `<button class="thumb ${n - 1 === this.current ? 'current' : ''}" data-n="${n}">
+      const changed = this.changed && this.changed.has(n);
+      return `<button class="thumb ${n - 1 === this.current ? 'current' : ''} ${changed ? 'changed' : ''}" data-n="${n}">
         <div class="thumb-img" style="aspect-ratio:${p.w}/${p.h}"></div>
         <i class="thumb-check">${icon('check')}</i>
-        <span>${n}</span></button>`;
+        <span>${n}${changed ? ` · ${t('changedTag')}` : ''}</span></button>`;
     }).join('')}</div>`;
     this.thumbCache = this.thumbCache || new Map();
     this.thumbObserver = new IntersectionObserver((entries) => {
@@ -1598,7 +1606,7 @@ export class Viewer {
       this.applyZoom(this.zoom * Math.exp(-e.deltaY * 0.01), f.x, f.y);
     }, { passive: false });
     this.scroller.addEventListener('click', (e) => {
-      if (Date.now() - (this.lastTouch || 0) < 800 || e.target.closest('.plink') || e.detail > 1) return;
+      if (Date.now() - (this.lastTouch || 0) < 800 || e.target.closest('.plink, .memo-cover') || e.detail > 1) return;
       clearTimeout(this.tapTimer);
       const edge = this.edgeTap(e.clientX);
       if (edge) { this.flip(edge); return; }
@@ -1606,7 +1614,7 @@ export class Viewer {
     });
     this.scroller.addEventListener('dblclick', (e) => {
       clearTimeout(this.tapTimer);
-      if (e.target.closest('.plink')) return;
+      if (e.target.closest('.plink, .memo-cover')) return;
       const f = this.localPoint(e.clientX, e.clientY);
       this.animateZoom(this.zoom > 1.05 ? 1 : 2.2, f.x, f.y);
     });
@@ -1713,12 +1721,134 @@ export class Viewer {
         this.pageDark()
           ? { label: t('pageLightMenu'), icon: 'moon', onClick: () => this.setPageDark(false) }
           : { label: t('pageDarkMenu'), icon: 'moon', onClick: () => this.setPageDark(true) },
+        ...(settings.memo
+          ? [
+            { label: t('memoShowAll'), icon: 'eye', onClick: () => this.memoReveal(true) },
+            { label: t('memoHideAll'), icon: 'eyeOff', onClick: () => this.memoReveal(false) },
+            { label: t('memoOff'), icon: 'x', onClick: () => this.setMemo('') },
+          ]
+          : [{ label: t('memoMenu'), icon: 'eyeOff', onClick: () => this.pickMemo() }]),
+        ...(this.changed && this.changed.size
+          ? [{ label: t('changedMenu', { n: this.changed.size }), icon: 'refresh', onClick: () => this.listChanged() }]
+          : []),
         { label: t('resetZoom'), icon: 'zoomFit', disabled: this.zoom === 1, onClick: () => this.resetZoom() },
         ...extra,
         { label: t('savePdf'), icon: 'download', disabled: !this.blob, onClick: () => this.savePdf() },
         { label: t('info'), icon: 'info', onClick: () => this.showInfo() },
       ],
     });
+  }
+
+  // ------------------------------------------------------------------ memorize mode (암기 모드)
+  pickMemo() {
+    actionSheet({
+      title: t('memoMenu'),
+      subtitle: t('memoPickSub'),
+      items: ['red', 'blue', 'green'].map((c) => ({ label: t('memo_' + c), icon: 'eyeOff', onClick: () => this.setMemo(c) })),
+    });
+  }
+
+  setMemo(color) {
+    saveSettings({ memo: color });
+    for (const p of this.pages) {
+      if (color && p.canvas) this.applyMemo(p);
+      else if (!color) for (const el of $$('.memo-cover', p.el)) el.remove();
+    }
+    if (color) toast(t('memoHint', { color: t('memo_' + color) }), { duration: 5000 });
+  }
+
+  /** Cover this page's ink of the chosen colour (found once per page and colour). */
+  applyMemo(p) {
+    const color = settings.memo;
+    if (!color || !p.canvas || !p.el) return;
+    if (!p.memo || p.memo.color !== color) {
+      let boxes = [];
+      try { boxes = findInk(p.canvas, color); } catch (e) { console.warn('memo', e); }
+      p.memo = { color, boxes };
+    }
+    if (p.el.querySelector('.memo-cover') && p.el.dataset.memo === color) return; // already there
+    for (const el of $$('.memo-cover', p.el)) el.remove();
+    p.el.dataset.memo = color;
+    const frag = document.createDocumentFragment();
+    for (const b of p.memo.boxes) {
+      const el = document.createElement('span');
+      el.className = 'memo-cover ' + color;
+      el.setAttribute('aria-hidden', 'true'); // the page's text is read out anyway
+      el.style.cssText = `left:${b.x * 100}%;top:${b.y * 100}%;width:${b.w * 100}%;height:${b.h * 100}%`;
+      el.addEventListener('click', (e) => { e.stopPropagation(); el.classList.toggle('shown'); });
+      frag.appendChild(el);
+    }
+    p.el.appendChild(frag);
+  }
+
+  memoReveal(show) {
+    for (const el of $$('.memo-cover', this.pagesEl)) el.classList.toggle('shown', show);
+  }
+
+  // ------------------------------------------------------------------ changed pages
+  /** Pages marked as changed in this version (found when it was first opened). */
+  loadChanged(meta) {
+    const c = docState(meta.id).changed;
+    this.changed = c && c.version === meta.modifiedTime && Array.isArray(c.pages) ? new Set(c.pages) : null;
+    if (this.changed) for (const p of this.pages) if (p.canvas && this.changed.has(p.i + 1)) this.markChanged(p);
+  }
+
+  markChanged(p) {
+    if (!p.el || p.el.querySelector('.chg-tag')) return;
+    const tag = document.createElement('span');
+    tag.className = 'chg-tag';
+    tag.textContent = t('changedTag');
+    p.el.appendChild(tag);
+  }
+
+  /**
+   * In the background, take each page's fingerprint; when the version read before had some,
+   * the pages whose prints differ are the changed ones: offer them and mark them.
+   */
+  async diffPages(meta, gen) {
+    const key = 'fp:' + meta.id;
+    let rec = null;
+    try { rec = await idb.get('texts', key); } catch { /* none */ }
+    if (rec && rec.tag === FP_TAG && rec.version === meta.modifiedTime) return; // this version is known
+    await new Promise((r) => setTimeout(r, 1500)); // let the first pages draw first
+    const fps = [];
+    const n = Math.min(this.doc ? this.doc.numPages : 0, 1500);
+    for (let i = 0; i < n; i++) {
+      if (gen !== this.gen || !this.doc) return;
+      fps.push(await fingerprint(this.doc, i));
+      if (i % 3 === 2) await new Promise((r) => setTimeout(r, 20)); // reading stays smooth
+    }
+    if (gen !== this.gen) return;
+    try { await idb.put('texts', key, { tag: FP_TAG, version: meta.modifiedTime, fp: fps }); } catch { /* full storage */ }
+    if (!rec || rec.tag !== FP_TAG || !Array.isArray(rec.fp) || !rec.version) return; // first time: nothing to compare
+    const pages = changedPages(rec.fp, fps);
+    updateDocState(meta.id, { changed: { version: meta.modifiedTime, pages } });
+    if (gen !== this.gen || !pages.length) return;
+    this.changed = new Set(pages);
+    for (const p of this.pages) if (p.canvas && this.changed.has(p.i + 1)) this.markChanged(p);
+    toast(t('changedPages', { n: pages.length, range: pageRanges(pages) }), {
+      action: t('newPagesGo'),
+      duration: 8000,
+      onAction: () => { if (gen === this.gen) this.goToPage(pages[0] - 1); },
+    });
+  }
+
+  listChanged() {
+    const pages = [...(this.changed || [])].sort((a, b) => a - b);
+    actionSheet({
+      title: t('changedMenu', { n: pages.length }),
+      items: [
+        ...pages.slice(0, 40).map((n) => ({ label: t('pageN', { n }), icon: 'page', onClick: () => this.goToPage(n - 1) })),
+        { label: t('changedClear'), icon: 'x', onClick: () => this.clearChanged() },
+      ],
+    });
+  }
+
+  clearChanged() {
+    if (!this.meta) return;
+    updateDocState(this.meta.id, { changed: null });
+    this.changed = null;
+    for (const el of $$('.chg-tag', this.pagesEl)) el.remove();
   }
 
   async savePdf() {

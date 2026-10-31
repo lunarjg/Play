@@ -30,7 +30,7 @@
 · 앱 첫 화면의 '이어 읽기'에서 마지막으로 본 페이지로 한 번에
 · 태블릿에서 고친 노트는 '새로 바뀐 노트'에 NEW 표시
 · 여러 노트를 탭으로 열어 두고 오가며 읽기
-· 새로 쓴 페이지로 바로 이동, 홈 화면 '이어 읽기' 위젯
+· 새로 쓴 페이지로 바로 이동, 태블릿에서 고친 페이지에 '바뀜' 표시, 홈 화면 '이어 읽기' 위젯
 
 ■ 노트북처럼 보기
 · 표지가 보이는 노트 목록과 폴더 구조
@@ -38,6 +38,7 @@
 · 두 손가락 확대, 두 번 탭 확대, 가로 화면에서 높이에 맞추기
 · 태블릿·폴더블에서는 두 페이지 펼쳐 보기
 · 밤에는 눈부시지 않게 페이지를 어둡게
+· 암기 모드: 빨간·파란·초록 펜 필기를 가리고 탭하면 하나씩 보기
 · 엄지로 넘기는 페이지 슬라이더, 탭 한 번으로 전체화면
 · 페이지 썸네일, 책갈피, 목차(개요), 플래너 PDF의 링크 이동
 · 목차가 없는 PDF도 제목·장 번호를 보고 장(章)을 자동으로 찾아 이동 (베타)
@@ -95,7 +96,7 @@ Even with the app closed, changed notes are detected and you get a notification;
 · 'Continue reading' in the app's library opens your last page in one tap
 · Notes edited on your tablet show up under 'Recently changed' with a NEW tag
 · Keep several notes open as tabs and switch between them
-· Jump straight to newly written pages; "Continue reading" home screen widget
+· Jump straight to newly written pages, a "Changed" mark on pages edited on the tablet; "Continue reading" home screen widget
 
 ■ Reads like a notebook
 · Note library with covers and your folder structure
@@ -103,6 +104,7 @@ Even with the app closed, changed notes are detected and you get a notification;
 · Pinch and double-tap zoom, fit to height in landscape
 · Two pages side by side on tablets and foldables
 · Dark pages for reading at night
+· Memorize mode: covers red, blue or green pen writing; tap to reveal one at a time
 · Thumb-friendly page slider, tap once for full screen
 · Page thumbnails, bookmarks, outline and working links in planner PDFs
 · Chapters detected automatically from headings in PDFs without an outline (beta)
@@ -160,7 +162,7 @@ Drive access is read-only; the app never modifies or deletes your files.
 · ホームの「続きから読む」で最後に見たページへ
 · タブレットで更新したノートには NEW 表示
 · 複数のノートをタブで開いて切り替え
-· 新しく書いたページへすぐ移動、ホーム画面の「続きを読む」ウィジェット
+· 新しく書いたページへすぐ移動、タブレットで直したページに「変更」の印、ホーム画面の「続きを読む」ウィジェット
 
 ■ ノートのように読む
 · 表紙が見えるノート一覧とフォルダ
@@ -168,6 +170,7 @@ Drive access is read-only; the app never modifies or deletes your files.
 · ピンチ・ダブルタップで拡大、横向きでは高さに合わせて表示
 · タブレット・折りたたみ端末では見開き表示
 · 夜でも眩しくないダークページ
+· 暗記モード：赤・青・緑ペンの書き込みを隠し、タップで一つずつ表示
 · ページスライダー、タップ一回で全画面
 · サムネイル、しおり、目次、プランナー PDF のリンク
 · 目次のない PDF でも章を自動で見つけてすぐ移動（ベータ）
@@ -225,7 +228,7 @@ Drive access is read-only; the app never modifies or deletes your files.
 · 应用书库里的“继续阅读”一键回到上次看到的页面
 · 在平板上修改过的笔记会显示 NEW 标记
 · 用标签页同时打开多份笔记并切换
-· 直接跳到新写的页面，主屏幕“继续阅读”小组件
+· 直接跳到新写的页面，在平板上改过的页面标记“已改”，主屏幕“继续阅读”小组件
 
 ■ 像笔记本一样阅读
 · 带封面的笔记列表和文件夹结构
@@ -233,6 +236,7 @@ Drive access is read-only; the app never modifies or deletes your files.
 · 双指缩放、双击放大，横屏时适应高度
 · 平板和折叠屏上双页并排显示
 · 夜间不刺眼的深色页面
+· 背诵模式：遮住红、蓝、绿笔迹，点按逐个显示
 · 页面滑块，单击即可全屏
 · 缩略图、书签、目录以及规划本 PDF 中的链接
 · 没有目录的 PDF 也能自动识别章节并跳转（测试版）
@@ -290,7 +294,7 @@ Incluso con la app cerrada, detecta las notas que cambian y te avisa; con Wi‑F
 · "Seguir leyendo" en la biblioteca de la app abre tu última página
 · Las notas editadas en la tableta aparecen con la etiqueta NEW
 · Abre varias notas en pestañas y cambia entre ellas
-· Salta a las páginas nuevas; widget «Seguir leyendo» en la pantalla de inicio
+· Salta a las páginas nuevas, marca «Cambiada» en las páginas editadas en la tableta; widget «Seguir leyendo» en la pantalla de inicio
 
 ■ Se lee como un cuaderno
 · Biblioteca con portadas y tus carpetas
@@ -298,6 +302,7 @@ Incluso con la app cerrada, detecta las notas que cambian y te avisa; con Wi‑F
 · Zoom con dos dedos y doble toque, ajuste al alto en horizontal
 · Dos páginas a la vez en tabletas y plegables
 · Páginas oscuras para leer de noche
+· Modo memorizar: tapa lo escrito con bolígrafo rojo, azul o verde; toca para verlo uno a uno
 · Barra de páginas, un toque para pantalla completa
 · Miniaturas, marcadores, índice y enlaces en agendas PDF
 · Capítulos detectados automáticamente en PDF sin índice, para ir directo (beta)
