@@ -15,6 +15,7 @@ Google 드라이브에 백업된 PDF 노트를 휴대폰에서 보기 좋게 보
 - [`store-listing.md`](store-listing.md): 스토어 등록 문구 (한국어·영어·일본어·중국어·스페인어) + 출시 노트
 - [`assets/`](assets/): 그래픽 이미지(1024×500)와 휴대폰 스크린샷(1080×1920, 한국어·영어 각 6장)
 - [`security.md`](security.md): 보안 점검 기록
+- [`onedrive-setup.md`](onedrive-setup.md): OneDrive 연동을 켜기 위한 Microsoft 앱 등록 방법 👤
 - [`data-safety.md`](data-safety.md): 데이터 보안 양식 답변
 - [`make-upload-key.sh`](make-upload-key.sh): 업로드 키 생성 스크립트
 - 개인정보처리방침과 오픈소스 라이선스는 앱 안에 들어 있습니다 ([`../goodnotes-viewer/privacy.html`](../goodnotes-viewer/privacy.html), [`licenses.html`](../goodnotes-viewer/licenses.html)).

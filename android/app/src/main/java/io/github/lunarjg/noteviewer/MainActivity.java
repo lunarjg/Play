@@ -84,8 +84,8 @@ public class MainActivity extends ComponentActivity {
     private static final String ORIGIN = "https://" + HOST;
     private static final String START_URL = ORIGIN + "/assets/index.html";
     private static final Scope DRIVE_READONLY = new Scope("https://www.googleapis.com/auth/drive.readonly");
-    /** Our own scripts only; network only to Google Drive and, of GitHub, its API (files come through /gh). Stricter than the meta tag in index.html, which the web version also uses. */
-    private static final String CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.googleusercontent.com; font-src 'self' data: blob:; connect-src 'self' blob: data: https://www.googleapis.com https://oauth2.googleapis.com https://*.googleusercontent.com https://api.github.com; worker-src 'self' blob:; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'";
+    /** Our own scripts only; network only to Google Drive, of GitHub its API (files come through /gh) and Microsoft Graph for OneDrive (files come through /od). Stricter than the meta tag in index.html, which the web version also uses. */
+    private static final String CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.googleusercontent.com; font-src 'self' data: blob:; connect-src 'self' blob: data: https://www.googleapis.com https://oauth2.googleapis.com https://*.googleusercontent.com https://api.github.com https://graph.microsoft.com; worker-src 'self' blob:; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'";
 
     private WebView web;
     private FrameLayout root;
@@ -201,6 +201,7 @@ public class MainActivity extends ComponentActivity {
         s.setSupportMultipleWindows(false);
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         web.addJavascriptInterface(new Bridge(), "GNVNative");
+        OneDrive.listener = odListener;
 
         web.setWebViewClient(new WebViewClient() {
             @Override
@@ -220,6 +221,7 @@ public class MainActivity extends ComponentActivity {
                 if (path.startsWith("/shared/")) return serveShared(path.substring("/shared/".length()));
                 if (path.startsWith("/bg/")) return serveBackground(path.substring("/bg/".length()));
                 if (path.equals("/gh")) return serveGitHub(u.getQueryParameter("u"));
+                if (path.equals("/od")) return serveOneDrive(u.getQueryParameter("id"));
                 return notFound();
             }
 
@@ -346,6 +348,7 @@ public class MainActivity extends ComponentActivity {
     protected void onResume() {
         super.onResume();
         onScreen = true;
+        OneDrive.appResumed(); // back from the browser without signing in: tell the page
     }
 
     @Override
@@ -381,6 +384,7 @@ public class MainActivity extends ComponentActivity {
             ConnectivityManager cm = getSystemService(ConnectivityManager.class);
             if (cm != null) cm.unregisterNetworkCallback(netCallback);
         }
+        if (OneDrive.listener == odListener) OneDrive.listener = null;
         if (web != null) {
             root.removeView(web);
             web.destroy();
@@ -487,6 +491,34 @@ public class MainActivity extends ComponentActivity {
         }
     }
 
+    /** A OneDrive file for the page, fetched with the token kept here (see OneDrive.openContent). */
+    private WebResourceResponse serveOneDrive(String itemId) {
+        if (itemId == null || !OneDrive.ITEM_ID.matcher(itemId).matches()) return forbidden();
+        HttpURLConnection c = null;
+        try {
+            c = OneDrive.openContent(getApplicationContext(), itemId);
+            long length = c.getContentLengthLong();
+            if (length > MAX_GITHUB_FILE) {
+                c.disconnect();
+                return new WebResourceResponse("text/plain", "utf-8", 413, "Too Large", new HashMap<>(), null);
+            }
+            WebResourceResponse r = ok("application/pdf", c.getInputStream());
+            if (length > 0) {
+                Map<String, String> headers = new HashMap<>(r.getResponseHeaders());
+                headers.put("Content-Length", String.valueOf(length));
+                r.setResponseHeaders(headers);
+            }
+            return r;
+        } catch (OneDrive.HttpError e) {
+            if (c != null) c.disconnect();
+            int code = e.code == 401 ? 401 : e.code == 404 ? 404 : 502;
+            return new WebResourceResponse("text/plain", "utf-8", code, code == 401 ? "Unauthorized" : code == 404 ? "Not Found" : "Bad Gateway", new HashMap<>(), null);
+        } catch (IOException | RuntimeException e) {
+            if (c != null) c.disconnect();
+            return new WebResourceResponse("text/plain", "utf-8", 502, "Bad Gateway", new HashMap<>(), null);
+        }
+    }
+
     private static WebResourceResponse ok(String mime, InputStream in) {
         boolean text = mime.startsWith("text/") || mime.endsWith("json");
         Map<String, String> headers = new HashMap<>();
@@ -507,7 +539,8 @@ public class MainActivity extends ComponentActivity {
     /**
      * What the page may fetch from the web: reading the Drive API (GET /drive/v3/…, no uploads),
      * revoking our token, Drive thumbnails/downloads, and reading public repositories from
-     * GitHub's API (GET /repos/…; their files come through serveGitHub). A script could otherwise
+     * GitHub's API (GET /repos/…; their files come through serveGitHub), and reading OneDrive
+     * through Microsoft Graph (GET /v1.0/me/drive/…; files come through serveOneDrive). A script could otherwise
      * use another API on the same host (e.g. an upload into someone else's Drive) to send data out.
      */
     private static boolean isAllowedRemote(Uri u, String method) {
@@ -521,6 +554,8 @@ public class MainActivity extends ComponentActivity {
         if (host.equals("oauth2.googleapis.com")) return path.equals("/revoke") && !"GET".equalsIgnoreCase(method);
         // (a renamed repository answers with a redirect to /repositories/<id>/…)
         if (host.equals("api.github.com")) return read && (path.startsWith("/repos/") || path.startsWith("/repositories/"));
+        // OneDrive: reading the signed-in user's own drive and name (Files.Read, User.Read).
+        if (host.equals("graph.microsoft.com")) return read && (path.equals("/v1.0/me") || path.startsWith("/v1.0/me/drive/"));
         return read && host.endsWith(".googleusercontent.com");
     }
 
@@ -761,6 +796,17 @@ public class MainActivity extends ComponentActivity {
     }
 
     /** Methods callable from JavaScript as window.GNVNative.*. They run on a background thread. */
+    /** Signed in to OneDrive with no page call waiting (the app was restarted meanwhile). */
+    private final OneDrive.Listener odListener = () -> runOnUiThread(() -> {
+        if (web != null) web.evaluateJavascript("window.__gnvMsChanged && window.__gnvMsChanged()", null);
+    });
+
+    private void sendMs(String cb, JSONObject result) {
+        String js = "window.__gnvMsResult && window.__gnvMsResult(" + JSONObject.quote(cb) + ","
+                + JSONObject.quote(result.toString()) + ")";
+        runOnUiThread(() -> { if (web != null) web.evaluateJavascript(js, null); });
+    }
+
     private class Bridge {
         /** account: e-mail of the account to authorize, or "" for Play services' choice. */
         @JavascriptInterface
@@ -959,6 +1005,48 @@ public class MainActivity extends ComponentActivity {
             } catch (Exception ignored) {
                 // malformed config: leave the previous schedule as it is
             }
+        }
+
+        // ---------------------------------------------------------------- OneDrive
+
+        /** Whether OneDrive can be used (the app is registered with Microsoft). */
+        @JavascriptInterface
+        public boolean msAvailable() {
+            return OneDrive.available(getApplicationContext());
+        }
+
+        /** {name, email, reauth} of the OneDrive account, or "" when none. */
+        @JavascriptInterface
+        public String msAccount() {
+            JSONObject a = OneDrive.account(getApplicationContext());
+            return a == null ? "" : a.toString();
+        }
+
+        /** Sign in with Microsoft in the browser; the result arrives via window.__gnvMsResult. */
+        @JavascriptInterface
+        public void msSignIn(String callbackId) {
+            String cb = callbackId == null ? "" : callbackId;
+            runOnUiThread(() -> OneDrive.signIn(MainActivity.this, r -> sendMs(cb, r)));
+        }
+
+        /** A short-lived access token for Microsoft Graph, via window.__gnvMsResult. */
+        @JavascriptInterface
+        public void msToken(String callbackId) {
+            String cb = callbackId == null ? "" : callbackId;
+            OneDrive.tokenForPage(getApplicationContext(), r -> sendMs(cb, r));
+        }
+
+        /** Forget the OneDrive account on this phone. */
+        @JavascriptInterface
+        public void msSignOut() {
+            OneDrive.signOut(getApplicationContext());
+            SyncWorker.forgetOneDrive(getApplicationContext());
+        }
+
+        /** Whether the background check announced OneDrive changes since the page last asked. */
+        @JavascriptInterface
+        public boolean takeOnedriveChanged() {
+            return SyncWorker.takeOnedriveChanged(getApplicationContext());
         }
 
         /** Whether the background check announced GitHub changes since the page last asked. */

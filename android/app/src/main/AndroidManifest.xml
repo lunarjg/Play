@@ -44,6 +44,21 @@
             </intent-filter>
         </activity>
 
+        <!-- Microsoft sign-in (OneDrive) comes back here from the browser; see OneDrive.java. -->
+        <activity
+            android:name=".OneDriveAuthActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="io.github.lunarjg.noteviewer" android:host="onedrive" android:path="/auth" />
+            </intent-filter>
+        </activity>
+
         <!-- Home screen widget "이어 읽기" (the system delivers its updates, so it is exported). -->
         <receiver
             android:name=".ResumeWidget"

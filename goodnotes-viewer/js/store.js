@@ -43,6 +43,7 @@ const DEFAULT_SETTINGS = {
   lang: 'auto', // auto | ko | en | ja | zh | es
   memo: '', // viewer: memorize mode, the pen colour covered ('' off | red | blue | green)
   ghRepos: [], // public GitHub repositories: [{owner, repo, ref, path, only}] (see github.js)
+  odFolders: [], // OneDrive folders (Android app): [{id, name}] (see onedrive.js)
 };
 
 export const settings = Object.assign({}, DEFAULT_SETTINGS, readJSON('settings', {}));
@@ -94,6 +95,16 @@ export const ghLibrary = {
     return ghMemo;
   },
   set(v) { ghMemo = v; writeJSON('ghlib', v); },
+};
+
+let odMemo;
+/** OneDrive's folders and notes: {sig, acct, folders, files, link, fullAt, checkedAt, errors}. */
+export const odLibrary = {
+  get() {
+    if (odMemo === undefined) odMemo = readJSON('odlib', null) || { sig: '', acct: '', folders: {}, files: {}, link: '', fullAt: 0, checkedAt: 0, errors: {} };
+    return odMemo;
+  },
+  set(v) { odMemo = v; return writeJSON('odlib', v); },
 };
 
 /** Files imported from the phone itself. {id:{id,name,modifiedTime,size}} */

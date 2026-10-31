@@ -57,6 +57,7 @@
 · 다른 앱에서 공유한 PDF 바로 열기 (같은 이름이면 새 버전으로 바꾸기)
 · 노트 폴더 여러 개, 여러 Google 계정 함께 보기
 · GitHub 공개 저장소와 최신 릴리스의 PDF도 로그인 없이 서재에 (바뀌면 새 버전으로)
+· Microsoft OneDrive의 노트 폴더도 연결 (읽기 전용)
 · 한국어, English, 日本語, 简体中文, Español
 
 ■ 개인정보를 지킵니다
@@ -67,6 +68,7 @@
 ※ GoodNotes는 Goodnotes Limited의 상표이며, 노트 뷰어는 Goodnotes Limited와 제휴 관계가 없습니다.
 ※ Google 드라이브는 Google LLC의 상표입니다.
 ※ GitHub는 GitHub, Inc.의 상표이며, 노트 뷰어는 GitHub와 제휴 관계가 없습니다.
+※ Microsoft와 OneDrive는 Microsoft Corporation의 상표이며, 노트 뷰어는 Microsoft와 제휴 관계가 없습니다.
 ```
 
 ---
@@ -123,6 +125,7 @@ Downloaded notes open without a connection.
 · Open PDFs shared from other apps (same name? update it to the new version)
 · Several notes folders and Google accounts together
 · PDFs from public GitHub repositories and their latest release, no sign-in (new versions appear automatically)
+· Connect notes folders on Microsoft OneDrive too (read only)
 · 한국어, English, 日本語, 简体中文, Español
 
 ■ Private by design
@@ -133,6 +136,7 @@ Drive access is read-only; the app never modifies or deletes your files.
 ※ GoodNotes is a trademark of Goodnotes Limited. Note Viewer is not affiliated with Goodnotes Limited.
 ※ Google Drive is a trademark of Google LLC.
 ※ GitHub is a trademark of GitHub, Inc. Note Viewer is not affiliated with GitHub.
+※ Microsoft and OneDrive are trademarks of Microsoft Corporation. Note Viewer is not affiliated with Microsoft.
 ```
 
 ---
@@ -189,6 +193,7 @@ Drive access is read-only; the app never modifies or deletes your files.
 · 他のアプリから共有された PDF をそのまま開く（同じ名前なら新しい版に置き換え）
 · 複数のノートフォルダ・複数の Google アカウントをまとめて表示
 · 公開 GitHub リポジトリと最新リリースの PDF もログインなしで本棚に（更新されると新しい版に）
+· Microsoft OneDrive のノートフォルダも接続（読み取り専用）
 · 한국어, English, 日本語, 简体中文, Español
 
 ■ プライバシー
@@ -199,6 +204,7 @@ Drive access is read-only; the app never modifies or deletes your files.
 ※ GoodNotes は Goodnotes Limited の商標です。ノートビューアは Goodnotes Limited と提携していません。
 ※ Google ドライブは Google LLC の商標です。
 ※ GitHub は GitHub, Inc. の商標です。ノートビューアは GitHub と提携していません。
+※ Microsoft と OneDrive は Microsoft Corporation の商標です。ノートビューアは Microsoft と提携していません。
 ```
 
 ---
@@ -255,6 +261,7 @@ Drive access is read-only; the app never modifies or deletes your files.
 · 直接打开从其他应用分享的 PDF（同名时可替换为新版本）
 · 同时显示多个笔记文件夹和多个 Google 账号
 · 公开 GitHub 仓库及其最新发行版中的 PDF 也能免登录加入书架（更新后自动换成新版本）
+· 也可连接 Microsoft OneDrive 上的笔记文件夹（只读）
 · 한국어, English, 日本語, 简体中文, Español
 
 ■ 保护隐私
@@ -265,6 +272,7 @@ Drive access is read-only; the app never modifies or deletes your files.
 ※ GoodNotes 是 Goodnotes Limited 的商标，笔记查看器与 Goodnotes Limited 无任何关联。
 ※ Google 云端硬盘是 Google LLC 的商标。
 ※ GitHub 是 GitHub, Inc. 的商标。笔记查看器与 GitHub 无关联。
+※ Microsoft 和 OneDrive 是 Microsoft Corporation 的商标。笔记查看器与 Microsoft 无关联。
 ```
 
 ---
@@ -321,6 +329,7 @@ Las notas descargadas se abren sin internet.
 · Abre PDF compartidos desde otras apps (si tiene el mismo nombre, se actualiza)
 · Varias carpetas de notas y cuentas de Google a la vez
 · PDF de repositorios públicos de GitHub y de su última versión publicada, sin iniciar sesión (las versiones nuevas llegan solas)
+· Conecta también carpetas de notas de Microsoft OneDrive (solo lectura)
 · 한국어, English, 日本語, 简体中文, Español
 
 ■ Privacidad
@@ -331,6 +340,7 @@ El acceso a Drive es de solo lectura: la app nunca modifica ni borra tus archivo
 ※ GoodNotes es una marca de Goodnotes Limited. Visor de notas no está afiliado a Goodnotes Limited.
 ※ Google Drive es una marca de Google LLC.
 ※ GitHub es una marca de GitHub, Inc. Visor de notas no está afiliado a GitHub.
+※ Microsoft y OneDrive son marcas de Microsoft Corporation. Visor de notas no está afiliado a Microsoft.
 ```
 
 ---

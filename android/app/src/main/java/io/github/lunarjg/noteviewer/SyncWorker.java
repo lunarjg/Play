@@ -111,7 +111,8 @@ public class SyncWorker extends Worker {
         if (accounts == null) accounts = new JSONArray();
         JSONArray github = cfg.optJSONArray("github");
         if (github == null) github = new JSONArray();
-        boolean enabled = cfg.optBoolean("enabled", false) && (accounts.length() > 0 || github.length() > 0);
+        JSONObject onedrive = cfg.optJSONObject("onedrive");
+        boolean enabled = cfg.optBoolean("enabled", false) && (accounts.length() > 0 || github.length() > 0 || onedrive != null);
         boolean wifiOnly = cfg.optBoolean("syncWifiOnly", false);
 
         // An account whose note folders changed starts a new baseline; one no longer listed is forgotten.
@@ -139,11 +140,16 @@ public class SyncWorker extends Worker {
             }
         }
 
+        // Other OneDrive folders or account: the changes are counted from a new starting point.
+        String odSig = onedrive == null ? "" : onedrive.optString("acct", "") + "\n" + onedrive.optString("sig", "");
+        boolean odNew = !odSig.equals(sp.getString("odSig", ""));
         SharedPreferences.Editor e = sp.edit()
                 .putBoolean("enabled", enabled)
+                .putString("odSig", odSig)
                 .putString("accounts", accounts.toString())
                 .putString("github", github.toString())
                 .putLong("githubWait", cfg.optLong("githubWait", 0))
+                .putString("onedrive", onedrive == null ? "" : onedrive.toString())
                 .putString("roots", roots.toString())
                 .putString("pageTokens", keep.toString())
                 .putString("tree", keepTree.toString())
@@ -155,6 +161,7 @@ public class SyncWorker extends Worker {
                 .putString("notifTitle", cfg.optString("notifTitle", "{n} notes updated"))
                 .putString("channelName", cfg.optString("channelName", "Note updates"))
                 .remove("rootId").remove("folders").remove("pageToken"); // single-folder settings before 1.13
+        if (odNew) e.remove("odLink").remove("odTold");
         boolean scheduleChanged = enabled != sp.getBoolean("scheduled", false)
                 || wifiOnly != sp.getBoolean("scheduledWifiOnly", false);
         e.putBoolean("scheduled", enabled).putBoolean("scheduledWifiOnly", wifiOnly).apply();
@@ -257,6 +264,21 @@ public class SyncWorker extends Worker {
         prefs(ctx).edit().remove("pageTokens").remove("found").remove("tree").remove("pendingNames").apply();
     }
 
+    /** Whether OneDrive changes were announced since the last call (then cleared). */
+    static synchronized boolean takeOnedriveChanged(Context ctx) {
+        SharedPreferences sp = prefs(ctx);
+        boolean changed = sp.getBoolean("odChanged", false);
+        if (changed) sp.edit().remove("odChanged").apply();
+        return changed;
+    }
+
+    /** Signed out of OneDrive: its starting point goes too. */
+    static void forgetOneDrive(Context ctx) {
+        synchronized (LOCK) {
+            prefs(ctx).edit().remove("onedrive").remove("odLink").remove("odTold").remove("odSig").remove("odChanged").apply();
+        }
+    }
+
     /** Whether GitHub changes were announced since the last call (then cleared). */
     static synchronized boolean takeGithubChanged(Context ctx) {
         SharedPreferences sp = prefs(ctx);
@@ -297,6 +319,9 @@ public class SyncWorker extends Worker {
         // counting changes from now for accounts that have no starting point yet, or the changes
         // made before the first run with the app closed would never be noticed.
         if (MainActivity.onScreen) {
+            // OneDrive too: a starting point now, so later changes with the app closed are noticed.
+            JSONObject od = json(sp.getString("onedrive", ""));
+            if (od.length() > 0 && !sp.contains("odLink")) OneDrive.check(ctx, sp, od, new ArrayList<>(), this::isStopped);
             boolean added = false;
             for (int i = 0; i < accounts.length(); i++) {
                 JSONObject a = accounts.optJSONObject(i);
@@ -376,6 +401,10 @@ public class SyncWorker extends Worker {
             int before = names.size();
             GitHub.check(sp, github, names, this::isStopped);
             if (names.size() > before) sp.edit().putBoolean("ghChanged", true).apply(); // the app checks at once
+        }
+        JSONObject onedrive = json(sp.getString("onedrive", ""));
+        if (onedrive.length() > 0 && !isStopped()) {
+            if (OneDrive.check(ctx, sp, onedrive, names, this::isStopped)) sp.edit().putBoolean("odChanged", true).apply();
         }
         if (!names.isEmpty() && sp.getBoolean("notify", true) && !MainActivity.onScreen) {
             notifyUpdates(ctx, sp, names);
