@@ -697,8 +697,9 @@ function odProblem() {
   if (a && a.reauth) return t('odReauth');
   if (status.odError) return status.odError;
   const errs = odLibrary.get().errors || {};
-  const found = settings.odFolders.map((x) => errs[x.id]).find((x) => x && !x.quiet);
-  return found ? found.msg : '';
+  const x = settings.odFolders.find((y) => errs[y.id] && !errs[y.id].quiet);
+  if (!x) return '';
+  return errs[x.id].gone ? t('odFolderGoneName', { name: x.name }) : errs[x.id].msg;
 }
 
 /** Whether anything in the changes list touches the notes or folders the app knows of. */
@@ -720,6 +721,7 @@ async function readOnedrive(chosen, prev) {
   let truncated = false;
   const budget = onedrive.newBudget();
   const failed = [];
+  const partial = new Set(); // folders not read in full (the limits): what was in them stays
   for (const c of chosen) {
     const rootId = 'odf:' + c.id;
     folders[rootId] = { id: rootId, name: c.name, parent: ROOT, odRoot: c.id, modifiedTime: '' };
@@ -728,6 +730,7 @@ async function readOnedrive(chosen, prev) {
       const stopAt = new Set(chosen.filter((x) => x.id !== c.id).map((x) => x.id));
       const r = await onedrive.listTree(c.id, { stopAt, budget });
       truncated = truncated || r.truncated;
+      for (const id of r.partial) partial.add('odf:' + id);
       for (const d of r.folders) folders['odf:' + d.id] = { id: 'odf:' + d.id, name: d.name, parent: 'odf:' + d.parent, odRoot: c.id, modifiedTime: '' };
       for (const f of r.files) {
         const id = 'od:' + f.id;
@@ -736,17 +739,23 @@ async function readOnedrive(chosen, prev) {
     } catch (e) {
       if (e instanceof onedrive.AuthError) throw e;
       const quiet = e instanceof onedrive.NetworkError || e instanceof onedrive.BusyError;
-      errors[c.id] = { msg: e instanceof onedrive.NotFoundError ? t('odFolderGone') : e.message || String(e), quiet };
+      const gone = e instanceof onedrive.NotFoundError;
+      errors[c.id] = { msg: gone ? t('odFolderGone') : e.message || String(e), quiet, gone };
       failed.push(e);
       if (!(e instanceof onedrive.NotFoundError)) keepOdRoot(prev, c.id, folders, files);
     }
   }
   // Offline or busy for every folder: nothing was learnt, nothing is stored.
   if (failed.length === chosen.length && failed.every((e) => e instanceof onedrive.NetworkError || e instanceof onedrive.BusyError)) throw failed[0];
-  // An incomplete list (too many files) doesn't mean the notes left out were deleted.
-  if (truncated) {
+  // An incomplete list (too many files) doesn't mean the notes left out were deleted: the notes
+  // below a folder that wasn't read in full stay.
+  if (partial.size) {
+    const below = (f) => {
+      for (let p = f.parent, n = 0; p && n < 100; p = prev.folders && prev.folders[p] ? prev.folders[p].parent : null, n++) if (partial.has(p)) return true;
+      return false;
+    };
     for (const f of Object.values(prev.files || {})) {
-      if (files[f.id] || !folders['odf:' + f.odRoot]) continue;
+      if (files[f.id] || !folders['odf:' + f.odRoot] || !below(f)) continue;
       files[f.id] = f;
       for (let p = f.parent; p && !folders[p] && prev.folders && prev.folders[p]; p = prev.folders[p].parent) folders[p] = prev.folders[p];
     }
@@ -766,18 +775,24 @@ function keepOdRoot(prev, root, folders, files) {
 async function syncOnedrive({ manual = false, force = false } = {}) {
   const acc = onedrive.account();
   if (!acc || !settings.odFolders.length) return;
-  if (acc.reauth) { if (manual) toast(t('odReauth')); renderStatus(); return; }
+  if (acc.reauth) {
+    if (manual) toast(t('odReauth'), { action: t('reconnect'), onAction: () => connectOnedrive({ reauth: true }), duration: 8000 });
+    renderStatus();
+    return;
+  }
   if (status.odSyncing) { odResync = odResync || force || manual; return; }
   const lib = odLibrary.get();
   const sig = odSig();
   const fresh = lib.sig === sig && lib.acct === acc.email;
   if (!force && fresh && Date.now() - (lib.checkedAt || 0) < (manual ? 10_000 : 60_000)) return;
   if (!navigator.onLine) return;
-  if (settings.syncWifiOnly && !onWifi() && !manual && !force) return;
+  if (settings.syncWifiOnly && !onWifi() && !manual) return;
   status.odSyncing = true;
   renderStatus();
   try {
-    let full = force || !fresh || !lib.link || Date.now() - (lib.fullAt || 0) > OD_FULL_EVERY;
+    // A folder that couldn't be read last time is read again in full (its changes are not in the list any more).
+    const unread = Object.values(lib.errors || {}).some((x) => x && !x.gone);
+    let full = force || !fresh || unread || !lib.link || Date.now() - (lib.fullAt || 0) > OD_FULL_EVERY;
     if (!full) {
       try {
         const r = await onedrive.changes(lib.link);
@@ -785,22 +800,25 @@ async function syncOnedrive({ manual = false, force = false } = {}) {
         else {
           if (odSig() === sig) odLibrary.set({ ...odLibrary.get(), link: r.link, checkedAt: Date.now() });
           status.odError = '';
+          if (manual && odProblem()) toast(odProblem(), { duration: 6000 });
           return;
         }
       } catch (e) {
-        if (!(e instanceof onedrive.GoneError)) throw e;
+        // Too old or refused: start again from a full read (offline, busy or signed out: later).
+        if (e instanceof onedrive.AuthError || e instanceof onedrive.NetworkError || e instanceof onedrive.BusyError) throw e;
         full = true;
       }
     }
     // Where the changes list stands, taken before reading: what changes meanwhile shows next time.
     const link = await onedrive.latestLink();
-    const r = await readOnedrive(settings.odFolders.slice(), fresh ? lib : { folders: {}, files: {} });
+    // What was there before stays where a folder can't be read now (same account only).
+    const r = await readOnedrive(settings.odFolders.slice(), lib.acct === acc.email ? lib : { folders: {}, files: {} });
     const now = onedrive.account();
     if (odSig() !== sig || !now || now.email !== acc.email) { odResync = true; return; } // changed meanwhile
     odLibrary.set({ sig, acct: acc.email, folders: r.folders, files: r.files, link, fullAt: Date.now(), checkedAt: Date.now(), errors: r.errors, truncated: r.truncated });
     status.odError = '';
     const shown = Object.values(r.errors).find((x) => !x.quiet) || Object.values(r.errors)[0];
-    if ((manual || force) && shown) toast(shown.msg, { duration: 5000 });
+    if (manual && shown) toast(odProblem() || shown.msg, { duration: 6000 });
     else if (manual && r.truncated) toast(t('odTruncated'), { duration: 5000 });
     sweepGone((id) => id.startsWith('od:') && !r.files[id]);
     if (currentRoute && !currentRoute.doc) render({ keepScroll: true });
@@ -835,22 +853,29 @@ function syncOthers(opts = {}) {
 
 let odSigningIn = false;
 /** Sign in with Microsoft; a different account than before starts with no folders. */
-async function connectOnedrive() {
+async function connectOnedrive({ reauth = false } = {}) {
   if (!onedrive.available() || odSigningIn) return;
-  if (!navigator.onLine) { toast(t('noInternet')); return; }
   const before = onedrive.account();
+  // Signed in already, no folder yet (the picker was closed): choose one, no second sign-in.
+  if (before && !before.reauth && !reauth) { addOdFolder(); return; }
+  if (!navigator.onLine) { toast(t('noInternet')); return; }
   odSigningIn = true;
+  // Back from the browser: the app is still finishing the sign-in for a moment.
+  const back = () => { if (document.visibilityState === 'visible' && odSigningIn) toast(t('odSigningIn'), { duration: 15000 }); };
+  document.addEventListener('visibilitychange', back);
   let r;
   try {
     r = await onedrive.signIn();
   } finally {
     odSigningIn = false;
+    document.removeEventListener('visibilitychange', back);
   }
   if (!r.ok) {
     if (r.error !== 'canceled') toast(r.error === 'network_error' ? t('odNetwork') : t('odSignInFailed'), { duration: 6000 });
     return;
   }
   odAccountChanged(before);
+  status.odError = '';
   toast(t('odConnected', { email: r.email }));
   if (!settings.odFolders.length) addOdFolder();
   else syncOnedrive({ force: true });
@@ -871,7 +896,14 @@ function odAccountChanged(before) {
   render({ keepScroll: true });
 }
 // Signed in after the app was restarted (Android closed it while the browser was open).
-window.__gnvMsChanged = () => { odAccountChanged(null); syncOnedrive({ force: true }); };
+window.__gnvMsChanged = () => {
+  odAccountChanged(null);
+  const a = onedrive.account();
+  if (!a) return;
+  toast(t('odConnected', { email: a.email }));
+  if (!settings.odFolders.length) addOdFolder();
+  else syncOnedrive({ force: true });
+};
 
 async function disconnectOnedrive() {
   const ok = await dialog({ title: t('odDisconnectTitle'), message: t('odDisconnectMsg'), okText: t('disconnect'), danger: true });
@@ -901,7 +933,7 @@ function addOdFolder() {
         saveSettings({ odFolders: cleanOdFolders([...settings.odFolders, { id: f.id, name: f.name }]) });
         toast(t('syncingFolder', { name: f.name }));
         render({ keepScroll: true });
-        syncOnedrive({ force: true });
+        syncOnedrive({ force: true, manual: true });
         return true;
       },
     },
@@ -930,10 +962,10 @@ async function removeOdFolder(x) {
   const keep = (map) => Object.fromEntries(Object.entries(map || {}).filter(([, v]) => v.odRoot !== x.id));
   const errors = { ...(lib.errors || {}) };
   delete errors[x.id];
-  // Its notes leave now; the next check reads the others again (a folder inside it may be chosen).
+  // Its notes leave the list now; the next check reads the others again (a folder around it may
+  // be chosen too and show the same notes), and only then are offline copies of what's gone deleted.
   odLibrary.set({ ...lib, sig: odSig(), folders: keep(lib.folders), files: keep(lib.files), errors, fullAt: 0 });
-  const files = odLibrary.get().files;
-  sweepGone((id) => id.startsWith('od:') && !files[id]);
+  if (!settings.odFolders.length) sweepGone((id) => id.startsWith('od:')); // nothing left to show them
   pushBackgroundConfig();
   sendWidget();
   render({ keepScroll: true });
@@ -954,7 +986,7 @@ function onedriveSection() {
       <div class="glist">
         <div class="glist-row">
           <span class="glist-ic blue">${icon('cloud')}</span>
-          <span class="glist-label">${acc ? esc(acc.email || t('connected')) : t('odConnectLabel')}<small>${acc ? (acc.reauth ? `<span class="err">${t('odReauth')}</span>` : esc(acc.name || 'Microsoft')) : t('odConnectSub')}</small></span>
+          <span class="glist-label">${acc ? esc(acc.email || t('connected')) : t('odConnectLabel')}${acc && acc.reauth ? `<small class="err">${t('odReauth')}</small>` : `<small>${acc ? esc(acc.name || 'Microsoft') : t('odConnectSub')}</small>`}</span>
           <button class="pill-btn ${acc && !acc.reauth ? 'ghost' : ''}" data-a="${acc && !acc.reauth ? 'oddisconnect' : 'odconnect'}">${acc ? (acc.reauth ? t('reconnect') : t('disconnect')) : t('connect')}</button>
         </div>
         ${acc ? settings.odFolders.map((x, i) => `
@@ -1403,10 +1435,11 @@ function folderSVG(color = 'var(--folder)') {
 
 function folderCell(f) {
   const n = countIn(f.id);
-  const special = f.id === LOCAL_FOLDER ? icon('phone') : f.id === DEMO_FOLDER ? icon('star') : f.repo && f.parent === ROOT ? icon('branch') : '';
+  const top = f.parent === ROOT;
+  const special = f.id === LOCAL_FOLDER ? icon('phone') : f.id === DEMO_FOLDER ? icon('star') : f.repo && top ? icon('branch') : f.odRoot && top ? icon('cloud') : '';
   return `<a class="item folder" data-fid="${esc(f.id)}" href="#/docs/${encodeURIComponent(f.id)}">
     <div class="thumb"><span class="selmark">${icon('check')}</span>${folderSVG(f.id === DEMO_FOLDER ? 'var(--folder-demo)' : 'var(--folder)')}${special ? `<span class="folder-badge">${special}</span>` : ''}</div>
-    <div class="name"><span>${esc(f.name)}</span>${f.repo && f.parent === ROOT ? `<span class="sr-only"> · ${t('ghFolderLabel')}</span>` : ''}</div>
+    <div class="name"><span>${esc(f.name)}</span>${f.repo && top ? `<span class="sr-only"> · ${t('ghFolderLabel')}</span>` : f.odRoot && top ? `<span class="sr-only"> · ${t('odFolderLabel')}</span>` : ''}</div>
     <div class="meta">${t('itemsCount', { n })}</div>
   </a>`;
 }
@@ -1550,11 +1583,13 @@ async function confirmDelete(ids) {
   if (!items.length) return false;
   const isLocal = (x) => x.source === 'local' || x.id === LOCAL_FOLDER;
   const isGithub = (x) => !!x.repo;
-  const isDrive = (x) => !isGithub(x) && (x.source === 'drive' || (!x.virtual && !x.source));
+  const isOnedrive = (x) => x.source === 'onedrive' || !!x.odRoot;
+  const isDrive = (x) => !isGithub(x) && !isOnedrive(x) && (x.source === 'drive' || (!x.virtual && !x.source));
   const lines = [];
   if (items.some(isLocal)) lines.push(t('delLocalLine'));
   if (items.some(isDrive)) lines.push(t('delDriveLine'));
   if (items.some(isGithub)) lines.push(t('delGithubLine'));
+  if (items.some(isOnedrive)) lines.push(t('delOnedriveLine'));
   const title = items.length === 1 ? t('delOneTitle', { name: items[0].name }) : t('delManyTitle', { n: items.length });
   if (!(await dialog({ title, message: lines.join('\n'), okText: t('delete'), danger: true }))) return false;
   await deleteItems(items);
@@ -2692,9 +2727,10 @@ async function openDoc(id, page) {
     loading.hidden = false;
     loading.innerHTML = `
       <div class="empty">${icon('cloudOff')}<b>${t('cantOpenNote')}</b><p>${esc(e.message || e)}</p>
-      <button class="pill-btn" data-retry>${e.auth ? t('reconnect') : t('retry')}</button></div>`;
+      <button class="pill-btn" data-retry>${e.auth || e instanceof onedrive.AuthError ? t('reconnect') : t('retry')}</button></div>`;
     $('[data-retry]', loading).onclick = () => {
       loading.innerHTML = '<div class="spinner"></div><div class="vloading-text"></div><div class="progress"><i></i></div>';
+      if (e instanceof onedrive.AuthError) { connectOnedrive({ reauth: true }); return; }
       if (e.auth) { sessionStorage.removeItem('gnv.silentAt'); if (!trySilentAuth()) connectDrive(); return; }
       viewer.meta = null;
       openDoc(id, page);

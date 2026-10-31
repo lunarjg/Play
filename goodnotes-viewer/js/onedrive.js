@@ -77,13 +77,13 @@ async function token(refused = '') {
   if (!refused && tok && tok.until - Date.now() > 60_000) return tok.token;
   const started = gen;
   const r = await ask('msToken', refused);
-  if (started !== gen) throw new AuthError('signed_out');
+  if (started !== gen) throw new AuthError(t('odReauth'));
   if (r && r.token) {
     tok = { token: r.token, until: Date.now() + Math.max(60, Number(r.expiresIn) || 0) * 1000 };
     return tok.token;
   }
   if (r && r.error === 'network_error') throw new NetworkError(t('odNetwork'));
-  throw new AuthError((r && r.error) || 'reauth');
+  throw new AuthError(t('odReauth'));
 }
 
 async function get(url, { signal } = {}, refused = '') {
@@ -91,15 +91,17 @@ async function get(url, { signal } = {}, refused = '') {
   const bearer = await token(refused);
   let res;
   try {
-    res = await fetch(url, { headers: { Authorization: 'Bearer ' + bearer }, credentials: 'omit', referrerPolicy: 'no-referrer', signal });
+    // A stalled connection gives up after a minute (the sync isn't stuck "syncing").
+    const sig = signal || (AbortSignal.timeout ? AbortSignal.timeout(60_000) : undefined);
+    res = await fetch(url, { headers: { Authorization: 'Bearer ' + bearer }, credentials: 'omit', referrerPolicy: 'no-referrer', signal: sig });
   } catch (e) {
-    if (e && e.name === 'AbortError') throw e;
+    if (e && e.name === 'AbortError' && signal) throw e;
     throw new NetworkError(t('odNetwork'));
   }
   if (res.status === 401) {
     if (tok && tok.token === bearer) tok = null;
     if (!refused) return get(url, { signal }, bearer);
-    throw new AuthError('unauthorized');
+    throw new AuthError(t('odReauth'));
   }
   if (res.status === 404) throw new NotFoundError(t('odFolderGone'));
   if (res.status === 410) throw new GoneError('gone');
@@ -124,6 +126,7 @@ async function children(id, { signal } = {}) {
     if (Array.isArray(r.value)) out.push(...r.value);
     url = typeof r['@odata.nextLink'] === 'string' && r['@odata.nextLink'].startsWith(GRAPH + '/') ? r['@odata.nextLink'] : null;
   }
+  out.more = !!url; // a huge folder: the rest wasn't read
   return out;
 }
 
@@ -159,6 +162,7 @@ export async function listTree(rootId, { stopAt = new Set(), budget, signal } = 
   const folders = [];
   const files = [];
   let truncated = false;
+  const partial = new Set(); // folders not read in full
   const queue = [rootId];
   while (queue.length) {
     const id = queue.shift();
@@ -170,22 +174,23 @@ export async function listTree(rootId, { stopAt = new Set(), budget, signal } = 
       if (e instanceof NotFoundError && id !== rootId) continue;
       throw e;
     }
+    if (items.more) { truncated = true; partial.add(id); }
     for (const it of items) {
       if (!it || typeof it.id !== 'string') continue;
       if (it.folder) {
         if (stopAt.has(it.id)) continue;
-        if (budget.folders <= 0) { truncated = true; continue; }
+        if (budget.folders <= 0) { truncated = true; partial.add(it.id); continue; }
         budget.folders--;
         folders.push({ id: it.id, name: String(it.name || ''), parent: id });
         queue.push(it.id);
       } else if (isPdf(it)) {
-        if (budget.files <= 0) { truncated = true; continue; }
+        if (budget.files <= 0) { truncated = true; partial.add(id); continue; }
         budget.files--;
         files.push({ id: it.id, name: String(it.name), size: Number(it.size) || 0, modified: String(it.lastModifiedDateTime || ''), parent: id });
       }
     }
   }
-  return { folders, files, truncated };
+  return { folders, files, truncated, partial };
 }
 export const newBudget = () => ({ folders: MAX_TREE_FOLDERS, files: MAX_FILES });
 
@@ -227,7 +232,7 @@ export async function download(f, { onProgress, signal } = {}) {
     if (e && e.name === 'AbortError') throw e;
     throw new NetworkError(t('odNetwork'));
   }
-  if (res.status === 401) throw new AuthError('unauthorized');
+  if (res.status === 401) throw new AuthError(t('odReauth'));
   if (res.status === 404) throw new Error(t('odFileGone'));
   if (res.status === 413) throw new Error(t('ghTooLarge'));
   if (!res.ok) throw new NetworkError(t('odNetwork'));
