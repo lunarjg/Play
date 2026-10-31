@@ -55,12 +55,14 @@ export function changedPages(before, after) {
   const b = after.slice(0, 1500);
   const n = a.length;
   const m = b.length;
-  // Equal prints match (worth 2); a page that couldn't be drawn (either side) is unknown, not a
-  // change: it may match anything, but only where that doesn't cost a real match (worth 1).
-  const score = (i, j) => (a[i] == null || b[j] == null ? 1 : a[i] === b[j] ? 2 : 0);
-  // Best score of lining up from (i, j) to the end.
+  // Equal prints match first; a page that couldn't be drawn (either side) is unknown, not a
+  // change: it may match anything, but never at the cost of a real match. A real match is worth
+  // more than every possible unknown one together (at most 1500).
+  const KNOWN = 1501;
+  const score = (i, j) => (a[i] == null || b[j] == null ? 1 : a[i] === b[j] ? KNOWN : 0);
+  // Best score of lining up from (i, j) to the end (at most 1500 × 1501: fits in 32 bits).
   const W = m + 1;
-  const L = new Uint16Array((n + 1) * W);
+  const L = new Uint32Array((n + 1) * W);
   for (let i = n - 1; i >= 0; i--) {
     for (let j = m - 1; j >= 0; j--) {
       const s = score(i, j);
