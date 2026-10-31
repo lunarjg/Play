@@ -62,17 +62,15 @@ export function findInk(source, color) {
   }
   const ink = new Uint8Array(gw * gh);
   for (let k = 0; k < ink.length; k++) ink[k] = count[k] >= 2 ? 1 : 0;
-  // Join letters of a word: grow each ink cell 2 cells sideways and 1 up and down.
+  // Join letters of a word: grow each ink cell 2 cells sideways (not up or down: the lines of a
+  // list stay separate covers).
   const grown = new Uint8Array(gw * gh);
   for (let y = 0; y < gh; y++) {
     for (let x = 0; x < gw; x++) {
       if (!ink[y * gw + x]) continue;
-      for (let dy = -1; dy <= 1; dy++) {
-        for (let dx = -2; dx <= 2; dx++) {
-          const yy = y + dy;
-          const xx = x + dx;
-          if (yy >= 0 && yy < gh && xx >= 0 && xx < gw) grown[yy * gw + xx] = 1;
-        }
+      for (let dx = -2; dx <= 2; dx++) {
+        const xx = x + dx;
+        if (xx >= 0 && xx < gw) grown[y * gw + xx] = 1;
       }
     }
   }

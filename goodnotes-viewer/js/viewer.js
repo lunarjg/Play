@@ -129,6 +129,8 @@ export class Viewer {
     const added = st.pages && st.seenModified && meta.modifiedTime && st.seenModified !== meta.modifiedTime
       ? doc.numPages - st.pages : 0;
     updateDocState(meta.id, { lastOpened: Date.now(), seenModified: meta.modifiedTime, pages: doc.numPages });
+    // New pages are told now; changed ones may follow (diffPages) and then say both together.
+    this.added = added > 0 ? { gen, from: st.pages + 1, n: added } : null;
     if (added > 0) {
       const from = st.pages + 1;
       toast(t('newPages', { n: added, range: added > 1 ? `${from}–${doc.numPages}` : String(from) }), {
@@ -136,6 +138,9 @@ export class Viewer {
         onAction: () => { if (gen === this.gen) this.goToPage(from - 1); },
         duration: 8000,
       });
+    } else if (settings.memo) {
+      // It stays on between notes: say so, with a way out.
+      toast(t('memoOnToast', { color: t('memo_' + settings.memo) }), { action: t('memoOffShort'), onAction: () => this.setMemo(''), duration: 5000 });
     }
     return added;
   }
@@ -1723,15 +1728,9 @@ export class Viewer {
         this.pageDark()
           ? { label: t('pageLightMenu'), icon: 'moon', onClick: () => this.setPageDark(false) }
           : { label: t('pageDarkMenu'), icon: 'moon', onClick: () => this.setPageDark(true) },
-        ...(settings.memo
-          ? [
-            { label: t('memoShowAll'), icon: 'eye', onClick: () => this.memoReveal(true) },
-            { label: t('memoHideAll'), icon: 'eyeOff', onClick: () => this.memoReveal(false) },
-            { label: t('memoOff'), icon: 'x', onClick: () => this.setMemo('') },
-          ]
-          : [{ label: t('memoMenu'), icon: 'eyeOff', onClick: () => this.pickMemo() }]),
+        { label: settings.memo ? `${t('memoMenu')} · ${t('memo_' + settings.memo)}` : t('memoMenu'), icon: 'eyeOff', onClick: () => this.pickMemo() },
         ...(this.changed && this.changed.size
-          ? [{ label: t('changedMenu', { n: this.changed.size }), icon: 'refresh', onClick: () => this.listChanged() }]
+          ? [{ label: t('changedMenu', { n: this.changed.size }), icon: 'page', onClick: () => this.listChanged() }]
           : []),
         { label: t('resetZoom'), icon: 'zoomFit', disabled: this.zoom === 1, onClick: () => this.resetZoom() },
         ...extra,
@@ -1742,21 +1741,36 @@ export class Viewer {
   }
 
   // ------------------------------------------------------------------ memorize mode (암기 모드)
+  /** One place for memorize mode: pen colour (the current one ticked), show / cover all, off. */
   pickMemo() {
+    const on = settings.memo;
     actionSheet({
       title: t('memoMenu'),
       subtitle: t('memoPickSub'),
-      items: ['red', 'blue', 'green'].map((c) => ({ label: t('memo_' + c), icon: 'eyeOff', onClick: () => this.setMemo(c) })),
+      items: [
+        ...['red', 'blue', 'green'].map((c) => ({ label: `${on === c ? '✓ ' : ''}${t('memo_' + c)}`, icon: 'dot_' + c, onClick: () => this.setMemo(c) })),
+        ...(on ? [
+          { label: t('memoShowAll'), icon: 'eye', onClick: () => this.memoReveal(true) },
+          { label: t('memoHideAll'), icon: 'eyeOff', onClick: () => this.memoReveal(false) },
+          { label: t('memoOff'), icon: 'x', onClick: () => this.setMemo('') },
+        ] : []),
+      ],
     });
   }
 
   setMemo(color) {
     saveSettings({ memo: color });
+    let covers = 0;
     for (const p of this.pages) {
-      if (color && p.canvas) this.applyMemo(p);
-      else if (!color) for (const el of $$('.memo-cover', p.el)) el.remove();
+      if (color && p.canvas) { this.applyMemo(p); covers += p.memo ? p.memo.boxes.length : 0; } else if (!color) {
+        for (const el of $$('.memo-cover', p.el)) el.remove();
+        if (p.el) delete p.el.dataset.memo;
+      }
     }
-    if (color) toast(t('memoHint', { color: t('memo_' + color) }), { duration: 5000 });
+    if (!color) return;
+    const name = t('memo_' + color);
+    // Nothing of that colour on the pages in view (maybe the "red" is really orange): say so.
+    toast(covers ? t('memoHint', { color: name }) : t('memoNone', { color: name }), { duration: 6000 });
   }
 
   /** Cover this page's ink of the chosen colour (found once per page and colour). */
@@ -1772,18 +1786,28 @@ export class Viewer {
     for (const el of $$('.memo-cover', p.el)) el.remove();
     p.el.dataset.memo = color;
     const frag = document.createDocumentFragment();
-    for (const b of p.memo.boxes) {
+    if (!p.memo.shown) p.memo.shown = new Set(); // revealed ones stay revealed when drawn again
+    p.memo.boxes.forEach((b, k) => {
       const el = document.createElement('span');
-      el.className = 'memo-cover ' + color;
+      el.className = 'memo-cover ' + color + (p.memo.shown.has(k) ? ' shown' : '');
       el.setAttribute('aria-hidden', 'true'); // the page's text is read out anyway
       el.style.cssText = `left:${b.x * 100}%;top:${b.y * 100}%;width:${b.w * 100}%;height:${b.h * 100}%`;
-      el.addEventListener('click', (e) => { e.stopPropagation(); el.classList.toggle('shown'); });
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        clearTimeout(this.tapTimer); // not also the bars of a tap just before
+        el.classList.add('shown');
+        p.memo.shown.add(k);
+      });
       frag.appendChild(el);
-    }
+    });
     p.el.appendChild(frag);
   }
 
   memoReveal(show) {
+    for (const p of this.pages) {
+      if (!p.memo) continue;
+      p.memo.shown = show ? new Set(p.memo.boxes.map((_, k) => k)) : new Set();
+    }
     for (const el of $$('.memo-cover', this.pagesEl)) el.classList.toggle('shown', show);
   }
 
@@ -1800,6 +1824,7 @@ export class Viewer {
     const tag = document.createElement('span');
     tag.className = 'chg-tag';
     tag.textContent = t('changedTag');
+    tag.setAttribute('aria-label', `${t('pageN', { n: p.i + 1 })} · ${t('changedTag')}`);
     p.el.appendChild(tag);
   }
 
@@ -1838,10 +1863,14 @@ export class Viewer {
     if (gen !== this.gen || !pages.length) return;
     this.changed = new Set(pages);
     for (const p of this.pages) if (p.canvas && this.changed.has(p.i + 1)) this.markChanged(p);
-    toast(t('changedPages', { n: pages.length, range: pageRanges(pages) }), {
+    const added = this.added && this.added.gen === gen ? this.added : null;
+    const first = added ? Math.min(pages[0], added.from) : pages[0];
+    toast(added
+      ? t('changedAndNew', { n: pages.length, range: pageRanges(pages), added: added.n })
+      : t('changedPages', { n: pages.length, range: pageRanges(pages) }), {
       action: t('newPagesGo'),
       duration: 8000,
-      onAction: () => { if (gen === this.gen) this.goToPage(pages[0] - 1); },
+      onAction: () => { if (gen === this.gen) this.goToPage(first - 1); },
     });
   }
 
