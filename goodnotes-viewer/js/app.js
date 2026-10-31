@@ -255,7 +255,8 @@ async function cachePdf(f, blob) {
   try {
     await cache.putPdf(f.id, blob, f.modifiedTime);
     // Disconnected or removed while it was being written: it doesn't stay.
-    if ((f.source === 'github' && !ghLibrary.get().files[f.id]) || (f.source === 'onedrive' && !odLibrary.get().files[f.id])) {
+    const od = odLibrary.get();
+    if ((f.source === 'github' && !ghLibrary.get().files[f.id]) || (f.source === 'onedrive' && !od.files[f.id] && !(od.pending || {})[f.id])) {
       await cache.remove(f.id).catch(() => {});
       return false;
     }
@@ -842,7 +843,6 @@ async function syncOnedrive({ manual = false, force = false } = {}) {
     const pending = {};
     for (const [id, f] of Object.entries(same ? lib.files || {} : {})) if (!r.files[id]) pending[id] = f;
     if (!complete) for (const [id, f] of Object.entries(same ? lib.pending || {} : {})) if (!r.files[id] && !pending[id]) pending[id] = f;
-    for (const id of Object.keys(pending).slice(5000)) delete pending[id];
     odLibrary.set({ sig, acct: acc.email, folders: r.folders, files: r.files, link, fullAt: Date.now(), checkedAt: Date.now(), errors: r.errors, truncated: r.truncated, pending });
     status.odError = '';
     const shown = Object.values(r.errors).find((x) => !x.quiet) || Object.values(r.errors)[0];
@@ -3554,7 +3554,8 @@ function boot() {
   const odl = odLibrary.get();
   const od = odl.files || {};
   const waiting = odl.pending || {}; // missing from a read, not confirmed gone yet: see syncOnedrive
-  sweepGone((id) => id.startsWith('od:') && !od[id] && !waiting[id]);
+  const legacy = new Set(Array.isArray(odl.missing) ? odl.missing : []); // the same, as test builds stored it
+  sweepGone((id) => id.startsWith('od:') && !od[id] && !waiting[id] && !legacy.has(id));
 }
 
 /** The background check announced OneDrive changes: look now. */
