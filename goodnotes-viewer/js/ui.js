@@ -110,6 +110,51 @@ export function dialog({ title, message, input, placeholder, url = false, okText
   });
 }
 
+/**
+ * A dialog with several labelled inputs (e.g. a server address, user name and password).
+ * fields: [{name, label, type: 'text'|'url'|'password', placeholder, value}]. Resolves to
+ * {name: value} or null.
+ */
+export function formDialog({ title, message, fields, okText = t('ok'), cancelText = t('cancel') }) {
+  return new Promise((resolve) => {
+    const n = ++dialogSeq;
+    const html = `
+      <div class="alert form" role="dialog" aria-labelledby="dlg${n}t">
+        <div class="alert-body">
+          <b id="dlg${n}t">${esc(title)}</b>
+          ${message ? `<p>${esc(message)}</p>` : ''}
+          ${fields.map((f, i) => `
+            <label class="alert-field"><span>${esc(f.label)}</span>
+              <input class="alert-input" data-f="${esc(f.name)}" id="dlg${n}f${i}" value="${esc(f.value || '')}" placeholder="${esc(f.placeholder || '')}"
+                type="${f.type === 'password' ? 'password' : f.type === 'url' ? 'url' : 'text'}" autocapitalize="off" autocorrect="off" spellcheck="false"
+                ${f.type === 'url' ? 'inputmode="url"' : ''} autocomplete="${f.type === 'password' ? 'current-password' : 'off'}" />
+            </label>`).join('')}
+        </div>
+        <div class="alert-btns">
+          <button data-r="cancel">${esc(cancelText)}</button>
+          <button data-r="ok" class="strong">${esc(okText)}</button>
+        </div>
+      </div>`;
+    const { wrap, close } = mountOverlay(html, 'ov-alert');
+    const inputs = [...wrap.querySelectorAll('input[data-f]')];
+    const done = (ok) => {
+      const out = {};
+      for (const inp of inputs) out[inp.dataset.f] = inp.value;
+      for (const inp of inputs) inp.value = ''; // a password doesn't stay in the page
+      close();
+      resolve(ok ? out : null);
+    };
+    wrap.querySelectorAll('[data-r]').forEach((b) => { b.onclick = () => done(b.dataset.r === 'ok'); });
+    inputs.forEach((inp, i) => {
+      inp.onkeydown = (e) => {
+        if (e.key !== 'Enter') return;
+        if (i < inputs.length - 1) inputs[i + 1].focus(); else done(true);
+      };
+    });
+    setTimeout(() => { const first = inputs.find((x) => !x.value) || inputs[0]; if (first) first.focus(); }, 50);
+  });
+}
+
 /** Full-height modal page (used for folder picker / setup guide). Returns {el, close}. */
 export function modalPage({ title, body, onClose, rightButton }) {
   const html = `

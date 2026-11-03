@@ -1,21 +1,24 @@
-// App shell: routing, library (문서), favorites, search, settings, Drive, GitHub and OneDrive sync.
+// App shell: routing, library (문서), favorites, search, settings, Drive, GitHub and other clouds' sync.
 
 import { DEFAULT_CLIENT_ID, APP_VERSION } from './config.js';
-import { settings, saveSettings, setSources, sourcesSig, library, ghLibrary, odLibrary, localFiles, docState, updateDocState, allDocStates, moveDocState, cache, idb, kv } from './store.js';
+import { settings, saveSettings, setSources, sourcesSig, library, ghLibrary, cloudLibrary, localFiles, docState, updateDocState, allDocStates, moveDocState, cache, idb, kv } from './store.js';
 import * as drive from './drive.js';
 import * as github from './github.js';
 import * as onedrive from './onedrive.js';
+import * as dropbox from './dropbox.js';
+import * as mybox from './mybox.js';
+import * as webdav from './webdav.js';
+import { AuthError, NetworkError, NotFoundError, BusyError, MAX_FOLDERS as MAX_CLOUD_FOLDERS, newBudget } from './cloud.js';
 import { makeCover, openPdf, extractText } from './pdf.js';
 import { Viewer } from './viewer.js';
 import { icon, hydrateIcons, LOGO } from './icons.js';
-import { $, $$, esc, toast, actionSheet, dialog, modalPage, fmtDate, fmtAgo, fmtSize, coverColor } from './ui.js';
+import { $, $$, esc, toast, actionSheet, dialog, formDialog, modalPage, fmtDate, fmtAgo, fmtSize, coverColor } from './ui.js';
 import { t, LANGS, applyLang, currentLang } from './i18n.js';
 import { ocrSupported, ocrOn, loadOcr, indexDoc, doneCount, findAll } from './ocr.js';
 import { base64Of } from './export.js';
 
 if (!settings.clientId && DEFAULT_CLIENT_ID) saveSettings({ clientId: DEFAULT_CLIENT_ID });
 settings.ghRepos = github.cleanRepos(settings.ghRepos);
-settings.odFolders = cleanOdFolders(settings.odFolders);
 
 // Defense in depth: the app never uses WebRTC, and WebRTC traffic isn't covered by the CSP or the
 // app's network allowlist, so take it away from any script that might ever get in.
@@ -49,16 +52,16 @@ function snapshot() {
 }
 
 function demoVisible() {
-  return !drive.isConnected() && !settings.ghRepos.length && !odOn() && !kv.get('hideDemo', false);
+  return !drive.isConnected() && !settings.ghRepos.length && !anyCloudOn() && !kv.get('hideDemo', false);
 }
 
-/** Notes from somewhere else that the app downloads: Google Drive, GitHub or OneDrive. */
-const remote = (f) => f.source === 'drive' || f.source === 'github' || f.source === 'onedrive';
+/** Notes from somewhere else that the app downloads: Google Drive, GitHub or another cloud. */
+const remote = (f) => f.source === 'drive' || f.source === 'github' || !!cloudOf(f);
 /** Whether a remote note can be downloaded right now. */
-const canFetch = (f) => (f.source === 'github' ? navigator.onLine : f.source === 'onedrive' ? odUsable() : driveUsable());
+const canFetch = (f) => (f.source === 'github' ? navigator.onLine : cloudOf(f) ? cloudUsable(f.source) : driveUsable());
 function fetchRemote(f, opts = {}) {
   if (f.source === 'github') return github.download(f, opts);
-  if (f.source === 'onedrive') return onedrive.download(f, opts);
+  if (cloudOf(f)) return CLOUDS[f.source].download(f, opts);
   return drive.download(f.id, { size: f.size, acct: f.acct || '', ...opts });
 }
 
@@ -70,8 +73,14 @@ function libData() {
   for (const [id, f] of Object.entries(gh.folders || {})) {
     ghFolders[id] = f.relTag ? { ...f, name: t('ghReleases', { tag: f.relTag }) } : f;
   }
-  const od = odLibrary.get();
-  return { folders: { ...lib.folders, ...ghFolders, ...(od.folders || {}) }, files: { ...lib.files, ...(gh.files || {}), ...(od.files || {}) } };
+  const folders = { ...lib.folders, ...ghFolders };
+  const files = { ...lib.files, ...(gh.files || {}) };
+  for (const k of CLOUD_KEYS) {
+    const c = cloudLibrary.get(k);
+    Object.assign(folders, c.folders || {});
+    Object.assign(files, c.files || {});
+  }
+  return { folders, files };
 }
 
 /**
@@ -95,7 +104,7 @@ let libMemo = { key: null, folders: null, files: null };
 function memoKey() {
   let raw = [];
   try { raw = ['library', 'local', 'hidden', 'hideDemo', 'connected'].map((k) => localStorage.getItem('gnv.' + k)); } catch { /* storage off */ }
-  return [...raw, ghLibrary.get(), settings.ghRepos.length, odLibrary.get(), settings.odFolders.length, currentLang()];
+  return [...raw, ghLibrary.get(), settings.ghRepos.length, ...CLOUD_KEYS.map((k) => cloudLibrary.get(k)), ...CLOUD_KEYS.map((k) => cloudFolders(k).length), currentLang()];
 }
 function memoFresh() {
   const key = memoKey();
@@ -251,12 +260,12 @@ async function getPdf(f, onProgress) {
 let storageFullWarned = false;
 async function cachePdf(f, blob) {
   if (f.source === 'github' && !ghLibrary.get().files[f.id]) return false; // its repository was removed meanwhile
-  if (f.source === 'onedrive' && !odLibrary.get().files[f.id]) return false; // its folder was removed meanwhile
+  if (cloudOf(f) && !cloudLibrary.get(f.source).files[f.id]) return false; // its folder was removed meanwhile
   try {
     await cache.putPdf(f.id, blob, f.modifiedTime);
     // Disconnected or removed while it was being written: it doesn't stay.
-    const od = odLibrary.get();
-    if ((f.source === 'github' && !ghLibrary.get().files[f.id]) || (f.source === 'onedrive' && !od.files[f.id] && !(od.pending || {})[f.id])) {
+    const c = cloudOf(f) ? cloudLibrary.get(f.source) : null;
+    if ((f.source === 'github' && !ghLibrary.get().files[f.id]) || (c && !c.files[f.id] && !(c.pending || {})[f.id])) {
       await cache.remove(f.id).catch(() => {});
       return false;
     }
@@ -375,10 +384,10 @@ async function prefetch() {
   try {
     const files = sortItems(Object.values(allFiles()).filter(remote));
     let driveFailed = false; // signed out: the GitHub notes can still come
-    let odFailed = false;
+    const cloudFailed = new Set(); // clouds signed out meanwhile
     for (const f of files) {
       if (cache.isFresh(f)) { queueCover(f); continue; }
-      if (!canAutoDownload() || !canFetch(f) || (driveFailed && f.source === 'drive') || (odFailed && f.source === 'onedrive')) continue;
+      if (!canAutoDownload() || !canFetch(f) || (driveFailed && f.source === 'drive') || cloudFailed.has(f.source)) continue;
       if (f.source === 'github' && f.size > GH_PREFETCH_MAX) continue; // someone else's big file: only when opened
       status.detail = t('downloadingNote', { name: f.name });
       renderStatus();
@@ -390,7 +399,7 @@ async function prefetch() {
       } catch (e) {
         console.warn('prefetch failed', f.name, e);
         if (e instanceof drive.AuthError) driveFailed = true;
-        if (e instanceof onedrive.AuthError) odFailed = true;
+        if (e instanceof AuthError && cloudOf(f)) cloudFailed.add(f.source);
       }
     }
   } finally {
@@ -432,7 +441,7 @@ let resyncPending = false; // the folders changed while a sync was running
 async function sync({ manual = false } = {}) {
   syncOthers({ manual });
   if (status.syncing) { if (sourcesSig() !== syncingSig) resyncPending = true; return; }
-  const driveWanted = manual && !settings.ghRepos.length && !odOn(); // GitHub or OneDrive alone need no Google sign-in
+  const driveWanted = manual && !settings.ghRepos.length && !anyCloudOn(); // GitHub or another cloud alone need no Google sign-in
   if (!configured()) { if (driveWanted) openSetupGuide(); return; }
   if (!drive.isConnected()) { if (driveWanted) connectDrive(); return; }
   if (!navigator.onLine) { if (manual) toast(t('offlineNow')); renderStatus(); return; }
@@ -475,7 +484,7 @@ async function sync({ manual = false } = {}) {
     sendWidget(); // names may have changed, notes may be gone
     markReauth(false);
     // Drop offline copies of notes that were deleted from Drive.
-    sweepGone((id) => !/^(local|demo|gh|od):/.test(id) && !files[id]);
+    sweepGone((id) => !/^(local|demo|gh):/.test(id) && !CLOUD_ID.test(id) && !files[id]);
     if (currentRoute && !currentRoute.doc) render({ keepScroll: true });
     offerNewVersion(files);
     pushBackgroundConfig({ listed: true, failed });
@@ -671,88 +680,122 @@ async function removeRepo(i) {
   render({ keepScroll: true });
 }
 
-// ---------------------------------------------------------------------- OneDrive
-const OD_FULL_EVERY = 24 * 3600_000; // read every folder in full once a day, in case a change was missed
-let odResync = false;
+// ---------------------------------------------------------------------- other clouds
+// OneDrive, Dropbox, NAVER MYBOX and WebDAV, all read only and all in the Android app. Each cloud
+// module (see cloud.js) knows its own API; what's here is shared: chosen folders, the stored
+// library of each cloud, when to look, and what to do with what was found.
+const CLOUDS = { onedrive, dropbox, mybox, webdav };
+const CLOUD_KEYS = Object.keys(CLOUDS);
+const CLOUD_FULL_EVERY = 24 * 3600_000; // with a changes list: still read in full once a day
+const cloudResync = {};
+const cloudSigningIn = {};
+status.cloudSyncing = {};
+status.cloudError = {};
+settings.clouds = cleanClouds(settings.clouds);
 
-/** OneDrive folders chosen (whether or not the account still works). */
-function odOn() {
-  return settings.odFolders.length > 0 && !!onedrive.account();
+const cloudOf = (f) => (f && CLOUDS[f.source] ? f.source : null);
+/** Which cloud a folder of the library belongs to (by its id's prefix). */
+const cloudKeyOfFolder = (d) => CLOUD_KEYS.find((k) => d && typeof d.id === 'string' && d.id.startsWith(CLOUDS[k].PREFIX + 'f:'));
+/** Ids of notes and folders of the other clouds ('od:…', 'odf:…', 'dbx:…'…). */
+const CLOUD_ID = new RegExp('^(' + CLOUD_KEYS.map((k) => CLOUDS[k].PREFIX + 'f?').join('|') + '):');
+const fileId = (k, rid) => CLOUDS[k].PREFIX + ':' + rid;
+const folderId = (k, rid) => CLOUDS[k].PREFIX + 'f:' + rid;
+const isCloudFile = (k, id) => id.startsWith(CLOUDS[k].PREFIX + ':');
+
+function cloudFolders(k) {
+  const all = settings.clouds && typeof settings.clouds === 'object' ? settings.clouds : {};
+  return Array.isArray(all[k]) ? all[k] : [];
 }
-function odUsable() {
-  const a = onedrive.account();
-  return navigator.onLine && !!a && !a.reauth;
+function setCloudFolders(k, list) {
+  saveSettings({ clouds: { ...(settings.clouds || {}), [k]: cleanCloudFolders(list) } });
 }
-function cleanOdFolders(list) {
+function cleanCloudFolders(list) {
   if (!Array.isArray(list)) return [];
   const seen = new Set();
   const out = [];
   for (const x of list) {
-    if (!x || typeof x.id !== 'string' || !/^[A-Za-z0-9!._-]{1,200}$/.test(x.id) || seen.has(x.id)) continue;
+    if (!x || typeof x.id !== 'string' || !x.id || x.id.length > 1000 || seen.has(x.id)) continue;
     seen.add(x.id);
     out.push({ id: x.id, name: String(x.name || '').slice(0, 200) });
   }
-  return out.slice(0, onedrive.MAX_FOLDERS);
+  return out.slice(0, MAX_CLOUD_FOLDERS);
 }
-const odSig = () => settings.odFolders.map((x) => x.id).join('\n');
+function cleanClouds(all) {
+  const out = {};
+  for (const k of CLOUD_KEYS) if (all && Array.isArray(all[k])) out[k] = cleanCloudFolders(all[k]);
+  return out;
+}
+const cloudSig = (k) => cloudFolders(k).map((x) => x.id).join('\n');
 
-/** A OneDrive problem worth a red chip (being offline or OneDrive being busy pass by themselves). */
-function odProblem() {
-  if (!odOn()) return '';
-  const a = onedrive.account();
-  if (a && a.reauth) return t('odReauth');
-  if (status.odError) return status.odError;
-  const errs = odLibrary.get().errors || {};
-  const x = settings.odFolders.find((y) => errs[y.id] && !errs[y.id].quiet);
+/** This cloud's folders are chosen (whether or not its account still works). */
+function cloudOn(k) {
+  return cloudFolders(k).length > 0 && !!CLOUDS[k].account();
+}
+const anyCloudOn = () => CLOUD_KEYS.some(cloudOn);
+function cloudUsable(k) {
+  const a = CLOUDS[k].account();
+  return navigator.onLine && !!a && !a.reauth;
+}
+const reauthText = (k) => (k === 'mybox' ? t('myboxReauth') : k === 'webdav' ? t('webdavReauth') : t('cloudReauth', { name: CLOUDS[k].label() }));
+
+/** A problem worth a red chip (being offline or the cloud being busy pass by themselves). */
+function cloudProblem(k) {
+  if (!cloudOn(k)) return '';
+  const a = CLOUDS[k].account();
+  if (a && a.reauth) return reauthText(k);
+  if (status.cloudError[k]) return status.cloudError[k];
+  const errs = cloudLibrary.get(k).errors || {};
+  const x = cloudFolders(k).find((y) => errs[y.id] && !errs[y.id].quiet);
   if (!x) return '';
-  return errs[x.id].gone ? t('odFolderGoneName', { name: x.name }) : errs[x.id].msg;
+  return errs[x.id].gone ? t('cloudFolderGoneName', { name: x.name, cloud: CLOUDS[k].label() }) : errs[x.id].msg;
 }
-
-/** Whether anything in the changes list touches the notes or folders the app knows of. */
-function odRelevant(items, lib) {
-  const known = new Set(settings.odFolders.map((x) => x.id));
-  for (const id of Object.keys(lib.folders || {})) known.add(id.slice(4)); // 'odf:'
-  for (const f of Object.values(lib.files || {})) known.add(f.od);
-  return items.some((it) => it && (known.has(it.id) || (it.parentReference && known.has(it.parentReference.id))));
+function anyCloudProblem() {
+  for (const k of CLOUD_KEYS) { const p = cloudProblem(k); if (p) return { k, p }; }
+  return null;
 }
 
 /**
- * Every chosen folder read in full. One that can't be read keeps what was seen last time (gone:
- * its notes go). {folders, files, errors: {folder id: {msg, quiet}}, truncated}.
+ * Every chosen folder of one cloud read in full. One that can't be read keeps what was seen last
+ * time (gone: its notes go). {folders, files, errors: {folder id: {msg, quiet, gone}}, truncated}.
  */
-async function readOnedrive(chosen, prev) {
+async function readCloud(k, chosen, prev) {
+  const mod = CLOUDS[k];
   const folders = {};
   const files = {};
   const errors = {};
   let truncated = false;
-  const budget = onedrive.newBudget();
+  const budget = newBudget();
   const failed = [];
   const partial = new Set(); // folders not read in full (the limits): what was in them stays
   for (const c of chosen) {
-    const rootId = 'odf:' + c.id;
-    folders[rootId] = { id: rootId, name: c.name, parent: ROOT, odRoot: c.id, modifiedTime: '' };
+    const rootKey = folderId(k, c.id);
+    folders[rootKey] = { id: rootKey, name: c.name, parent: ROOT, croot: c.id, rid: c.id, modifiedTime: '' };
     try {
       // Another chosen folder inside this one is listed on its own, not twice.
       const stopAt = new Set(chosen.filter((x) => x.id !== c.id).map((x) => x.id));
-      const r = await onedrive.listTree(c.id, { stopAt, budget });
+      const r = await mod.listTree(c.id, { stopAt, budget });
       truncated = truncated || r.truncated;
-      for (const id of r.partial) partial.add('odf:' + id);
-      for (const d of r.folders) folders['odf:' + d.id] = { id: 'odf:' + d.id, name: d.name, parent: 'odf:' + d.parent, odRoot: c.id, modifiedTime: '' };
+      if (typeof r.rootPath === 'string') folders[rootKey].p = r.rootPath;
+      for (const id of r.partial) partial.add(folderId(k, id));
+      for (const d of r.folders) {
+        const id = folderId(k, d.id);
+        folders[id] = { id, name: d.name, parent: folderId(k, d.parent), croot: c.id, rid: d.id, modifiedTime: '' };
+      }
       for (const f of r.files) {
-        const id = 'od:' + f.id;
-        files[id] = { id, name: f.name.replace(/\.pdf$/i, ''), parent: 'odf:' + f.parent, modifiedTime: f.modified, size: f.size, source: 'onedrive', od: f.id, odRoot: c.id };
+        const id = fileId(k, f.id);
+        files[id] = { id, name: f.name.replace(/\.pdf$/i, ''), parent: folderId(k, f.parent), modifiedTime: f.modified, size: f.size, source: k, rid: f.id, croot: c.id };
       }
     } catch (e) {
-      if (e instanceof onedrive.AuthError) throw e;
-      const quiet = e instanceof onedrive.NetworkError || e instanceof onedrive.BusyError;
-      const gone = e instanceof onedrive.NotFoundError;
-      errors[c.id] = { msg: gone ? t('odFolderGone') : e.message || String(e), quiet, gone };
+      if (e instanceof AuthError) throw e;
+      const quiet = e instanceof NetworkError || e instanceof BusyError;
+      const gone = e instanceof NotFoundError;
+      errors[c.id] = { msg: gone ? t('cloudFolderGone', { name: mod.label() }) : e.message || String(e), quiet, gone };
       failed.push(e);
-      if (!(e instanceof onedrive.NotFoundError)) keepOdRoot(prev, c.id, folders, files);
+      if (!gone) keepCloudRoot(k, prev, c.id, folders, files);
     }
   }
   // Offline or busy for every folder: nothing was learnt, nothing is stored.
-  if (failed.length === chosen.length && failed.every((e) => e instanceof onedrive.NetworkError || e instanceof onedrive.BusyError)) throw failed[0];
+  if (failed.length === chosen.length && failed.every((e) => e instanceof NetworkError || e instanceof BusyError)) throw failed[0];
   // An incomplete list (too many files) doesn't mean the notes left out were deleted: the notes
   // below a folder that wasn't read in full stay.
   if (partial.size) {
@@ -761,19 +804,20 @@ async function readOnedrive(chosen, prev) {
       return false;
     };
     for (const f of Object.values(prev.files || {})) {
-      if (files[f.id] || !folders['odf:' + f.odRoot] || !below(f)) continue;
+      if (files[f.id] || !folders[folderId(k, f.croot)] || !below(f)) continue;
       files[f.id] = f;
       for (let p = f.parent; p && !folders[p] && prev.folders && prev.folders[p]; p = prev.folders[p].parent) folders[p] = prev.folders[p];
     }
   }
   return { folders, files, errors, truncated };
 }
+
 /**
  * What was below a chosen folder that can't be read now, by where it was (not by which chosen
  * folder listed it: a folder just chosen inside another one keeps what the outer one showed).
  */
-function keepOdRoot(prev, root, folders, files) {
-  const rootKey = 'odf:' + root;
+function keepCloudRoot(k, prev, root, folders, files) {
+  const rootKey = folderId(k, root);
   const pf = prev.folders || {};
   const under = (p) => {
     for (let n = 0; p && n < 200; n++) {
@@ -782,261 +826,328 @@ function keepOdRoot(prev, root, folders, files) {
     }
     return false;
   };
-  for (const [id, d] of Object.entries(pf)) if (id !== rootKey && !folders[id] && under(d.parent)) folders[id] = { ...d, odRoot: root };
-  for (const [id, f] of Object.entries(prev.files || {})) if (!files[id] && under(f.parent)) files[id] = { ...f, odRoot: root };
+  for (const [id, d] of Object.entries(pf)) if (id !== rootKey && !folders[id] && under(d.parent)) folders[id] = { ...d, croot: root };
+  for (const [id, f] of Object.entries(prev.files || {})) if (!files[id] && under(f.parent)) files[id] = { ...f, croot: root };
 }
 
 /**
- * Check OneDrive: usually one request (the changes since last time, across the whole drive);
- * the chosen folders are read in full only when something in them changed, they were changed,
- * once a day, or when the changes list can't go on. At most every minute (10 s when pulled down).
+ * Check one cloud. With a changes list (OneDrive, Dropbox) usually one request; the chosen folders
+ * are read in full only when something in them changed, they were changed, once a day, or when
+ * the list can't go on. Without one (MYBOX, WebDAV) they are read in full, at most every
+ * CHECK_EVERY by themselves (MANUAL_EVERY when pulled down).
  */
-async function syncOnedrive({ manual = false, force = false } = {}) {
-  const acc = onedrive.account();
-  if (!acc || !settings.odFolders.length) return;
+async function syncCloud(k, { manual = false, force = false } = {}) {
+  const mod = CLOUDS[k];
+  const acc = mod.account();
+  const chosen = cloudFolders(k);
+  if (!acc || !chosen.length) return;
   if (acc.reauth) {
-    if (manual) toast(t('odReauth'), { action: t('reconnect'), onAction: () => connectOnedrive({ reauth: true }), duration: 8000 });
+    if (manual) toast(reauthText(k), { action: t('reconnect'), onAction: () => connectCloud(k, { reauth: true }), duration: 8000 });
     renderStatus();
     return;
   }
-  if (status.odSyncing) { odResync = odResync || force || manual; return; }
-  const lib = odLibrary.get();
-  const sig = odSig();
+  if (status.cloudSyncing[k]) { cloudResync[k] = cloudResync[k] || force || manual; return; }
+  const lib = cloudLibrary.get(k);
+  const sig = cloudSig(k);
   const fresh = lib.sig === sig && lib.acct === acc.email;
-  if (!force && fresh && Date.now() - (lib.checkedAt || 0) < (manual ? 10_000 : 60_000)) return;
+  if (!force && fresh && Date.now() - (lib.checkedAt || 0) < (manual ? mod.MANUAL_EVERY : mod.CHECK_EVERY)) return;
   if (!navigator.onLine) return;
   if (settings.syncWifiOnly && !onWifi() && !manual) return;
-  status.odSyncing = true;
+  status.cloudSyncing[k] = true;
   renderStatus();
   try {
-    // A folder that couldn't be read last time is read again in full (its changes are not in the list any more).
-    const unread = Object.values(lib.errors || {}).some((x) => x && !x.gone);
-    let full = force || !fresh || unread || !lib.link || Date.now() - (lib.fullAt || 0) > OD_FULL_EVERY;
-    if (!full) {
-      try {
-        const r = await onedrive.changes(lib.link);
-        if (r.more || odRelevant(r.items, lib)) full = true;
-        else {
-          if (odSig() === sig) odLibrary.set({ ...odLibrary.get(), link: r.link, checkedAt: Date.now() });
-          status.odError = '';
-          if (manual && odProblem()) toast(odProblem(), { duration: 6000 });
-          return;
+    let link = '';
+    if (mod.changes) {
+      // A folder that couldn't be read last time is read again in full (its changes are not in the list any more).
+      const unread = Object.values(lib.errors || {}).some((x) => x && !x.gone);
+      let full = force || !fresh || unread || !lib.link || Date.now() - (lib.fullAt || 0) > CLOUD_FULL_EVERY;
+      if (!full) {
+        try {
+          const r = await mod.changes(lib.link);
+          if (r.more || mod.relevant(r.items, lib, chosen)) full = true;
+          else {
+            if (cloudSig(k) === sig) cloudLibrary.set(k, { ...cloudLibrary.get(k), link: r.link, checkedAt: Date.now() });
+            status.cloudError[k] = '';
+            if (manual && cloudProblem(k)) toast(cloudProblem(k), { duration: 6000 });
+            return;
+          }
+        } catch (e) {
+          // Too old or refused: start again from a full read (offline, busy or signed out: later).
+          if (e instanceof AuthError || e instanceof NetworkError || e instanceof BusyError) throw e;
         }
-      } catch (e) {
-        // Too old or refused: start again from a full read (offline, busy or signed out: later).
-        if (e instanceof onedrive.AuthError || e instanceof onedrive.NetworkError || e instanceof onedrive.BusyError) throw e;
-        full = true;
       }
+      // Where the changes list stands, taken before reading: what changes meanwhile shows next time.
+      link = await mod.latestLink();
     }
-    // Where the changes list stands, taken before reading: what changes meanwhile shows next time.
-    const link = await onedrive.latestLink();
     // What was there before stays where a folder can't be read now (same account only).
     const same = lib.acct === acc.email;
-    const r = await readOnedrive(settings.odFolders.slice(), same ? lib : { folders: {}, files: {} });
-    const now = onedrive.account();
-    if (odSig() !== sig || !now || now.email !== acc.email) { odResync = true; return; } // changed meanwhile
-    // A note missing from this read keeps its offline copy until a second read agrees: listing a
-    // folder isn't a snapshot (a note moved meanwhile from a folder not read yet to one already
-    // read is in neither list), and its move shows up in the changes list next time.
-    // Only a read with no folder failing and nothing cut short can confirm a note is gone.
+    const r = await readCloud(k, chosen.slice(), same ? lib : { folders: {}, files: {} });
+    const now = mod.account();
+    if (cloudSig(k) !== sig || !now || now.email !== acc.email) { cloudResync[k] = true; return; } // changed meanwhile
+    // A note missing from this read keeps its offline copy until a read where every folder was
+    // read in full agrees: listing a folder isn't a snapshot (a note moved meanwhile from a folder
+    // not read yet to one already read is in neither list).
     const complete = !Object.keys(r.errors).length && !r.truncated;
     const pending = {};
     for (const [id, f] of Object.entries(same ? lib.files || {} : {})) if (!r.files[id]) pending[id] = f;
-    if (!complete) {
-      for (const [id, f] of Object.entries(same ? lib.pending || {} : {})) if (!r.files[id] && !pending[id]) pending[id] = f;
-      // (test builds kept these as a plain list)
-      for (const id of same && Array.isArray(lib.missing) ? lib.missing : []) if (typeof id === 'string' && !r.files[id] && !pending[id]) pending[id] = { id, source: 'onedrive' };
-    }
-    odLibrary.set({ sig, acct: acc.email, folders: r.folders, files: r.files, link, fullAt: Date.now(), checkedAt: Date.now(), errors: r.errors, truncated: r.truncated, pending });
-    status.odError = '';
+    if (!complete) for (const [id, f] of Object.entries(same ? lib.pending || {} : {})) if (!r.files[id] && !pending[id]) pending[id] = f;
+    cloudLibrary.set(k, { sig, acct: acc.email, folders: r.folders, files: r.files, link, fullAt: Date.now(), checkedAt: Date.now(), errors: r.errors, truncated: r.truncated, pending });
+    status.cloudError[k] = '';
     const shown = Object.values(r.errors).find((x) => !x.quiet) || Object.values(r.errors)[0];
-    if (manual && shown) toast(odProblem() || shown.msg, { duration: 6000 });
-    else if (manual && r.truncated) toast(t('odTruncated'), { duration: 5000 });
-    sweepGone((id) => id.startsWith('od:') && !r.files[id] && !pending[id]);
+    if (manual && shown) toast(cloudProblem(k) || shown.msg, { duration: 6000 });
+    else if (manual && r.truncated) toast(t('cloudTruncated'), { duration: 5000 });
+    sweepGone((id) => isCloudFile(k, id) && !r.files[id] && !pending[id]);
     if (currentRoute && !currentRoute.doc) render({ keepScroll: true });
     offerNewVersion(r.files);
     sendWidget();
     pushBackgroundConfig();
     prefetch();
   } catch (e) {
-    if (e instanceof onedrive.AuthError) {
-      status.odError = t('odReauth');
-      if (manual) toast(t('odReauth'));
+    if (e instanceof AuthError) {
+      status.cloudError[k] = reauthText(k);
+      if (manual) toast(reauthText(k), { action: t('reconnect'), onAction: () => connectCloud(k, { reauth: true }), duration: 8000 });
       if (currentRoute && currentRoute.tab === 'settings') render({ keepScroll: true });
-    } else if (e instanceof onedrive.NetworkError || e instanceof onedrive.BusyError) {
+    } else if (e instanceof NetworkError || e instanceof BusyError) {
       if (manual) toast(e.message);
     } else {
-      status.odError = e.message || String(e);
-      if (manual) toast(status.odError);
+      status.cloudError[k] = e.message || String(e);
+      if (manual) toast(status.cloudError[k]);
     }
-    console.warn('OneDrive', e);
+    console.warn(k, e);
   } finally {
-    status.odSyncing = false;
+    status.cloudSyncing[k] = false;
     renderStatus();
-    if (odResync) { odResync = false; syncOnedrive({ force: true }); }
+    if (cloudResync[k]) { cloudResync[k] = false; syncCloud(k, { force: true }); }
   }
 }
 
-/** GitHub and OneDrive: neither needs Google. */
+/** GitHub and the other clouds: none needs Google. */
 function syncOthers(opts = {}) {
   syncGithub(opts);
-  syncOnedrive(opts);
+  for (const k of CLOUD_KEYS) syncCloud(k, opts);
 }
 
-let odSigningIn = false;
-/** Sign in with Microsoft; a different account than before starts with no folders. */
-async function connectOnedrive({ reauth = false } = {}) {
-  if (!onedrive.available() || odSigningIn) return;
-  const before = onedrive.account();
-  // Signed in already, no folder yet (the picker was closed): choose one, no second sign-in.
-  if (before && !before.reauth && !reauth) { addOdFolder(); return; }
+/**
+ * Connect a cloud: OneDrive and Dropbox sign in in the browser; MYBOX asks for a personal access
+ * token; WebDAV for the server address, user name and app password. A different account than
+ * before starts with no folders. Signed in already (the picker was closed): choose a folder.
+ */
+async function connectCloud(k, { reauth = false } = {}) {
+  const mod = CLOUDS[k];
+  if (!mod.available() || cloudSigningIn[k]) return;
+  const before = mod.account();
+  if (before && !before.reauth && !reauth) { addCloudFolder(k); return; }
   if (!navigator.onLine) { toast(t('noInternet')); return; }
-  odSigningIn = true;
+  let args = {};
+  if (k === 'mybox') {
+    const v = await formDialog({
+      title: t('myboxConnectTitle'),
+      message: t('myboxConnectMsg'),
+      fields: [{ name: 'token', label: t('myboxToken'), type: 'password', placeholder: 'mbx_pat_…' }],
+      okText: t('connect'),
+    });
+    if (!v || !v.token.trim()) return;
+    args = { token: v.token.trim() };
+  } else if (k === 'webdav') {
+    const v = await formDialog({
+      title: t('webdavConnectTitle'),
+      message: t('webdavConnectMsg'),
+      fields: [
+        { name: 'url', label: t('webdavUrl'), type: 'url', placeholder: 'https://cloud.example.com/remote.php/dav/files/me/', value: before && before.email ? 'https://' + before.email : '' },
+        { name: 'user', label: t('webdavUser'), type: 'text', value: before && before.name ? before.name : '' },
+        { name: 'pass', label: t('webdavPass'), type: 'password' },
+      ],
+      okText: t('connect'),
+    });
+    if (!v) return;
+    args = { url: v.url.trim(), user: v.user.trim(), pass: v.pass };
+  }
+  cloudSigningIn[k] = true;
   // Back from the browser: the app is still finishing the sign-in for a moment.
-  const back = () => { if (document.visibilityState === 'visible' && odSigningIn) toast(t('odSigningIn'), { duration: 15000 }); };
+  const back = () => { if (document.visibilityState === 'visible' && cloudSigningIn[k]) toast(t('cloudSigningIn', { name: mod.label() }), { duration: 15000 }); };
   document.addEventListener('visibilitychange', back);
+  if (k === 'mybox' || k === 'webdav') toast(t('cloudChecking', { name: mod.label() }), { duration: 15000 });
   let r;
   try {
-    r = await onedrive.signIn();
+    r = await mod.connect(args);
   } finally {
-    odSigningIn = false;
+    cloudSigningIn[k] = false;
     document.removeEventListener('visibilitychange', back);
   }
   if (!r.ok) {
-    if (r.error !== 'canceled') toast(r.error === 'network_error' ? t('odNetwork') : t('odSignInFailed'), { duration: 6000 });
+    if (r.error === 'canceled') return;
+    const msg = {
+      network_error: t('cloudNetwork', { name: mod.label() }),
+      unauthorized: k === 'mybox' ? t('myboxBadToken') : t('webdavBadLogin'),
+      bad_token: t('myboxBadToken'),
+      bad_url: t('webdavBadUrl'),
+      bad_login: t('webdavBadLogin'),
+      not_found: t('webdavBadUrl'),
+      tls: t('webdavTls'),
+    }[r.error] || t('cloudSignInFailed', { name: mod.label() });
+    toast(msg, { duration: 7000 });
     return;
   }
-  odAccountChanged(before);
-  status.odError = '';
-  toast(t('odConnected', { email: r.email }));
-  if (!settings.odFolders.length) addOdFolder();
-  else syncOnedrive({ force: true });
+  cloudAccountChanged(k, before);
+  toast(r.email ? t('cloudConnected', { name: mod.label(), email: r.email }) : t('cloudConnectedPlain', { name: mod.label() }));
+  if (!cloudFolders(k).length) addCloudFolder(k);
+  else syncCloud(k, { force: true });
 }
 
 /** After a sign-in: another account's folders (and notes) don't belong to this one. */
-function odAccountChanged(before) {
-  const now = onedrive.account();
-  const lib = odLibrary.get();
+function cloudAccountChanged(k, before) {
+  const now = CLOUDS[k].account();
+  const lib = cloudLibrary.get(k);
   const was = (before && before.email) || lib.acct;
   if (now && was && was.toLowerCase() !== now.email.toLowerCase()) {
-    saveSettings({ odFolders: [] });
-    odLibrary.set({ sig: '', acct: now.email, folders: {}, files: {}, link: '', fullAt: 0, checkedAt: 0, errors: {} });
-    sweepGone((id) => id.startsWith('od:'));
+    setCloudFolders(k, []);
+    cloudLibrary.clear(k);
+    sweepGone((id) => isCloudFile(k, id));
   }
-  status.odError = '';
+  status.cloudError[k] = '';
   pushBackgroundConfig();
   render({ keepScroll: true });
 }
 // Signed in after the app was restarted (Android closed it while the browser was open).
-window.__gnvMsChanged = () => {
-  odAccountChanged(null);
-  const a = onedrive.account();
+function cloudSignedInLater(k) {
+  cloudAccountChanged(k, null);
+  const a = CLOUDS[k].account();
   if (!a) return;
-  toast(t('odConnected', { email: a.email }));
-  if (!settings.odFolders.length) addOdFolder();
-  else syncOnedrive({ force: true });
-};
+  toast(a.email ? t('cloudConnected', { name: CLOUDS[k].label(), email: a.email }) : t('cloudConnectedPlain', { name: CLOUDS[k].label() }));
+  if (!cloudFolders(k).length) addCloudFolder(k);
+  else syncCloud(k, { force: true });
+}
+window.__gnvMsChanged = () => cloudSignedInLater('onedrive');
+window.__gnvCloudChanged = (k) => { if (CLOUDS[k]) cloudSignedInLater(k); };
 
-async function disconnectOnedrive() {
-  const ok = await dialog({ title: t('odDisconnectTitle'), message: t('odDisconnectMsg'), okText: t('disconnect'), danger: true });
+async function disconnectCloud(k) {
+  const mod = CLOUDS[k];
+  const ok = await dialog({ title: t('cloudDisconnectTitle', { name: mod.label() }), message: t('cloudDisconnectMsg') + '\n' + t('cloudRevoke_' + k), okText: t('disconnect'), danger: true });
   if (!ok) return;
-  onedrive.signOut();
-  saveSettings({ odFolders: [] });
-  odLibrary.set({ sig: '', acct: '', folders: {}, files: {}, link: '', fullAt: 0, checkedAt: 0, errors: {} });
-  status.odError = '';
-  sweepGone((id) => id.startsWith('od:')); // its offline copies go too
+  mod.signOut();
+  setCloudFolders(k, []);
+  cloudLibrary.clear(k);
+  status.cloudError[k] = '';
+  sweepGone((id) => isCloudFile(k, id)); // its offline copies go too
   pushBackgroundConfig();
   sendWidget();
   render({ keepScroll: true });
 }
 
-function addOdFolder() {
-  if (settings.odFolders.length >= onedrive.MAX_FOLDERS) { toast(t('odTooMany', { n: onedrive.MAX_FOLDERS })); return; }
-  const suggestions = onedrive.findNoteFolders().catch(() => []);
+function addCloudFolder(k) {
+  const mod = CLOUDS[k];
+  if (cloudFolders(k).length >= MAX_CLOUD_FOLDERS) { toast(t('cloudTooMany', { n: MAX_CLOUD_FOLDERS, name: mod.label() })); return; }
+  const suggestions = mod.findNoteFolders().catch(() => []);
   openFolderPicker(suggestions, null, {
     provider: {
-      rootName: 'OneDrive',
-      list: (id) => onedrive.listFolders(id),
-      isAuthError: (e) => e instanceof onedrive.AuthError,
-      onAuthError: () => { status.odError = t('odReauth'); },
+      rootName: mod.rootName(),
+      list: (id) => mod.listFolders(id),
+      isAuthError: (e) => e instanceof AuthError,
+      onAuthError: () => { status.cloudError[k] = reauthText(k); },
       choose: (f) => {
-        if (settings.odFolders.some((x) => x.id === f.id)) { toast(t('folderAlready', { name: f.name })); return false; }
-        if (settings.odFolders.length >= onedrive.MAX_FOLDERS) { toast(t('odTooMany', { n: onedrive.MAX_FOLDERS })); return false; }
-        saveSettings({ odFolders: cleanOdFolders([...settings.odFolders, { id: f.id, name: f.name }]) });
+        const list = cloudFolders(k);
+        if (list.some((x) => x.id === f.id)) { toast(t('folderAlready', { name: f.name })); return false; }
+        if (list.length >= MAX_CLOUD_FOLDERS) { toast(t('cloudTooMany', { n: MAX_CLOUD_FOLDERS, name: mod.label() })); return false; }
+        setCloudFolders(k, [...list, { id: f.id, name: f.name }]);
         toast(t('syncingFolder', { name: f.name }));
         render({ keepScroll: true });
-        syncOnedrive({ force: true, manual: true });
+        syncCloud(k, { force: true, manual: true });
         return true;
       },
     },
   });
 }
 
-function odFolderMenu(i) {
-  const x = settings.odFolders[i];
+function cloudFolderMenu(k, i) {
+  const x = cloudFolders(k)[i];
   if (!x) return;
-  const acc = onedrive.account();
+  const acc = CLOUDS[k].account();
   actionSheet({
     title: x.name,
-    subtitle: acc ? 'OneDrive · ' + acc.email : 'OneDrive',
+    subtitle: CLOUDS[k].label() + (acc && acc.email ? ' · ' + acc.email : ''),
     items: [
-      { label: t('syncNow'), icon: 'sync', onClick: () => syncOnedrive({ force: true, manual: true }) },
-      { label: t('removeFolder'), icon: 'trash', danger: true, onClick: () => removeOdFolder(x) },
+      { label: t('syncNow'), icon: 'sync', onClick: () => syncCloud(k, { force: true, manual: true }) },
+      { label: t('removeFolder'), icon: 'trash', danger: true, onClick: () => removeCloudFolder(k, x) },
     ],
   });
 }
 
-async function removeOdFolder(x) {
-  const ok = await dialog({ title: t('removeFolder'), message: t('odRemoveMsg', { name: x.name }), okText: t('removeFolder'), danger: true });
-  if (!ok || !settings.odFolders.includes(x)) return;
-  saveSettings({ odFolders: settings.odFolders.filter((y) => y !== x) });
-  const lib = odLibrary.get();
-  const keep = (map) => Object.fromEntries(Object.entries(map || {}).filter(([, v]) => v.odRoot !== x.id));
+async function removeCloudFolder(k, x) {
+  const ok = await dialog({ title: t('removeFolder'), message: t('cloudRemoveMsg', { name: x.name, cloud: CLOUDS[k].label() }), okText: t('removeFolder'), danger: true });
+  if (!ok || !cloudFolders(k).some((y) => y.id === x.id)) return;
+  setCloudFolders(k, cloudFolders(k).filter((y) => y.id !== x.id));
+  const lib = cloudLibrary.get(k);
+  const keep = (map) => Object.fromEntries(Object.entries(map || {}).filter(([, v]) => v.croot !== x.id));
   const errors = { ...(lib.errors || {}) };
   delete errors[x.id];
   // Its notes leave the list now; the next check reads the others again (a folder around it may
   // be chosen too and show the same notes), and only then are offline copies of what's gone deleted.
-  odLibrary.set({ ...lib, sig: odSig(), folders: keep(lib.folders), files: keep(lib.files), errors, fullAt: 0 });
-  if (!settings.odFolders.length) sweepGone((id) => id.startsWith('od:')); // nothing left to show them
+  cloudLibrary.set(k, { ...lib, sig: cloudSig(k), folders: keep(lib.folders), files: keep(lib.files), errors, fullAt: 0 });
+  if (!cloudFolders(k).length) sweepGone((id) => isCloudFile(k, id)); // nothing left to show them
   pushBackgroundConfig();
   sendWidget();
   render({ keepScroll: true });
-  syncOnedrive({ force: true });
+  syncCloud(k, { force: true });
 }
 
-/** Settings → OneDrive (only in the Android app, once it is registered with Microsoft). */
-function onedriveSection() {
-  if (!onedrive.available()) return '';
-  const acc = onedrive.account();
-  const errs = odLibrary.get().errors || {};
-  const rowErr = (x) => {
-    const e = errs[x.id];
-    return e ? `<small class="${e.quiet ? '' : 'err'}">${esc(e.msg)}</small>` : '';
-  };
-  return `
-      <h3 class="sechead">OneDrive</h3>
-      <div class="glist">
+/** Which clouds can be added here (in the Android app; OneDrive and Dropbox once registered). */
+const addableClouds = () => CLOUD_KEYS.filter((k) => CLOUDS[k].available() && !CLOUDS[k].account());
+
+function addCloud() {
+  const ks = addableClouds();
+  if (!ks.length) return;
+  if (ks.length === 1) { connectCloud(ks[0]); return; }
+  actionSheet({
+    title: t('cloudAddTitle'),
+    subtitle: t('cloudAddSub'),
+    items: ks.map((k) => ({ label: t('cloudPick_' + k), icon: 'cloud', onClick: () => connectCloud(k) })),
+  });
+}
+
+/** Settings → 다른 클라우드: each connected cloud with its folders, and a row to add one. */
+function cloudsSection() {
+  const shown = CLOUD_KEYS.filter((k) => CLOUDS[k].available() && CLOUDS[k].account());
+  const canAdd = addableClouds().length > 0;
+  if (!shown.length && !canAdd) return '';
+  const block = (k) => {
+    const mod = CLOUDS[k];
+    const acc = mod.account();
+    const errs = cloudLibrary.get(k).errors || {};
+    const rowErr = (x) => {
+      const e = errs[x.id];
+      return e ? `<small class="${e.quiet ? '' : 'err'}">${esc(e.msg)}</small>` : '';
+    };
+    return `
         <div class="glist-row">
           <span class="glist-ic blue">${icon('cloud')}</span>
-          <span class="glist-label">${acc ? esc(acc.email || t('connected')) : t('odConnectLabel')}${acc && acc.reauth ? `<small class="err">${t('odReauth')}</small>` : `<small>${acc ? esc(acc.name || 'Microsoft') : t('odConnectSub')}</small>`}</span>
-          <button class="pill-btn ${acc && !acc.reauth ? 'ghost' : ''}" data-a="${acc && !acc.reauth ? 'oddisconnect' : 'odconnect'}">${acc ? (acc.reauth ? t('reconnect') : t('disconnect')) : t('connect')}</button>
+          <span class="glist-label">${esc(mod.label())}${acc.reauth ? `<small class="err">${esc(reauthText(k))}</small>` : `<small>${esc([acc.email, acc.name && acc.name !== acc.email ? acc.name : ''].filter(Boolean).join(' · '))}</small>`}</span>
+          <button class="pill-btn ${acc.reauth ? '' : 'ghost'}" data-a="${acc.reauth ? 'cloudconnect' : 'clouddisconnect'}" data-k="${k}">${acc.reauth ? t('reconnect') : t('disconnect')}</button>
         </div>
-        ${acc ? settings.odFolders.map((x, i) => `
-        <button class="glist-row" data-a="odmenu" data-i="${i}">
+        ${cloudFolders(k).map((x, i) => `
+        <button class="glist-row" data-a="cloudmenu" data-k="${k}" data-i="${i}">
           <span class="glist-ic blue">${icon('folder')}</span>
           <span class="glist-label">${esc(x.name)}<small>${t('noteFolder')}</small>${rowErr(x)}</span>${icon('chevronRight', 'chev')}
-        </button>`).join('') + `
-        <button class="glist-row" data-a="odadd" ${acc.reauth ? 'disabled' : ''}>
+        </button>`).join('')}
+        <button class="glist-row" data-a="cloudadd" data-k="${k}" ${acc.reauth ? 'disabled' : ''}>
           <span class="glist-ic green">${icon('plus')}</span>
-          <span class="glist-label">${t('addFolder')}<small>${t('odAddSub')}</small></span>
+          <span class="glist-label">${t('addFolder')}<small>${t('cloudAddFolderSub', { name: mod.label() })}</small></span>
         </button>
         ${acc.reauth ? `
-        <button class="glist-row danger" data-a="oddisconnect">
+        <button class="glist-row danger" data-a="clouddisconnect" data-k="${k}">
           <span class="glist-ic red">${icon('x')}</span>
           <span class="glist-label">${t('disconnect')}</span>
-        </button>` : ''}` : ''}
-      </div>
-      <p class="muted small pad">${t('odNote')}</p>`;
+        </button>` : ''}`;
+  };
+  return `
+      <h3 class="sechead">${t('cloudsTitle')}</h3>
+      ${shown.map((k) => `<div class="glist">${block(k)}</div>`).join('<div class="glist-gap"></div>')}
+      ${canAdd ? `${shown.length ? '<div class="glist-gap"></div>' : ''}<div class="glist">
+        <button class="glist-row" data-a="cloudnew">
+          <span class="glist-ic blue">${icon('cloud')}</span>
+          <span class="glist-label">${t('cloudAddTitle')}<small>${esc(addableClouds().map((k) => CLOUDS[k].label()).join(' · '))}</small></span>${icon('chevronRight', 'chev')}
+        </button>
+      </div>` : ''}
+      <p class="muted small pad">${t('cloudsNote')}</p>`;
 }
 
 // ---------------------------------------------------------------------- Drive: changes only
@@ -1394,22 +1505,24 @@ function render({ keepScroll = false } = {}) {
 /** Short sync state for the header chip (tap it to sync now). */
 function statusLine() {
   const warn = (ic, text) => `<span class="warn">${icon(ic)}<span>${esc(text)}</span></span>`;
-  const ghOnly = !drive.isConnected() && (settings.ghRepos.length > 0 || odOn()); // GitHub or OneDrive without Google
+  const ghOnly = !drive.isConnected() && (settings.ghRepos.length > 0 || anyCloudOn()); // GitHub or other clouds without Google
   // Not set up / not connected: the banner right below explains it, so the chip is icon-only.
   if (!configured() && !ghOnly) return `<span class="warn" title="${t('chipNotSetUp')}">${icon('cloudOff')}</span>`;
-  if (status.syncing || status.ghSyncing || status.odSyncing) return `<span class="spinner sm"></span><span>${status.detail ? t('chipDownloading') : t('chipSyncing')}</span>`;
+  if (status.syncing || status.ghSyncing || CLOUD_KEYS.some((k) => status.cloudSyncing[k])) return `<span class="spinner sm"></span><span>${status.detail ? t('chipDownloading') : t('chipSyncing')}</span>`;
   if (!navigator.onLine) return `${icon('cloudOff')}<span>${t('chipOffline')}</span>`;
   if (status.waitWifi && settings.syncWifiOnly && !onWifi()) return `${icon('wifi')}<span>${t('chipWaitWifi')}</span>`;
   if (ghOnly) {
-    if (odProblem()) return warn('cloudOff', odProblem() === t('odReauth') ? t('reconnect') : t('chipFailed'));
+    const cp = anyCloudProblem();
+    if (cp) return warn('cloudOff', cp.p === reauthText(cp.k) ? t('reconnect') : t('chipFailed'));
     if (ghProblem()) return warn('cloudOff', t('chipFailed'));
-    const at = Math.max(settings.ghRepos.length ? ghLibrary.get().checkedAt || 0 : 0, odOn() ? odLibrary.get().checkedAt || 0 : 0);
+    const at = Math.max(settings.ghRepos.length ? ghLibrary.get().checkedAt || 0 : 0, ...CLOUD_KEYS.map((k) => (cloudOn(k) ? cloudLibrary.get(k).checkedAt || 0 : 0)));
     return `${icon('sync')}<span>${at ? esc(fmtAgo(at)) : t('sync')}</span>`;
   }
   if (!drive.isConnected()) return `<span class="warn" title="${t('chipNotConnected')}">${icon('cloudOff')}</span>`;
   if (status.reauth) return warn('cloudOff', t('reconnect'));
   if (status.error) return warn('cloudOff', t('chipFailed'));
-  if (odProblem()) return warn('cloudOff', odProblem() === t('odReauth') ? t('reconnect') : t('chipFailed'));
+  const cp = anyCloudProblem();
+  if (cp) return warn('cloudOff', cp.p === reauthText(cp.k) ? t('reconnect') : t('chipFailed'));
   const lib = snapshot();
   return `${icon('sync')}<span>${lib.syncedAt ? esc(fmtAgo(lib.syncedAt)) : t('sync')}</span>`;
 }
@@ -1427,7 +1540,7 @@ function renderStatus() {
 }
 
 function bannerHTML() {
-  const orGithub = `${onedrive.available() ? `<button class="banner-alt" data-a="odconnect">${icon('cloud')}<span>${t('odInstead')}</span></button>` : ''}<button class="banner-alt" data-a="ghadd">${icon('branch')}<span>${t('ghInstead')}</span></button>`;
+  const orGithub = `${addableClouds().length ? `<button class="banner-alt" data-a="cloudnew">${icon('cloud')}<span>${t('cloudInstead')}</span></button>` : ''}<button class="banner-alt" data-a="ghadd">${icon('branch')}<span>${t('ghInstead')}</span></button>`;
   if (!configured() && !settings.ghRepos.length) {
     return `<div class="banner">
       <div class="banner-ic">${icon('google')}</div>
@@ -1435,7 +1548,7 @@ function bannerHTML() {
       <button class="pill-btn" data-a="setup">${t('setUp')}</button>${orGithub}</div>`;
   }
   if (!drive.isConnected()) {
-    if (settings.ghRepos.length || odOn()) return '';
+    if (settings.ghRepos.length || anyCloudOn()) return '';
     return `<div class="banner">
       <div class="banner-ic">${icon('google')}</div>
       <div class="banner-txt"><b>${t('bannerConnectTitle')}</b><p>${t('bannerConnectText')}</p></div>
@@ -1468,11 +1581,11 @@ function folderSVG(color = 'var(--folder)') {
 function folderCell(f) {
   const n = countIn(f.id);
   const top = f.parent === ROOT;
-  const special = f.id === LOCAL_FOLDER ? icon('phone') : f.id === DEMO_FOLDER ? icon('star') : f.repo && top ? icon('branch') : f.odRoot && top ? icon('cloud') : '';
+  const special = f.id === LOCAL_FOLDER ? icon('phone') : f.id === DEMO_FOLDER ? icon('star') : f.repo && top ? icon('branch') : f.croot && top ? icon('cloud') : '';
   return `<a class="item folder" data-fid="${esc(f.id)}" href="#/docs/${encodeURIComponent(f.id)}">
     <div class="thumb"><span class="selmark">${icon('check')}</span>${folderSVG(f.id === DEMO_FOLDER ? 'var(--folder-demo)' : 'var(--folder)')}${special ? `<span class="folder-badge">${special}</span>` : ''}</div>
-    <div class="name"><span>${esc(f.name)}</span>${f.repo && top ? `<span class="sr-only"> · ${t('ghFolderLabel')}</span>` : f.odRoot && top ? `<span class="sr-only"> · ${t('odFolderLabel')}</span>` : ''}</div>
-    <div class="meta">${t('itemsCount', { n })}</div>
+    <div class="name"><span>${esc(f.name)}</span>${f.repo && top ? `<span class="sr-only"> · ${t('ghFolderLabel')}</span>` : f.croot && top && CLOUDS[cloudKeyOfFolder(f)] ? `<span class="sr-only"> · ${esc(t('cloudFolderLabel', { name: CLOUDS[cloudKeyOfFolder(f)].label() }))}</span>` : ''}</div>
+    <div class="meta">${f.croot && top && CLOUDS[cloudKeyOfFolder(f)] ? esc(CLOUDS[cloudKeyOfFolder(f)].label()) + ' · ' : ''}${t('itemsCount', { n })}</div>
   </a>`;
 }
 
@@ -1615,13 +1728,13 @@ async function confirmDelete(ids) {
   if (!items.length) return false;
   const isLocal = (x) => x.source === 'local' || x.id === LOCAL_FOLDER;
   const isGithub = (x) => !!x.repo;
-  const isOnedrive = (x) => x.source === 'onedrive' || !!x.odRoot;
-  const isDrive = (x) => !isGithub(x) && !isOnedrive(x) && (x.source === 'drive' || (!x.virtual && !x.source));
+  const isCloud = (x) => !!cloudOf(x) || !!x.croot;
+  const isDrive = (x) => !isGithub(x) && !isCloud(x) && (x.source === 'drive' || (!x.virtual && !x.source));
   const lines = [];
   if (items.some(isLocal)) lines.push(t('delLocalLine'));
   if (items.some(isDrive)) lines.push(t('delDriveLine'));
   if (items.some(isGithub)) lines.push(t('delGithubLine'));
-  if (items.some(isOnedrive)) lines.push(t('delOnedriveLine'));
+  if (items.some(isCloud)) lines.push(t('delCloudLine'));
   const title = items.length === 1 ? t('delOneTitle', { name: items[0].name }) : t('delManyTitle', { n: items.length });
   if (!(await dialog({ title, message: lines.join('\n'), okText: t('delete'), danger: true }))) return false;
   await deleteItems(items);
@@ -1639,7 +1752,7 @@ function hiddenEntries() {
     if (folder && v === true) out.push({ id, kind: 'folder', name: folder.name, parent: folder.parent, modifiedTime: folder.modifiedTime });
     else if (file && isHiddenItem(file, hidden)) out.push({ id, kind: 'file', name: file.name, parent: file.parent, modifiedTime: file.modifiedTime });
   }
-  if (kv.get('hideDemo', false) && !drive.isConnected() && !settings.ghRepos.length && !odOn()) out.push({ id: DEMO_FOLDER, kind: 'demo', name: t('folderSamples'), parent: ROOT });
+  if (kv.get('hideDemo', false) && !drive.isConnected() && !settings.ghRepos.length && !anyCloudOn()) out.push({ id: DEMO_FOLDER, kind: 'demo', name: t('folderSamples'), parent: ROOT });
   return out.sort((a, b) => a.name.localeCompare(b.name, 'ko', { numeric: true }));
 }
 
@@ -2067,7 +2180,7 @@ function renderSettings() {
         </button>`}
       </div>
 
-      ${onedriveSection()}
+      ${cloudsSection()}
 
       <h3 class="sechead">GitHub</h3>
       <div class="glist">
@@ -2626,7 +2739,7 @@ function toggleFav(id) {
 }
 
 async function downloadOne(f) {
-  if (!canFetch(f)) { toast(f.source === 'github' ? t('noInternet') : f.source === 'onedrive' ? (navigator.onLine ? t('odReauth') : t('noInternet')) : t('reconnectDrive')); return; }
+  if (!canFetch(f)) { toast(f.source === 'github' ? t('noInternet') : cloudOf(f) ? (navigator.onLine ? reauthText(f.source) : t('noInternet')) : t('reconnectDrive')); return; }
   toast(t('downloadingName', { name: f.name }));
   try {
     const blob = await fetchRemote(f);
@@ -2746,7 +2859,7 @@ async function openDoc(id, page) {
   viewer.prepare(f);
   try {
     const needDownload = remote(f) && !cache.isFresh(f);
-    const from = f.source === 'github' ? t('downloadingFromGithub') : f.source === 'onedrive' ? t('downloadingFromOnedrive') : t('downloadingFromDrive');
+    const from = f.source === 'github' ? t('downloadingFromGithub') : cloudOf(f) ? t('downloadingFromCloud', { name: CLOUDS[f.source].label() }) : t('downloadingFromDrive');
     if (needDownload) viewer.showLoading(from, 0);
     const blob = await getPdf(f, (p) => viewer.showLoading(from, p));
     if (!viewer.meta || viewer.meta.id !== id) return;
@@ -2760,10 +2873,10 @@ async function openDoc(id, page) {
     loading.hidden = false;
     loading.innerHTML = `
       <div class="empty">${icon('cloudOff')}<b>${t('cantOpenNote')}</b><p>${esc(e.message || e)}</p>
-      <button class="pill-btn" data-retry>${e.auth || e instanceof onedrive.AuthError ? t('reconnect') : t('retry')}</button></div>`;
+      <button class="pill-btn" data-retry>${e.auth || e instanceof AuthError ? t('reconnect') : t('retry')}</button></div>`;
     $('[data-retry]', loading).onclick = () => {
       loading.innerHTML = '<div class="spinner"></div><div class="vloading-text"></div><div class="progress"><i></i></div>';
-      if (e instanceof onedrive.AuthError) { connectOnedrive({ reauth: true }); return; }
+      if (e instanceof AuthError && cloudOf(f)) { connectCloud(f.source, { reauth: true }); return; }
       if (e.auth) { sessionStorage.removeItem('gnv.silentAt'); if (!trySilentAuth()) connectDrive(); return; }
       viewer.meta = null;
       openDoc(id, page);
@@ -2791,7 +2904,7 @@ async function reloadOpenDoc(force = false) {
     let blob;
     if (force && remote(f)) {
       // Fetch first and only then replace the cached copy, so a failed download keeps it.
-      if (!canFetch(f)) throw new Error(f.source === 'github' ? t('ghNetwork') : f.source === 'onedrive' ? t('odNetwork') : t('checkConnection'));
+      if (!canFetch(f)) throw new Error(f.source === 'github' ? t('ghNetwork') : cloudOf(f) ? t('cloudNetwork', { name: CLOUDS[f.source].label() }) : t('checkConnection'));
       viewer.showLoading(t('downloadingLatest'), 0);
       blob = await fetchRemote(f, { onProgress: (p) => stillHere() && viewer.showLoading(t('downloadingLatest'), p) });
       if (await cachePdf(f, blob)) queueCover(f);
@@ -2870,10 +2983,11 @@ document.addEventListener('click', (e) => {
   else if (act === 'removeacct') removeAccount(a.dataset.acct);
   else if (act === 'ghadd') addRepo();
   else if (act === 'ghmenu') repoMenu(+a.dataset.i);
-  else if (act === 'odconnect') connectOnedrive();
-  else if (act === 'oddisconnect') disconnectOnedrive();
-  else if (act === 'odadd') addOdFolder();
-  else if (act === 'odmenu') odFolderMenu(+a.dataset.i);
+  else if (act === 'cloudnew') addCloud();
+  else if (act === 'cloudconnect' && CLOUDS[a.dataset.k]) connectCloud(a.dataset.k, { reauth: true });
+  else if (act === 'clouddisconnect' && CLOUDS[a.dataset.k]) disconnectCloud(a.dataset.k);
+  else if (act === 'cloudadd' && CLOUDS[a.dataset.k]) addCloudFolder(a.dataset.k);
+  else if (act === 'cloudmenu' && CLOUDS[a.dataset.k]) cloudFolderMenu(a.dataset.k, +a.dataset.i);
   else if (act === 'clearcache') {
     dialog({ title: t('deleteAllOffline'), message: t('deleteAllOfflineMsg'), okText: t('delete'), danger: true }).then(async (ok) => {
       if (!ok) return;
@@ -3342,14 +3456,15 @@ function pushBackgroundConfig({ clear = false, listed = false, failed = [] } = {
  */
 function backgroundOnedrive() {
   const acc = onedrive.account();
-  const lib = odLibrary.get();
-  if (!acc || acc.reauth || !settings.odFolders.length || lib.acct !== acc.email) return null;
+  const lib = cloudLibrary.get('onedrive');
+  const chosen = cloudFolders('onedrive');
+  if (!acc || acc.reauth || !chosen.length || lib.acct !== acc.email) return null;
   const shownFolders = allFolders();
-  const folders = settings.odFolders.filter((x) => shownFolders['odf:' + x.id]).map((x) => x.id);
-  for (const d of Object.values(lib.folders || {})) if (d.parent !== ROOT && shownFolders[d.id]) folders.push(d.id.slice(4));
+  const folders = chosen.filter((x) => shownFolders[folderId('onedrive', x.id)]).map((x) => x.id);
+  for (const d of Object.values(lib.folders || {})) if (d.parent !== ROOT && shownFolders[d.id]) folders.push(d.rid);
   const known = [];
-  for (const f of Object.values(lib.files || {})) known.push(github.shortHash(f.od + '\n' + f.modifiedTime));
-  return { acct: acc.email, sig: odSig(), folders, known };
+  for (const f of Object.values(lib.files || {})) known.push(github.shortHash(f.rid + '\n' + f.modifiedTime));
+  return { acct: acc.email, sig: cloudSig('onedrive'), folders, known };
 }
 
 /**
@@ -3555,16 +3670,17 @@ function boot() {
   // Copies of GitHub notes whose repository went away while they were downloading.
   const gh = ghLibrary.get().files || {};
   sweepGone((id) => id.startsWith('gh:') && !gh[id]);
-  const odl = odLibrary.get();
-  const od = odl.files || {};
-  const waiting = odl.pending || {}; // missing from a read, not confirmed gone yet: see syncOnedrive
-  const legacy = new Set(Array.isArray(odl.missing) ? odl.missing : []); // the same, as test builds stored it
-  sweepGone((id) => id.startsWith('od:') && !od[id] && !waiting[id] && !legacy.has(id));
+  for (const k of CLOUD_KEYS) {
+    const c = cloudLibrary.get(k);
+    const files = c.files || {};
+    const waiting = c.pending || {}; // missing from a read, not confirmed gone yet: see syncCloud
+    sweepGone((id) => isCloudFile(k, id) && !files[id] && !waiting[id]);
+  }
 }
 
 /** The background check announced OneDrive changes: look now. */
 function onedriveAnnounced() {
-  if (NATIVE && NATIVE.takeOnedriveChanged && NATIVE.takeOnedriveChanged()) syncOnedrive({ force: true });
+  if (NATIVE && NATIVE.takeOnedriveChanged && NATIVE.takeOnedriveChanged()) syncCloud('onedrive', { force: true });
 }
 
 /** The background check announced GitHub changes: show them now rather than at the next check. */

@@ -202,6 +202,7 @@ public class MainActivity extends ComponentActivity {
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         web.addJavascriptInterface(new Bridge(), "GNVNative");
         OneDrive.listener = odListener;
+        Cloud.listener = cloudListener;
 
         web.setWebViewClient(new WebViewClient() {
             @Override
@@ -222,6 +223,7 @@ public class MainActivity extends ComponentActivity {
                 if (path.startsWith("/bg/")) return serveBackground(path.substring("/bg/".length()));
                 if (path.equals("/gh")) return serveGitHub(u.getQueryParameter("u"));
                 if (path.equals("/od")) return serveOneDrive(u.getQueryParameter("id"));
+                if (path.equals("/cloud")) return serveCloud(u.getQueryParameter("p"), u.getQueryParameter("id"));
                 return notFound();
             }
 
@@ -349,6 +351,7 @@ public class MainActivity extends ComponentActivity {
         super.onResume();
         onScreen = true;
         OneDrive.appResumed(); // back from the browser without signing in: tell the page
+        Cloud.appResumed();
     }
 
     @Override
@@ -386,6 +389,8 @@ public class MainActivity extends ComponentActivity {
         }
         if (OneDrive.listener == odListener) OneDrive.listener = null;
         OneDrive.detach(this); // a sign-in still open answers the next page instead
+        Cloud.detach(this);
+        if (Cloud.listener == cloudListener) Cloud.listener = null;
         if (web != null) {
             root.removeView(web);
             web.destroy();
@@ -514,6 +519,34 @@ public class MainActivity extends ComponentActivity {
             if (c != null) c.disconnect();
             int code = e.code == 401 ? 401 : e.code == 404 ? 404 : 502;
             return new WebResourceResponse("text/plain", "utf-8", code, code == 401 ? "Unauthorized" : code == 404 ? "Not Found" : "Bad Gateway", new HashMap<>(), null);
+        } catch (IOException | RuntimeException e) {
+            if (c != null) c.disconnect();
+            return new WebResourceResponse("text/plain", "utf-8", 502, "Bad Gateway", new HashMap<>(), null);
+        }
+    }
+
+    /** A Dropbox, MYBOX or WebDAV file for the page, fetched with the login kept here (Cloud.openContent). */
+    private WebResourceResponse serveCloud(String cloud, String id) {
+        if (cloud == null || !Cloud.known(cloud) || id == null || id.length() > 2000) return forbidden();
+        HttpURLConnection c = null;
+        try {
+            c = Cloud.openContent(getApplicationContext(), cloud, id);
+            long length = c.getContentLengthLong();
+            if (length > MAX_GITHUB_FILE) {
+                c.disconnect();
+                return new WebResourceResponse("text/plain", "utf-8", 413, "Too Large", new HashMap<>(), null);
+            }
+            WebResourceResponse r = ok("application/pdf", c.getInputStream());
+            if (length > 0) {
+                Map<String, String> headers = new HashMap<>(r.getResponseHeaders());
+                headers.put("Content-Length", String.valueOf(length));
+                r.setResponseHeaders(headers);
+            }
+            return r;
+        } catch (Cloud.HttpError e) {
+            if (c != null) c.disconnect();
+            int code = e.code == 401 ? 401 : e.code == 404 ? 404 : e.code == 429 ? 429 : 502;
+            return new WebResourceResponse("text/plain", "utf-8", code, code == 401 ? "Unauthorized" : code == 404 ? "Not Found" : code == 429 ? "Too Many Requests" : "Bad Gateway", new HashMap<>(), null);
         } catch (IOException | RuntimeException e) {
             if (c != null) c.disconnect();
             return new WebResourceResponse("text/plain", "utf-8", 502, "Bad Gateway", new HashMap<>(), null);
@@ -803,10 +836,26 @@ public class MainActivity extends ComponentActivity {
         if (web != null) web.evaluateJavascript("window.__gnvMsChanged && window.__gnvMsChanged()", null);
     });
 
+    private final Cloud.Listener cloudListener = (cloud) -> runOnUiThread(() -> {
+        if (web != null) web.evaluateJavascript("window.__gnvCloudChanged && window.__gnvCloudChanged(" + JSONObject.quote(cloud) + ")", null);
+    });
+
+    private void sendCloud(String cb, JSONObject result) {
+        String js = "window.__gnvCloudResult && window.__gnvCloudResult(" + JSONObject.quote(cb) + ","
+                + JSONObject.quote(result.toString()) + ")";
+        runOnUiThread(() -> { if (web != null) web.evaluateJavascript(js, null); });
+    }
+
     private void sendMs(String cb, JSONObject result) {
         String js = "window.__gnvMsResult && window.__gnvMsResult(" + JSONObject.quote(cb) + ","
                 + JSONObject.quote(result.toString()) + ")";
         runOnUiThread(() -> { if (web != null) web.evaluateJavascript(js, null); });
+    }
+
+    private static JSONObject errorJson(String error) {
+        JSONObject o = new JSONObject();
+        try { o.put("error", error); } catch (Exception ignored) { /* never */ }
+        return o;
     }
 
     private class Bridge {
@@ -1046,6 +1095,43 @@ public class MainActivity extends ComponentActivity {
         public void msSignOut() {
             OneDrive.signOut(getApplicationContext());
             SyncWorker.forgetOneDrive(getApplicationContext());
+        }
+
+        // ---------------------------------------------------------------- Dropbox, MYBOX, WebDAV
+
+        /** Whether this cloud can be used ("dropbox" needs the app registered with Dropbox). */
+        @JavascriptInterface
+        public boolean cloudAvailable(String cloud) {
+            return cloud != null && Cloud.known(cloud) && Cloud.available(getApplicationContext(), cloud);
+        }
+
+        /** {name, email, reauth} of the cloud's account, or "". */
+        @JavascriptInterface
+        public String cloudAccount(String cloud) {
+            JSONObject a = cloud == null ? null : Cloud.account(getApplicationContext(), cloud);
+            return a == null ? "" : a.toString();
+        }
+
+        /** Connect (Dropbox: browser sign-in; MYBOX: {token}; WebDAV: {url,user,pass}); answer via __gnvCloudResult. */
+        @JavascriptInterface
+        public void cloudConnect(String callbackId, String cloud, String json) {
+            String cb = callbackId == null ? "" : callbackId;
+            if (cloud == null || !Cloud.known(cloud)) { sendCloud(cb, errorJson("failed")); return; }
+            runOnUiThread(() -> Cloud.connect(MainActivity.this, cloud, json, r -> sendCloud(cb, r)));
+        }
+
+        /** One read operation (see Cloud.call); answer via __gnvCloudResult. */
+        @JavascriptInterface
+        public void cloudCall(String callbackId, String cloud, String op, String json) {
+            String cb = callbackId == null ? "" : callbackId;
+            if (cloud == null || !Cloud.known(cloud) || op == null) { sendCloud(cb, errorJson("failed")); return; }
+            Cloud.call(getApplicationContext(), cloud, op, json, r -> sendCloud(cb, r));
+        }
+
+        /** Forget the cloud on this phone. */
+        @JavascriptInterface
+        public void cloudSignOut(String cloud) {
+            if (cloud != null && Cloud.known(cloud)) Cloud.signOut(getApplicationContext(), cloud);
         }
 
         /** Whether the background check announced OneDrive changes since the page last asked. */

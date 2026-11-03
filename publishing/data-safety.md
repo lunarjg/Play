@@ -4,10 +4,11 @@
 - 개발자가 운영하는 서버가 없습니다. 분석·광고·크래시 리포트 SDK는 없습니다(아래 ML Kit 진단 제외).
 - **예외 (1.12.0부터): 필기 검색(기본 꺼짐)**에 쓰는 Google **ML Kit** 글자 인식(Google Play 서비스)은, Google의 [ML Kit 데이터 공개](https://developers.google.com/ml-kit/android-data-disclosure)에 따라 진단·사용 통계용으로 기기·앱 정보와 성능 지표를 Google에 보낼 수 있습니다. 페이지 이미지와 인식된 글자는 기기 밖으로 나가지 않습니다.
 - 앱은 사용자의 Google 드라이브에서 PDF와 폴더 목록을 **읽기만** 하고, 결과를 기기 안에만 저장합니다.
-- 네트워크 통신은 Google 로그인(Play 서비스), Google Drive API, 필기 검색을 켠 경우 ML Kit(모델 다운로드·진단), 사용자가 GitHub 저장소를 추가한 경우 GitHub(1.15.0, 아래), 그리고 OneDrive를 연결한 경우 Microsoft 로그인·Microsoft Graph API(1.18.0, 아래)뿐이며, 모두 HTTPS입니다.
+- 네트워크 통신은 Google 로그인(Play 서비스), Google Drive API, 필기 검색을 켠 경우 ML Kit(모델 다운로드·진단), 사용자가 GitHub 저장소를 추가한 경우 GitHub(1.15.0, 아래), 그리고 사용자가 연결한 클라우드(OneDrive 1.18.0, Dropbox·네이버 MYBOX·WebDAV 서버 1.19.0, 아래)뿐이며, 모두 HTTPS입니다.
 - **GitHub 공개 저장소 (1.15.0부터, 선택)**: 사용자가 주소를 입력한 공개 저장소의 PDF 목록·파일을 GitHub(api.github.com, raw.githubusercontent.com, github.com)에서 **로그인 없이** 직접 받습니다. 요청에는 사용자가 입력한 저장소·파일 주소가 담기고, GitHub는 일반 웹 요청처럼 IP 주소와 User-Agent(기기 종류·Android 버전; 백그라운드 확인은 앱 이름만) 같은 요청 헤더를 받습니다. 개발자 서버를 거치지 않으며 GitHub 계정·토큰·노트·드라이브 데이터는 보내지 않습니다.
 - **Microsoft OneDrive (1.18.0부터, 선택, Android 앱)**: Microsoft 계정으로 로그인(휴대폰 브라우저, OAuth 2.0 + PKCE)하고 `Files.Read`·`User.Read`·`offline_access` 권한으로 사용자가 고른 OneDrive 폴더의 PDF를 **읽기만** 합니다. 데이터는 Microsoft 서버와 기기 사이에서만 오가며 개발자 서버를 거치지 않습니다. 갱신 토큰은 Android Keystore 키로 암호화해 앱 내부 저장소에만 둡니다. OneDrive의 변경 목록(드라이브 전체의 바뀐 항목 메타데이터)은 필요한 필드만(`$select`: id, 이름, 종류, 크기, 상위 폴더, 수정 시각, 삭제 여부) 받아 기기 안에서 고른 폴더와의 관련만 확인하고 저장하지 않습니다.
-- 계정 이메일과 이름(Google·Microsoft)은 설정 화면에 표시하는 데만 씁니다 (기기 안에만 저장).
+- **Dropbox·네이버 MYBOX·WebDAV (1.19.0부터, 선택, Android 앱)**: Dropbox는 OAuth 2.0 + PKCE(읽기 범위 files.metadata.read, files.content.read, account_info.read), MYBOX는 사용자가 직접 만든 개인 액세스 토큰, WebDAV는 사용자가 입력한 https 서버의 사용자 이름·앱 비밀번호로 연결해 고른 폴더의 PDF를 **읽기만** 합니다. 비밀 정보는 Android Keystore 키로 암호화해 앱 내부 저장소에만 두고, 모든 요청은 앱(네이티브)이 해당 서버와 직접 주고받습니다(개발자 서버 없음, WebView에도 넘기지 않음).
+- 계정 이메일과 이름(Google·Microsoft·Dropbox, WebDAV는 서버 주소와 사용자 이름)은 설정 화면에 표시하는 데만 씁니다 (기기 안에만 저장).
 - 백그라운드 동기화와 업데이트 알림도 기기 안에서 Google Drive API(와 GitHub 저장소를 추가한 경우 GitHub API, OneDrive를 연결한 경우 Microsoft Graph)를 직접 호출합니다. 알림 내용(노트 이름)은 기기 밖으로 나가지 않습니다.
 - 페이지 추출(PDF·이미지·ZIP)은 기기 안에서 만들어 휴대폰의 다운로드 폴더에 저장합니다.
 - 개요가 없는 PDF의 장 목록(1.14.0)은 PDF 글자(필기 검색을 켠 경우 인식된 글자 포함)로 기기 안에서 만들어 기기 안에만 저장합니다. AI 모델이 아니라 글자 크기·위치·번호 형식 규칙으로 찾습니다.
@@ -41,7 +42,7 @@
 - 그래서 데이터 보안 양식의 답은 **바뀌지 않습니다** (ML Kit 두 줄만 그대로).
 > 보수적으로 가려면 **앱 활동 → 기타 사용자 생성 콘텐츠(저장소 주소)**를 "수집됨, 공유 안 함, 일시적 처리 아님, 선택, 목적: 앱 기능"으로 추가하세요. 심사에서 문의가 오면 위 설명과 개인정보처리방침 2·4항을 보여 주세요.
 
-### OneDrive 연동에 새 데이터 유형을 신고하지 않는 이유 (1.18.0)
+### OneDrive(1.18.0)·Dropbox·MYBOX·WebDAV(1.19.0) 연동에 새 데이터 유형을 신고하지 않는 이유
 - Google 드라이브와 같은 구조입니다. 사용자가 직접 연결한 클라우드에서 자기 파일을 읽어 기기 안에서만 처리하고, 개발자나 제3자에게 보내지 않습니다. Microsoft는 사용자가 고른 서비스 제공자(데이터의 원래 보관 장소)이므로 "공유"도 아닙니다.
 - 그래서 데이터 보안 양식의 답은 **바뀌지 않습니다**. 개인정보처리방침 2·3·4·6항에 OneDrive를 밝혀 두었습니다.
 

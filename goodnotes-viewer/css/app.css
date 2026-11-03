@@ -843,3 +843,10 @@ body.in-viewer #toast { bottom: calc(84px + var(--sab)); }
 }
 @media (max-height: 500px) { .asheet-item { height: 44px; } }
 .page.memo-wait > canvas { visibility: hidden; } /* memorize mode: until this page's covers are on */
+
+/* Dialogs with several fields (WebDAV server, MYBOX token) */
+.alert.form .alert-body p { text-align: left; white-space: pre-line; }
+.alert-field { display: block; text-align: left; margin-top: 10px; }
+.alert-field span { display: block; font-size: 12.5px; color: var(--text2); margin: 0 2px 4px; }
+.alert-field .alert-input { margin-top: 0; }
+.glist-gap { height: 12px; }

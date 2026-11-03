@@ -1,6 +1,6 @@
 # 스토어 등록정보 (Play Console → 성장 → 스토어 등록정보)
 
-> 👤 **OneDrive 문구**(기능 줄, 개인정보 문단의 OneDrive, Microsoft·OneDrive 상표 줄)는 `ms_client_id`를 넣은 빌드를 올릴 때만 씁니다. 비어 있으면 앱에 OneDrive가 보이지 않으므로 그때는 OneDrive 부분을 빼고 올리세요(오해 소지 메타데이터 정책).
+> 👤 **OneDrive·Dropbox 문구**(기능 줄의 해당 이름, 개인정보 문단의 OneDrive, Microsoft·OneDrive·Dropbox 상표 줄)는 `ms_client_id`·`dropbox_app_key`를 넣은 빌드를 올릴 때만 씁니다. 네이버 MYBOX와 WebDAV는 등록 없이 항상 켜져 있으니 그대로 둡니다. 비어 있으면 앱에 OneDrive가 보이지 않으므로 그때는 OneDrive 부분을 빼고 올리세요(오해 소지 메타데이터 정책).
 
 글자 수 제한: 제목 30자, 간단한 설명 80자, 자세한 설명 4000자. 기본 언어는 **한국어(ko-KR)**, 나머지는 "번역 추가"로 넣습니다.
 그래픽은 [`assets/`](assets/)에 있습니다 (아래 "그래픽" 참고).
@@ -60,17 +60,19 @@
 · 노트 폴더 여러 개, 여러 Google 계정 함께 보기
 · GitHub 공개 저장소와 최신 릴리스의 PDF도 로그인 없이 서재에 (바뀌면 새 버전으로)
 · Microsoft OneDrive의 노트 폴더도 연결 (읽기 전용)
+· 네이버 MYBOX, Dropbox, WebDAV(Nextcloud·Synology·pCloud 등)도 연결 (읽기 전용)
 · 한국어, English, 日本語, 简体中文, Español
 
 ■ 개인정보를 지킵니다
-노트는 Google 드라이브·OneDrive와 내 휴대폰에만 있습니다. 개발자 서버가 없고, 광고와 추적도 없습니다.
-드라이브와 OneDrive는 읽기 전용으로만 접근하며 파일을 수정하거나 삭제하지 않습니다.
+노트는 Google 드라이브 등 연결한 클라우드와 내 휴대폰에만 있습니다. 개발자 서버가 없고, 광고와 추적도 없습니다.
+클라우드에는 읽기 전용으로만 접근하며 파일을 수정하거나 삭제하지 않습니다.
 
 ※ GoodNotes 등 PDF 자동 백업을 지원하는 노트 앱과 함께 사용할 수 있습니다.
 ※ GoodNotes는 Goodnotes Limited의 상표이며, 노트 뷰어는 Goodnotes Limited와 제휴 관계가 없습니다.
 ※ Google 드라이브는 Google LLC의 상표입니다.
 ※ GitHub는 GitHub, Inc.의 상표이며, 노트 뷰어는 GitHub와 제휴 관계가 없습니다.
 ※ Microsoft와 OneDrive는 Microsoft Corporation의 상표이며, 노트 뷰어는 Microsoft와 제휴 관계가 없습니다.
+※ Dropbox는 Dropbox, Inc.의 상표이고 네이버 MYBOX는 NAVER Corp.의 서비스이며, 노트 뷰어는 두 회사와 제휴 관계가 없습니다.
 ```
 
 ---
@@ -128,17 +130,19 @@ Downloaded notes open without a connection.
 · Several notes folders and Google accounts together
 · PDFs from public GitHub repositories and their latest release, no sign-in (new versions appear automatically)
 · Connect notes folders on Microsoft OneDrive too (read only)
+· NAVER MYBOX, Dropbox and WebDAV (Nextcloud, Synology, pCloud…) too (read only)
 · 한국어, English, 日本語, 简体中文, Español
 
 ■ Private by design
-Your notes stay in your Google Drive or OneDrive and on your phone. No developer servers, no ads, no tracking.
-Drive and OneDrive access is read-only; the app never modifies or deletes your files.
+Your notes stay in the clouds you connect, such as Google Drive, and on your phone. No developer servers, no ads, no tracking.
+Cloud access is read-only; the app never modifies or deletes your files.
 
 ※ Works with note apps that auto-back up PDFs to Google Drive, such as GoodNotes.
 ※ GoodNotes is a trademark of Goodnotes Limited. Note Viewer is not affiliated with Goodnotes Limited.
 ※ Google Drive is a trademark of Google LLC.
 ※ GitHub is a trademark of GitHub, Inc. Note Viewer is not affiliated with GitHub.
 ※ Microsoft and OneDrive are trademarks of Microsoft Corporation. Note Viewer is not affiliated with Microsoft.
+※ Dropbox is a trademark of Dropbox, Inc., and NAVER MYBOX is a service of NAVER Corp. Note Viewer is not affiliated with either.
 ```
 
 ---
@@ -196,17 +200,19 @@ Drive and OneDrive access is read-only; the app never modifies or deletes your f
 · 複数のノートフォルダ・複数の Google アカウントをまとめて表示
 · 公開 GitHub リポジトリと最新リリースの PDF もログインなしで本棚に（更新されると新しい版に）
 · Microsoft OneDrive のノートフォルダも接続（読み取り専用）
+· NAVER MYBOX、Dropbox、WebDAV（Nextcloud・Synology・pCloud など）も接続（読み取り専用）
 · 한국어, English, 日本語, 简体中文, Español
 
 ■ プライバシー
-ノートは Google ドライブ・OneDrive とスマホの中だけにあります。開発者のサーバー、広告、トラッキングはありません。
-ドライブと OneDrive には読み取り専用でアクセスし、ファイルを変更・削除することはありません。
+ノートは Google ドライブなど接続したクラウドとスマホの中だけにあります。開発者のサーバー、広告、トラッキングはありません。
+クラウドには読み取り専用でアクセスし、ファイルを変更・削除することはありません。
 
 ※ GoodNotes など、PDF を Google ドライブに自動バックアップできるノートアプリと一緒に使えます。
 ※ GoodNotes は Goodnotes Limited の商標です。ノートビューアは Goodnotes Limited と提携していません。
 ※ Google ドライブは Google LLC の商標です。
 ※ GitHub は GitHub, Inc. の商標です。ノートビューアは GitHub と提携していません。
 ※ Microsoft と OneDrive は Microsoft Corporation の商標です。ノートビューアは Microsoft と提携していません。
+※ Dropbox は Dropbox, Inc. の商標で、NAVER MYBOX は NAVER Corp. のサービスです。ノートビューアは両社と提携していません。
 ```
 
 ---
@@ -264,17 +270,19 @@ Drive and OneDrive access is read-only; the app never modifies or deletes your f
 · 同时显示多个笔记文件夹和多个 Google 账号
 · 公开 GitHub 仓库及其最新发行版中的 PDF 也能免登录加入书架（更新后自动换成新版本）
 · 也可连接 Microsoft OneDrive 上的笔记文件夹（只读）
+· 也可连接 NAVER MYBOX、Dropbox 和 WebDAV（Nextcloud、Synology、pCloud 等）（只读）
 · 한국어, English, 日本語, 简体中文, Español
 
 ■ 保护隐私
-笔记只保存在您的 Google 云端硬盘、OneDrive 和手机中。没有开发者服务器，没有广告和跟踪。
-仅以只读方式访问云端硬盘和 OneDrive，绝不会修改或删除您的文件。
+笔记只保存在您连接的云盘（如 Google 云端硬盘）和手机中。没有开发者服务器，没有广告和跟踪。
+仅以只读方式访问云盘，绝不会修改或删除您的文件。
 
 ※ 可与 GoodNotes 等支持将 PDF 自动备份到 Google 云端硬盘的笔记应用配合使用。
 ※ GoodNotes 是 Goodnotes Limited 的商标，笔记查看器与 Goodnotes Limited 无任何关联。
 ※ Google 云端硬盘是 Google LLC 的商标。
 ※ GitHub 是 GitHub, Inc. 的商标。笔记查看器与 GitHub 无关联。
 ※ Microsoft 和 OneDrive 是 Microsoft Corporation 的商标。笔记查看器与 Microsoft 无关联。
+※ Dropbox 是 Dropbox, Inc. 的商标，NAVER MYBOX 是 NAVER Corp. 的服务。笔记查看器与这两家公司无关联。
 ```
 
 ---
@@ -332,17 +340,19 @@ Las notas descargadas se abren sin internet.
 · Varias carpetas de notas y cuentas de Google a la vez
 · PDF de repositorios públicos de GitHub y de su última versión publicada, sin iniciar sesión (las versiones nuevas llegan solas)
 · Conecta también carpetas de notas de Microsoft OneDrive (solo lectura)
+· También NAVER MYBOX, Dropbox y WebDAV (Nextcloud, Synology, pCloud…) (solo lectura)
 · 한국어, English, 日本語, 简体中文, Español
 
 ■ Privacidad
-Tus notas solo están en tu Google Drive u OneDrive y en tu móvil. Sin servidores del desarrollador, sin anuncios ni seguimiento.
-El acceso a Drive y OneDrive es de solo lectura: la app nunca modifica ni borra tus archivos.
+Tus notas solo están en las nubes que conectes, como Google Drive, y en tu móvil. Sin servidores del desarrollador, sin anuncios ni seguimiento.
+El acceso a la nube es de solo lectura: la app nunca modifica ni borra tus archivos.
 
 ※ Funciona con apps de notas que hacen copias PDF automáticas en Google Drive, como GoodNotes.
 ※ GoodNotes es una marca de Goodnotes Limited. Visor de notas no está afiliado a Goodnotes Limited.
 ※ Google Drive es una marca de Google LLC.
 ※ GitHub es una marca de GitHub, Inc. Visor de notas no está afiliado a GitHub.
 ※ Microsoft y OneDrive son marcas de Microsoft Corporation. Visor de notas no está afiliado a Microsoft.
+※ Dropbox es una marca de Dropbox, Inc. y NAVER MYBOX es un servicio de NAVER Corp. Visor de notas no está afiliado a ninguna de las dos.
 ```
 
 ---

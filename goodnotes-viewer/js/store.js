@@ -43,7 +43,7 @@ const DEFAULT_SETTINGS = {
   lang: 'auto', // auto | ko | en | ja | zh | es
   memo: '', // viewer: memorize mode, the pen colour covered ('' off | red | blue | green)
   ghRepos: [], // public GitHub repositories: [{owner, repo, ref, path, only}] (see github.js)
-  odFolders: [], // OneDrive folders (Android app): [{id, name}] (see onedrive.js)
+  clouds: {}, // other clouds' chosen folders (Android app): {onedrive|dropbox|mybox|webdav: [{id, name}]} (see cloud.js)
 };
 
 export const settings = Object.assign({}, DEFAULT_SETTINGS, readJSON('settings', {}));
@@ -97,14 +97,20 @@ export const ghLibrary = {
   set(v) { ghMemo = v; writeJSON('ghlib', v); },
 };
 
-let odMemo;
-/** OneDrive's folders and notes: {sig, acct, folders, files, link, fullAt, checkedAt, errors}. */
-export const odLibrary = {
-  get() {
-    if (odMemo === undefined) odMemo = readJSON('odlib', null) || { sig: '', acct: '', folders: {}, files: {}, link: '', fullAt: 0, checkedAt: 0, errors: {} };
-    return odMemo;
+const cloudMemo = new Map();
+const emptyCloud = () => ({ sig: '', acct: '', folders: {}, files: {}, link: '', fullAt: 0, checkedAt: 0, errors: {}, pending: {} });
+/**
+ * Each other cloud's folders and notes (OneDrive, Dropbox, MYBOX, WebDAV):
+ * {sig, acct, folders, files, link, fullAt, checkedAt, errors, pending}. One object per cloud until
+ * it changes (the library's cache compares them by identity).
+ */
+export const cloudLibrary = {
+  get(key) {
+    if (!cloudMemo.has(key)) cloudMemo.set(key, readJSON('cloud.' + key, null) || emptyCloud());
+    return cloudMemo.get(key);
   },
-  set(v) { odMemo = v; return writeJSON('odlib', v); },
+  set(key, v) { cloudMemo.set(key, v); return writeJSON('cloud.' + key, v); },
+  clear(key) { return this.set(key, emptyCloud()); },
 };
 
 /** Files imported from the phone itself. {id:{id,name,modifiedTime,size}} */

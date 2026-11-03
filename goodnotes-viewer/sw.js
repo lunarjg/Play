@@ -1,5 +1,5 @@
 // Offline support: app shell and PDF.js are cached; Google APIs always go to the network.
-const VERSION = 'gnv-1.18.1';
+const VERSION = 'gnv-1.19.0';
 const SHELL = [
   './',
   'index.html',
@@ -19,6 +19,10 @@ const SHELL = [
   'js/toc.js',
   'js/github.js',
   'js/onedrive.js',
+  'js/cloud.js',
+  'js/dropbox.js',
+  'js/mybox.js',
+  'js/webdav.js',
   'js/memo.js',
   'js/pagediff.js',
   'vendor/pdfjs/pdf.min.mjs',

@@ -3,21 +3,20 @@
 // Microsoft Graph API with them. Files are downloaded by the app (/od?id=…).
 
 import { t } from './i18n.js';
+import { AuthError, NetworkError, NotFoundError, GoneError, BusyError, walkTree, readPdf, byName } from './cloud.js';
 
 const GRAPH = 'https://graph.microsoft.com/v1.0';
 const native = typeof window !== 'undefined' && window.GNVNative ? window.GNVNative : null;
-
-export const MAX_FOLDERS = 10; // chosen folders
-const MAX_TREE_FOLDERS = 2000; // folders below them, all together
-const MAX_FILES = 5000;
 const MAX_DELTA_PAGES = 20;
 
-export class AuthError extends Error {}
-export class NetworkError extends Error {}
-export class NotFoundError extends Error {}
-/** The saved place in the changes list is too old: read the folders again in full. */
-export class GoneError extends Error {}
-export class BusyError extends Error {}
+export const KEY = 'onedrive';
+export const PREFIX = 'od';
+export const label = () => 'OneDrive';
+export const rootName = () => 'OneDrive';
+// The changes list makes a check one request: look often.
+export const CHECK_EVERY = 60_000;
+export const MANUAL_EVERY = 10_000;
+const name = label();
 
 export function available() {
   try { return !!(native && native.msAvailable && native.msAvailable()); } catch { return false; }
@@ -56,7 +55,7 @@ let tok = null; // {token, until} — in memory only
 let gen = 0; // bumped on sign-out: answers that arrive later are dropped
 
 /** Sign in with Microsoft (the browser opens). Resolves to {ok, name, email} or {error}. */
-export async function signIn() {
+export async function connect() {
   if (!available()) return { error: 'not_configured' };
   const started = ++gen;
   tok = null;
@@ -77,13 +76,13 @@ async function token(refused = '') {
   if (!refused && tok && tok.until - Date.now() > 60_000) return tok.token;
   const started = gen;
   const r = await ask('msToken', refused);
-  if (started !== gen) throw new AuthError(t('odReauth'));
+  if (started !== gen) throw new AuthError(t('cloudReauth', { name }));
   if (r && r.token) {
     tok = { token: r.token, until: Date.now() + Math.max(60, Number(r.expiresIn) || 0) * 1000 };
     return tok.token;
   }
-  if (r && r.error === 'network_error') throw new NetworkError(t('odNetwork'));
-  throw new AuthError(t('odReauth'));
+  if (r && r.error === 'network_error') throw new NetworkError(t('cloudNetwork', { name }));
+  throw new AuthError(t('cloudReauth', { name }));
 }
 
 async function get(url, { signal } = {}, refused = '') {
@@ -96,20 +95,20 @@ async function get(url, { signal } = {}, refused = '') {
     res = await fetch(url, { headers: { Authorization: 'Bearer ' + bearer }, credentials: 'omit', referrerPolicy: 'no-referrer', signal: sig });
   } catch (e) {
     if (e && e.name === 'AbortError' && signal) throw e;
-    throw new NetworkError(t('odNetwork'));
+    throw new NetworkError(t('cloudNetwork', { name }));
   }
   if (res.status === 401) {
     if (tok && tok.token === bearer) tok = null;
     if (!refused) return get(url, { signal }, bearer);
-    throw new AuthError(t('odReauth'));
+    throw new AuthError(t('cloudReauth', { name }));
   }
-  if (res.status === 404) throw new NotFoundError(t('odFolderGone'));
+  if (res.status === 404) throw new NotFoundError(t('cloudFolderGone', { name }));
   if (res.status === 410) throw new GoneError('gone');
-  if (res.status === 429 || res.status === 503) throw new BusyError(t('odBusy'));
+  if (res.status === 429 || res.status === 503) throw new BusyError(t('cloudBusy', { name }));
   if (!res.ok) {
     let msg = res.status + ' ' + res.statusText;
     try { const j = await res.json(); if (j && j.error && j.error.message) msg = j.error.message; } catch { /* plain text */ }
-    throw new Error(t('odError', { msg }));
+    throw new Error(t('cloudError', { name, msg }));
   }
   return res.json();
 }
@@ -130,9 +129,6 @@ async function children(id, { signal } = {}) {
   return out;
 }
 
-const isPdf = (it) => !!(it && it.file && typeof it.name === 'string' && /\.pdf$/i.test(it.name));
-const byName = (a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
-
 /** The folders in a folder ('root' = the top of OneDrive): [{id, name}]. */
 export async function listFolders(id) {
   return (await children(id)).filter((it) => it && it.folder && typeof it.id === 'string').map((it) => ({ id: it.id, name: String(it.name || '') })).sort(byName);
@@ -148,51 +144,28 @@ export async function findNoteFolders() {
   });
 }
 
-/** One item (to check a chosen folder still exists and learn its name). */
-export function getItem(id) {
-  return get(`${GRAPH}${itemPath(id)}?$select=${SELECT}`);
-}
-
 /**
- * Everything below one chosen folder: {folders: [{id, name, parent}], files: [item…], truncated}.
+ * Everything below one chosen folder: {folders: [{id, name, parent}], files: [item…], truncated, partial}.
  * `stopAt`: other chosen folders inside this one are listed on their own, not twice.
  * `budget` is shared by all the chosen folders of one sync ({folders, files} still allowed).
  */
-export async function listTree(rootId, { stopAt = new Set(), budget, signal } = {}) {
-  const folders = [];
-  const files = [];
-  let truncated = false;
-  const partial = new Set(); // folders not read in full
-  const queue = [rootId];
-  while (queue.length) {
-    const id = queue.shift();
-    let items;
-    try {
-      items = await children(id, { signal });
-    } catch (e) {
-      // A folder below that vanished meanwhile: the rest is still right.
-      if (e instanceof NotFoundError && id !== rootId) continue;
-      throw e;
-    }
-    if (items.more) { truncated = true; partial.add(id); }
-    for (const it of items) {
-      if (!it || typeof it.id !== 'string') continue;
-      if (it.folder) {
-        if (stopAt.has(it.id)) continue;
-        if (budget.folders <= 0) { truncated = true; partial.add(it.id); continue; }
-        budget.folders--;
-        folders.push({ id: it.id, name: String(it.name || ''), parent: id });
-        queue.push(it.id);
-      } else if (isPdf(it)) {
-        if (budget.files <= 0) { truncated = true; partial.add(id); continue; }
-        budget.files--;
-        files.push({ id: it.id, name: String(it.name), size: Number(it.size) || 0, modified: String(it.lastModifiedDateTime || ''), parent: id });
-      }
-    }
-  }
-  return { folders, files, truncated, partial };
+export function listTree(rootId, { stopAt = new Set(), budget } = {}) {
+  return walkTree(rootId, async (id) => {
+    const items = await children(id);
+    const out = items.map((it) => ({ id: it && it.id, name: it && it.name, dir: !!(it && it.folder), size: it && it.size, modified: it && it.lastModifiedDateTime, file: !!(it && it.file) }))
+      .filter((it) => it.dir || it.file);
+    out.more = items.more;
+    return out;
+  }, { stopAt, budget });
 }
-export const newBudget = () => ({ folders: MAX_TREE_FOLDERS, files: MAX_FILES });
+
+/** Whether anything in the changes list touches the notes or folders the app knows of. */
+export function relevant(items, lib, chosen) {
+  const known = new Set(chosen.map((x) => x.id));
+  for (const d of Object.values(lib.folders || {})) if (d.rid) known.add(d.rid);
+  for (const f of Object.values(lib.files || {})) known.add(f.rid);
+  return items.some((it) => it && (known.has(it.id) || (it.parentReference && known.has(it.parentReference.id))));
+}
 
 /** Where the changes list stands now (changes from now on are listed by changes()). */
 export async function latestLink() {
@@ -200,7 +173,7 @@ export async function latestLink() {
   // that follow keep this choice).
   const r = await get(`${GRAPH}/me/drive/root/delta?token=latest&$select=id,name,file,folder,deleted,size,parentReference,lastModifiedDateTime`);
   const link = r && r['@odata.deltaLink'];
-  if (typeof link !== 'string' || !link.startsWith(GRAPH + '/')) throw new Error(t('odError', { msg: 'delta' }));
+  if (typeof link !== 'string' || !link.startsWith(GRAPH + '/')) throw new Error(t('cloudError', { name, msg: 'delta' }));
   return link;
 }
 
@@ -217,36 +190,26 @@ export async function changes(link) {
     const next = r['@odata.nextLink'];
     const done = r['@odata.deltaLink'];
     if (typeof done === 'string' && done.startsWith(GRAPH + '/')) return { items, link: done };
-    if (typeof next !== 'string' || !next.startsWith(GRAPH + '/')) throw new Error(t('odError', { msg: 'delta' }));
+    if (typeof next !== 'string' || !next.startsWith(GRAPH + '/')) throw new Error(t('cloudError', { name, msg: 'delta' }));
     url = next;
   }
   return { more: true };
 }
 
-/** A note's PDF, downloaded by the app. f.od = the OneDrive item id. */
+/** A note's PDF, downloaded by the app. f.rid = the OneDrive item id. */
 export async function download(f, { onProgress, signal } = {}) {
   let res;
   try {
-    res = await fetch('/od?id=' + encodeURIComponent(f.od), { signal });
+    res = await fetch('/od?id=' + encodeURIComponent(f.rid), { signal });
   } catch (e) {
     if (e && e.name === 'AbortError') throw e;
-    throw new NetworkError(t('odNetwork'));
+    throw new NetworkError(t('cloudNetwork', { name }));
   }
-  if (res.status === 401) throw new AuthError(t('odReauth'));
-  if (res.status === 404) throw new Error(t('odFileGone'));
+  if (res.status === 401) throw new AuthError(t('cloudReauth', { name }));
+  if (res.status === 404) throw new Error(t('cloudFileGone', { name }));
   if (res.status === 413) throw new Error(t('ghTooLarge'));
-  if (!res.ok) throw new NetworkError(t('odNetwork'));
-  const total = Number(res.headers.get('content-length')) || f.size;
-  if (!res.body || !total || !onProgress) return new Blob([await res.blob()], { type: 'application/pdf' });
-  const reader = res.body.getReader();
-  const chunks = [];
-  let got = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    chunks.push(value);
-    got += value.length;
-    onProgress(Math.min(1, got / total));
-  }
-  return new Blob(chunks, { type: 'application/pdf' });
+  if (!res.ok) throw new NetworkError(t('cloudNetwork', { name }));
+  return readPdf(res, f.size, onProgress);
 }
+
+export { AuthError, NetworkError, NotFoundError, GoneError, BusyError };

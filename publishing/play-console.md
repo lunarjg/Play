@@ -47,9 +47,14 @@
     ```
   - 👤 **OneDrive** (`ms_client_id`를 넣은 빌드를 올릴 때만; 비어 있으면 앱에 OneDrive가 보이지 않으니 이 항목도 넣지 마세요): 앱 액세스 권한에 안내를 **하나 더** 추가하세요.
     - 이름 `OneDrive 연결`, 사용자 이름/비밀번호 = 심사용 Microsoft 계정
-    - 안내: `설정 → OneDrive → 연결 → 이 Microsoft 계정으로 로그인 → 'GoodNotes' 폴더 선택 / Settings → OneDrive → Connect → sign in with this Microsoft account → choose the 'GoodNotes' folder.`
+    - 안내: `설정 → 다른 클라우드 연결 → Microsoft OneDrive → 이 Microsoft 계정으로 로그인 → 'GoodNotes' 폴더 선택 / Settings → Connect another cloud → Microsoft OneDrive → sign in with this Microsoft account → choose the 'GoodNotes' folder.`
     - 계정 준비: 새 Microsoft 계정(outlook.com)을 만들어 OneDrive에 `GoodNotes` 폴더와 예시 PDF 몇 개를 올립니다. 새 계정은 기본이 '암호 없음'이므로 account.microsoft.com → 보안 → 고급 보안 옵션에서 **암호를 추가**하고, 2단계 인증과 '암호 없는 계정'을 끄고, 패스키·Authenticator를 제거한 뒤, 다른 기기·브라우저에서 암호만으로 로그인되는지 확인하세요.
     - 앱의 Microsoft 등록 방법은 [`onedrive-setup.md`](onedrive-setup.md).
+  - 👤 **Dropbox** (`dropbox_app_key`를 넣은 빌드만): 같은 방식으로 안내를 하나 더(이름 `Dropbox 연결`, 심사용 Dropbox 계정, 2단계 인증 끔). 등록 방법은 [`cloud-setup.md`](cloud-setup.md).
+  - **네이버 MYBOX·WebDAV**는 등록 없이 항상 보입니다. 심사자가 시험할 수 있게 하려면(선택):
+    - MYBOX: 심사용 네이버 계정의 MYBOX에서 개인 액세스 토큰(180일)을 만들어, 안내에 `설정 → 다른 클라우드 연결 → 네이버 MYBOX → 아래 토큰 붙여 넣기 → 'GoodNotes' 폴더` 와 토큰을 적습니다.
+    - WebDAV: 무료 Koofr(https://app.koofr.net/dav/Koofr/) 같은 서비스에 심사용 계정과 앱 비밀번호를 만들어 주소·사용자 이름·앱 비밀번호를 적습니다.
+    - 안 적어도 됩니다: 선택 기능이고, 앱의 다른 모든 기능은 계정 없이 시험할 수 있습니다.
   - ✅ GitHub 예시 저장소 `lunarjg/noteviewer-samples`(공개, PDF 3개) 준비됨. 👤 선택: 저장소의 Releases에서 릴리스를 하나 만들고 PDF(예: `vocabulary.pdf`)를 첨부하면 심사자가 릴리스 기능까지 볼 수 있습니다.
   - 심사 계정은 2단계 인증을 끄고, Google Cloud 테스트 사용자에 꼭 추가해 두세요 (안 하면 심사자에게 "Access blocked"가 뜸).
 
