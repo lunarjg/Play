@@ -50,7 +50,7 @@
     - 안내: `설정 → OneDrive → 연결 → 이 Microsoft 계정으로 로그인 → 'GoodNotes' 폴더 선택 / Settings → OneDrive → Connect → sign in with this Microsoft account → choose the 'GoodNotes' folder.`
     - 계정 준비: 새 Microsoft 계정(outlook.com)을 만들어 OneDrive에 `GoodNotes` 폴더와 예시 PDF 몇 개를 올립니다. 새 계정은 기본이 '암호 없음'이므로 account.microsoft.com → 보안 → 고급 보안 옵션에서 **암호를 추가**하고, 2단계 인증과 '암호 없는 계정'을 끄고, 패스키·Authenticator를 제거한 뒤, 다른 기기·브라우저에서 암호만으로 로그인되는지 확인하세요.
     - 앱의 Microsoft 등록 방법은 [`onedrive-setup.md`](onedrive-setup.md).
-  - 👤 위 GitHub 예시 저장소(`lunarjg/noteviewer-samples`, 공개, PDF 몇 개 + PDF를 붙인 릴리스 1개)를 심사 전에 만들어 두세요. 없으면 심사자가 GitHub 기능을 시험할 수 없습니다.
+  - ✅ GitHub 예시 저장소 `lunarjg/noteviewer-samples`(공개, PDF 3개) 준비됨. 👤 선택: 저장소의 Releases에서 릴리스를 하나 만들고 PDF(예: `vocabulary.pdf`)를 첨부하면 심사자가 릴리스 기능까지 볼 수 있습니다.
   - 심사 계정은 2단계 인증을 끄고, Google Cloud 테스트 사용자에 꼭 추가해 두세요 (안 하면 심사자에게 "Access blocked"가 뜸).
 
 ### 광고
