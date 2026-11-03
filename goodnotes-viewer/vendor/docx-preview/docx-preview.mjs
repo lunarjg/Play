@@ -3,6 +3,10 @@
  * docx-preview <https://github.com/VolodymyrBaydalka/docxjs>
  * Released under Apache License 2.0  <https://github.com/VolodymyrBaydalka/docxjs/blob/master/LICENSE>
  * Copyright Volodymyr Baydalka
+ *
+ * Modified for Note Viewer (2026): JSZip import path, tab stops measured at 0 ms,
+ * all header/footer variants rendered and marked (data-nv-hf / data-nv-first),
+ * source map comment removed. See PATCHES.md.
  */
 import JSZip from '../jszip/jszip.mjs'; // Note Viewer: see PATCHES.md
 
@@ -3943,7 +3947,7 @@ section.${c}>footer { z-index: 1; }
             for (let tab of this.currentTabs) {
                 updateTabStop(tab.span, tab.stops, this.defaultTabSize, pixelToPoint);
             }
-        }, 0);
+        }, 0); // Note Viewer: 0 ms instead of 500 ms (see PATCHES.md)
     }
     createElementNS(ns, tagName, props, children) {
         return this.h({ ns, tagName, children, ...props });

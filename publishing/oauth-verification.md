@@ -41,11 +41,12 @@
 - **범위 사용 이유** (영어로 입력):
   ```
   Note Viewer is a read-only Android viewer for handwritten notes that note-taking apps
-  (e.g. GoodNotes) automatically back up to Google Drive as PDFs.
+  (e.g. GoodNotes) automatically back up to Google Drive as PDFs. It also shows Word (.docx)
+  files kept in the same folders, converting them to PDF on the device.
 
   The user picks one or more backup folders once (the app suggests likely folders by looking at the names
   and locations of folders and recently changed PDFs). The app then lists that folder and its
-  subfolders, downloads the PDFs to show them on the phone, and reads Drive's changes list
+  subfolders, downloads the PDFs and .docx files to show them on the phone, and reads Drive's changes list
   (when the user opens or refreshes the app, and in the background) so that notebooks the note
   app creates or updates later appear automatically. The changes list cannot be limited to one
   folder, so it also reports metadata (name, type, size, parent, modification time) of changes
@@ -57,9 +58,10 @@
   the user picks one by one, and picking a folder does not grant access to the files inside it.
   The backup files are created by another app, and new notebooks keep appearing, so the user
   would have to re-select every notebook after every backup. drive.metadata.readonly cannot
-  download the PDF content.
+  download the file content.
 
-  Data handling: users may also connect other clouds (OneDrive, Dropbox, NAVER MYBOX, WebDAV); Google user data is never sent to them. The app has no server. PDFs, folder names, the account email and name, a
+  Data handling: users may also connect other clouds (OneDrive, Dropbox, NAVER MYBOX, WebDAV); Google user data is never sent to them. The app has no server. PDFs and Word documents (converted to PDF on the device, never
+  uploaded), folder names, the account email and name, a
   chapter list the app derives on the device from a PDF's text (for PDFs without bookmarks), a
   per-page fingerprint (one number per page, used to mark pages that changed since the version
   the user last opened), and
