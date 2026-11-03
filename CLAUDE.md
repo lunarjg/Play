@@ -26,6 +26,13 @@ APK is handed over:
    `codex login --device-auth`). Verify its findings like the others and fix what is real.
 4. Tell the owner in Korean what the reviewers found, what was fixed, and what was left and why.
 
+## Codex reviews still owed
+While Codex is unavailable (usage limit), an adversarial reviewer agent stands in; when the owner
+says Codex works again, run the Codex adversarial review on every range below, fix what is real,
+and clear this list:
+- 1.19.0 — `2e95c94..972eefb` (Dropbox, MYBOX, WebDAV)
+- 1.20.0 — from `972eefb` (Word → PDF conversion)
+
 ## Project facts
 - Web app in `goodnotes-viewer/` (vanilla ES modules, no build), bundled into the Android app
   (`android/`, WebView + JS bridge `GNVNative`). Strings: `goodnotes-viewer/js/i18n.js`.

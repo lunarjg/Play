@@ -7,6 +7,7 @@
 
 import { settings, kv } from './store.js';
 import { t } from './i18n.js';
+import { DOCX_TYPE, baseName } from './formats.js';
 
 const SCOPE = 'https://www.googleapis.com/auth/drive.readonly';
 const API = 'https://www.googleapis.com/drive/v3';
@@ -464,7 +465,7 @@ export async function listTree(rootId, onProgress, acct = '', { stopAt = null } 
     for (let i = 0; i < queue.length; i += 4) {
       const batch = queue.slice(i, i + 4);
       const results = await Promise.all(batch.map((id) => listAll(
-        `'${esc(id)}' in parents and trashed=false and (mimeType='${FOLDER}' or mimeType='application/pdf')`,
+        `'${esc(id)}' in parents and trashed=false and (mimeType='${FOLDER}' or mimeType='application/pdf' or mimeType='${DOCX_TYPE}')`,
         'id,name,mimeType,modifiedTime,size,thumbnailLink',
         acct,
       ).then((items) => ({ id, items }))));
@@ -477,7 +478,8 @@ export async function listTree(rootId, onProgress, acct = '', { stopAt = null } 
           } else {
             files[it.id] = {
               id: it.id,
-              name: it.name.replace(/\.pdf$/i, ''),
+              name: baseName(it.name),
+              ...(it.mimeType === DOCX_TYPE ? { fmt: 'docx' } : {}),
               parent: id,
               modifiedTime: it.modifiedTime,
               size: Number(it.size || 0),

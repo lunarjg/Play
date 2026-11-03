@@ -7,6 +7,7 @@
 
 import { kv } from './store.js';
 import { t } from './i18n.js';
+import { isNoteName, baseName, formatOf } from './formats.js';
 
 const API = 'https://api.github.com';
 const OWNER = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
@@ -105,7 +106,7 @@ export function reposSig(list) {
 }
 /** Shown as the repository's folder: the folder or file it points at, else the repository. */
 export function repoName(e) {
-  return e.path ? e.path.split('/').pop().replace(/\.pdf$/i, '') : e.repo;
+  return e.path ? baseName(e.path.split('/').pop()) : e.repo;
 }
 /** owner/repo · branch · /folder — for Settings. */
 export function repoLabel(e) {
@@ -226,7 +227,7 @@ export async function checkRepo(e, prev = null, { signal } = {}) {
         const prefix = e.path ? e.path + '/' : '';
         let n = 0;
         for (const it of (tree && Array.isArray(tree.tree) ? tree.tree : [])) {
-          if (!it || it.type !== 'blob' || typeof it.path !== 'string' || !/\.pdf$/i.test(it.path)) continue;
+          if (!it || it.type !== 'blob' || typeof it.path !== 'string' || !isNoteName(it.path)) continue;
           if (e.path && it.path !== e.path && !it.path.startsWith(prefix)) continue;
           if (++n > MAX_FILES) { state.truncated = true; break; }
           const rel = it.path === e.path ? it.path.split('/').pop() : it.path.slice(prefix.length);
@@ -247,7 +248,8 @@ export async function checkRepo(e, prev = null, { signal } = {}) {
           const modifiedTime = versionOf(date, String(it.sha || ''));
           files[id] = {
             id,
-            name: name.replace(/\.pdf$/i, ''),
+            name: baseName(name),
+            ...(formatOf(name) !== 'pdf' ? { fmt: formatOf(name) } : {}),
             parent,
             // GitHub doesn't say when each file last changed (one call per file); a changed file
             // gets the date of the commit that brought it, an unchanged one keeps its date.
@@ -277,7 +279,7 @@ export async function checkRepo(e, prev = null, { signal } = {}) {
       state.releaseCheckedAt = Date.now();
       const tag = rel && typeof rel.tag_name === 'string' ? rel.tag_name : '';
       const pdfs = rel && tag && Array.isArray(rel.assets)
-        ? rel.assets.filter((a) => a && typeof a.name === 'string' && /\.pdf$/i.test(a.name) && a.state !== 'starter').slice(0, MAX_ASSETS)
+        ? rel.assets.filter((a) => a && typeof a.name === 'string' && isNoteName(a.name) && a.state !== 'starter').slice(0, MAX_ASSETS)
         : [];
       if (pdfs.length) {
         state.release = { tag };
@@ -295,7 +297,8 @@ export async function checkRepo(e, prev = null, { signal } = {}) {
             : prefix + encodeURIComponent(tag) + '/' + encodeURIComponent(a.name);
           files[id] = {
             id,
-            name: a.name.replace(/\.pdf$/i, ''),
+            name: baseName(a.name),
+            ...(formatOf(a.name) !== 'pdf' ? { fmt: formatOf(a.name) } : {}),
             parent,
             modifiedTime: a.updated_at || rel.published_at || '',
             size: Number(a.size) || 0,

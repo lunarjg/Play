@@ -3,7 +3,7 @@
 // in one recursive listing, and Dropbox's changes list (a cursor) makes a check one request.
 
 import { t } from './i18n.js';
-import { gateway, NotFoundError, GoneError, isPdfName, byName, versionTime } from './cloud.js';
+import { gateway, NotFoundError, GoneError, isNoteName, byName, versionTime } from './cloud.js';
 
 export const KEY = 'dropbox';
 export const PREFIX = 'dbx';
@@ -97,7 +97,7 @@ export async function listTree(rootId, { stopAt = new Set(), budget } = {}) {
       if (budget.folders <= 0) { truncated = true; partial.add(parent); byPath.delete(e.path_lower); continue; }
       budget.folders--;
       folders.push({ id: e.id, name: String(e.name || ''), parent });
-    } else if (e['.tag'] === 'file' && isPdfName(e.name)) {
+    } else if (e['.tag'] === 'file' && isNoteName(e.name)) {
       if (budget.files <= 0) { truncated = true; partial.add(parent); continue; }
       budget.files--;
       // The revision makes each version's time distinct (the same second can hold two saves).

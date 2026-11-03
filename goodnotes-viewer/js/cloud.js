@@ -9,6 +9,8 @@
 //   download(f, {onProgress, signal}), CHECK_EVERY / MANUAL_EVERY (ms), and when the cloud keeps
 //   a changes list: latestLink(), changes(link) → {items, link} | {more}, relevant(items, lib, chosen).
 
+import { isNoteName } from './formats.js';
+
 export const MAX_FOLDERS = 10; // chosen folders per cloud
 const MAX_TREE_FOLDERS = 2000; // folders below them, all together
 const MAX_FILES = 5000;
@@ -38,7 +40,7 @@ function hash(s) {
   return h >>> 0;
 }
 
-export const isPdfName = (name) => typeof name === 'string' && /\.pdf$/i.test(name);
+export { isNoteName };
 export const byName = (a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
 
 /**
@@ -72,7 +74,7 @@ export async function walkTree(rootId, children, { stopAt = new Set(), budget, i
         budget.folders--;
         folders.push({ id: it.id, name: String(it.name || ''), parent: id });
         queue.push(it.id);
-      } else if (isPdfName(it.name)) {
+      } else if (isNoteName(it.name)) {
         if (budget.files <= 0) { truncated = true; partial.add(id); continue; }
         budget.files--;
         files.push({ id: it.id, name: String(it.name), size: Number(it.size) || 0, modified: String(it.modified || ''), parent: id });

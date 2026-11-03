@@ -1,5 +1,7 @@
 // Persistence: small JSON state in localStorage, PDF blobs and covers in IndexedDB.
 
+import { CONVERT_VERSION } from './formats.js';
+
 const LS = 'gnv.';
 
 function readJSON(key, fallback) {
@@ -190,7 +192,8 @@ export const cache = {
   info(id) { return cacheIndex[id]; },
   isFresh(file) {
     const c = cacheIndex[file.id];
-    return !!c && c.modifiedTime === file.modifiedTime;
+    // a converted document: only a copy made by this version of the converter
+    return !!c && c.modifiedTime === file.modifiedTime && (!file.fmt || file.fmt === 'pdf' || file.source === 'local' || c.conv === CONVERT_VERSION);
   },
   async getPdf(id) {
     const rec = await idb.get('pdfs', id);
@@ -199,6 +202,7 @@ export const cache = {
   async putPdf(id, blob, modifiedTime) {
     await idb.put('pdfs', id, { blob, modifiedTime });
     cacheIndex[id] = { modifiedTime, size: blob.size };
+    if (blob.converted) cacheIndex[id].conv = blob.converted;
     writeJSON('cacheIndex', cacheIndex);
   },
   /** Bumped when stored data goes: background work started before must not write it back. */

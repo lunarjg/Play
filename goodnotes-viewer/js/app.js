@@ -16,6 +16,7 @@ import { $, $$, esc, toast, actionSheet, dialog, formDialog, modalPage, fmtDate,
 import { t, LANGS, applyLang, currentLang } from './i18n.js';
 import { ocrSupported, ocrOn, loadOcr, indexDoc, doneCount, findAll } from './ocr.js';
 import { base64Of } from './export.js';
+import { baseName, formatOf, converted, sniff, DOCX_TYPE, CONVERT_VERSION } from './formats.js';
 
 if (!settings.clientId && DEFAULT_CLIENT_ID) saveSettings({ clientId: DEFAULT_CLIENT_ID });
 settings.ghRepos = github.cleanRepos(settings.ghRepos);
@@ -59,10 +60,38 @@ function demoVisible() {
 const remote = (f) => f.source === 'drive' || f.source === 'github' || !!cloudOf(f);
 /** Whether a remote note can be downloaded right now. */
 const canFetch = (f) => (f.source === 'github' ? navigator.onLine : cloudOf(f) ? cloudUsable(f.source) : driveUsable());
+/**
+ * A remote note as a PDF: a document (Word) is downloaded, then turned into a PDF on the phone.
+ * onProgress(p, stage) — stage 'convert' while converting.
+ */
 function fetchRemote(f, opts = {}) {
+  if (!converted(f)) return fetchFile(f, opts);
+  const { onProgress } = opts;
+  return fetchFile(f, { ...opts, onProgress: onProgress && ((p) => onProgress(p * 0.3)) })
+    .then((blob) => toPdf(blob, f, { signal: opts.signal, onProgress: onProgress && ((p) => onProgress(0.3 + p * 0.7, 'convert')) }));
+}
+function fetchFile(f, opts = {}) {
   if (f.source === 'github') return github.download(f, opts);
   if (cloudOf(f)) return CLOUDS[f.source].download(f, opts);
   return drive.download(f.id, { size: f.size, acct: f.acct || '', ...opts });
+}
+
+/**
+ * A document as a PDF (js/convert.js, loaded only now). A file that already is a PDF stays as it
+ * is. Conversions that failed aren't tried again for the same version in the background.
+ */
+const convertFailed = new Set(); // id + version
+async function toPdf(blob, f, opts = {}) {
+  if ((await sniff(blob)) === 'pdf') return blob;
+  try {
+    const mod = await import('./convert.js');
+    const pdf = await mod.toPdf(blob, f.fmt || formatOf(f.name), { ...opts, title: f.name });
+    pdf.converted = CONVERT_VERSION;
+    return pdf;
+  } catch (e) {
+    if (e && e.convert && f.id) convertFailed.add(f.id + '\n' + f.modifiedTime);
+    throw e;
+  }
 }
 
 /** Every folder and note from Drive and GitHub, hidden ones included. */
@@ -245,6 +274,8 @@ async function getPdf(f, onProgress) {
   if (cachedInfo) {
     const b = await cache.getPdf(f.id);
     if (b) {
+      // (the same version made by an older converter is still that version)
+      if (cachedInfo.modifiedTime === f.modifiedTime) return b;
       toast(navigator.onLine ? t('staleOnline') : t('staleOffline'));
       b.staleVersion = cachedInfo.modifiedTime; // an older version: read it as that one
       return b;
@@ -391,6 +422,7 @@ async function prefetch() {
       if (cache.isFresh(f)) { queueCover(f); continue; }
       if (!canAutoDownload() || !canFetch(f) || (driveFailed && f.source === 'drive') || cloudFailed.has(f.source)) continue;
       if (f.source === 'github' && f.size > GH_PREFETCH_MAX) continue; // someone else's big file: only when opened
+      if (convertFailed.has(f.id + '\n' + f.modifiedTime)) continue; // a document that can't be converted: only when opened
       status.detail = t('downloadingNote', { name: f.name });
       renderStatus();
       try {
@@ -790,7 +822,8 @@ async function readCloud(k, chosen, prev) {
       }
       for (const f of r.files) {
         const id = fileId(k, f.id);
-        files[id] = { id, name: f.name.replace(/\.pdf$/i, ''), parent: folderId(k, f.parent), modifiedTime: f.modified, size: f.size, source: k, rid: f.id, croot: c.id };
+        files[id] = { id, name: baseName(f.name), parent: folderId(k, f.parent), modifiedTime: f.modified, size: f.size, source: k, rid: f.id, croot: c.id };
+        if (formatOf(f.name) !== 'pdf') files[id].fmt = formatOf(f.name);
       }
     } catch (e) {
       if (e instanceof AuthError) throw e;
@@ -1292,13 +1325,14 @@ async function applyAccount(acct, sources, single, folders, files, token) {
       const f = c.file;
       const id = c.fileId || (f && f.id);
       if (!id || folders[id] || (f && f.mimeType === drive.FOLDER_TYPE)) continue;
-      const p = c.removed || !f || f.mimeType !== 'application/pdf' ? undefined : parentIn(f);
+      const p = c.removed || !f || (f.mimeType !== 'application/pdf' && f.mimeType !== DOCX_TYPE) ? undefined : parentIn(f);
       if (p === undefined) { if (mine(files[id])) delete files[id]; continue; }
       const was = files[id] || {};
       files[id] = {
         ...was,
         id,
-        name: String(f.name || '').replace(/\.pdf$/i, ''),
+        name: baseName(f.name),
+        fmt: f.mimeType === DOCX_TYPE ? 'docx' : undefined,
         parent: placeOf(p),
         modifiedTime: f.modifiedTime,
         size: Number(f.size || 0),
@@ -1632,7 +1666,7 @@ function docCell(f, { showPath = false, variant = '' } = {}) {
       ${b.fav ? `<span class="badge fav">${icon('starFill')}</span>` : ''}
     </a>
     <div class="name">${b.updated ? `<i class="newdot" title="${t('updated')}"></i>` : ''}<span>${esc(f.name)}</span><button class="menubtn" data-menu="${esc(f.id)}" aria-label="${t('more')}">${icon('chevronDown')}</button></div>
-    <div class="meta">${esc(meta)}${variant === 'resume' ? '' : '<span class="pagecount"></span>'}</div>
+    <div class="meta">${converted(f) ? `<span class="fmttag">${t('docxTag')}</span>` : ''}${esc(meta)}${variant === 'resume' ? '' : '<span class="pagecount"></span>'}</div>
     ${pct ? `<div class="progress-line" title="${t('percentRead', { pct })}"><i style="width:${pct}%"></i></div>` : ''}
   </div>`;
 }
@@ -2789,9 +2823,24 @@ function viewMenu() {
 async function importFiles(fileList) {
   let last = null;
   let replaced = 0;
-  for (const file of fileList) {
-    if (!/pdf$/i.test(file.type) && !/\.pdf$/i.test(file.name)) continue;
-    const name = file.name.replace(/\.pdf$/i, '');
+  let failed = false;
+  for (let file of fileList) {
+    // What the file really is (a shared file may come without a type, or with a wrong one).
+    const kind = await sniff(file);
+    const word = kind === 'docx' && (formatOf(file.name) === 'docx' || file.type === DOCX_TYPE);
+    if (kind !== 'pdf' && !word) continue;
+    const name = baseName(file.name);
+    if (word) {
+      toast(t('convertingName', { name }), { duration: 60_000 });
+      try {
+        file = await toPdf(file, { name, fmt: 'docx' });
+      } catch (e) {
+        console.warn('convert failed', e);
+        toast(e && e.message ? e.message : t('convBroken'));
+        failed = true;
+        continue;
+      }
+    }
     let modifiedTime = new Date(file.lastModified || Date.now()).toISOString();
     // The same note again (e.g. a report re-exported after editing): offer to update it in place,
     // which keeps its reading position, bookmarks and tab.
@@ -2805,11 +2854,12 @@ async function importFiles(fileList) {
     // Re-read right before writing so concurrent imports don't overwrite each other.
     const all = localFiles.get();
     all[id] = { id, name: replace ? same.name : name, modifiedTime, size: file.size };
+    if (word) all[id].fmt = 'docx'; else delete all[id].fmt;
     localFiles.set(all);
     if (replace) replaced++;
     last = id;
   }
-  if (!last) { toast(t('onlyPdf')); return; }
+  if (!last) { if (!failed) toast(t('onlyPdf')); return; }
   toast(replaced ? t('sameNameUpdated') : t('imported'));
   if (replaced && viewer.isOpen && viewer.meta && viewer.meta.id === last) reloadOpenDoc();
   else if (fileList.length === 1) openFromApp(last);
@@ -2879,11 +2929,15 @@ async function openDoc(id, page) {
     const needDownload = remote(f) && !cache.isFresh(f);
     const from = f.source === 'github' ? t('downloadingFromGithub') : cloudOf(f) ? t('downloadingFromCloud', { name: CLOUDS[f.source].label() }) : t('downloadingFromDrive');
     if (needDownload) viewer.showLoading(from, 0);
-    const blob = await getPdf(f, (p) => viewer.showLoading(from, p));
+    const blob = await getPdf(f, (p, stage) => viewer.showLoading(stage === 'convert' ? t('converting') : from, p));
     if (!viewer.meta || viewer.meta.id !== id) return;
     // An older offline copy: reading position, handwriting and chapters belong to that version.
     await viewer.open(blob.staleVersion ? { ...f, modifiedTime: blob.staleVersion } : f, blob, { page });
     if (needDownload) refreshCells(id);
+    if (converted(f) && !kv.get('convNoted', false)) {
+      kv.set('convNoted', true);
+      toast(t('convertedNote'), { duration: 6000 });
+    }
   } catch (e) {
     console.error(e);
     if (!viewer.meta || viewer.meta.id !== id) return;
@@ -2924,11 +2978,11 @@ async function reloadOpenDoc(force = false) {
       // Fetch first and only then replace the cached copy, so a failed download keeps it.
       if (!canFetch(f)) throw new Error(f.source === 'github' ? t('ghNetwork') : cloudOf(f) ? t('cloudNetwork', { name: CLOUDS[f.source].label() }) : t('checkConnection'));
       viewer.showLoading(t('downloadingLatest'), 0);
-      blob = await fetchRemote(f, { onProgress: (p) => stillHere() && viewer.showLoading(t('downloadingLatest'), p) });
+      blob = await fetchRemote(f, { onProgress: (p, stage) => stillHere() && viewer.showLoading(stage === 'convert' ? t('converting') : t('downloadingLatest'), p) });
       if (await cachePdf(f, blob)) queueCover(f);
     } else {
       viewer.showLoading(t('downloadingLatest'), 0);
-      blob = await getPdf(f, (p) => stillHere() && viewer.showLoading(t('downloadingLatest'), p));
+      blob = await getPdf(f, (p, stage) => stillHere() && viewer.showLoading(stage === 'convert' ? t('converting') : t('downloadingLatest'), p));
     }
     if (!stillHere()) return; // the user switched notes or left the viewer meanwhile
     // Still only the old copy (the download failed again): getPdf said so; nothing to reload.

@@ -57,6 +57,7 @@
 · 노트 이름 검색, PDF 본문 텍스트 검색
 · 손글씨까지 찾는 필기 검색 (베타, 휴대폰 안에서 인식)
 · 다른 앱에서 공유한 PDF 바로 열기 (같은 이름이면 새 버전으로 바꾸기)
+· Word 문서(.docx)도 휴대폰 안에서 PDF로 바꿔 보기 (검색·책갈피 그대로)
 · 노트 폴더 여러 개, 여러 Google 계정 함께 보기
 · GitHub 공개 저장소와 최신 릴리스의 PDF도 로그인 없이 서재에 (바뀌면 새 버전으로)
 · Microsoft OneDrive의 노트 폴더도 연결 (읽기 전용)
@@ -128,6 +129,7 @@ Downloaded notes open without a connection.
 · Search note names and PDF text
 · Handwriting search (beta, recognized on your phone)
 · Open PDFs shared from other apps (same name? update it to the new version)
+· Word documents (.docx) too, turned into PDFs on your phone (search and bookmarks work as usual)
 · Several notes folders and Google accounts together
 · PDFs from public GitHub repositories and their latest release, no sign-in (new versions appear automatically)
 · Connect notes folders on Microsoft OneDrive too (read only)
@@ -199,6 +201,7 @@ Cloud access is read-only; the app never modifies or deletes your files.
 · ノート名の検索、PDF 本文テキストの検索
 · 手書きも探せる手書き検索（ベータ、端末内で認識）
 · 他のアプリから共有された PDF をそのまま開く（同じ名前なら新しい版に置き換え）
+· Word 文書（.docx）もスマホ内で PDF に変換して表示（検索・しおりもそのまま）
 · 複数のノートフォルダ・複数の Google アカウントをまとめて表示
 · 公開 GitHub リポジトリと最新リリースの PDF もログインなしで本棚に（更新されると新しい版に）
 · Microsoft OneDrive のノートフォルダも接続（読み取り専用）
@@ -270,6 +273,7 @@ Cloud access is read-only; the app never modifies or deletes your files.
 · 搜索笔记名称和 PDF 正文文本
 · 手写搜索（测试版，在手机上识别）
 · 直接打开从其他应用分享的 PDF（同名时可替换为新版本）
+· Word 文档（.docx）也能在手机上转换为 PDF 查看（搜索、书签照常使用）
 · 同时显示多个笔记文件夹和多个 Google 账号
 · 公开 GitHub 仓库及其最新发行版中的 PDF 也能免登录加入书架（更新后自动换成新版本）
 · 也可连接 Microsoft OneDrive 上的笔记文件夹（只读）
@@ -341,6 +345,7 @@ Las notas descargadas se abren sin internet.
 · Busca por nombre de nota y en el texto de los PDF
 · Búsqueda en la escritura a mano (beta, reconocida en tu móvil)
 · Abre PDF compartidos desde otras apps (si tiene el mismo nombre, se actualiza)
+· También documentos de Word (.docx), convertidos en PDF en tu móvil (búsqueda y marcadores como siempre)
 · Varias carpetas de notas y cuentas de Google a la vez
 · PDF de repositorios públicos de GitHub y de su última versión publicada, sin iniciar sesión (las versiones nuevas llegan solas)
 · Conecta también carpetas de notas de Microsoft OneDrive (solo lectura)
