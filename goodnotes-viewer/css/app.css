@@ -814,9 +814,9 @@ body.in-viewer #toast { bottom: calc(84px + var(--sab)); }
   .items.grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 30px 26px; padding: 4px 32px 32px; }
   .items.row { grid-auto-columns: 136px; padding-left: 32px; padding-right: 32px; scroll-padding-inline: 32px; }
   .section-title { margin-left: 32px; margin-right: 32px; }
-  .glist, .items.list, .banner { margin-left: auto; margin-right: auto; max-width: 720px; }
+  .glist, .items.list, .banner { margin-left: auto; margin-right: auto; max-width: min(720px, calc(100% - 32px)); }
   /* Settings: headings and notes line up with the centred cards */
-  .settings > .sechead, .settings > p { max-width: 720px; margin-left: auto; margin-right: auto; padding-left: 14px; padding-right: 14px; box-sizing: border-box; }
+  .settings > .sechead, .settings > p { max-width: min(720px, calc(100% - 32px)); margin-left: auto; margin-right: auto; padding-left: 14px; padding-right: 14px; box-sizing: border-box; }
 }
 
 /* ---------------------------------------------------------------- short screens (phone sideways) */

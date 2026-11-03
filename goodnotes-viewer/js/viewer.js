@@ -167,7 +167,8 @@ export class Viewer {
     // Keep the spot being read where it is on screen (not the top of its page).
     const h = this.scroller.clientHeight;
     const y = this.scroller.scrollTop + h / 2;
-    const i = this.pageAt(y);
+    // (the left page of a two-page row: if the layout goes to one page per row, that's the one shown)
+    const i = this.per === 2 ? this.rowStart(this.pageAt(y)) : this.pageAt(y);
     const frac = this.pages[i] ? (y - this.tops[i]) / Math.max(1, this.pages[i].height) : 0;
     this.layout();
     if (this.pages[i]) this.scroller.scrollTop = this.tops[i] + frac * this.pages[i].height - h / 2;
@@ -298,13 +299,27 @@ export class Viewer {
     const typing = document.activeElement && document.activeElement.matches('input, textarea');
     if (typing && this.layoutMode) return this.per === 2;
     const W = this.scroller.clientWidth || window.innerWidth;
-    const H = this.scroller.clientHeight || window.innerHeight;
+    const H = this.steadyHeight() || window.innerHeight;
     if (mode === 'on') return W >= 480;
     // Landscape pages (planners, slides) read better one at a time across the screen.
     const first = this.pages.slice(0, 10);
-    const tall = first.filter((p) => p.h > p.w * 1.05).length;
-    if (tall * 2 <= first.length) return false;
+    const wide = first.filter((p) => p.w > p.h * 1.05).length;
+    if (wide * 2 > first.length) return false;
     return W >= 600 && H >= 420 && W / H >= 1.15;
+  }
+
+  /**
+   * The height of the pages' area with the bars shown, also while they are hidden: a tap that hides
+   * them must not switch between one and two pages, or change the size of a page being zoomed.
+   */
+  steadyHeight() {
+    const W = this.scroller.clientWidth;
+    if (!this.root.classList.contains('bars-hidden')) {
+      this.shownH = this.scroller.clientHeight;
+      this.shownW = W;
+      return this.shownH;
+    }
+    return this.shownW === W && this.shownH ? this.shownH : this.scroller.clientHeight;
   }
 
   /** What the page layout depends on; a change means laying the pages out again. */
@@ -413,7 +428,7 @@ export class Viewer {
       return;
     }
     this.scroller.classList.remove('snap');
-    if (this.per === 2) { this.layoutRows(W, fitH, H); return; }
+    if (this.per === 2) { this.layoutRows(W, fitH, this.steadyHeight() || H); return; }
     let bw = this.baseWidth();
     if (this.fitsHeight()) bw = Math.min(bw, Math.max(120, (fitH - 2 * PAD) / (this.maxRatio || 1.414)));
     const pw = bw * z;
