@@ -4,4 +4,7 @@
     <string name="widget_label">続きを読む</string>
     <string name="widget_desc">読んでいたノートをホーム画面からすぐ開く</string>
     <string name="widget_empty">ノートを開くとここに表示されます</string>
+    <string name="dav_confirm_title">この WebDAV サーバーに接続しますか？</string>
+    <string name="dav_confirm_msg">%1$s に %2$s としてサインインし、ノートを読み取ります（読み取り専用）。</string>
+    <string name="dav_confirm_ok">接続</string>
 </resources>

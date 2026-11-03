@@ -4,4 +4,7 @@
     <string name="widget_label">继续阅读</string>
     <string name="widget_desc">在主屏幕上直接打开正在读的笔记</string>
     <string name="widget_empty">打开的笔记会显示在这里</string>
+    <string name="dav_confirm_title">要连接到此 WebDAV 服务器吗？</string>
+    <string name="dav_confirm_msg">将以 %2$s 身份登录 %1$s 并读取笔记（只读）。</string>
+    <string name="dav_confirm_ok">连接</string>
 </resources>

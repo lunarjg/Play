@@ -72,7 +72,8 @@
 ※ Google 드라이브는 Google LLC의 상표입니다.
 ※ GitHub는 GitHub, Inc.의 상표이며, 노트 뷰어는 GitHub와 제휴 관계가 없습니다.
 ※ Microsoft와 OneDrive는 Microsoft Corporation의 상표이며, 노트 뷰어는 Microsoft와 제휴 관계가 없습니다.
-※ Dropbox는 Dropbox, Inc.의 상표이고 네이버 MYBOX는 NAVER Corp.의 서비스이며, 노트 뷰어는 두 회사와 제휴 관계가 없습니다.
+※ Dropbox는 Dropbox, Inc.의 상표이며, 노트 뷰어는 Dropbox와 제휴 관계가 없습니다.
+※ NAVER와 MYBOX는 NAVER Corp.의 상표이며, 노트 뷰어는 NAVER와 제휴 관계가 없습니다.
 ```
 
 ---
@@ -142,7 +143,8 @@ Cloud access is read-only; the app never modifies or deletes your files.
 ※ Google Drive is a trademark of Google LLC.
 ※ GitHub is a trademark of GitHub, Inc. Note Viewer is not affiliated with GitHub.
 ※ Microsoft and OneDrive are trademarks of Microsoft Corporation. Note Viewer is not affiliated with Microsoft.
-※ Dropbox is a trademark of Dropbox, Inc., and NAVER MYBOX is a service of NAVER Corp. Note Viewer is not affiliated with either.
+※ Dropbox is a trademark of Dropbox, Inc. Note Viewer is not affiliated with Dropbox.
+※ NAVER and MYBOX are trademarks of NAVER Corp. Note Viewer is not affiliated with NAVER.
 ```
 
 ---
@@ -212,7 +214,8 @@ Cloud access is read-only; the app never modifies or deletes your files.
 ※ Google ドライブは Google LLC の商標です。
 ※ GitHub は GitHub, Inc. の商標です。ノートビューアは GitHub と提携していません。
 ※ Microsoft と OneDrive は Microsoft Corporation の商標です。ノートビューアは Microsoft と提携していません。
-※ Dropbox は Dropbox, Inc. の商標で、NAVER MYBOX は NAVER Corp. のサービスです。ノートビューアは両社と提携していません。
+※ Dropbox は Dropbox, Inc. の商標です。ノートビューアは Dropbox と提携していません。
+※ NAVER と MYBOX は NAVER Corp. の商標です。ノートビューアは NAVER と提携していません。
 ```
 
 ---
@@ -282,7 +285,8 @@ Cloud access is read-only; the app never modifies or deletes your files.
 ※ Google 云端硬盘是 Google LLC 的商标。
 ※ GitHub 是 GitHub, Inc. 的商标。笔记查看器与 GitHub 无关联。
 ※ Microsoft 和 OneDrive 是 Microsoft Corporation 的商标。笔记查看器与 Microsoft 无关联。
-※ Dropbox 是 Dropbox, Inc. 的商标，NAVER MYBOX 是 NAVER Corp. 的服务。笔记查看器与这两家公司无关联。
+※ Dropbox 是 Dropbox, Inc. 的商标。笔记查看器与 Dropbox 无关联。
+※ NAVER 和 MYBOX 是 NAVER Corp. 的商标。笔记查看器与 NAVER 无关联。
 ```
 
 ---
@@ -352,7 +356,8 @@ El acceso a la nube es de solo lectura: la app nunca modifica ni borra tus archi
 ※ Google Drive es una marca de Google LLC.
 ※ GitHub es una marca de GitHub, Inc. Visor de notas no está afiliado a GitHub.
 ※ Microsoft y OneDrive son marcas de Microsoft Corporation. Visor de notas no está afiliado a Microsoft.
-※ Dropbox es una marca de Dropbox, Inc. y NAVER MYBOX es un servicio de NAVER Corp. Visor de notas no está afiliado a ninguna de las dos.
+※ Dropbox es una marca de Dropbox, Inc. Visor de notas no está afiliado a Dropbox.
+※ NAVER y MYBOX son marcas de NAVER Corp. Visor de notas no está afiliado a NAVER.
 ```
 
 ---

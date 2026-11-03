@@ -844,8 +844,12 @@ body.in-viewer #toast { bottom: calc(84px + var(--sab)); }
 @media (max-height: 500px) { .asheet-item { height: 44px; } }
 .page.memo-wait > canvas { visibility: hidden; } /* memorize mode: until this page's covers are on */
 
-/* Dialogs with several fields (WebDAV server, MYBOX token) */
-.alert.form .alert-body p { text-align: left; white-space: pre-line; }
+/* Dialogs with several fields (WebDAV server, MYBOX token): they scroll when the keyboard is up */
+.alert.form { top: 50%; max-height: calc(100% - var(--sat, 0px) - var(--sab, 0px) - 16px); overflow-y: auto; overscroll-behavior: contain; }
+.alert.form .alert-body p { text-align: left; white-space: pre-line; overflow-wrap: anywhere; }
+:lang(ko) .alert.form .alert-body p { word-break: keep-all; }
+.asheet-item { height: auto; min-height: 52px; padding-top: 8px; padding-bottom: 8px; }
+.asheet-item span { text-align: start; }
 .alert-field { display: block; text-align: left; margin-top: 10px; }
 .alert-field span { display: block; font-size: 12.5px; color: var(--text2); margin: 0 2px 4px; }
 .alert-field .alert-input { margin-top: 0; }

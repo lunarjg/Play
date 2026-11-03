@@ -25,7 +25,7 @@
   <nav><a href="#ko">한국어</a> · <a href="#en">English</a></nav>
 
   <h1 id="ko">개인정보처리방침</h1>
-  <p class="muted">시행일: 2026년 10월 31일 · 앱: 노트 뷰어 (Note Viewer)</p>
+  <p class="muted">시행일: 2026년 11월 3일 · 앱: 노트 뷰어 (Note Viewer)</p>
 
   <section>
     <h2>1. 요약</h2>
@@ -50,9 +50,9 @@
         바뀐 노트를 찾기 위해 OneDrive의 변경 목록을 확인하는데, 이 목록은 OneDrive 전체에 대해 바뀐 항목의 <b>이름, 종류, 크기, 위치(상위 폴더), 수정 시각</b>을 알려 줍니다. 기기 안에서 고른 폴더와 관련 있는지만 확인하고 나머지는 저장하지 않으며, 다른 위치의 파일 내용은 읽지 않습니다.
         폴더를 고를 때 OneDrive 전체에서 ‘GoodNotes’를 검색하고, 결과(일치하는 항목의 이름과 위치) 중 폴더만 기기 안에서 골라 추천합니다. 검색 결과는 저장하지 않습니다.</li>
       <li><b>Dropbox</b>(선택, Android 앱): Dropbox 계정으로 로그인하면 계정의 이름과 이메일 주소(설정 화면 표시용), 고른 폴더 안의 폴더 이름, PDF 파일 이름, 수정 시각, 크기, 파일 내용을 읽습니다. 권한은 파일 정보 읽기(files.metadata.read), 파일 내용 읽기(files.content.read), 계정 정보 읽기(account_info.read)뿐이며 파일을 바꾸거나 지우지 않습니다.
-        바뀐 노트를 찾기 위해 Dropbox 전체의 변경 목록(바뀐 항목의 이름, 종류, 크기, 위치, 수정 시각)을 확인하지만, 기기 안에서 고른 폴더와 관련 있는지만 보고 저장하지 않습니다. 폴더를 고를 때 ‘GoodNotes’라는 이름의 폴더를 검색해 추천합니다.</li>
+        바뀐 노트를 찾기 위해 Dropbox 전체의 변경 목록(바뀐 항목의 이름, 종류, 크기, 위치, 수정 시각)을 확인하지만, 기기 안에서 고른 폴더와 관련 있는지만 보고 저장하지 않습니다. 폴더를 고를 때 Dropbox 전체에서 ‘GoodNotes’를 검색하고 결과 중 폴더만 기기 안에서 골라 추천하며, 검색 결과는 저장하지 않습니다.</li>
       <li><b>네이버 MYBOX</b>(선택, Android 앱): 사용자가 MYBOX에서 직접 만든 <b>개인 액세스 토큰</b>으로 연결합니다. 이 토큰은 MYBOX가 정한 대로 MYBOX 전체에 접근할 수 있지만, 앱은 폴더 목록·파일 정보 조회와 내려받기만 하고 파일을 올리거나 바꾸거나 지우지 않습니다. 고른 폴더 안의 폴더 이름, PDF 파일 이름, 수정 시각, 크기, 파일 내용을 읽습니다.</li>
-      <li><b>WebDAV 서버</b>(선택, Android 앱, 예: Nextcloud·ownCloud·Synology·pCloud·Koofr): 사용자가 입력한 서버 주소(https만), 사용자 이름, 비밀번호(앱 비밀번호 권장)로 연결해 고른 폴더 안의 폴더 이름, PDF 파일 이름, 수정 시각, 크기, 파일 내용을 읽기만 합니다.</li>
+      <li><b>WebDAV 서버</b>(선택, Android 앱, 예: Nextcloud·ownCloud·Synology·pCloud·Koofr): 사용자가 입력한 서버 주소(https만), 사용자 이름, 비밀번호(Nextcloud 등 앱 비밀번호를 만들 수 있는 서버는 앱 비밀번호 권장)로 연결해 고른 폴더 안의 폴더 이름, PDF 파일 이름, 수정 시각, 크기, 파일 내용을 읽기만 합니다.</li>
       <li><b>사용자가 직접 가져온 PDF</b>: 휴대폰에서 고르거나 다른 앱에서 공유한 PDF 파일.</li>
     </ul>
   </section>
@@ -76,7 +76,7 @@
         위젯은 홈 화면을 보는 누구에게나 보이므로, 보이지 않게 하려면 위젯을 홈 화면에서 지우세요.</li>
       <li>앱 데이터는 Android 백업이나 기기 간 이전에 포함되지 않습니다.</li>
       <li>Google 로그인 토큰은 Android의 Google Play 서비스가 관리하며, 앱은 짧게 유지되는 접근 토큰만 기기 안에 보관합니다.</li>
-      <li>Dropbox 로그인도 휴대폰의 브라우저에서 이루어집니다. Dropbox의 갱신 토큰, MYBOX 개인 액세스 토큰, WebDAV 로그인 정보는 각각 Android 키 저장소(Keystore)의 키로 암호화해 앱 내부 저장소에만 보관하며, 화면을 그리는 웹 부분(WebView)에도 넘기지 않습니다.</li>
+      <li>Dropbox 로그인도 휴대폰의 브라우저에서 이루어집니다. Dropbox의 갱신 토큰, MYBOX 개인 액세스 토큰, WebDAV 로그인 정보는 각각 Android 키 저장소(Keystore)의 키로 암호화해 앱 내부 저장소에만 보관하며, 입력한 뒤에는 화면을 그리는 웹 부분(WebView)에 다시 넘기지 않습니다. WebDAV의 서버 주소와 사용자 이름은 설정 화면 표시용으로 따로 보관합니다.</li>
       <li>Microsoft 로그인은 휴대폰의 브라우저에서 이루어지며 앱은 비밀번호를 보지 않습니다. 로그인을 유지하기 위한 갱신 토큰은 Android 키 저장소(Keystore)의 키로 암호화해 앱 내부 저장소에만 보관하고, 짧게 유지되는 접근 토큰은 메모리에만 둡니다.</li>
     </ul>
   </section>
@@ -96,7 +96,7 @@
     <p>Dropbox를 연결하면 Dropbox의 서버(로그인 www.dropbox.com, api.dropboxapi.com, content.dropboxapi.com)와, MYBOX를 연결하면 NAVER의 서버(open-api.mybox.naver.com과 MYBOX가 알려 주는 다운로드 주소)와,
       WebDAV를 연결하면 사용자가 입력한 서버와 HTTPS로 직접 통신합니다. 각 서버는 일반적인 웹 요청처럼 기기의 IP 주소와 요청 정보를 받으며,
       <a href="https://www.dropbox.com/privacy" target="_blank" rel="noopener">Dropbox 개인정보처리방침</a>, <a href="https://policy.naver.com/policy/privacy.html" target="_blank" rel="noopener">네이버 개인정보처리방침</a>, 또는 그 서버 운영자의 방침이 적용됩니다.
-      한 클라우드의 데이터를 다른 클라우드나 Google로 보내지 않습니다.</p>
+      Google 계정 정보나 Google 드라이브 데이터는 Dropbox, NAVER, WebDAV 서버로 보내지 않으며, 한 클라우드의 데이터를 다른 클라우드나 Google, GitHub로 보내지 않습니다.</p>
     <p>필기 검색을 켜면 글자 인식을 제공하는 Google Play 서비스의 <b>ML Kit</b>가 처음 쓸 때 인식 모델(앱 언어가 일본어·중국어면 그 언어용, 그 밖에는 한국어·라틴 문자용)을 받고,
       Google의 <a href="https://developers.google.com/ml-kit/android-data-disclosure" target="_blank" rel="noopener">ML Kit 데이터 공개 문서</a>에 따라 진단과 사용 통계를 위한 기기·앱 정보와 성능 지표를 암호화해 Google에 보낼 수 있습니다.
       노트 페이지 이미지와 인식된 글자는 보내지 않습니다.</p>
@@ -119,7 +119,7 @@
     <p>OneDrive는 <b>설정 → 다른 클라우드 → OneDrive 연결 해제</b>를 누르면 이 휴대폰에서 로그인 정보와 OneDrive 데이터가 지워집니다. Microsoft는 앱이 스스로 권한을 없애는 방법을 제공하지 않으므로, 앱의 접근 권한까지 없애려면
       <a href="https://account.live.com/consent/Manage" target="_blank" rel="noopener">Microsoft 계정의 앱 및 서비스</a>에서 ‘Note Viewer’를 제거하세요(회사·학교 계정은 <a href="https://myapps.microsoft.com/" target="_blank" rel="noopener">내 앱</a>에서 ‘Note Viewer’ → 애플리케이션 관리 → 권한 취소. 조직이 승인한 앱이면 관리자에게 요청).
       Microsoft에서 먼저 권한을 없애도 이미 받은 노트와 목록은 이 휴대폰에 남아 있으니, 앱의 연결 해제나 앱 삭제로 지우세요.</p>
-    <p>Dropbox는 <b>설정 → 다른 클라우드 → 연결 해제</b>를 누르면 Dropbox에 토큰 철회도 요청합니다(인터넷이 안 되면 <a href="https://www.dropbox.com/account/connected_apps" target="_blank" rel="noopener">Dropbox의 연결된 앱</a>에서 직접 제거하세요).
+    <p>Dropbox는 <b>설정 → 다른 클라우드 → 연결 해제</b>를 누르면 Dropbox에 토큰 철회도 요청합니다(결과를 확인하지는 않으므로, 확실히 하거나 인터넷이 안 될 때는 <a href="https://www.dropbox.com/account/connected_apps" target="_blank" rel="noopener">Dropbox의 연결된 앱</a>에서 직접 제거하세요).
       MYBOX는 연결 해제 뒤 MYBOX 웹의 설정 → 계정 및 개인 액세스 토큰 관리에서 토큰을 삭제하고, WebDAV는 서버에서 만든 앱 비밀번호를 지우면 접근이 완전히 막힙니다.</p>
   </section>
 
@@ -134,7 +134,7 @@
   </section>
 
   <h1 id="en">Privacy Policy</h1>
-  <p class="muted">Effective: October 31, 2026 · App: Note Viewer</p>
+  <p class="muted">Effective: November 3, 2026 · App: Note Viewer</p>
 
   <section>
     <h2>1. Summary</h2>
@@ -159,9 +159,9 @@
         To find notes that changed, it reads OneDrive's change list, which reports the <b>names, types, sizes, locations (parent folders) and modification times</b> of changed items across your whole OneDrive. The app only checks on the device whether they belong to the chosen folders and keeps nothing else; the content of files elsewhere is not read.
         When you choose a folder, the app searches your OneDrive for “GoodNotes” and, on the device, suggests only the matching folders (the names and locations of the results are not kept).</li>
       <li><b>Dropbox</b> (optional, Android app): when you sign in with Dropbox, the app reads the account's name and email address (to show it in Settings), and the folder names, PDF file names, modification times, sizes and file contents inside the folders you choose. It asks only to read file information (files.metadata.read), file contents (files.content.read) and account information (account_info.read), and never changes or deletes files.
-        To find notes that changed, it reads Dropbox's change list for your whole Dropbox (names, types, sizes, locations and modification times of changed items), but only checks on the device whether they belong to the chosen folders and keeps nothing else. When you choose a folder, it searches for folders named “GoodNotes” to suggest them.</li>
+        To find notes that changed, it reads Dropbox's change list for your whole Dropbox (names, types, sizes, locations and modification times of changed items), but only checks on the device whether they belong to the chosen folders and keeps nothing else. When you choose a folder, it searches your Dropbox for “GoodNotes” and, on the device, suggests only matching folders; the results are not kept.</li>
       <li><b>NAVER MYBOX</b> (optional, Android app): connected with a <b>personal access token</b> you make in MYBOX yourself. As MYBOX defines it, the token can reach all of your MYBOX, but the app only lists folders, reads file information and downloads files; it never uploads, changes or deletes anything. It reads the folder names, PDF file names, modification times, sizes and file contents inside the folders you choose.</li>
-      <li><b>WebDAV servers</b> (optional, Android app, e.g. Nextcloud, ownCloud, Synology, pCloud, Koofr): connected with the server address you enter (https only), a user name and a password (an app password is recommended); the app only reads the folder names, PDF file names, modification times, sizes and file contents inside the folders you choose.</li>
+      <li><b>WebDAV servers</b> (optional, Android app, e.g. Nextcloud, ownCloud, Synology, pCloud, Koofr): connected with the server address you enter (https only), a user name and a password (an app password where the server offers them, e.g. Nextcloud); the app only reads the folder names, PDF file names, modification times, sizes and file contents inside the folders you choose.</li>
       <li><b>PDFs you import</b>: PDF files you pick on your phone or share to the app from other apps.</li>
     </ul>
   </section>
@@ -185,7 +185,7 @@
         Anyone who sees your home screen can see the widget; remove it from the home screen to stop showing it.</li>
       <li>App data is excluded from Android backups and device-to-device transfers.</li>
       <li>Google sign-in is managed by Google Play services on Android; the app only keeps short-lived access tokens on the device.</li>
-      <li>Dropbox sign-in happens in your phone's browser too. The Dropbox refresh token, the MYBOX personal access token and the WebDAV login are each encrypted with a key from the Android Keystore and kept only in the app's private storage; they are never handed to the web part of the app (the WebView) either.</li>
+      <li>Dropbox sign-in happens in your phone's browser too. The Dropbox refresh token, the MYBOX personal access token and the WebDAV login are each encrypted with a key from the Android Keystore and kept only in the app's private storage; after you enter them, they are never handed back to the web part of the app (the WebView). The WebDAV server address and user name are kept to show in Settings.</li>
       <li>Microsoft sign-in happens in your phone's browser; the app never sees your password. The refresh token that keeps you signed in is encrypted with a key from the Android Keystore and kept only in the app's private storage; short-lived access tokens are kept in memory only.</li>
     </ul>
   </section>
@@ -204,7 +204,7 @@
     <p>If you connect Dropbox, the app talks directly with Dropbox's servers (sign-in at www.dropbox.com, api.dropboxapi.com, content.dropboxapi.com); with MYBOX, with NAVER's servers (open-api.mybox.naver.com and the download addresses MYBOX provides); with WebDAV, with the server you entered, all over HTTPS.
       Like any web request, each server receives your IP address and request information, and the
       <a href="https://www.dropbox.com/privacy" target="_blank" rel="noopener">Dropbox Privacy Policy</a>, the <a href="https://policy.naver.com/policy/privacy_en.html" target="_blank" rel="noopener">NAVER Privacy Policy</a> or the server operator's policy applies.
-      One cloud's data is never sent to another cloud or to Google.</p>
+      Google account information and Google Drive data are never sent to Dropbox, NAVER or WebDAV servers, and one cloud's data is never sent to another cloud, Google or GitHub.</p>
     <p>If you turn on handwriting search, <b>ML Kit</b> in Google Play services, which provides the text recognition, downloads the recognition model the first time it is used (a Japanese or Chinese one when the app is in that language, otherwise Korean and Latin letters) and, as described in Google's
       <a href="https://developers.google.com/ml-kit/android-data-disclosure" target="_blank" rel="noopener">ML Kit data disclosure</a>, may send device and app information and performance metrics (encrypted) to Google for diagnostics and usage analytics.
       Note page images and recognized text are not sent.</p>
@@ -227,7 +227,7 @@
     <p>For OneDrive, <b>Settings → Other clouds → Disconnect (OneDrive)</b> deletes the sign-in and OneDrive data from this phone. Microsoft doesn't let the app remove its own permission, so to take it away too, remove “Note Viewer” under
       <a href="https://account.live.com/consent/Manage" target="_blank" rel="noopener">Apps and services in your Microsoft account</a> (work or school accounts: <a href="https://myapps.microsoft.com/" target="_blank" rel="noopener">My Apps</a> → “Note Viewer” → Manage your application → Revoke permissions; if your organization approved the app, ask your admin).
       If you remove the access at Microsoft first, notes already saved stay on this phone until you tap Disconnect or uninstall the app.</p>
-    <p>For Dropbox, <b>Settings → Other clouds → Disconnect</b> also asks Dropbox to revoke the token (if you're offline, remove the app under <a href="https://www.dropbox.com/account/connected_apps" target="_blank" rel="noopener">Dropbox's connected apps</a>).
+    <p>For Dropbox, <b>Settings → Other clouds → Disconnect</b> also asks Dropbox to revoke the token (it doesn't confirm the result; to be sure, or if you're offline, remove the app under <a href="https://www.dropbox.com/account/connected_apps" target="_blank" rel="noopener">Dropbox's connected apps</a>).
       For MYBOX, delete the token afterwards in MYBOX on the web (Settings → account and personal access token management); for WebDAV, delete the app password on the server to shut access off completely.</p>
   </section>
 

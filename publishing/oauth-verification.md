@@ -59,7 +59,7 @@
   would have to re-select every notebook after every backup. drive.metadata.readonly cannot
   download the PDF content.
 
-  Data handling: the app has no server. PDFs, folder names, the account email and name, a
+  Data handling: users may also connect other clouds (OneDrive, Dropbox, NAVER MYBOX, WebDAV); Google user data is never sent to them. The app has no server. PDFs, folder names, the account email and name, a
   chapter list the app derives on the device from a PDF's text (for PDFs without bookmarks), a
   per-page fingerprint (one number per page, used to mark pages that changed since the version
   the user last opened), and

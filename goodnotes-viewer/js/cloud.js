@@ -52,6 +52,7 @@ export async function walkTree(rootId, children, { stopAt = new Set(), budget, i
   let truncated = false;
   const partial = new Set();
   const queue = [rootId];
+  const seen = new Set([rootId]); // a folder is read once, even if a server lists it twice
   while (queue.length) {
     const id = queue.shift();
     let items;
@@ -65,7 +66,8 @@ export async function walkTree(rootId, children, { stopAt = new Set(), budget, i
     for (const it of items) {
       if (!it || typeof it.id !== 'string' || !it.id) continue;
       if (it.dir) {
-        if (stopAt.has(it.id)) continue;
+        if (stopAt.has(it.id) || seen.has(it.id)) continue;
+        seen.add(it.id);
         if (budget.folders <= 0) { truncated = true; partial.add(it.id); continue; }
         budget.folders--;
         folders.push({ id: it.id, name: String(it.name || ''), parent: id });

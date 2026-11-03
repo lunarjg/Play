@@ -125,12 +125,18 @@ export async function changes(cursor) {
   return { items, link: r.cursor };
 }
 
-/** A change is relevant when it is at or below a chosen folder (deleted entries carry only a path). */
-export function relevant(items, lib) {
+/**
+ * A change is relevant when it is at or below a chosen folder (deleted entries carry only a
+ * path), above one (a parent renamed or moved), or a folder or note the app knows by id.
+ */
+export function relevant(items, lib, chosen = []) {
   const roots = Object.values(lib.folders || {}).filter((d) => d.parent === 'root' && typeof d.p === 'string').map((d) => d.p);
   if (!roots.length) return true;
-  return items.some((it) => it && typeof it.path_lower === 'string'
-    && roots.some((r) => r === '' || it.path_lower === r || it.path_lower.startsWith(r + '/')));
+  const known = new Set(chosen.map((x) => x.id));
+  for (const d of Object.values(lib.folders || {})) if (d.rid) known.add(d.rid);
+  for (const f of Object.values(lib.files || {})) known.add(f.rid);
+  return items.some((it) => it && ((typeof it.id === 'string' && known.has(it.id)) || (typeof it.path_lower === 'string'
+    && roots.some((r) => r === '' || it.path_lower === r || it.path_lower.startsWith(r + '/') || r.startsWith(it.path_lower + '/')))));
 }
 
 export const download = (f, opts) => gw.download(f.rid, f.size, opts);

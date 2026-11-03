@@ -67,7 +67,14 @@ final class Cloud {
     private static final Pattern DBX_ID = Pattern.compile("id:[A-Za-z0-9_-]{1,200}");
     private static final Pattern MB_ID = Pattern.compile("[A-Za-z0-9_-][A-Za-z0-9!._:-]{0,199}");
 
-    static final ExecutorService EXEC = Executors.newSingleThreadExecutor();
+    /** One queue per cloud: a slow server of one cloud doesn't hold up the others. */
+    private static final ExecutorService[] EXECS = {
+        Executors.newSingleThreadExecutor(), Executors.newSingleThreadExecutor(), Executors.newSingleThreadExecutor(),
+    };
+
+    private static ExecutorService exec(String cloud) {
+        return EXECS[slot(cloud)];
+    }
 
     interface Callback { void done(JSONObject result); }
     /** Told when Dropbox sign-in finishes with no page call waiting (the app was restarted meanwhile). */
@@ -97,6 +104,7 @@ final class Cloud {
             o.put("name", sp.getString("name", ""));
             o.put("email", sp.getString("email", ""));
             o.put("reauth", sp.getBoolean("reauth", false) || !sp.contains("secret"));
+            if (sp.contains("url")) o.put("url", sp.getString("url", "")); // WebDAV: the server, to connect again
             return o;
         } catch (Exception e) {
             return null;
@@ -121,7 +129,6 @@ final class Cloud {
     static void connect(Activity activity, String cloud, String json, Callback cb) {
         if (!available(activity, cloud)) { fail(cb, "not_configured"); return; }
         if ("dropbox".equals(cloud)) { dropboxSignIn(activity, cb); return; }
-        Context app = activity.getApplicationContext();
         JSONObject args;
         try {
             args = new JSONObject(json == null ? "{}" : json);
@@ -129,9 +136,30 @@ final class Cloud {
             fail(cb, "failed");
             return;
         }
+        if ("webdav".equals(cloud)) {
+            // The app itself asks before sending a login anywhere: a script in the page could
+            // otherwise make the app send data to any server.
+            String url = davBase(args.optString("url", ""));
+            if (url == null) { fail(cb, "bad_url"); return; }
+            Uri u = Uri.parse(url);
+            String where = u.getEncodedAuthority() + u.getEncodedPath();
+            new android.app.AlertDialog.Builder(activity)
+                    .setTitle(R.string.dav_confirm_title)
+                    .setMessage(activity.getString(R.string.dav_confirm_msg, where, args.optString("user", "")))
+                    .setPositiveButton(R.string.dav_confirm_ok, (d, w) -> connectChecked(activity, cloud, args, cb))
+                    .setNegativeButton(android.R.string.cancel, (d, w) -> fail(cb, "canceled"))
+                    .setOnCancelListener((d) -> fail(cb, "canceled"))
+                    .show();
+            return;
+        }
+        connectChecked(activity, cloud, args, cb);
+    }
+
+    private static void connectChecked(Activity activity, String cloud, JSONObject args, Callback cb) {
+        Context app = activity.getApplicationContext();
         long started;
         synchronized (Cloud.class) { started = gens[slot(cloud)]; }
-        EXEC.execute(() -> {
+        exec(cloud).execute(() -> {
             try {
                 String name;
                 String label;
@@ -155,13 +183,17 @@ final class Cloud {
                     login.put("pass", pass);
                     davList(login, "", true); // the folder itself: checks the address and login
                     name = user;
-                    label = Uri.parse(url).getHost() + Uri.parse(url).getPath();
+                    Uri u = Uri.parse(url);
+                    label = u.getEncodedAuthority() + u.getEncodedPath();
                     secret = login.toString();
                 }
+                String sealed = seal(cloud, secret);
                 synchronized (Cloud.class) {
                     if (gens[slot(cloud)] != started) { fail(cb, "canceled"); return; }
-                    prefs(app, cloud).edit().putString("secret", seal(cloud, secret)).putString("name", name)
-                            .putString("email", label).putBoolean("reauth", false).apply();
+                    SharedPreferences.Editor e = prefs(app, cloud).edit().putString("secret", sealed).putString("name", name)
+                            .putString("email", label).putBoolean("reauth", false);
+                    if ("webdav".equals(cloud)) e.putString("url", args.optString("url", "").trim().replaceFirst("(?i)^https://", "https://"));
+                    e.apply();
                 }
                 JSONObject r = new JSONObject();
                 r.put("ok", true);
@@ -259,7 +291,7 @@ final class Cloud {
             return;
         }
         Context app = ctx.getApplicationContext();
-        EXEC.execute(() -> {
+        exec("dropbox").execute(() -> {
             try {
                 JSONObject tok = dbxToken(app, "grant_type=authorization_code&code=" + enc(code)
                         + "&redirect_uri=" + enc(DROPBOX_REDIRECT) + "&code_verifier=" + enc(verifier));
@@ -297,6 +329,16 @@ final class Cloud {
         if (!known(cloud)) return;
         Context app = ctx.getApplicationContext();
         String revoke = null;
+        String refresh = null;
+        if ("dropbox".equals(cloud)) {
+            // Taken before the key goes: without a working access token, one is made from it to revoke.
+            try {
+                String sealed = prefs(app, cloud).getString("secret", null);
+                if (sealed != null) refresh = open(cloud, sealed);
+            } catch (Exception ignored) {
+                // key already gone
+            }
+        }
         synchronized (Cloud.class) {
             gens[slot(cloud)]++;
             if ("dropbox".equals(cloud)) {
@@ -313,15 +355,18 @@ final class Cloud {
                 // no key yet
             }
         }
-        if (revoke != null) {
+        if (revoke != null || refresh != null) {
             String t = revoke;
-            EXEC.execute(() -> {
+            String rt = refresh;
+            exec(cloud).execute(() -> {
                 try {
-                    HttpURLConnection c = dbxPost(t, DBX_API + "auth/token/revoke", "null");
+                    String access = t;
+                    if (access == null) access = dbxToken(app, "grant_type=refresh_token&refresh_token=" + enc(rt)).getString("access_token");
+                    HttpURLConnection c = dbxPost(access, DBX_API + "auth/token/revoke", "null");
                     c.getResponseCode();
                     c.disconnect();
                 } catch (Exception ignored) {
-                    // offline: the token expires by itself within hours; the app is listed in Dropbox
+                    // offline: the app stays listed under Dropbox's connected apps (the policy says so)
                 }
             });
         }
@@ -426,7 +471,7 @@ final class Cloud {
      */
     static void call(Context ctx, String cloud, String op, String json, Callback cb) {
         Context app = ctx.getApplicationContext();
-        EXEC.execute(() -> {
+        exec(cloud).execute(() -> {
             try {
                 JSONObject args = new JSONObject(json == null || json.isEmpty() ? "{}" : json);
                 Object data = run(app, cloud, op, args, false);
@@ -603,13 +648,13 @@ final class Cloud {
     }
 
     private static long myboxLast;
+    private static final Object MYBOX_PACE = new Object();
 
     /** MYBOX allows about 60 calls a minute: at most one a second from here. */
     private static HttpURLConnection myboxOpen(String token, String url) throws IOException {
-        synchronized (Cloud.class) {
-            long wait = myboxLast + 1050 - System.currentTimeMillis();
-            if (wait > 0) {
-                try { Cloud.class.wait(wait); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+        synchronized (MYBOX_PACE) {
+            for (long w; (w = myboxLast + 1050 - System.currentTimeMillis()) > 0; ) {
+                try { MYBOX_PACE.wait(w); } catch (InterruptedException e) { Thread.currentThread().interrupt(); break; }
             }
             myboxLast = System.currentTimeMillis();
         }
@@ -648,6 +693,7 @@ final class Cloud {
         if (!s.matches("(?i)https://[^\\s]{3,500}")) return null;
         Uri u = Uri.parse(s);
         if (u.getHost() == null || u.getHost().isEmpty() || u.getUserInfo() != null || u.getQuery() != null || u.getFragment() != null) return null;
+        s = "https://" + s.substring("https://".length()); // the scheme in lower case (downloads check it)
         return s.endsWith("/") ? s : s + "/";
     }
 
@@ -694,9 +740,14 @@ final class Cloud {
             if (r.code() != 207) throw new HttpError(r.code());
             okhttp3.ResponseBody b = r.body();
             if (b == null) throw new IOException("empty");
+            byte[] xml;
             try (InputStream in = b.byteStream()) {
-                return parseMultistatus(in, Uri.parse(base).getEncodedPath(), url);
+                xml = readAll(in, 16 << 20); // a listing is never this big
             }
+            // No document type declarations (entities could blow a small answer up).
+            String head = new String(xml, 0, Math.min(xml.length, 4096), StandardCharsets.ISO_8859_1).toUpperCase(Locale.ROOT);
+            if (head.contains("<!DOCTYPE") || head.contains("<!ENTITY")) throw new IOException("doctype");
+            return parseMultistatus(new java.io.ByteArrayInputStream(xml), Uri.parse(base).getEncodedPath(), path);
         }
     }
 
@@ -705,62 +756,77 @@ final class Cloud {
             .followSslRedirects(false)
             .connectTimeout(20, java.util.concurrent.TimeUnit.SECONDS)
             .readTimeout(60, java.util.concurrent.TimeUnit.SECONDS)
+            .callTimeout(3, java.util.concurrent.TimeUnit.MINUTES)
             .build();
 
+    /**
+     * The entries of a PROPFIND answer. Each <response> may hold several <propstat>s: properties
+     * come only from the ones whose status is 2xx (servers list the properties they don't have
+     * under a 404). Paths are compared decoded, since servers encode them their own way.
+     */
     private static JSONArray parseMultistatus(InputStream in, String basePath, String requested) throws Exception {
         XmlPullParser p = Xml.newPullParser();
         p.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, true);
         p.setInput(in, null);
+        String base = decodePath(basePath);
+        if (base == null) base = "/";
+        if (!base.endsWith("/")) base += "/";
+        String want = trimSlash(requested == null ? "" : requested);
         JSONArray out = new JSONArray();
         String href = null;
-        String name = null;
-        String modified = null;
-        String etag = null;
-        long size = -1;
+        String respStatus = null;
+        // the propstat being read, and the properties kept from 2xx ones
+        String stStatus = null;
+        boolean stDir = false;
+        String stName = null, stModified = null, stEtag = null;
+        long stSize = -1;
         boolean dir = false;
-        boolean okStat = true;
+        String name = null, modified = null, etag = null;
+        long size = -1;
+        boolean inPropstat = false;
         StringBuilder text = new StringBuilder();
-        String reqPath = Uri.parse(requested).getEncodedPath();
-        int n = 0;
         for (int ev = p.getEventType(); ev != XmlPullParser.END_DOCUMENT; ev = p.next()) {
             String ns = p.getNamespace();
             String tag = p.getName();
             if (ev == XmlPullParser.START_TAG && "DAV:".equals(ns)) {
                 text.setLength(0);
-                if ("response".equals(tag)) { href = null; name = null; modified = null; etag = null; size = -1; dir = false; okStat = true; }
-                else if ("collection".equals(tag)) dir = true;
+                if ("response".equals(tag)) {
+                    href = null; respStatus = null; dir = false; name = null; modified = null; etag = null; size = -1;
+                } else if ("propstat".equals(tag)) {
+                    inPropstat = true;
+                    stStatus = null; stDir = false; stName = null; stModified = null; stEtag = null; stSize = -1;
+                } else if ("collection".equals(tag) && inPropstat) {
+                    stDir = true;
+                }
             } else if (ev == XmlPullParser.TEXT) {
-                if (text.length() < 4096) text.append(p.getText());
+                if (text.length() < 8192) text.append(p.getText());
             } else if (ev == XmlPullParser.END_TAG && "DAV:".equals(ns)) {
                 String t = text.toString().trim();
                 switch (tag) {
-                    case "href": href = t; break;
-                    case "displayname": name = t; break;
-                    case "getlastmodified": modified = t; break;
-                    case "getetag": etag = t; break;
-                    case "getcontentlength": try { size = Long.parseLong(t); } catch (NumberFormatException ignored) { size = -1; } break;
-                    case "status": okStat = t.contains(" 200"); break;
+                    case "href": if (href == null) href = t; break;
+                    case "displayname": if (inPropstat) stName = t; break;
+                    case "getlastmodified": if (inPropstat) stModified = t; break;
+                    case "getetag": if (inPropstat) stEtag = t; break;
+                    case "getcontentlength":
+                        if (inPropstat) { try { stSize = Long.parseLong(t); } catch (NumberFormatException ignored) { stSize = -1; } }
+                        break;
+                    case "status": if (inPropstat) stStatus = t; else respStatus = t; break;
+                    case "propstat":
+                        inPropstat = false;
+                        if (stStatus != null && stStatus.matches("(?s).*\\s2\\d\\d(\\s.*)?")) {
+                            if (stDir) dir = true;
+                            if (stName != null && !stName.isEmpty()) name = stName;
+                            if (stModified != null && !stModified.isEmpty()) modified = stModified;
+                            if (stEtag != null && !stEtag.isEmpty()) etag = stEtag;
+                            if (stSize >= 0) size = stSize;
+                        }
+                        break;
                     case "response":
-                        if (href != null && okStat) {
-                            String hp = href.startsWith("http") ? Uri.parse(href).getEncodedPath() : href;
-                            if (hp != null && basePath != null && hp.startsWith(basePath)) {
-                                String rel = hp.substring(basePath.length());
-                                String relDecoded = URLDecoder.decode(rel.replace("+", "%2B"), "UTF-8");
-                                boolean isSelf = reqPath != null && (hp.equals(reqPath) || (hp + "/").equals(reqPath) || hp.equals(reqPath + "/"));
-                                if (!relDecoded.contains("..")) {
-                                    String clean = relDecoded.endsWith("/") ? relDecoded.substring(0, relDecoded.length() - 1) : relDecoded;
-                                    String last = clean.contains("/") ? clean.substring(clean.lastIndexOf('/') + 1) : clean;
-                                    JSONObject o = new JSONObject();
-                                    o.put("path", clean + (dir && !clean.isEmpty() ? "/" : ""));
-                                    o.put("name", name != null && !name.isEmpty() ? name : last);
-                                    o.put("dir", dir);
-                                    o.put("self", isSelf);
-                                    if (size >= 0) o.put("size", size);
-                                    if (modified != null) o.put("modified", modified);
-                                    if (etag != null) o.put("etag", etag);
-                                    out.put(o);
-                                    if (++n > 20000) return out;
-                                }
+                        if (href != null && (respStatus == null || respStatus.matches("(?s).*\\s2\\d\\d(\\s.*)?"))) {
+                            JSONObject o = entry(href, base, want, dir, name, modified, etag, size);
+                            if (o != null) {
+                                out.put(o);
+                                if (out.length() > 20000) return out;
                             }
                         }
                         break;
@@ -769,6 +835,47 @@ final class Cloud {
             }
         }
         return out;
+    }
+
+    /** One listing entry, its path relative to the base (folders end with /), or null to skip it. */
+    private static JSONObject entry(String href, String base, String want, boolean dir, String name, String modified, String etag, long size) {
+        try {
+            String raw = href.matches("(?i)https?://.*") ? Uri.parse(href).getEncodedPath() : href;
+            String path = decodePath(raw);
+            if (path == null || !path.startsWith(base)) return null; // outside the folder that was given
+            String rel = trimSlash(path.substring(base.length()));
+            for (String seg : rel.split("/")) if (seg.equals("..") || seg.equals(".")) return null;
+            boolean self = rel.equals(want);
+            String last = rel.contains("/") ? rel.substring(rel.lastIndexOf('/') + 1) : rel;
+            JSONObject o = new JSONObject();
+            o.put("path", rel + (dir && !rel.isEmpty() ? "/" : ""));
+            o.put("name", name != null && !name.isEmpty() ? name : last);
+            o.put("dir", dir);
+            o.put("self", self);
+            if (size >= 0) o.put("size", size);
+            if (modified != null) o.put("modified", modified);
+            if (etag != null) o.put("etag", etag);
+            return o;
+        } catch (Exception e) {
+            return null; // a name the server didn't encode right: skip that one
+        }
+    }
+
+    /** A URL path decoded (%XX only; "+" is a plus in paths). */
+    private static String decodePath(String p) {
+        if (p == null) return null;
+        try {
+            return URLDecoder.decode(p.replace("+", "%2B"), "UTF-8");
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private static String trimSlash(String s) {
+        String r = s;
+        while (r.startsWith("/")) r = r.substring(1);
+        while (r.endsWith("/")) r = r.substring(0, r.length() - 1);
+        return r;
     }
 
     // ------------------------------------------------------------------ helpers

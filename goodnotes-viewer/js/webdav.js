@@ -39,10 +39,12 @@ function version(x) {
 }
 
 async function children(id) {
-  const list = await gw.call('list', { path: id === 'root' ? '' : id });
+  const here = id === 'root' ? '' : id;
+  const list = await gw.call('list', { path: here });
   const out = [];
   for (const x of Array.isArray(list) ? list : []) {
-    if (!x || x.self || typeof x.path !== 'string' || !x.path) continue;
+    // (the folder itself is in its own listing)
+    if (!x || x.self || typeof x.path !== 'string' || !x.path || x.path === here) continue;
     out.push({ id: x.path, name: String(x.name || ''), dir: !!x.dir, size: x.size, modified: version(x) });
   }
   return out;

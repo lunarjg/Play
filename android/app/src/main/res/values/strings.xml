@@ -4,4 +4,7 @@
     <string name="widget_label">Continue reading</string>
     <string name="widget_desc">The note you are reading, one tap away</string>
     <string name="widget_empty">Notes you open appear here</string>
+    <string name="dav_confirm_title">Connect to this WebDAV server?</string>
+    <string name="dav_confirm_msg">The app will sign in to %1$s as %2$s and read your notes there (read only).</string>
+    <string name="dav_confirm_ok">Connect</string>
 </resources>

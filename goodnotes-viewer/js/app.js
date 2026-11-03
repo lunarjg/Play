@@ -378,8 +378,10 @@ function thumbsExpired() {
 // ====================================================================== background download
 let prefetching = false;
 const GH_PREFETCH_MAX = 150 * 1024 * 1024;
+let prefetchAgain = false; // notes found while a prefetch was running: one more round after it
 async function prefetch() {
-  if (prefetching || !navigator.onLine) return;
+  if (prefetching) { prefetchAgain = true; return; }
+  if (!navigator.onLine) return;
   prefetching = true;
   try {
     const files = sortItems(Object.values(allFiles()).filter(remote));
@@ -404,6 +406,7 @@ async function prefetch() {
     }
   } finally {
     prefetching = false;
+    if (prefetchAgain) { prefetchAgain = false; setTimeout(prefetch, 0); }
     status.detail = '';
     renderStatus();
   }
@@ -694,6 +697,8 @@ status.cloudError = {};
 settings.clouds = cleanClouds(settings.clouds);
 
 const cloudOf = (f) => (f && CLOUDS[f.source] ? f.source : null);
+/** A cloud's name in a few letters (folder cells): MYBOX, WebDAV, Dropbox, OneDrive. */
+const shortCloud = (k) => ({ onedrive: 'OneDrive', dropbox: 'Dropbox', mybox: 'MYBOX', webdav: 'WebDAV' }[k] || '');
 /** Which cloud a folder of the library belongs to (by its id's prefix). */
 const cloudKeyOfFolder = (d) => CLOUD_KEYS.find((k) => d && typeof d.id === 'string' && d.id.startsWith(CLOUDS[k].PREFIX + 'f:'));
 /** Ids of notes and folders of the other clouds ('od:…', 'odf:…', 'dbx:…'…). */
@@ -726,6 +731,8 @@ function cleanClouds(all) {
   return out;
 }
 const cloudSig = (k) => cloudFolders(k).map((x) => x.id).join('\n');
+/** Who the cloud's account is: its e-mail; for WebDAV the user at the server. */
+const accountKey = (k, a) => (k === 'webdav' ? (a.name || '') + '@' + (a.email || '') : a.email || '');
 
 /** This cloud's folders are chosen (whether or not its account still works). */
 function cloudOn(k) {
@@ -849,7 +856,7 @@ async function syncCloud(k, { manual = false, force = false } = {}) {
   if (status.cloudSyncing[k]) { cloudResync[k] = cloudResync[k] || force || manual; return; }
   const lib = cloudLibrary.get(k);
   const sig = cloudSig(k);
-  const fresh = lib.sig === sig && lib.acct === acc.email;
+  const fresh = lib.sig === sig && lib.acct === accountKey(k, acc);
   if (!force && fresh && Date.now() - (lib.checkedAt || 0) < (manual ? mod.MANUAL_EVERY : mod.CHECK_EVERY)) return;
   if (!navigator.onLine) return;
   if (settings.syncWifiOnly && !onWifi() && !manual) return;
@@ -880,10 +887,10 @@ async function syncCloud(k, { manual = false, force = false } = {}) {
       link = await mod.latestLink();
     }
     // What was there before stays where a folder can't be read now (same account only).
-    const same = lib.acct === acc.email;
+    const same = lib.acct === accountKey(k, acc);
     const r = await readCloud(k, chosen.slice(), same ? lib : { folders: {}, files: {} });
     const now = mod.account();
-    if (cloudSig(k) !== sig || !now || now.email !== acc.email) { cloudResync[k] = true; return; } // changed meanwhile
+    if (cloudSig(k) !== sig || !now || accountKey(k, now) !== accountKey(k, acc)) { cloudResync[k] = true; return; } // changed meanwhile
     // A note missing from this read keeps its offline copy until a read where every folder was
     // read in full agrees: listing a folder isn't a snapshot (a note moved meanwhile from a folder
     // not read yet to one already read is in neither list).
@@ -891,7 +898,7 @@ async function syncCloud(k, { manual = false, force = false } = {}) {
     const pending = {};
     for (const [id, f] of Object.entries(same ? lib.files || {} : {})) if (!r.files[id]) pending[id] = f;
     if (!complete) for (const [id, f] of Object.entries(same ? lib.pending || {} : {})) if (!r.files[id] && !pending[id]) pending[id] = f;
-    cloudLibrary.set(k, { sig, acct: acc.email, folders: r.folders, files: r.files, link, fullAt: Date.now(), checkedAt: Date.now(), errors: r.errors, truncated: r.truncated, pending });
+    cloudLibrary.set(k, { sig, acct: accountKey(k, acc), folders: r.folders, files: r.files, link, fullAt: Date.now(), checkedAt: Date.now(), errors: r.errors, truncated: r.truncated, pending });
     status.cloudError[k] = '';
     const shown = Object.values(r.errors).find((x) => !x.quiet) || Object.values(r.errors)[0];
     if (manual && shown) toast(cloudProblem(k) || shown.msg, { duration: 6000 });
@@ -932,35 +939,42 @@ function syncOthers(opts = {}) {
  * token; WebDAV for the server address, user name and app password. A different account than
  * before starts with no folders. Signed in already (the picker was closed): choose a folder.
  */
+let lastDav = { url: '', user: '' };
 async function connectCloud(k, { reauth = false } = {}) {
   const mod = CLOUDS[k];
   if (!mod.available() || cloudSigningIn[k]) return;
   const before = mod.account();
   if (before && !before.reauth && !reauth) { addCloudFolder(k); return; }
   if (!navigator.onLine) { toast(t('noInternet')); return; }
+  cloudSigningIn[k] = true; // a second tap meanwhile opens nothing
   let args = {};
-  if (k === 'mybox') {
-    const v = await formDialog({
-      title: t('myboxConnectTitle'),
-      message: t('myboxConnectMsg'),
-      fields: [{ name: 'token', label: t('myboxToken'), type: 'password', placeholder: 'mbx_pat_…' }],
-      okText: t('connect'),
-    });
-    if (!v || !v.token.trim()) return;
-    args = { token: v.token.trim() };
-  } else if (k === 'webdav') {
-    const v = await formDialog({
-      title: t('webdavConnectTitle'),
-      message: t('webdavConnectMsg'),
-      fields: [
-        { name: 'url', label: t('webdavUrl'), type: 'url', placeholder: 'https://cloud.example.com/remote.php/dav/files/me/', value: before && before.email ? 'https://' + before.email : '' },
-        { name: 'user', label: t('webdavUser'), type: 'text', value: before && before.name ? before.name : '' },
-        { name: 'pass', label: t('webdavPass'), type: 'password' },
-      ],
-      okText: t('connect'),
-    });
-    if (!v) return;
-    args = { url: v.url.trim(), user: v.user.trim(), pass: v.pass };
+  try {
+    if (k === 'mybox') {
+      const v = await formDialog({
+        title: t('myboxConnectTitle'),
+        message: t('myboxConnectMsg'),
+        fields: [{ name: 'token', label: t('myboxToken'), type: 'password', placeholder: 'mbx_pat_…', autocomplete: 'off' }],
+        okText: t('connect'),
+      });
+      if (!v || !v.token.trim()) return;
+      args = { token: v.token.trim() };
+    } else if (k === 'webdav') {
+      const v = await formDialog({
+        title: t('webdavConnectTitle'),
+        message: t('webdavConnectMsg'),
+        fields: [
+          { name: 'url', label: t('webdavUrl'), type: 'url', placeholder: 'https://cloud.example.com/remote.php/dav/files/me/', value: (before && before.url) || lastDav.url },
+          { name: 'user', label: t('webdavUser'), type: 'text', value: (before && before.name) || lastDav.user, autocomplete: 'username' },
+          { name: 'pass', label: t('webdavPass'), type: 'password', autocomplete: 'current-password' },
+        ],
+        okText: t('connect'),
+      });
+      if (!v) return;
+      args = { url: v.url.trim(), user: v.user.trim(), pass: v.pass };
+      lastDav = { url: args.url, user: args.user }; // typed again after a mistake: not the password
+    }
+  } finally {
+    cloudSigningIn[k] = false;
   }
   cloudSigningIn[k] = true;
   // Back from the browser: the app is still finishing the sign-in for a moment.
@@ -976,6 +990,9 @@ async function connectCloud(k, { reauth = false } = {}) {
   }
   if (!r.ok) {
     if (r.error === 'canceled') return;
+    // A WebDAV address that answers, but not as WebDAV (a web page, a redirect, 400/405): the address.
+    if (k === 'webdav' && /^http_(200|3\d\d|400|405)$/.test(r.error)) r.error = 'bad_url';
+    if (/^http_5\d\d$/.test(r.error)) { toast(t('cloudBusy', { name: mod.label() }), { duration: 7000 }); return; }
     const msg = {
       network_error: t('cloudNetwork', { name: mod.label() }),
       unauthorized: k === 'mybox' ? t('myboxBadToken') : t('webdavBadLogin'),
@@ -988,6 +1005,7 @@ async function connectCloud(k, { reauth = false } = {}) {
     toast(msg, { duration: 7000 });
     return;
   }
+  if (k === 'webdav') lastDav = { url: '', user: '' };
   cloudAccountChanged(k, before);
   toast(r.email ? t('cloudConnected', { name: mod.label(), email: r.email }) : t('cloudConnectedPlain', { name: mod.label() }));
   if (!cloudFolders(k).length) addCloudFolder(k);
@@ -998,8 +1016,8 @@ async function connectCloud(k, { reauth = false } = {}) {
 function cloudAccountChanged(k, before) {
   const now = CLOUDS[k].account();
   const lib = cloudLibrary.get(k);
-  const was = (before && before.email) || lib.acct;
-  if (now && was && was.toLowerCase() !== now.email.toLowerCase()) {
+  const was = (before && accountKey(k, before)) || lib.acct;
+  if (now && was && was.toLowerCase() !== accountKey(k, now).toLowerCase()) {
     setCloudFolders(k, []);
     cloudLibrary.clear(k);
     sweepGone((id) => isCloudFile(k, id));
@@ -1120,8 +1138,8 @@ function cloudsSection() {
     return `
         <div class="glist-row">
           <span class="glist-ic blue">${icon('cloud')}</span>
-          <span class="glist-label">${esc(mod.label())}${acc.reauth ? `<small class="err">${esc(reauthText(k))}</small>` : `<small>${esc([acc.email, acc.name && acc.name !== acc.email ? acc.name : ''].filter(Boolean).join(' · '))}</small>`}</span>
-          <button class="pill-btn ${acc.reauth ? '' : 'ghost'}" data-a="${acc.reauth ? 'cloudconnect' : 'clouddisconnect'}" data-k="${k}">${acc.reauth ? t('reconnect') : t('disconnect')}</button>
+          <span class="glist-label">${esc(mod.label())}<small>${esc([acc.email, acc.name && acc.name !== acc.email ? acc.name : ''].filter(Boolean).join(' · ') || (k === 'mybox' ? t('myboxToken') : ''))}</small>${acc.reauth ? `<small class="err">${esc(reauthText(k))}</small>` : ''}</span>
+          <button class="pill-btn ${acc.reauth ? '' : 'ghost'}" data-a="${acc.reauth ? 'cloudconnect' : 'clouddisconnect'}" data-k="${k}" aria-label="${esc(acc.reauth ? mod.label() + ': ' + t('reconnect') : t('cloudDisconnectTitle', { name: mod.label() }))}">${acc.reauth ? t('reconnect') : t('disconnect')}</button>
         </div>
         ${cloudFolders(k).map((x, i) => `
         <button class="glist-row" data-a="cloudmenu" data-k="${k}" data-i="${i}">
@@ -1135,7 +1153,7 @@ function cloudsSection() {
         ${acc.reauth ? `
         <button class="glist-row danger" data-a="clouddisconnect" data-k="${k}">
           <span class="glist-ic red">${icon('x')}</span>
-          <span class="glist-label">${t('disconnect')}</span>
+          <span class="glist-label">${esc(t('cloudDisconnectTitle', { name: mod.label() }))}</span>
         </button>` : ''}`;
   };
   return `
@@ -1439,8 +1457,8 @@ function connectDrive() {
 
 // ====================================================================== routing
 function parseRoute() {
-  const h = decodeURIComponent(location.hash.replace(/^#\/?/, ''));
-  const [a, b, c] = h.split('/');
+  // Split first, then decode: an id may hold a "/" (WebDAV paths), encoded in the address.
+  const [a, b, c] = location.hash.replace(/^#\/?/, '').split('/').map((x) => { try { return decodeURIComponent(x); } catch { return x; } });
   if (a === 'doc' && b) return { doc: b, page: parseInt(c, 10) || 0 };
   if (a === 'fav') return { tab: 'fav' };
   if (a === 'search') return { tab: 'search' };
@@ -1584,8 +1602,8 @@ function folderCell(f) {
   const special = f.id === LOCAL_FOLDER ? icon('phone') : f.id === DEMO_FOLDER ? icon('star') : f.repo && top ? icon('branch') : f.croot && top ? icon('cloud') : '';
   return `<a class="item folder" data-fid="${esc(f.id)}" href="#/docs/${encodeURIComponent(f.id)}">
     <div class="thumb"><span class="selmark">${icon('check')}</span>${folderSVG(f.id === DEMO_FOLDER ? 'var(--folder-demo)' : 'var(--folder)')}${special ? `<span class="folder-badge">${special}</span>` : ''}</div>
-    <div class="name"><span>${esc(f.name)}</span>${f.repo && top ? `<span class="sr-only"> · ${t('ghFolderLabel')}</span>` : f.croot && top && CLOUDS[cloudKeyOfFolder(f)] ? `<span class="sr-only"> · ${esc(t('cloudFolderLabel', { name: CLOUDS[cloudKeyOfFolder(f)].label() }))}</span>` : ''}</div>
-    <div class="meta">${f.croot && top && CLOUDS[cloudKeyOfFolder(f)] ? esc(CLOUDS[cloudKeyOfFolder(f)].label()) + ' · ' : ''}${t('itemsCount', { n })}</div>
+    <div class="name"><span>${esc(f.name)}</span>${f.repo && top ? `<span class="sr-only"> · ${t('ghFolderLabel')}</span>` : ''}</div>
+    <div class="meta">${t('itemsCount', { n })}${f.croot && top && CLOUDS[cloudKeyOfFolder(f)] ? ' · ' + esc(shortCloud(cloudKeyOfFolder(f))) : ''}</div>
   </a>`;
 }
 

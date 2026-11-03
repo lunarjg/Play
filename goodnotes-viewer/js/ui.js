@@ -119,15 +119,15 @@ export function formDialog({ title, message, fields, okText = t('ok'), cancelTex
   return new Promise((resolve) => {
     const n = ++dialogSeq;
     const html = `
-      <div class="alert form" role="dialog" aria-labelledby="dlg${n}t">
+      <div class="alert form" role="dialog" aria-labelledby="dlg${n}t" ${message ? `aria-describedby="dlg${n}d"` : ''}>
         <div class="alert-body">
           <b id="dlg${n}t">${esc(title)}</b>
-          ${message ? `<p>${esc(message)}</p>` : ''}
+          ${message ? `<p id="dlg${n}d">${esc(message)}</p>` : ''}
           ${fields.map((f, i) => `
             <label class="alert-field"><span>${esc(f.label)}</span>
               <input class="alert-input" data-f="${esc(f.name)}" id="dlg${n}f${i}" value="${esc(f.value || '')}" placeholder="${esc(f.placeholder || '')}"
                 type="${f.type === 'password' ? 'password' : f.type === 'url' ? 'url' : 'text'}" autocapitalize="off" autocorrect="off" spellcheck="false"
-                ${f.type === 'url' ? 'inputmode="url"' : ''} autocomplete="${f.type === 'password' ? 'current-password' : 'off'}" />
+                ${f.type === 'url' ? 'inputmode="url"' : ''} autocomplete="${f.autocomplete || 'off'}" enterkeyhint="${i < fields.length - 1 ? 'next' : 'done'}" />
             </label>`).join('')}
         </div>
         <div class="alert-btns">
