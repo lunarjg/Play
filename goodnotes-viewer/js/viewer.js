@@ -287,8 +287,9 @@ export class Viewer {
   }
 
   /**
-   * Two pages side by side: on "auto" when the screen is wide and tall enough (tablets, an unfolded
-   * foldable held sideways; not a phone on its side), on "on" whenever it is at least 480 px wide.
+   * Two pages side by side: on "auto" for portrait pages when the screen is wide and tall enough
+   * (tablets, an unfolded foldable held sideways; not a phone on its side), on "on" whenever it is
+   * at least 480 px wide.
    */
   spreadOn() {
     const mode = settings.spread || 'auto';
@@ -299,6 +300,10 @@ export class Viewer {
     const W = this.scroller.clientWidth || window.innerWidth;
     const H = this.scroller.clientHeight || window.innerHeight;
     if (mode === 'on') return W >= 480;
+    // Landscape pages (planners, slides) read better one at a time across the screen.
+    const first = this.pages.slice(0, 10);
+    const tall = first.filter((p) => p.h > p.w * 1.05).length;
+    if (tall * 2 <= first.length) return false;
     return W >= 600 && H >= 420 && W / H >= 1.15;
   }
 
@@ -408,7 +413,7 @@ export class Viewer {
       return;
     }
     this.scroller.classList.remove('snap');
-    if (this.per === 2) { this.layoutRows(W, fitH); return; }
+    if (this.per === 2) { this.layoutRows(W, fitH, H); return; }
     let bw = this.baseWidth();
     if (this.fitsHeight()) bw = Math.min(bw, Math.max(120, (fitH - 2 * PAD) / (this.maxRatio || 1.414)));
     const pw = bw * z;
@@ -435,7 +440,7 @@ export class Viewer {
   }
 
   /** Scrolling layout with two pages per row, each row as wide as the screen allows. */
-  layoutRows(W, fitH) {
+  layoutRows(W, fitH, H = fitH) {
     const z = this.zoom;
     const maxW = Math.min(W - 2 * PAD, 2 * MAX_PAGE_W + GAP);
     let y = PAD * z;
@@ -445,6 +450,9 @@ export class Viewer {
       if (ratios.length < 2) ratios.push(ratios[0]);
       let rowH = (maxW - GAP) / (ratios[0] + ratios[1]);
       if (this.fitsHeight()) rowH = Math.min(rowH, Math.max(120, fitH - 2 * PAD));
+      // Only a little taller than the screen (an unfolded foldable held sideways): both pages whole,
+      // like a book (the page bar over them hides with a tap).
+      else if (rowH > H - 2 * PAD && rowH <= (H - 2 * PAD) * 1.12) rowH = Math.max(120, H - 2 * PAD);
       const widths = group.map((p) => (p.w / p.h) * rowH);
       let x = PAD + (maxW - widths.reduce((a, b) => a + b, 0) - GAP * (group.length - 1)) / 2;
       for (let j = 0; j < group.length; j++) {

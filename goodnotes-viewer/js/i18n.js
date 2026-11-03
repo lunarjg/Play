@@ -305,7 +305,7 @@ const M = {
   spreadOnMenu: ["두 페이지 펼쳐 보기", "Show two pages side by side", "見開きで表示", "双页并排显示", "Ver dos páginas a la vez"],
   spreadOffMenu: ["펼쳐 보기 끄기", "Turn off two-page view", "見開き表示をオフ", "关闭双页显示", "Desactivar dos páginas"],
   spreadSetting: ["두 페이지 펼쳐 보기", "Two-page view", "見開き表示", "双页显示", "Vista de dos páginas"],
-  spreadSettingSub: ["자동: 태블릿·폴더블을 가로로 볼 때 · 켜기: 화면이 넓으면 항상", "Auto: tablets and foldables held sideways. On: whenever the screen is wide enough", "自動：タブレットや折りたたみ端末の横向き時・オン：画面が広いときは常に", "自动：平板和折叠屏横向时 · 开：屏幕够宽时始终", "Automático: tabletas y plegables en horizontal. Sí: siempre que la pantalla sea ancha"],
+  spreadSettingSub: ["자동: 세로 노트를 태블릿·폴더블에서 가로로 볼 때 · 켜기: 화면이 넓으면 항상", "Auto: portrait notes on tablets and foldables held sideways. On: whenever the screen is wide enough", "自動：縦向きのノートをタブレットや折りたたみ端末の横向きで見るとき・オン：画面が広いときは常に", "自动：在横向的平板和折叠屏上查看竖版笔记时 · 开：屏幕够宽时始终", "Automático: notas verticales en tabletas y plegables en horizontal. Sí: siempre que la pantalla sea ancha"],
   optOn: ["켜기", "On", "オン", "开", "Sí"],
   optOff: ["끄기", "Off", "オフ", "关", "No"],
   pageColor: ["노트 페이지 색", "Page colors", "ページの色", "页面颜色", "Color de página"],
