@@ -7,6 +7,7 @@
  * Modified for Note Viewer (2026): JSZip import path, tab stops measured at 0 ms,
  * all header/footer variants rendered and marked (data-nv-hf / data-nv-first / data-nv-title),
  * nodes created in the document being rendered into, split paragraphs marked nv-cont,
+ * continuous section breaks kept on the page, a paragraph's own page-break-before setting first,
  * source map comment removed. See PATCHES.md.
  */
 import JSZip from '../jszip/jszip.mjs'; // Note Viewer: see PATCHES.md
@@ -3224,7 +3225,7 @@ class HtmlRenderer {
             if (elem.type == DomType.Paragraph) {
                 const p = elem;
                 const s = this.findStyle(p.styleName);
-                if (p.pageBreakBefore || s?.paragraphProps?.pageBreakBefore) {
+                if (p.pageBreakBefore ?? s?.paragraphProps?.pageBreakBefore) { // Note Viewer: the paragraph's own setting first
                     current.sectProps = sectProps;
                     current.pageBreak = true;
                     current = { sectProps: null, elements: [], pageBreak: false };
@@ -3279,14 +3280,20 @@ class HtmlRenderer {
         return result;
     }
     groupByPageBreaks(sections) {
+        // Note Viewer: a new page after every part, except where the next section starts
+        // "continuous" on the same page (same orientation, no page break) — see PATCHES.md.
         let current = [];
-        let prev;
         const result = [current];
-        for (let s of sections) {
+        for (let i = 0; i < sections.length; i++) {
+            const s = sections[i];
             current.push(s);
-            if (this.options.ignoreLastRenderedPageBreak || s.pageBreak || this.isPageBreakSection(prev, s.sectProps))
+            let next = null;
+            for (let j = i + 1; j < sections.length && !next; j++)
+                next = sections[j].sectProps || null;
+            const continuous = !s.pageBreak && s.sectProps && next && next.type === SectionType.Continuous
+                && !this.isPageBreakSection(s.sectProps, next);
+            if (!continuous)
                 result.push(current = []);
-            prev = s.sectProps;
         }
         return result.filter(x => x.length > 0);
     }

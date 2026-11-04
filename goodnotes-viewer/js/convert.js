@@ -24,6 +24,7 @@ const MAX_UNPACKED = 150 * 1024 * 1024; // (pictures in a document are packed al
 const MAX_ENTRIES = 20000;
 const MAX_XML = 60 * 1024 * 1024; // the document's text, unpacked
 const MAX_PARAGRAPHS = 60000;
+const MAX_TEXT = 2_000_000; // characters of text (about 1000 full pages)
 const MAX_FONTS = 6 * 1024 * 1024; // fonts embedded in the document: larger ones are left out (every page carries them)
 const FRAME_CSP = "default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'";
 const W_NS = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
@@ -70,12 +71,26 @@ async function pump() {
     if (job.ctrl.signal.aborted) { job.reject(abortError()); continue; }
     running = job;
     try {
+      active = { signal: job.ctrl.signal, job, started: Date.now() };
       job.resolve(await convert(job.blob, job.fmt, { ...job.opts, signal: job.ctrl.signal }));
     } catch (e) {
       job.reject(e);
     }
     running = null;
+    active = null;
   }
+}
+
+/**
+ * The running conversion stops here when asked to (another one the user waits for, a closed
+ * note), and a background one that takes too long gives up (it is converted when opened).
+ */
+let active = null;
+const BACKGROUND_BUDGET = 120_000;
+function check() {
+  if (!active) return;
+  stop(active.signal);
+  if (!active.job.urgent && Date.now() - active.started > BACKGROUND_BUDGET) throw new ConvertError(t('convTooLarge'));
 }
 
 /** The background conversion of `key` (waiting or running) is now one the user waits for. */
@@ -145,7 +160,7 @@ async function convertNow(blob, fmt, { onProgress, signal, title = '' } = {}) {
     for (let i = 0; i < sections.length; i++) {
       await layoutSection(doc, sections[i], pages, counters, i === sections.length - 1);
       if (pages.length > MAX_PAGES) throw new ConvertError(t('convTooLarge'));
-      stop(signal);
+      check();
     }
     const total = pages.length;
     const pdf = await PDFDocument.create();
@@ -158,7 +173,7 @@ async function convertNow(blob, fmt, { onProgress, signal, title = '' } = {}) {
     let htmlOf = null;
     let shift = 0;
     for (let i = 0; i < total; i++) {
-      stop(signal);
+      check();
       const pg = pages[i];
       if (pg.slice) { html = serialize(doc, pageSection(pg)); htmlOf = null; shift = pg.shift; }
       else {
@@ -227,11 +242,11 @@ async function prepareDocx(blob) {
     if (x && markFields(x)) out.file(path, new XMLSerializer().serializeToString(x));
   }
   const text = await out.file('word/document.xml').async('string');
+  // Paragraphs (any namespace prefix) and characters of text: laying out more would take minutes.
   let paras = 0;
-  for (let i = text.indexOf('<w:p'); i >= 0; i = text.indexOf('<w:p', i + 4)) {
-    const c = text[i + 4];
-    if ((c === ' ' || c === '>' || c === '/') && ++paras > MAX_PARAGRAPHS) throw new ConvertError(t('convTooLarge'));
-  }
+  for (const m of text.matchAll(/<(?:[\w.-]+:)?p[\s>\/]/g)) if (m && ++paras > MAX_PARAGRAPHS) throw new ConvertError(t('convTooLarge'));
+  let chars = 0;
+  for (const m of text.matchAll(/<(?:[\w.-]+:)?t(?:\s[^>]*)?>([^<]*)</g)) if ((chars += m[1].length) > MAX_TEXT) throw new ConvertError(t('convTooLarge'));
   const body = parseXml(text);
   if (body && adjustBody(body, styles)) out.file('word/document.xml', new XMLSerializer().serializeToString(body));
   return { data: await out.generateAsync({ type: 'arraybuffer', compression: 'STORE' }), fontsOff: fonts > MAX_FONTS };
@@ -613,21 +628,32 @@ function flowUnits(doc, flow, colOf, fr, counters) {
   };
   const units = [];
   let k = 0;
+  const place = (el) => {
+    const rects = [...el.getClientRects()].filter((r) => r.width || r.height);
+    const k0 = rects.length ? colOf(rects[0].left + 1) : k;
+    let k1 = k0;
+    for (const r of rects) k1 = Math.max(k1, colOf(r.left + 1));
+    return { k0, k1, top: rects.length ? rects[0].top - fr.top : 0 };
+  };
+  const add = (el, parents, at) => {
+    const before = { ...values };
+    if (rules.length) {
+      if (el.matches('[class*="docx-num-"]')) apply(el);
+      for (const d of el.querySelectorAll('[class*="docx-num-"]')) apply(d);
+    }
+    units.push({ el, parents, ...at, mt: num(win.getComputedStyle(el).marginTop), counters: before });
+    k = at.k1;
+  };
   for (const c of flow.children) {
     const own = c.tagName === 'ARTICLE' && !c.style.columnCount && !win.getComputedStyle(c).columnCount.match(/^[2-9]/);
     for (const el of own ? [...c.children] : [c]) {
-      const rects = [...el.getClientRects()].filter((r) => r.width || r.height);
-      const k0 = rects.length ? colOf(rects[0].left + 1) : k;
-      let k1 = k0;
-      for (const r of rects) k1 = Math.max(k1, colOf(r.left + 1));
-      const top = rects.length ? rects[0].top - fr.top : 0;
-      const before = { ...values };
-      if (rules.length) {
-        if (el.matches('[class*="docx-num-"]')) apply(el);
-        for (const d of el.querySelectorAll('[class*="docx-num-"]')) apply(d);
-      }
-      units.push({ el, parent: own ? c : null, k0, k1, top, mt: num(win.getComputedStyle(el).marginTop), counters: before });
-      k = k1;
+      const at = place(el);
+      // A table over several pages: its rows are blocks of their own (drawing the whole table
+      // for each of its pages would take long).
+      const rows = el.tagName === 'TABLE' && at.k1 > at.k0 ? [...el.children].filter((r) => r.tagName === 'TR') : [];
+      if (rows.length && rows.length === el.querySelectorAll(':scope > tr, :scope > tbody > tr').length) {
+        for (const r of rows) add(r, own ? [c, el] : [el], place(r));
+      } else add(el, own ? [c] : [], at);
     }
   }
   return units;
@@ -675,13 +701,27 @@ function pageSection(pg) {
   for (const c of sec.children) if (c !== flow && pg.show.includes(c.dataset.nvKey)) out.append(c.cloneNode(true));
   const f = flow.cloneNode(false);
   out.append(f);
-  let parent = null;
+  // the containers of the blocks (an article; a table for rows), copied without their content
+  let chain = [];
+  let clones = [];
   let into = f;
-  slice.units.forEach((u, i) => {
-    if (u.parent !== parent) {
-      parent = u.parent;
-      into = parent ? f.appendChild(parent.cloneNode(false)) : f;
+  const enter = (parents) => {
+    let same = 0;
+    while (same < chain.length && same < parents.length && chain[same] === parents[same]) same++;
+    chain = chain.slice(0, same);
+    clones = clones.slice(0, same);
+    for (let j = same; j < parents.length; j++) {
+      const c = parents[j].cloneNode(false);
+      // a table keeps its column widths
+      if (c.tagName === 'TABLE') for (const g of parents[j].children) if (g.tagName === 'COLGROUP') c.append(g.cloneNode(true));
+      (clones[j - 1] || f).append(c);
+      chain.push(parents[j]);
+      clones.push(c);
     }
+    into = clones[clones.length - 1] || f;
+  };
+  slice.units.forEach((u, i) => {
+    enter(u.parents);
     const el = u.el.cloneNode(true);
     if (i === 0) el.style.breakBefore = 'auto'; // it starts this page already
     const sets = i === 0 ? Object.entries(u.counters).map(([name, v]) => name + ' ' + v).join(' ') : '';
@@ -692,8 +732,15 @@ function pageSection(pg) {
       const spacer = u.el.ownerDocument.createElement('div');
       spacer.style.height = Math.max(0, h) + 'px';
       if (sets) spacer.style.counterSet = sets;
-      into.append(spacer);
-      if (slice.lead && h < 0.5) el.style.marginTop = '0';
+      if (u.el.tagName === 'TR') {
+        // rows: the space goes before the table, which then starts right at its first row here
+        const table = clones[clones.length - 1];
+        table.before(spacer);
+        if (slice.lead) table.style.marginTop = '0';
+      } else {
+        into.append(spacer);
+        if (slice.lead && h < 0.5) el.style.marginTop = '0';
+      }
     }
     into.append(el);
   });
@@ -738,13 +785,17 @@ async function textRuns(doc, root, colOf) {
     const el = node.parentElement;
     if (!el) continue;
     const size = num(win.getComputedStyle(el).fontSize) || 14;
+    // a line is never wider than its block (in a two-column part, the next column's line is
+    // at the same height)
+    const block = el.closest('p, td, th, li, div, h1, h2, h3, h4, h5, h6') || el;
+    const lineMax = (block.offsetWidth || 1e9) + 2;
     const rectAt = (i) => {
       range.setStart(node, i);
       range.setEnd(node, i + 1);
       const rs = range.getClientRects();
       return rs.length ? rs[0] : null;
     };
-    const same = (a, b) => a && b && Math.abs(a.top - b.top) < Math.max(2, a.height / 2) && colOf(a) === colOf(b) && b.left >= a.left - 1;
+    const same = (a, b) => a && b && Math.abs(a.top - b.top) < Math.max(2, a.height / 2) && colOf(a) === colOf(b) && b.left >= a.left - 1 && b.right - a.left <= lineMax;
     let i = 0;
     while (i < s.length) {
       // skip characters that aren't drawn (spaces at line ends, collapsed space)
@@ -771,7 +822,7 @@ async function textRuns(doc, root, colOf) {
       const text = s.slice(i, hi + 1).replace(/[\u0000-\u001f]/g, ' ');
       if (text.trim()) out.push({ t: text, left: a.left, right: (b || a).right, top: Math.min(a.top, (b || a).top), h: Math.max(a.height, (b || a).height), size, k: colOf(a) });
       i = hi + 1;
-      if (++budget % 400 === 0) await idle();
+      if (++budget % 400 === 0) { await idle(); check(); }
     }
   }
   return out;

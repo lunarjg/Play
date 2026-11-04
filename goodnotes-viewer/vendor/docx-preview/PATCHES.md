@@ -16,4 +16,8 @@ Apache License 2.0 (see LICENSE). Changes:
    the app's own document.
 6. A paragraph split by a page break marks its second part `nv-cont` (the app draws it without a
    second list number).
-7. The source map comment is removed.
+7. `groupByPageBreaks` starts a new page after each part except before a section of type
+   "continuous" (same orientation, no page break): Word keeps those on the same page (with
+   `ignoreLastRenderedPageBreak` the original made every section a page).
+8. `splitBySection`: a paragraph's own `pageBreakBefore` (also `w:val="0"`) wins over its style's.
+9. The source map comment is removed.

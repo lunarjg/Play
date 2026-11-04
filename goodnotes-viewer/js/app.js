@@ -71,22 +71,32 @@ function fetchRemote(f, opts = {}) {
   const key = versionKey(f);
   let job = converting.get(key);
   if (!job) {
-    job = { listeners: new Set(), p: 0, stage: '', urgent: !opts.background };
+    job = { listeners: new Set(), p: 0, stage: '', urgent: !opts.background, waiting: 0, ctrl: new AbortController() };
     const tell = (p, stage = '') => {
       job.p = p;
       job.stage = stage;
       for (const l of job.listeners) { try { l(p, stage); } catch { /* a closed screen */ } }
     };
-    job.promise = fetchFile(f, { ...opts, onProgress: (p) => tell(p * 0.3) })
+    job.promise = fetchFile(f, { ...opts, signal: job.ctrl.signal, onProgress: (p) => tell(p * 0.3) })
       .then((blob) => {
         tell(0.3, 'convert');
-        return toPdf(blob, f, { key, background: !job.urgent, signal: opts.signal, onProgress: (p) => tell(0.3 + p * 0.7, 'convert') });
+        return toPdf(blob, f, { key, background: !job.urgent, signal: job.ctrl.signal, onProgress: (p) => tell(0.3 + p * 0.7, 'convert') });
       })
-      .finally(() => converting.delete(key));
+      .finally(() => { if (converting.get(key) === job) converting.delete(key); });
     converting.set(key, job);
   } else if (!opts.background && !job.urgent) {
     job.urgent = true;
     import('./convert.js').then((m) => m.hurry(key)).catch(() => {});
+  }
+  // Everyone the user waits on gave up (they opened another note): the conversion stops, unless
+  // it is background work (that goes on).
+  if (opts.signal && !opts.background) {
+    job.waiting++;
+    opts.signal.addEventListener('abort', () => {
+      if (--job.waiting > 0) return;
+      converting.delete(key); // (a new request starts afresh)
+      job.ctrl.abort();
+    }, { once: true });
   }
   if (opts.onProgress) {
     job.listeners.add(opts.onProgress);
@@ -131,7 +141,11 @@ async function toPdf(blob, f, opts = {}) {
     pdf.converted = CONVERT_VERSION;
     return pdf;
   } catch (e) {
-    if (e && e.convert && key) convertFailed.add(key);
+    if (e && e.convert && key) {
+      // (remembered across restarts: not converted again in the background)
+      convertFailed.add(key);
+      kv.set('convSkip', [key, ...kv.get('convSkip', []).filter((k) => k !== key)].slice(0, CONV_SKIP_MAX));
+    }
     throw e;
   } finally {
     if (key && kv.get('convBusy', null) === key) kv.set('convBusy', null);
@@ -2990,7 +3004,9 @@ function closeViewer() {
   go(parent, { replace: true });
 }
 
+let openSeq = 0;
 async function openDoc(id, page) {
+  const seq = ++openSeq;
   const f = findFile(id);
   if (!f) {
     toast(t('noteNotFound'));
@@ -3008,8 +3024,11 @@ async function openDoc(id, page) {
     const needDownload = remote(f) && !cache.isFresh(f);
     const from = f.source === 'github' ? t('downloadingFromGithub') : cloudOf(f) ? t('downloadingFromCloud', { name: CLOUDS[f.source].label() }) : t('downloadingFromDrive');
     if (needDownload) viewer.showLoading(from, 0);
-    if (openConversion) openConversion.abort(); // the note being converted for the viewer before
-    const ctrl = (openConversion = new AbortController());
+    // the note converted for the viewer before (not when it is this same one again)
+    const same = openConversion && openConversion.key === versionKey(f);
+    if (openConversion && !same) openConversion.abort();
+    const ctrl = (openConversion = same ? openConversion : new AbortController());
+    ctrl.key = versionKey(f);
     const blob = await getPdf(f, (p, stage) => viewer.meta && viewer.meta.id === id && viewer.showLoading(stage === 'convert' ? t('converting') : from, p), ctrl.signal);
     if (openConversion === ctrl) openConversion = null;
     if (!viewer.meta || viewer.meta.id !== id) return;
@@ -3023,6 +3042,8 @@ async function openDoc(id, page) {
   } catch (e) {
     console.error(e);
     if (!viewer.meta || viewer.meta.id !== id) return;
+    // stopped because another note was opened in between, and this one opened again: once more
+    if (e && e.name === 'AbortError') { if (seq === openSeq) { viewer.meta = null; openDoc(id, page); } return; }
     const loading = $('.vloading', viewer.root);
     loading.hidden = false;
     // A document that couldn't be converted: trying again would fail the same way.
