@@ -26,6 +26,7 @@ const MAX_ENTRIES = 20000;
 const MAX_XML = 60 * 1024 * 1024; // the document's text, unpacked
 const MAX_PARAGRAPHS = 60000;
 const MAX_TEXT = 2_000_000; // characters of text (about 1000 full pages)
+const MAX_ELEMENTS = 600000; // in a Hangul document's sections (a long report: ~60 000)
 const MAX_PICTURE = 30 * 1024 * 1024; // one picture in a Hangul document, unpacked
 const MAX_PICTURES = 120 * 1024 * 1024; // all of them
 const MAX_FONTS = 6 * 1024 * 1024; // fonts embedded in the document: larger ones are left out (every page carries them)
@@ -257,7 +258,8 @@ async function prepareHwpx(blob) {
     for (const it of hpf.getElementsByTagNameNS('*', 'item')) items.set(it.getAttribute('id'), it.getAttribute('href') || '');
     for (const r of hpf.getElementsByTagNameNS('*', 'itemref')) order.push(items.get(r.getAttribute('idref')) || '');
   }
-  let sectionPaths = order.filter((h) => /(^|\/)section\d+\.xml$/i.test(h) && zip.file(h));
+  // (each section once: a list could name one over and over)
+  let sectionPaths = [...new Set(order.filter((h) => /(^|\/)section\d+\.xml$/i.test(h) && zip.file(h)))];
   if (!sectionPaths.length) {
     sectionPaths = Object.keys(zip.files).filter((p) => /^Contents\/section\d+\.xml$/i.test(p))
       .sort((a, b) => Number(a.match(/(\d+)\.xml$/i)[1]) - Number(b.match(/(\d+)\.xml$/i)[1]));
@@ -278,8 +280,11 @@ async function prepareHwpx(blob) {
   // counted in the parsed document, not in the file's text)
   let paras = 0;
   let chars = 0;
+  let elements = 0;
   for (const sec of sections) {
     paras += sec.getElementsByTagNameNS('*', 'p').length;
+    // (and everything else: empty cells, shapes and tabs hold no paragraph or text)
+    if ((elements += sec.getElementsByTagName('*').length) > MAX_ELEMENTS) throw new ConvertError(t('convTooLarge'));
     for (const tx of sec.getElementsByTagNameNS('*', 't')) chars += tx.textContent.length;
     if (paras > MAX_PARAGRAPHS || chars > MAX_TEXT) throw new ConvertError(t('convTooLarge'));
   }

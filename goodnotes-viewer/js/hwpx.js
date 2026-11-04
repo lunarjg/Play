@@ -127,6 +127,9 @@ const pageMark = (fmt) => {
 /** Too much to lay out (convert.js says so). */
 /** All the pictures placed in a document, in data: URL characters (about 36 MB of pictures). */
 const MAX_PLACED = 48e6;
+/** How deep objects go inside each other (tables, text boxes, groups), and table cells in all. */
+const MAX_DEPTH = 12;
+const MAX_CELLS = 200000;
 function tooLarge() {
   const e = new Error('too large');
   e.tooLarge = true;
@@ -424,6 +427,8 @@ class Builder {
     this.picture = picture;
     this.limits = limits;
     this.textCount = 0;
+    this.depth = 0; // objects inside objects
+    this.cells = 0;
     this.pages = [];
     this.counters = new Map(); // numbering id → [level values]
     this.endnoteList = [];
@@ -643,8 +648,10 @@ class Builder {
     let hasText = false;
     let firstChar = null;
     if (head) {
+      // (a number or bullet is copied into every paragraph that has it: kept short, and counted)
       const s = this.el('span');
       s.textContent = head.text + ' ';
+      this.addText(s.textContent.length);
       div.append(s);
       hasText = true;
     }
@@ -714,7 +721,7 @@ class Builder {
     const level = Math.max(0, Math.min(9, num(hd, 'level', 0)));
     if (type === 'BULLET') {
       const bl = this.h.bullets.get(attr(hd, 'idRef'));
-      const ch = attr(bl, 'char', '•');
+      const ch = attr(bl, 'char', '•').slice(0, 4);
       return { text: /[\uF000-\uF0FF]/.test(ch) || !ch ? '•' : ch };
     }
     const id = type === 'OUTLINE' ? this.outline || attr(hd, 'idRef') : attr(hd, 'idRef');
@@ -729,7 +736,7 @@ class Builder {
     for (let i = 0; i <= level; i++) if (vals[i] === undefined) vals[i] = num(fmt(i), 'start', 1) - (i === level ? 1 : 0);
     vals[level]++;
     vals.length = level + 1; // deeper levels start again
-    const text = (ph.textContent || '').replace(/\^(\d)/g, (x, d) => {
+    const text = (ph.textContent || '').slice(0, 64).replace(/\^(\d)/g, (x, d) => {
       const lv = Number(d) - 1;
       return vals[lv] === undefined ? '' : formatNumber(vals[lv], attr(fmt(lv), 'numFormat', 'DIGIT'));
     });
@@ -880,6 +887,17 @@ class Builder {
   /** An object: {node, inline}. Floating objects get their place on the page as data-nv-* attributes. */
   async object(o, cp) {
     const name = o.localName;
+    // tables in tables, text boxes in text boxes…: deeper than Hangul documents go, a grey box
+    if (this.depth >= MAX_DEPTH) {
+      const f = this.frame(o);
+      const box = this.el('div', 'hw-missing hw-obj', `width:${f.w}px;height:${Math.min(f.h, 400)}px`);
+      return { node: box, inline: true };
+    }
+    this.depth++;
+    try { return await this.object1(o, cp, name); } finally { this.depth--; }
+  }
+
+  async object1(o, cp, name) {
     let node = null;
     if (name === 'tbl') node = await this.table(o);
     else if (name === 'pic') node = await this.pic(o);
@@ -1018,13 +1036,27 @@ class Builder {
       cg.append(c);
     }
     table.append(cg);
-    for (const tr of rows) {
+    // Cells go into the table's grid of colCnt columns: each where it says (or next), never over
+    // a cell from a row above, as wide as there is room for and no taller than the rows left; a
+    // cell with no room left in its row is left out (only a damaged table has one).
+    const busy = new Array(colCnt).fill(0); // the row each column is taken until
+    for (let ri = 0; ri < rows.length; ri++) {
+      const tr = rows[ri];
       const row = this.el('tr');
+      let next = 0;
       for (const tc of kids(tr, 'tc')) {
-        const td = this.el('td');
+        if (++this.cells > MAX_CELLS) throw tooLarge();
         const sp = kid(tc, 'cellSpan');
-        const cs = Math.max(1, Math.min(200, num(sp, 'colSpan', 1)));
-        const rs = Math.max(1, Math.min(2000, num(sp, 'rowSpan', 1)));
+        let col = Math.max(next, Math.min(colCnt, num(kid(tc, 'cellAddr'), 'colAddr', 0)));
+        while (col < colCnt && busy[col] > ri) col++;
+        if (col >= colCnt) continue;
+        let cs = 1;
+        const want = Math.max(1, num(sp, 'colSpan', 1));
+        while (cs < want && col + cs < colCnt && busy[col + cs] <= ri) cs++;
+        const rs = Math.max(1, Math.min(rows.length - ri, num(sp, 'rowSpan', 1)));
+        for (let c = col; c < col + cs; c++) busy[c] = ri + rs;
+        next = col + cs;
+        const td = this.el('td');
         if (cs > 1) td.colSpan = cs;
         if (rs > 1) td.rowSpan = rs;
         const sz = kid(tc, 'cellSz');
@@ -1103,7 +1135,8 @@ class Builder {
       mk('line', { x1, y1, x2, y2 });
     } else if (name === 'polygon' || name === 'curve') {
       const pts = kids(o, 'pt').map(pt).slice(0, 2000);
-      if (name === 'curve') { const segs = kids(o, 'seg'); if (segs.length) pts.push(...segs.map((s) => [px(num(s, 'x1', 0)) * sx, px(num(s, 'y1', 0)) * sy])); }
+      if (name === 'curve') { const segs = kids(o, 'seg').slice(0, 2000); if (segs.length) pts.push(...segs.map((s) => [px(num(s, 'x1', 0)) * sx, px(num(s, 'y1', 0)) * sy])); }
+      pts.length = Math.min(pts.length, 2000);
       if (pts.length >= 2) mk(name === 'polygon' ? 'polygon' : 'polyline', { points: pts.map((p) => p.join(',')).join(' ') });
     }
     box.append(svg);
@@ -1125,6 +1158,12 @@ class Builder {
 
   /** Grouped drawings: each at its place inside the group. */
   async container(o) {
+    if (this.depth >= MAX_DEPTH) return this.el('div', 'hw-missing');
+    this.depth++;
+    try { return await this.container1(o); } finally { this.depth--; }
+  }
+
+  async container1(o) {
     const f = this.frame(o);
     const box = this.el('div');
     let n = 0;
