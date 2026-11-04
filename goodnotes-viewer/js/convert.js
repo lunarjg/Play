@@ -8,7 +8,7 @@
 
 import JSZip from '../vendor/jszip/jszip.mjs';
 import { renderAsync } from '../vendor/docx-preview/docx-preview.mjs';
-import { renderOwpml, pictureUrl } from './hwpx.js';
+import { renderOwpml, pictureUrl, formatNumber, NUM_FORMATS, NUM_MARK_BASE } from './hwpx.js';
 import {
   PDFDocument, PDFName, PDFString, PDFHexString, PDFRawStream, pushGraphicsState, popGraphicsState,
   beginText, endText, setFontAndSize, setTextRenderingMode, setTextMatrix, showText, setCharacterSqueeze,
@@ -26,6 +26,8 @@ const MAX_ENTRIES = 20000;
 const MAX_XML = 60 * 1024 * 1024; // the document's text, unpacked
 const MAX_PARAGRAPHS = 60000;
 const MAX_TEXT = 2_000_000; // characters of text (about 1000 full pages)
+const MAX_PICTURE = 30 * 1024 * 1024; // one picture in a Hangul document, unpacked
+const MAX_PICTURES = 120 * 1024 * 1024; // all of them
 const MAX_FONTS = 6 * 1024 * 1024; // fonts embedded in the document: larger ones are left out (every page carries them)
 const FRAME_CSP = "default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'";
 const W_NS = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
@@ -144,6 +146,7 @@ async function convertNow(blob, fmt, { onProgress, signal, title = '' } = {}) {
       await prep.render(doc, box);
     } catch (e) {
       if (e && (e.convert || e.name === 'AbortError')) throw e;
+      if (e && e.tooLarge) throw new ConvertError(t('convTooLarge'));
       console.warn('render failed', e);
       throw new ConvertError(t('convBroken'));
     }
@@ -179,12 +182,13 @@ async function convertNow(blob, fmt, { onProgress, signal, title = '' } = {}) {
         if (htmlOf !== pg.sec) { html = serialize(doc, pg.sec); htmlOf = pg.sec; }
         shift = pg.fullShift;
       }
-      const png = await drawPage(canvas, pg, html, css, shift, i + 1, total);
+      const png = await drawPage(canvas, pg, html, css, shift, pg.no || i + 1, total);
       const page = pdf.addPage([pg.w * PT, pg.h * PT]);
       page.node.setXObject(PDFName.of('NVPage'), png.gray ? grayImage(pdf, png) : await pngImage(pdf, png.png));
       page.node.setFontDictionary(PDFName.of('NVText'), font);
       page.pushOperators(pushGraphicsState(), concatTransformationMatrix(pg.w * PT, 0, 0, pg.h * PT, 0, 0), drawObject('NVPage'), popGraphicsState());
-      page.pushOperators(...textOps(pg, i + 1, total));
+      const ops = textOps(pg, pg.no || i + 1, total);
+      for (let o = 0; o < ops.length; o += 2000) page.pushOperators(...ops.slice(o, o + 2000));
       if (onProgress) onProgress((i + 1) / total);
       await idle();
     }
@@ -193,6 +197,12 @@ async function convertNow(blob, fmt, { onProgress, signal, title = '' } = {}) {
   } finally {
     frame.remove();
   }
+}
+
+/** The page-number marks in a page's markup or text: this page's number (in its format), the count. */
+function pageNumbers(s, n, total) {
+  return s.split(PAGE_MARK).join(String(n)).split(PAGES_MARK).join(String(total))
+    .replace(/[\uE100-\uE10F]/g, (c) => formatNumber(n, NUM_FORMATS[c.charCodeAt(0) - NUM_MARK_BASE] || 'DIGIT'));
 }
 
 function stop(signal) {
@@ -261,17 +271,38 @@ async function prepareHwpx(blob) {
     if ((xml += text.length) > MAX_XML) throw new ConvertError(t('convTooLarge'));
     texts.push(text);
   }
-  for (const text of texts.slice(1)) checkText(text);
   const docs = texts.map(parseXml);
   if (docs.some((d) => !d)) throw new ConvertError(t('convBroken'));
   const [header, ...sections] = docs;
-  const picture = async (id) => {
-    const href = items.get(id) || '';
-    const f = (href && zip.file(href)) || zip.file(new RegExp('^BinData/' + id.replace(/[^\w.-]/g, '') + '\\.[a-z0-9]+$', 'i'))[0];
-    if (!f) return null;
-    try { return pictureUrl(await f.async('uint8array')); } catch { return null; }
+  // Paragraphs and text of all sections together (text elements may hold tabs and the like, so
+  // counted in the parsed document, not in the file's text)
+  let paras = 0;
+  let chars = 0;
+  for (const sec of sections) {
+    paras += sec.getElementsByTagNameNS('*', 'p').length;
+    for (const tx of sec.getElementsByTagNameNS('*', 't')) chars += tx.textContent.length;
+    if (paras > MAX_PARAGRAPHS || chars > MAX_TEXT) throw new ConvertError(t('convTooLarge'));
+  }
+  // Pictures: each one unpacked once however often it is used; too big ones (or too many) are
+  // drawn as empty boxes.
+  const pics = new Map();
+  let picBytes = 0;
+  const picture = (id) => {
+    if (!pics.has(id)) {
+      pics.set(id, (async () => {
+        const href = items.get(id) || '';
+        const f = (href && zip.file(href)) || zip.file(new RegExp('^BinData/' + id.replace(/[^\w.-]/g, '') + '\\.[a-z0-9]+$', 'i'))[0];
+        if (!f || (f._data && f._data.uncompressedSize > MAX_PICTURE)) return null;
+        try {
+          const bytes = await f.async('uint8array');
+          if (bytes.length > MAX_PICTURE || (picBytes += bytes.length) > MAX_PICTURES) return null;
+          return pictureUrl(bytes);
+        } catch { return null; }
+      })());
+    }
+    return pics.get(id);
   };
-  return { render: (doc, box) => renderOwpml({ header, sections, picture }, doc, box, doc.head) };
+  return { render: (doc, box) => renderOwpml({ header, sections, picture, maxPages: MAX_PAGES, maxText: MAX_TEXT * 2 }, doc, box, doc.head) };
 }
 
 async function prepareDocx(blob) {
@@ -610,6 +641,8 @@ async function layoutSection(doc, sec, pages, counters, lastSection) {
   // of the text onto the page; their page is the one their paragraph ends up on.
   const floats = [];
   for (const fl of [...flow.querySelectorAll('[data-nv-float]')]) {
+    // (one inside another — in a text box — stays where it is in that one)
+    if (fl.parentElement.closest('[data-nv-float]')) { fl.removeAttribute('data-nv-float'); fl.classList.remove('hw-float'); continue; }
     const mark = doc.createElement('span');
     mark.style.cssText = 'display:inline-block;width:0;height:1px';
     fl.replaceWith(mark);
@@ -629,29 +662,7 @@ async function layoutSection(doc, sec, pages, counters, lastSection) {
   if (tail && pages.length + colOf(tail.left) > MAX_PAGES) throw new ConvertError(t('convTooLarge'));
   // Text, by line, with the column (page) it is in.
   const runs = await textRuns(doc, flow, (r) => colOf(r.left));
-  let last = 0;
-  for (const r of runs) last = Math.max(last, r.k);
-  // (the pages blocks are on — pictures and tables in them count, things sticking out sideways don't)
-  for (const el of flow.querySelectorAll(':scope > article > *, :scope > :not(article)')) {
-    if (!el.querySelector('img, svg, table, hr') && !/^(IMG|SVG|TABLE|HR)$/i.test(el.tagName)) continue;
-    for (const r of el.getClientRects()) if (r.width || r.height) last = Math.max(last, colOf(r.left + 1));
-  }
-  // A page element with nothing in it (what is left before a page break at the start of a
-  // paragraph) isn't a page, unless the whole document is empty.
-  if (!runs.length && !flow.querySelector('img, svg, table, hr') && !(lastSection && !pages.length)) return;
-  const count = last + 1;
-  if (pages.length + count > MAX_PAGES) throw new ConvertError(t('convTooLarge'));
-  const byPage = new Map();
-  for (const r of runs) {
-    if (!byPage.has(r.k)) byPage.set(r.k, []);
-    byPage.get(r.k).push(r);
-  }
-  const hfRuns = {};
-  for (const hf of sec.querySelectorAll(':scope > header, :scope > footer')) {
-    const key = hf.tagName.toLowerCase() + ':' + (hf.dataset.nvHf || 'default');
-    hf.dataset.nvKey = key;
-    hfRuns[key] = await textRuns(doc, hf, () => 0);
-  }
+  // the page each thing on a page goes to: where its paragraph is (and its height there)
   for (const f of floats) {
     const mr = f.mark.getBoundingClientRect();
     f.k = colOf(mr.left);
@@ -661,14 +672,55 @@ async function layoutSection(doc, sec, pages, counters, lastSection) {
       const lr = [...line.getClientRects()].find((r) => colOf(r.left + 1) === f.k) || mr;
       f.fl.style.top = (pt + (lr.top - fr.top) + num(f.fl.dataset.nvYPara)) + 'px';
     }
-    f.runs = await textRuns(doc, f.fl, () => 0);
   }
+  let last = 0;
+  for (const r of runs) last = Math.max(last, r.k);
+  for (const f of floats) last = Math.max(last, f.k);
+  // (the pages blocks are on — pictures and tables in them count, things sticking out sideways don't)
+  for (const el of flow.querySelectorAll(':scope > article > *, :scope > :not(article)')) {
+    if (!el.querySelector('img, svg, table, hr') && !/^(IMG|SVG|TABLE|HR)$/i.test(el.tagName)) continue;
+    for (const r of el.getClientRects()) if (r.width || r.height) last = Math.max(last, colOf(r.left + 1));
+  }
+  // A page element with nothing in it (what is left before a page break at the start of a
+  // paragraph) isn't a page, unless the whole document is empty.
+  // (a page made on purpose — a Hangul page break — stays, and so does one with only a picture on it)
+  if (!runs.length && !flow.querySelector('img, svg, table, hr') && !floats.length && !sec.dataset.nvKeep && !(lastSection && !pages.length)) return;
+  const count = last + 1;
+  if (pages.length + count > MAX_PAGES) throw new ConvertError(t('convTooLarge'));
+  const byPage = new Map();
+  for (const r of runs) {
+    if (!byPage.has(r.k)) byPage.set(r.k, []);
+    byPage.get(r.k).push(r);
+  }
+  const hfRuns = {};
+  const hfFloats = {}; // header/footer key → things on the page that belong to it
+  for (const hf of sec.querySelectorAll(':scope > header, :scope > footer')) {
+    const key = hf.tagName.toLowerCase() + ':' + (hf.dataset.nvHf || 'default');
+    hf.dataset.nvKey = key;
+    const own = [];
+    for (const fl of [...hf.querySelectorAll('[data-nv-float]')]) {
+      if (fl.parentElement.closest('[data-nv-float]')) continue;
+      const hr = hf.getBoundingClientRect();
+      fl.style.left = num(fl.dataset.nvX) + 'px';
+      fl.style.top = (fl.dataset.nvYPara !== undefined ? hr.top - sr.top + num(fl.dataset.nvYPara) : num(fl.dataset.nvY)) + 'px';
+      fl.dataset.nvKey = key + '~' + own.length;
+      if (fl.classList.contains('behind')) sec.insertBefore(fl, flow); else sec.append(fl);
+      own.push({ key: fl.dataset.nvKey, fl });
+    }
+    hfRuns[key] = await textRuns(doc, hf, () => 0);
+    for (const o of own) o.runs = await textRuns(doc, o.fl, () => 0);
+    hfFloats[key] = own;
+  }
+  for (const f of floats) f.runs = await textRuns(doc, f.fl, () => 0);
   const units = flowUnits(doc, flow, colOf, fr, counters);
   const has = (k) => !!sec.querySelector(`:scope > [data-nv-key="${k}"]`);
   const startsSection = sec.dataset.nvFirst === '1';
   const titlePage = sec.dataset.nvTitle === '1';
+  // page numbers run on through the document, from where a section or paragraph restarts them
+  if (sec.dataset.nvPageNo) counters.pageNo = Math.max(1, Number(sec.dataset.nvPageNo) || 1);
   for (let k = 0; k < count; k++) {
-    const n = pages.length + 1; // page number in the document
+    const n = counters.pageNo || pages.length + 1; // the page's number
+    counters.pageNo = n + 1;
     const pick = (part) => {
       // a section with its own first page: only its first-page header/footer there (none: blank)
       if (k === 0 && startsSection && titlePage) return has(part + ':first') ? part + ':first' : null;
@@ -680,6 +732,12 @@ async function layoutSection(doc, sec, pages, counters, lastSection) {
     const texts = [];
     for (const r of byPage.get(k) || []) texts.push({ ...r, x: r.left - fr.left - k * step + pl, y: r.top - sr.top });
     for (const key of show) for (const r of hfRuns[key] || []) texts.push({ ...r, x: r.left - sr.left, y: r.top - sr.top });
+    for (const key of [...show]) {
+      for (const o of hfFloats[key] || []) {
+        show.push(o.key);
+        for (const r of o.runs) texts.push({ ...r, x: r.left - sr.left, y: r.top - sr.top });
+      }
+    }
     for (const f of floats) if (f.k === k) for (const r of f.runs) texts.push({ ...r, x: r.left - sr.left, y: r.top - sr.top });
     // Only the blocks on this page are drawn (drawing the whole section for every page would make
     // long documents slow): from the first one, laid out again exactly where it was.
@@ -687,7 +745,7 @@ async function layoutSection(doc, sec, pages, counters, lastSection) {
     for (let i = 0; i < units.length; i++) if (units[i].k0 <= k && units[i].k1 >= k) on.push(i);
     const slice = on.length ? { units: on.map((i) => units[i]), lead: on[0] > 0, k0: units[on[0]].k0 } : null;
     if (!slice && pages.length + 1 > MAX_PAGES) throw new ConvertError(t('convTooLarge'));
-    pages.push({ sec, flow, w: W, h: H, shift: (k - (slice ? slice.k0 : 0)) * step, fullShift: k * step, show, texts, slice });
+    pages.push({ sec, flow, w: W, h: H, shift: (k - (slice ? slice.k0 : 0)) * step, fullShift: k * step, show, texts, slice, no: n });
   }
 }
 
@@ -877,6 +935,9 @@ async function textRuns(doc, root, colOf) {
     if (!s.trim()) continue;
     const el = node.parentElement;
     if (!el) continue;
+    // text a box clips (a text box that is too small) isn't shown: not in the text layer either
+    const clip = el.closest('[data-nv-clip]');
+    const cr = clip ? clip.getBoundingClientRect() : null;
     const size = num(win.getComputedStyle(el).fontSize) || 14;
     // a line is never wider than its block (in a two-column part, the next column's line is
     // at the same height)
@@ -913,7 +974,8 @@ async function textRuns(doc, root, colOf) {
       let j = hi;
       while (j > i && (!b || !b.width)) b = rectAt(--j);
       const text = s.slice(i, hi + 1).replace(/[\u0000-\u001f]/g, ' ');
-      if (text.trim()) out.push({ t: text, left: a.left, right: (b || a).right, top: Math.min(a.top, (b || a).top), h: Math.max(a.height, (b || a).height), size, k: colOf(a) });
+      const visible = !cr || (a.top < cr.bottom - 1 && a.bottom > cr.top + 1 && a.left < cr.right && a.right > cr.left);
+      if (visible && text.trim()) out.push({ t: text, left: a.left, right: (b || a).right, top: Math.min(a.top, (b || a).top), h: Math.max(a.height, (b || a).height), size, k: colOf(a) });
       i = hi + 1;
       if (++budget % 400 === 0) { await idle(); check(); }
     }
@@ -934,7 +996,7 @@ async function drawPage(canvas, pg, html, css, shift, n, total) {
   const { w, h } = pg;
   const only = pg.show.map((k) => `[data-nv-key="${k}"]`).join(',');
   const pageCss = `.nv-flow{transform:translateX(-${shift}px)}[data-nv-key]{display:none!important}${only ? only + '{display:block!important}' : ''}`;
-  const body = html.split(PAGE_MARK).join(String(n)).split(PAGES_MARK).join(String(total));
+  const body = pageNumbers(html, n, total);
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><foreignObject x="0" y="0" width="${w}" height="${h}">`
     + `<div xmlns="http://www.w3.org/1999/xhtml" style="width:${w}px;height:${h}px;overflow:hidden;background:#fff;-webkit-text-size-adjust:none;text-size-adjust:none"><style>${escXml(css + pageCss)}</style>${body}</div></foreignObject></svg>`;
   const img = new Image();
@@ -1068,7 +1130,7 @@ function textOps(pg, n, total) {
   const ops = [pushGraphicsState(), beginText(), setTextRenderingMode(3)];
   for (const r of pg.texts) {
     // (a space at the end stays: it is what separates this run from the next one in search)
-    const str = r.t.split(PAGE_MARK).join(String(n)).split(PAGES_MARK).join(String(total));
+    const str = pageNumbers(r.t, n, total);
     const codes = [];
     for (const ch of str) {
       const c = ch.codePointAt(0);

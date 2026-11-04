@@ -25,13 +25,34 @@ export const converted = (f) => !!(f && f.fmt && f.fmt !== 'pdf');
  */
 export async function sniff(blob) {
   let head;
-  try { head = new Uint8Array(await blob.slice(0, 1024).arrayBuffer()); } catch { return null; }
-  const text = String.fromCharCode(...head);
+  try { head = new Uint8Array(await blob.slice(0, 4096).arrayBuffer()); } catch { return null; }
+  const text = String.fromCharCode(...head.subarray(0, 1024));
   if (text.includes('%PDF-')) return 'pdf';
   if (head[0] === 0x50 && head[1] === 0x4b && head[2] === 0x03 && head[3] === 0x04) {
-    return text.slice(30, 38) === 'mimetype' && text.slice(38, 80).includes('application/hwp+zip') ? 'hwpx' : 'docx';
+    // the first entry's name and (stored) content, after its extra field
+    const nameLen = head[26] | (head[27] << 8);
+    const extraLen = head[28] | (head[29] << 8);
+    const all = String.fromCharCode(...head);
+    const name = all.slice(30, 30 + nameLen);
+    const body = all.slice(30 + nameLen + extraLen, 30 + nameLen + extraLen + 40);
+    if (name === 'mimetype' && body.startsWith('application/hwp+zip')) return 'hwpx';
+    // (a packed or later "mimetype": Hangul's own parts among the first entries)
+    if (/Contents\/(header|section\d+)\.xml|Contents\/content\.hpf/.test(all) && !all.includes('word/')) return 'hwpx';
+    return 'docx';
   }
   return null;
+}
+/**
+ * An older Hangul file (.hwp, HWP 5.0: a compound file), which can't be converted yet: by its name,
+ * or by its first bytes when it has no extension.
+ */
+export async function isOldHwp(blob, name) {
+  if (/\.hwp$/i.test(name || '')) return true;
+  if (/\.[a-z0-9]{1,5}$/i.test(name || '')) return false;
+  try {
+    const h = new Uint8Array(await blob.slice(0, 8).arrayBuffer());
+    return [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1].every((b, i) => h[i] === b);
+  } catch { return false; }
 }
 /** Types a cloud gives files it doesn't know (a Hangul file is found by its name then). */
 const GENERIC_TYPES = ['application/octet-stream', 'application/zip', 'application/x-zip-compressed'];

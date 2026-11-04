@@ -16,7 +16,7 @@ import { $, $$, esc, toast, actionSheet, dialog, formDialog, modalPage, fmtDate,
 import { t, LANGS, applyLang, currentLang } from './i18n.js';
 import { ocrSupported, ocrOn, loadOcr, indexDoc, doneCount, findAll } from './ocr.js';
 import { base64Of } from './export.js';
-import { baseName, formatOf, converted, sniff, DOCX_TYPE, CONVERT_VERSION, driveFormat, zipFormat, formatTag } from './formats.js';
+import { baseName, formatOf, converted, sniff, isOldHwp, DOCX_TYPE, CONVERT_VERSION, driveFormat, zipFormat, formatTag } from './formats.js';
 
 if (!settings.clientId && DEFAULT_CLIENT_ID) saveSettings({ clientId: DEFAULT_CLIENT_ID });
 settings.ghRepos = github.cleanRepos(settings.ghRepos);
@@ -791,10 +791,10 @@ status.cloudSyncing = {};
 status.cloudError = {};
 settings.clouds = cleanClouds(settings.clouds);
 
-// 1.20: Word documents are notes too. Their changes lists only report files that change, so read
-// every source in full once to find the Word documents already there.
-if (kv.get('formatScan', 0) < 1) {
-  kv.set('formatScan', 1);
+// 1.20: Word documents are notes too, 1.21: Hangul ones. Changes lists only report files that
+// change, so read every source in full once to find the documents already there.
+if (kv.get('formatScan', 0) < 2) {
+  kv.set('formatScan', 2);
   const cur = kv.get('cursors', null);
   if (cur) kv.set('cursors', { ...cur, fullAt: 0 });
   for (const k of CLOUD_KEYS) {
@@ -2908,6 +2908,7 @@ async function importFiles(fileList) {
   let replaced = 0;
   const failed = [];
   let failMsg = '';
+  let oldHwp = ''; // (the name of an older Hangul file that was skipped)
   const startedAt = location.hash;
   for (let file of fileList) {
     // What the file really is (a shared file may come without a type, a name or the right one).
@@ -2917,7 +2918,10 @@ async function importFiles(fileList) {
     // type; a shared one may have neither)
     const fmt = kind === 'hwpx' || kind === 'docx' ? zipFormat(kind, file.name, file.type) : null;
     const word = !!fmt && (fmt === 'hwpx' || formatOf(file.name) === 'docx' || file.type === DOCX_TYPE || !OTHER_ZIP.test(file.name));
-    if (kind !== 'pdf' && !word) continue;
+    if (kind !== 'pdf' && !word) {
+      if (!kind && !oldHwp && await isOldHwp(file, file.name)) oldHwp = file.name.replace(/\.hwp$/i, '') || file.name;
+      continue;
+    }
     const name = baseName(file.name);
     if (word) {
       const say = (p) => toast(t('convertingNamePct', { name, pct: Math.round(p * 100) }), { duration: 10 * 60_000 });
@@ -2951,7 +2955,7 @@ async function importFiles(fileList) {
     last = id;
   }
   if (failed.length) toast(failed.length === 1 && !last ? failMsg : t('convFailedSome', { name: failed.join(', ') }), { duration: 6000 });
-  if (!last) { if (!failed.length) toast(t('onlyPdf')); return; }
+  if (!last) { if (!failed.length) toast(oldHwp ? t('oldHwp', { name: oldHwp }) : t('onlyPdf'), oldHwp ? { duration: 6000 } : undefined); return; }
   if (!failed.length) toast(replaced ? t('sameNameUpdated') : t('imported'));
   if (replaced && viewer.isOpen && viewer.meta && viewer.meta.id === last) reloadOpenDoc();
   else if (location.hash !== startedAt) {

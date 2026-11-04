@@ -29,12 +29,17 @@ const sint = (el, name, dflt = 0) => {
   const v = num(el, name, dflt);
   return v >= 2 ** 31 ? v - 2 ** 32 : v;
 };
-/** Children with <hp:switch> replaced by its default branch (the plain HWPUNIT form). */
+/**
+ * Children with <hp:switch> resolved: the branch for "HwpUnitChar" (the values Hangul lays out
+ * with — the default branch holds paragraph margins doubled, for older readers), otherwise the
+ * default branch.
+ */
 function unswitch(el) {
   const out = [];
   for (const c of el ? el.children : []) {
     if (c.localName === 'switch') {
-      const d = kid(c, 'default') || kids(c, 'case')[0];
+      const want = kids(c, 'case').find((x) => [...x.attributes].some((a) => a.localName === 'required-namespace' && /HwpUnitChar/.test(a.value)));
+      const d = want || kid(c, 'default') || kids(c, 'case')[0];
       if (d) out.push(...unswitch(d));
     } else out.push(c);
   }
@@ -49,6 +54,13 @@ const fontName = (s) => String(s || '').replace(/["'\\;{}<>\n\r]/g, '').trim().s
 const SERIF = /바탕|명조|궁서|batang|myeongjo|gungsuh|serif|times|mincho|明朝|宋|song|georgia|garamond/i;
 const MONO = /courier|consolas|mono|d2coding|고정폭/i;
 const generic = (f) => (MONO.test(f) ? 'monospace' : SERIF.test(f) && !/sans/i.test(f) ? 'serif' : 'sans-serif');
+/** A weight implied by a face's name (heavy title faces), 0 when none. */
+function weightOf(f) {
+  if (/헤드라인|견고딕|견명조|굵은|extrabold|extra bold|black|heavy/i.test(f)) return 800;
+  if (/bold|[가-힣]B$/i.test(f) && !/semi|demi/i.test(f)) return 700;
+  if (/semibold|demibold|[가-힣]M$|medium/i.test(f)) return 600;
+  return 0;
+}
 
 /** A border width ("0.12 mm") in px. */
 function borderWidth(v) {
@@ -105,6 +117,22 @@ export function formatNumber(n, fmt) {
   }
 }
 
+/** Page-number marks: digits use convert.js's mark; other formats one character each. */
+export const NUM_FORMATS = ['ROMAN_CAPITAL', 'ROMAN_SMALL', 'LATIN_CAPITAL', 'LATIN_SMALL', 'CIRCLED_DIGIT', 'HANGUL_SYLLABLE', 'HANGUL_JAMO', 'IDEOGRAPH'];
+export const NUM_MARK_BASE = 0xE100;
+const pageMark = (fmt) => {
+  const i = NUM_FORMATS.indexOf(fmt);
+  return i < 0 ? '\uE0F1' : String.fromCharCode(NUM_MARK_BASE + i);
+};
+/** Too much to lay out (convert.js says so). */
+/** All the pictures placed in a document, in data: URL characters (about 36 MB of pictures). */
+const MAX_PLACED = 48e6;
+function tooLarge() {
+  const e = new Error('too large');
+  e.tooLarge = true;
+  return e;
+}
+
 // ------------------------------------------------------------------ the document's shapes
 /** header.xml → lookup tables and the style sheet. */
 function readHeader(header) {
@@ -129,25 +157,34 @@ function readHeader(header) {
   };
 }
 
+/** About one line of a character shape's text, in px. */
+const lineHeight = (cp) => (num(cp, 'height', 1000) / 100) * (4 / 3) * 1.6;
+
 function charCss(cp, fonts) {
   const css = [];
   const h = num(cp, 'height', 1000);
   const rel = num(kid(cp, 'relSz'), 'hangul', 100) || 100;
   css.push(`font-size:${((h / 100) * (rel / 100)).toFixed(2)}pt`);
   const ref = kid(cp, 'fontRef');
+  let heavy = 0;
   if (ref) {
     const fam = [];
     for (const lang of ['latin', 'hangul', 'hanja', 'japanese', 'other', 'symbol']) {
       const f = (fonts[lang] || [])[num(ref, lang, 0)];
       if (f && !fam.includes(f)) fam.push(f);
     }
-    if (fam.length) css.push(`font-family:${fam.map((f) => `"${f}"`).join(',')},${generic(fam[0])}`);
+    // (serif or sans by the Hangul face: that is the look of most of the text)
+    const hangul = (fonts.hangul || [])[num(ref, 'hangul', 0)] || fam[0] || '';
+    if (fam.length) css.push(`font-family:${fam.map((f) => `"${f}"`).join(',')},${generic(hangul)}`);
+    // heavy title faces (HY헤드라인M, 견고딕…) look bold in the fallback font too
+    heavy = weightOf(hangul);
   }
   const c = color(attr(cp, 'textColor'));
   if (c) css.push(`color:${c}`);
   const shade = color(attr(cp, 'shadeColor'));
   if (shade && shade.toLowerCase() !== '#ffffff') css.push(`background-color:${shade}`);
-  if (kid(cp, 'bold')) css.push('font-weight:bold');
+  if (kid(cp, 'bold')) css.push(`font-weight:${Math.max(700, heavy)}`);
+  else if (heavy) css.push(`font-weight:${heavy}`);
   if (kid(cp, 'italic')) css.push('font-style:italic');
   const deco = [];
   const ul = kid(cp, 'underline');
@@ -155,8 +192,13 @@ function charCss(cp, fonts) {
   const so = kid(cp, 'strikeout');
   if (so && !/^(NONE|3D)$/.test(attr(so, 'shape', 'NONE'))) deco.push('line-through');
   if (deco.length) css.push(`text-decoration:${deco.join(' ')}`);
-  const sp = num(kid(cp, 'spacing'), 'hangul', 0);
-  if (sp) css.push(`letter-spacing:${(Math.max(-50, Math.min(50, sp)) / 100).toFixed(3)}em`);
+  // 자간 (letter spacing) and 장평 (character width): the width can't be set in CSS, so a narrower
+  // width takes that much room out between the characters (the lines then break as in Hangul)
+  const sp = Math.max(-50, Math.min(50, num(kid(cp, 'spacing'), 'hangul', 0)));
+  const ratio = Math.max(50, Math.min(200, num(kid(cp, 'ratio'), 'hangul', 100) || 100));
+  // (only partly, and never so tight that letters run into each other)
+  const ls = Math.max(-0.12, sp / 100 + (ratio - 100) / 100 * 0.5);
+  if (Math.abs(ls) > 0.001) css.push(`letter-spacing:${ls.toFixed(3)}em`);
   if (kid(cp, 'supscript')) css.push('vertical-align:super;font-size:70%');
   else if (kid(cp, 'subscript')) css.push('vertical-align:sub;font-size:70%');
   return css.join(';');
@@ -223,7 +265,7 @@ function styleSheet(h) {
     '.hw-tbl td{vertical-align:top;box-sizing:border-box;overflow-wrap:anywhere}',
     '.hw-obj{display:inline-block;position:relative;vertical-align:bottom;box-sizing:border-box}',
     '.hw-block{display:block}',
-    'table.hw-block{display:table}',
+    'table.hw-block,table.hw-obj{display:table}',
     'div.hw-block,table.hw-nobreak{break-inside:avoid}',
     '.hw-tbl:not(.hw-nobreak) tr{break-inside:auto}',
     '.hw-float{position:absolute;z-index:2}',
@@ -232,6 +274,8 @@ function styleSheet(h) {
     '.hw-missing{background:#f2f2f2;border:.5px dashed #999}',
     '.hw-tab{display:inline-block}',
     '.hw-eq{font-family:serif;font-style:italic}',
+    '.hw-frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;font-size:90%;margin:0 .1em}',
+    '.hw-frac>span+span{border-top:1px solid currentColor}',
     '.hw-notes{margin-top:12pt;font-size:9pt}',
     '.hw-notes::before{content:"";display:block;width:33%;border-top:.75pt solid #000;margin-bottom:4pt}',
     '.hw-noteref{vertical-align:super;font-size:70%}',
@@ -241,6 +285,105 @@ function styleSheet(h) {
   return rules.join('\n');
 }
 const cssId = (id) => String(id).replace(/[^0-9a-z_-]/gi, '_');
+
+// ------------------------------------------------------------------ equations
+/** Words of Hangul's equation script drawn as a symbol. */
+const EQ_SYMBOLS = {
+  times: '×', div: '÷', pm: '±', mp: '∓', cdot: '·', le: '≤', leq: '≤', ge: '≥', geq: '≥', ne: '≠', neq: '≠',
+  approx: '≈', sim: '∼', equiv: '≡', inf: '∞', infty: '∞', infinity: '∞', sum: '∑', prod: '∏', int: '∫', oint: '∮',
+  partial: '∂', nabla: '∇', therefore: '∴', because: '∵', in: '∈', notin: '∉', subset: '⊂', supset: '⊃',
+  cup: '∪', cap: '∩', forall: '∀', exist: '∃', emptyset: '∅', angle: '∠', deg: '°', prime: '′',
+  larrow: '←', rarrow: '→', lrarrow: '↔', LARROW: '⇐', RARROW: '⇒', LRARROW: '⇔', uparrow: '↑', downarrow: '↓',
+  cdots: '⋯', ldots: '…', vdots: '⋮', ddots: '⋱', bot: '⊥', perp: '⊥', triangle: '△', circ: '∘', smallsum: '∑',
+  alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', epsilon: 'ε', zeta: 'ζ', eta: 'η', theta: 'θ', iota: 'ι',
+  kappa: 'κ', lambda: 'λ', mu: 'μ', nu: 'ν', xi: 'ξ', omicron: 'ο', pi: 'π', rho: 'ρ', sigma: 'σ', tau: 'τ',
+  upsilon: 'υ', phi: 'φ', chi: 'χ', psi: 'ψ', omega: 'ω',
+  ALPHA: 'Α', BETA: 'Β', GAMMA: 'Γ', DELTA: 'Δ', THETA: 'Θ', LAMBDA: 'Λ', PI: 'Π', SIGMA: 'Σ', PHI: 'Φ', PSI: 'Ψ', OMEGA: 'Ω',
+};
+/** Words that only change the look (roman, italic, bold, bracket sizing): nothing to draw. */
+const EQ_SILENT = /^(rm|it|bold|left|right|LEFT|RIGHT|big|BIG|scale)$/;
+/**
+ * A Hangul equation script (e.g. `{1} over {2} sqrt {x^2}`) drawn roughly as text: fractions,
+ * roots, sub- and superscripts and the common symbols. (Not a full equation layout.)
+ */
+function equation(into, script, b) {
+  const toks = String(script).match(/"[^"]*"|[A-Za-z]+|\d+(?:\.\d+)?|\s+|[^\sA-Za-z\d]/g) || [];
+  let i = 0;
+  let depth = 0;
+  const atom = () => {
+    // one thing to which ^, _ and over apply
+    while (i < toks.length && /^\s+$/.test(toks[i])) i++;
+    if (i >= toks.length) return null;
+    const t = toks[i++];
+    if (t === '{') {
+      const g = b.el('span');
+      if (++depth < 40) seq(g, '}'); else i = toks.length;
+      depth--;
+      return g;
+    }
+    if (t === '}') return null;
+    if (t[0] === '"') return b.doc.createTextNode(t.slice(1, -1));
+    if (t === 'sqrt' || t === 'root') {
+      const s = b.el('span');
+      if (t === 'root') {
+        const n = atom();
+        const k = b.el('sup');
+        if (n) k.append(n);
+        s.append(k);
+        if (toks[i] && /^\s+$/.test(toks[i])) i++;
+        if (toks[i] === 'of') i++;
+      }
+      s.append(b.doc.createTextNode('√'));
+      const r = b.el('span', '', 'border-top:1px solid currentColor');
+      const x = atom();
+      if (x) r.append(x);
+      s.append(r);
+      return s;
+    }
+    if (EQ_SILENT.test(t)) return b.doc.createTextNode('');
+    if (t === '~' || t === '`') return b.doc.createTextNode(t === '~' ? ' ' : ' ');
+    if (t === '#') return b.el('br');
+    if (t === '&') return b.doc.createTextNode(' ');
+    if (Object.prototype.hasOwnProperty.call(EQ_SYMBOLS, t)) return b.doc.createTextNode(EQ_SYMBOLS[t]);
+    return b.doc.createTextNode(t);
+  };
+  const seq = (into2, end) => {
+    let prev = null;
+    while (i < toks.length) {
+      while (i < toks.length && /^\s+$/.test(toks[i])) i++;
+      if (i >= toks.length) break;
+      const t = toks[i];
+      if (t === end) { i++; break; }
+      if ((t === '^' || t === '_' || t === 'sup' || t === 'sub') && prev) {
+        i++;
+        const e = b.el(t === '^' || t === 'sup' ? 'sup' : 'sub');
+        const x = atom();
+        if (x) e.append(x);
+        into2.append(e);
+        continue;
+      }
+      if (t === 'over' && prev) {
+        i++;
+        const f = b.el('span', 'hw-frac');
+        const top = b.el('span');
+        top.append(prev);
+        const bot = b.el('span');
+        const x = atom();
+        if (x) bot.append(x);
+        f.append(top, bot);
+        into2.append(f);
+        prev = f;
+        continue;
+      }
+      const a = atom();
+      if (!a) continue;
+      into2.append(a);
+      prev = a;
+    }
+  };
+  seq(into, null);
+  b.addText(into.textContent.length);
+}
 
 // ------------------------------------------------------------------ pictures
 const MAGIC = [
@@ -268,17 +411,19 @@ export async function renderOwpml(src, doc, box, head) {
   const style = doc.createElement('style');
   style.textContent = styleSheet(h);
   head.append(style);
-  const b = new Builder(h, doc, src.picture);
+  const b = new Builder(h, doc, src.picture, { maxPages: src.maxPages || 500, maxText: src.maxText || 2e6 });
   for (const sec of src.sections) await b.section(sec.documentElement || sec);
   b.endnotes();
   for (const el of b.pages) box.append(el);
 }
 
 class Builder {
-  constructor(h, doc, picture) {
+  constructor(h, doc, picture, limits) {
     this.h = h;
     this.doc = doc;
     this.picture = picture;
+    this.limits = limits;
+    this.textCount = 0;
     this.pages = [];
     this.counters = new Map(); // numbering id → [level values]
     this.endnoteList = [];
@@ -318,14 +463,20 @@ class Builder {
     this.pageNum = null;
     this.notes = [];
     this.firstPage = true;
+    this.cols = null; // (each section sets its own)
     this.newPage();
+    // 시작 쪽 번호: 0 goes on from the section before
+    const start = num(kid(secPr, 'startNum'), 'page', 0);
+    if (start > 0) this.page.dataset.nvPageNo = String(Math.min(1e6, start));
     for (const p of kids(sec, 'p')) await this.paragraph(p, this.article);
     this.finishPage();
   }
 
   newPage() {
+    if (this.pages.length >= this.limits.maxPages) throw tooLarge();
     const g = this.geo;
     const s = this.el('section', 'docx');
+    s.lang = 'ko'; // (Korean forms of the characters Korean and Chinese share)
     s.style.width = g.w + 'px';
     s.style.minHeight = g.h + 'px';
     s.style.padding = `${g.top + g.header}px ${g.right}px ${g.bottom + g.footer}px ${g.left}px`;
@@ -352,18 +503,19 @@ class Builder {
     const g = this.geo;
     const off = kid(pbf, 'offset');
     const o = ['top', 'right', 'bottom', 'left'].map((k) => px(num(off, k, 1417)));
-    // the border: from the paper's edge, or around the text area
-    const box = attr(pbf, 'textBorder', 'PAPER') === 'PAPER'
-      ? [o[0], o[1], o[2], o[3]]
-      : [g.top + g.header - o[0], g.right - o[1], g.bottom + g.footer - o[2], g.left - o[3]];
+    // the border: around the body (with the header and footer when they are inside it), out
+    // by the offsets — that is where Hangul draws "종이 기준" — or from the paper's edge
+    const top = on(pbf, 'headerInside') ? g.top : g.top + g.header;
+    const bottom = on(pbf, 'footerInside') ? g.bottom : g.bottom + g.footer;
+    const box = (attr(pbf, 'textBorder', 'PAPER') === 'PAPER'
+      ? [top - o[0], g.right - o[1], bottom - o[2], g.left - o[3]]
+      : [o[0], o[1], o[2], o[3]]).map((v) => Math.max(0, v));
     const fillArea = attr(pbf, 'fillArea', 'PAPER');
     const fill = fillArea === 'PAPER' ? [0, 0, 0, 0] : fillArea === 'PAGE' ? [g.top + g.header, g.right, g.bottom + g.footer, g.left] : box;
     const layer = this.el('div', '', 'position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none');
     layer.dataset.nvPage = '1';
     const fillCss2 = fillCss(bf);
-    const img = kid(kid(bf, 'fillBrush'), 'imgBrush');
-    const ref = img && attr(img.getElementsByTagNameNS('*', 'img')[0], 'binaryItemIDRef');
-    const url = ref && this.picture ? await this.picture(ref) : null;
+    const url = await this.imgFill(bf);
     if (fillCss2.length || url) {
       const f = this.el('div', '', `position:absolute;top:${fill[0]}px;right:${fill[1]}px;bottom:${fill[2]}px;left:${fill[3]}px;${fillCss2.join(';')}`);
       if (url) {
@@ -382,54 +534,91 @@ class Builder {
     return layer.childNodes.length ? layer : null;
   }
 
+  /**
+   * A picture for one more place in the document, or null (a grey box) once the pictures placed
+   * add up to too much to draw: the same big picture used over and over would be drawn every time.
+   */
+  async usePicture(ref) {
+    const url = this.picture ? await this.picture(ref) : null;
+    if (!url || (this.pictures += url.length) > MAX_PLACED) return null;
+    return url;
+  }
+
+  /** A border/fill's picture (그림 채우기) as a data: URL, or null. */
+  async imgFill(bf) {
+    const img = kid(kid(bf, 'fillBrush'), 'imgBrush');
+    const ref = img && attr(img.getElementsByTagNameNS('*', 'img')[0], 'binaryItemIDRef');
+    return ref ? this.usePicture(ref) : null;
+  }
+
   /** Headers, footers, page numbers and footnotes go on the page element when it is complete. */
   finishPage() {
     const s = this.page;
     const g = this.geo;
-    const title = s.dataset.nvTitle === '1';
-    const place = (list, kind, dist) => {
+    const first = s.dataset.nvTitle === '1';
+    const place = (list, kind) => {
+      // (after the page's background, so that doesn't cover them)
+      const bg = s.querySelector(':scope > [data-nv-page]');
       for (const part of list) {
         const e = this.el(kind);
         e.dataset.nvHf = part.type;
         if (kind === 'header') { e.style.marginTop = `-${g.header}px`; e.style.minHeight = `${g.header}px`; } else { e.style.marginBottom = `-${g.footer}px`; e.style.minHeight = `${g.footer}px`; }
         e.append(...part.nodes.map((n) => n.cloneNode(true)));
-        if (kind === 'header') s.prepend(e); else s.append(e);
+        this.addText(e.textContent.length);
+        if (kind === 'header') { if (bg) bg.after(e); else s.prepend(e); } else s.append(e);
       }
-      void dist;
     };
-    const hide = (list, what) => (title && this.hideFirst[what] ? [...list, { type: 'first', nodes: [] }] : list);
     if (this.notes.length) {
       const ol = this.el('div', 'hw-notes');
       for (const n of this.notes) ol.append(n);
       this.article.after(ol);
       this.notes = [];
     }
-    const footers = [...this.footers];
+    // the page number (쪽 번호 매기기): a line in the footer or header area of this page
+    let num = null;
+    const numTop = !!this.pageNum && /^TOP/.test(this.pageNum.pos);
     if (this.pageNum) {
-      // the page number (쪽 번호 매기기) sits in the footer or header area
-      const top = /^TOP/.test(this.pageNum.pos);
-      const list = top ? this.headers : footers;
-      const p = this.el('div', 'hw-p', `text-align:${/LEFT/.test(this.pageNum.pos) ? 'left' : /RIGHT/.test(this.pageNum.pos) ? 'right' : 'center'};font-size:10pt`);
+      const pos = this.pageNum.pos;
+      num = this.el('div', 'hw-p', `text-align:${/LEFT/.test(pos) ? 'left' : /RIGHT/.test(pos) ? 'right' : 'center'};font-size:10pt`);
       const side = this.pageNum.side;
-      p.append(this.doc.createTextNode(side ? side + ' ' : ''), this.mark(this.pageNum.format), this.doc.createTextNode(side ? ' ' + side : ''));
-      if (!list.length) list.push({ type: 'default', nodes: [] });
-      for (const part of list) part.nodes = [...part.nodes, p];
-      if (top) this.headers = list;
+      num.append(this.doc.createTextNode(side ? side + ' ' : ''), this.mark(this.pageNum.format), this.doc.createTextNode(side ? ' ' + side : ''));
     }
-    place(hide(this.headers, 'header'), 'header');
-    place(hide(footers, 'footer'), 'footer');
+    // This page's parts (copies: the section's own stay as they are). On a first page that hides
+    // something (감추기), a first-page part: the default one without what is hidden.
+    const parts = (list, kind) => {
+      const withNum = !!num && (kind === 'header') === numTop;
+      const out = list.map((p) => ({ type: p.type, nodes: [...p.nodes] }));
+      if (withNum && !out.some((p) => p.type === 'default')) out.push({ type: 'default', nodes: [] });
+      let firstPart = null;
+      if (first) {
+        const def = out.find((p) => p.type === 'default');
+        firstPart = { type: 'first', nodes: this.hideFirst[kind] || !def ? [] : [...def.nodes] };
+        if (withNum && !this.hideFirst.pageNum) firstPart.nodes.push(num);
+      }
+      if (withNum) for (const p of out) p.nodes.push(num);
+      if (firstPart) out.push(firstPart);
+      return out;
+    };
+    place(parts(this.headers, 'header'), 'header');
+    place(parts(this.footers, 'footer'), 'footer');
+  }
+
+  /** Text that goes on every page (headers, footers) counts once per page. */
+  addText(n) {
+    this.textCount += n;
+    if (this.textCount > this.limits.maxText) throw tooLarge();
   }
 
   pageBreak() {
     this.finishPage();
     this.newPage();
+    this.page.dataset.nvKeep = '1'; // (a page of its own even when nothing is on it, as in Hangul)
   }
 
-  /** A page-number mark: convert.js puts each page's number there (digits; other formats below). */
+  /** A page-number mark: convert.js puts each page's number there, in its format. */
   mark(format) {
     const span = this.el('span');
-    span.textContent = '\uE0F1';
-    if (format && format !== 'DIGIT') span.dataset.nvNumFormat = format;
+    span.textContent = pageMark(format);
     return span;
   }
 
@@ -449,6 +638,7 @@ class Builder {
     if (on(p, 'columnBreak')) div.style.breakBefore = 'column';
     const pp = this.h.paraPrs.get(attr(p, 'paraPrIDRef', '0'));
     const head = this.heading(pp);
+    const art0 = this.article;
     const blocks = []; // tables and objects that stand on their own (not inline)
     let hasText = false;
     let firstChar = null;
@@ -471,6 +661,17 @@ class Builder {
           await this.ctrl(c, div, cp, inCell);
         } else if (name === 'secPr') {
           // (read in section())
+        } else if (name === 'dutmal') {
+          // 덧말: the main text with the small one over (or under) it
+          const ruby = this.el('ruby', `cp${cssId(cp)}`);
+          ruby.append(this.doc.createTextNode(kid(c, 'mainText')?.textContent || ''));
+          const rt = this.el('rt');
+          rt.textContent = kid(c, 'subText')?.textContent || '';
+          if (attr(c, 'posType', 'TOP') === 'BOTTOM') ruby.style.rubyPosition = 'under';
+          ruby.append(rt);
+          this.addText(ruby.textContent.length);
+          div.append(ruby);
+          hasText = true;
         } else {
           const obj = await this.object(c, cp);
           if (!obj) continue;
@@ -479,6 +680,8 @@ class Builder {
           // moves it: no line of its own)
           else if (obj.node.dataset.nvFloat) div.append(obj.node);
           else blocks.push(obj);
+          // (one set lower than its paragraph's start: after the paragraph's text)
+          if (!obj.inline && obj.below) obj.after = true;
         }
       }
     }
@@ -490,8 +693,17 @@ class Builder {
     }
     // Objects standing on their own come where their paragraph starts (behind/in-front ones
     // are taken out of the text by convert.js and put at their place on the page).
-    for (const o of blocks) into.append(o.node);
+    // (the paragraph that changes the columns is the first one in them)
+    if (into === art0 && this.article !== art0) into = this.article;
+    const after = hasText && !head ? blocks.filter((o) => o.after) : [];
+    for (const o of blocks) if (!after.includes(o)) into.append(o.node);
     if (!(blocks.length && !hasText && !head)) into.append(div);
+    for (const o of after) {
+      // its offset was from the paragraph's top: less the paragraph's (first) line
+      const m = parseFloat(o.node.style.marginTop) || 0;
+      o.node.style.marginTop = Math.max(0, m - lineHeight(this.h.charPrs.get(firstChar || '0'))).toFixed(1) + 'px';
+      into.append(o.node);
+    }
   }
 
   /** The number or bullet a paragraph starts with (개요, 번호, 글머리표). */
@@ -538,7 +750,7 @@ class Builder {
         }
         case 'lineBreak': into.append(this.el('br')); break;
         case 'nbSpace': into.append(this.doc.createTextNode('\u00a0')); break;
-        case 'fwSpace': into.append(this.doc.createTextNode('\u3000')); break;
+        case 'fwSpace': into.append(this.doc.createTextNode('\u2002')); break; // (고정폭 빈칸: half an em)
         case 'hyphen': into.append(this.doc.createTextNode('-')); break;
         case 'markpenBegin': {
           const mark = this.el('span', '', `background-color:${color(attr(n, 'color'), '#ffff00')}`);
@@ -593,7 +805,16 @@ class Builder {
           break;
         case 'autoNum':
         case 'newNum':
-          if (x.localName === 'autoNum' && attr(x, 'numType') === 'PAGE') div.append(this.mark(attr(kid(x, 'autoNumFormat'), 'type', 'DIGIT')));
+          if (x.localName !== 'autoNum') {
+            // 새 번호로 시작: the page numbers start again from here
+            if (attr(x, 'numType', 'PAGE') === 'PAGE' && !inCell) this.page.dataset.nvPageNo = String(Math.max(1, Math.min(1e6, num(x, 'num', 1))));
+          } else if (attr(x, 'numType') === 'PAGE') div.append(this.mark(attr(kid(x, 'autoNumFormat'), 'type', 'DIGIT')));
+          else {
+            // a picture's, table's or equation's number (in its caption)
+            const s = this.el('span');
+            s.textContent = formatNumber(Math.max(0, Math.min(1e6, num(x, 'num', 0))), attr(kid(x, 'autoNumFormat'), 'type', 'DIGIT'));
+            div.append(s);
+          }
           break;
         case 'footNote':
         case 'endNote': {
@@ -638,15 +859,13 @@ class Builder {
     let w = num(sz, 'width', 0);
     let h = num(sz, 'height', 0);
     if (!w || !h) {
+      // the drawn size, else the original one times all its scalings (the group's and its own)
       const cur = kid(o, 'curSz');
-      w = num(cur, 'width', 0);
-      h = num(cur, 'height', 0);
-      if (!w || !h) {
-        const org = kid(o, 'orgSz');
-        const sca = [...(kid(o, 'renderingInfo') || o).children].filter((c) => c.localName === 'scaMatrix').pop();
-        w = num(org, 'width', 0) * (Math.abs(num(sca, 'e1', 1)) || 1);
-        h = num(org, 'height', 0) * (Math.abs(num(sca, 'e5', 1)) || 1);
-      }
+      const org = kid(o, 'orgSz');
+      const scas = [...(kid(o, 'renderingInfo') || o).children].filter((c) => c.localName === 'scaMatrix');
+      const scale = (k) => scas.reduce((a, m) => a * (Math.abs(num(m, k, 1)) || 1), 1);
+      if (!w) w = num(cur, 'width', 0) || num(org, 'width', 0) * scale('e1');
+      if (!h) h = num(cur, 'height', 0) || num(org, 'height', 0) * scale('e5');
     }
     return {
       w: Math.max(1, Math.min(4000, px(w))),
@@ -668,7 +887,7 @@ class Builder {
     else if (name === 'container') node = await this.container(o);
     else if (name === 'equation') {
       const s = this.el('span', `hw-eq cp${cssId(cp)}`);
-      s.textContent = (kid(o, 'script') || o).textContent.replace(/\s+/g, ' ').trim().slice(0, 500);
+      equation(s, (kid(o, 'script') || o).textContent.slice(0, 2000), this);
       return { node: s, inline: true };
     } else if (name === 'textart') {
       const s = this.el('span', `cp${cssId(cp)}`);
@@ -682,10 +901,44 @@ class Builder {
     if (!node) return null;
     const f = this.frame(o);
     if (name !== 'tbl') { node.style.width = f.w + 'px'; node.style.height = f.h + 'px'; }
+    node = await this.caption(o, node, f);
     node.classList.add('hw-obj');
     if (f.inline) return { node, inline: true };
     this.place(node, f);
-    return { node, inline: false };
+    const pos = f.pos;
+    return { node, inline: false, below: attr(pos, 'vertRelTo', 'PARA') === 'PARA' && sint(pos, 'vertOffset', 0) > 0 && attr(pos, 'vertAlign', 'TOP') === 'TOP' };
+  }
+
+  /** An object with its caption (캡션: "그림 1"…), over, under or beside it. */
+  async caption(o, node, f) {
+    const c = kid(o, 'caption');
+    if (!c) return node;
+    const side = attr(c, 'side', 'BOTTOM');
+    const gap = Math.max(0, Math.min(200, px(num(c, 'gap', 850))));
+    const box = this.el('div');
+    await this.subList(kid(c, 'subList'), box);
+    if (node.tagName === 'TABLE') {
+      // (a table's own caption: the table still splits across pages)
+      const cap = this.el('caption', '', `caption-side:${side === 'TOP' ? 'top' : 'bottom'};padding:${side === 'TOP' ? `0 0 ${gap}px` : `${gap}px 0 0`}`);
+      cap.append(...box.childNodes);
+      node.prepend(cap);
+      return node;
+    }
+    const wrap = this.el('div', '', `width:${f.w}px`);
+    node.style.display = 'block';
+    if (side === 'LEFT' || side === 'RIGHT') {
+      const w = Math.max(10, Math.min(2000, px(num(c, 'width', 8504))));
+      wrap.style.cssText = `display:inline-flex;align-items:flex-start;gap:${gap}px;width:${f.w + gap + w}px`;
+      box.style.width = w + 'px';
+      box.style.flex = 'none';
+      node.style.flex = 'none';
+      if (side === 'LEFT') wrap.append(box, node); else wrap.append(node, box);
+      f.w += gap + w;
+    } else {
+      box.style[side === 'TOP' ? 'paddingBottom' : 'paddingTop'] = gap + 'px';
+      if (side === 'TOP') wrap.append(box, node); else wrap.append(node, box);
+    }
+    return wrap;
   }
 
   /** Where a floating object goes. Text-wrapped ones stay in the text where their paragraph is. */
@@ -781,6 +1034,8 @@ class Builder {
         const va = { CENTER: 'middle', BOTTOM: 'bottom' }[attr(list, 'vertAlign', 'TOP')] || 'top';
         td.style.cssText = `${borderFillCss(bf)};height:${px(num(sz, 'height', 0)).toFixed(2)}px;vertical-align:${va};`
           + `padding:${px(num(m, 'top', 141)).toFixed(2)}px ${px(num(m, 'right', 510)).toFixed(2)}px ${px(num(m, 'bottom', 141)).toFixed(2)}px ${px(num(m, 'left', 510)).toFixed(2)}px`;
+        const bg = await this.imgFill(bf);
+        if (bg) { td.style.backgroundImage = `url("${bg}")`; td.style.backgroundSize = '100% 100%'; }
         await this.subList(list, td);
         row.append(td);
       }
@@ -792,7 +1047,7 @@ class Builder {
   async pic(o) {
     const img = o.getElementsByTagNameNS('*', 'img')[0];
     const ref = attr(img, 'binaryItemIDRef');
-    const url = ref && this.picture ? await this.picture(ref) : null;
+    const url = ref ? await this.usePicture(ref) : null;
     const box = this.el('div', url ? '' : 'hw-missing');
     if (url) {
       const i = this.el('img', 'hw-img');
@@ -859,6 +1114,7 @@ class Builder {
       const va = { CENTER: 'center', BOTTOM: 'flex-end' }[attr(list, 'vertAlign', 'TOP')] || 'flex-start';
       const inner = this.el('div', '', `position:absolute;inset:0;display:flex;flex-direction:column;justify-content:${va};`
         + `padding:${px(num(tm, 'top', 283))}px ${px(num(tm, 'right', 283))}px ${px(num(tm, 'bottom', 283))}px ${px(num(tm, 'left', 283))}px;overflow:hidden`);
+      inner.dataset.nvClip = '1'; // (text that doesn't fit isn't shown, nor searched)
       const flow = this.el('div');
       await this.subList(list, flow);
       inner.append(flow);
@@ -887,6 +1143,7 @@ class Builder {
       box.append(node);
     }
     box.style.overflow = 'hidden'; // (a group's parts stay inside it)
+    box.dataset.nvClip = '1';
     void f;
     return box;
   }
