@@ -1,0 +1,891 @@
+// Hangul (HWPX / OWPML) documents laid out as HTML pages for js/convert.js, which breaks them into
+// pages, draws them and writes the PDF. Reads the package's header.xml (fonts, character and
+// paragraph shapes, borders and fills, numbering), its sections (paragraphs, runs, tables,
+// pictures, text boxes, simple shapes, headers and footers, page numbers, footnotes, columns,
+// page breaks) and its pictures. HWP 5.0 files (js/hwp.js) are turned into the same XML first.
+//
+// Everything is built with DOM methods (never markup from the file), values from the file are
+// checked before they reach a style, and pictures are data: URLs of the formats a browser shows.
+//
+// Units: HWPUNIT = 1/7200 inch → px = v / 75. Font sizes in 1/100 pt.
+
+const PX = 1 / 75;
+const px = (v) => (Number(v) || 0) * PX;
+const clampPx = (v, lo = -2000, hi = 20000) => Math.max(lo, Math.min(hi, px(v)));
+
+// ------------------------------------------------------------------ XML helpers (any prefix)
+const kids = (el, name) => (el ? [...el.children].filter((c) => c.localName === name) : []);
+const kid = (el, name) => (el ? [...el.children].find((c) => c.localName === name) || null : null);
+const attr = (el, name, dflt = '') => (el && el.hasAttribute(name) ? el.getAttribute(name) : dflt);
+const num = (el, name, dflt = 0) => {
+  const v = Number(attr(el, name, ''));
+  return Number.isFinite(v) ? v : dflt;
+};
+const on = (el, name) => /^(1|true)$/i.test(attr(el, name, '0'));
+/** A signed value (offsets and points are written as unsigned 32-bit numbers when negative). */
+const sint = (el, name, dflt = 0) => {
+  const v = num(el, name, dflt);
+  return v >= 2 ** 31 ? v - 2 ** 32 : v;
+};
+/** Children with <hp:switch> replaced by its default branch (the plain HWPUNIT form). */
+function unswitch(el) {
+  const out = [];
+  for (const c of el ? el.children : []) {
+    if (c.localName === 'switch') {
+      const d = kid(c, 'default') || kids(c, 'case')[0];
+      if (d) out.push(...unswitch(d));
+    } else out.push(c);
+  }
+  return out;
+}
+const sub = (el, name) => unswitch(el).find((c) => c.localName === name) || null;
+
+const COLOR = /^#[0-9a-f]{6}$/i;
+const color = (v, dflt = '') => (COLOR.test(v || '') ? v : dflt);
+/** A font name safe inside a CSS string. */
+const fontName = (s) => String(s || '').replace(/["'\\;{}<>\n\r]/g, '').trim().slice(0, 80);
+const SERIF = /바탕|명조|궁서|batang|myeongjo|gungsuh|serif|times|mincho|明朝|宋|song|georgia|garamond/i;
+const MONO = /courier|consolas|mono|d2coding|고정폭/i;
+const generic = (f) => (MONO.test(f) ? 'monospace' : SERIF.test(f) && !/sans/i.test(f) ? 'serif' : 'sans-serif');
+
+/** A border width ("0.12 mm") in px. */
+function borderWidth(v) {
+  const m = String(v || '').match(/^([\d.]+)\s*mm$/);
+  return m ? Math.min(20, (parseFloat(m[1]) * 96) / 25.4) : 0.5;
+}
+const BORDER_STYLE = {
+  SOLID: 'solid', DASH: 'dashed', DOT: 'dotted', DASH_DOT: 'dashed', DASH_DOT_DOT: 'dashed', LONG_DASH: 'dashed',
+  CIRCLE: 'dotted', DOUBLE_SLIM: 'double', SLIM_THICK: 'double', THICK_SLIM: 'double', SLIM_THICK_SLIM: 'double',
+  WAVE: 'solid', DOUBLE_WAVE: 'double', THICK_3D: 'ridge', THICK_3D_REVERS: 'groove', '3D': 'ridge', '3D_REVERS': 'groove',
+};
+function borderCss(b) {
+  if (!b) return 'none';
+  const type = attr(b, 'type', 'NONE');
+  if (type === 'NONE') return 'none';
+  const w = borderWidth(attr(b, 'width'));
+  const style = BORDER_STYLE[type] || 'solid';
+  return `${(style === 'double' ? Math.max(w, 2.5) : w).toFixed(2)}px ${style} ${color(attr(b, 'color'), '#000000')}`;
+}
+
+// ------------------------------------------------------------------ numbers
+const HANGUL = '가나다라마바사아자차카타파하';
+const JAMO = 'ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ';
+const IDEO = '一二三四五六七八九十';
+function roman(n) {
+  if (n <= 0 || n >= 4000) return String(n);
+  const t = [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
+  let s = '';
+  for (const [v, r] of t) while (n >= v) { s += r; n -= v; }
+  return s;
+}
+const letters = (n, base) => {
+  let s = '';
+  for (let x = n; x > 0; x = Math.floor((x - 1) / 26)) s = String.fromCharCode(base + ((x - 1) % 26)) + s;
+  return s || String(n);
+};
+export function formatNumber(n, fmt) {
+  switch (fmt) {
+    case 'CIRCLED_DIGIT': return n >= 1 && n <= 20 ? String.fromCharCode(0x2460 + n - 1) : String(n);
+    case 'ROMAN_CAPITAL': return roman(n);
+    case 'ROMAN_SMALL': return roman(n).toLowerCase();
+    case 'LATIN_CAPITAL': return letters(n, 65);
+    case 'LATIN_SMALL': return letters(n, 97);
+    case 'CIRCLED_LATIN_CAPITAL': return n >= 1 && n <= 26 ? String.fromCharCode(0x24b6 + n - 1) : letters(n, 65);
+    case 'CIRCLED_LATIN_SMALL': return n >= 1 && n <= 26 ? String.fromCharCode(0x24d0 + n - 1) : letters(n, 97);
+    case 'HANGUL_SYLLABLE': return HANGUL[(n - 1) % 14] || String(n);
+    case 'CIRCLED_HANGUL_SYLLABLE': return n >= 1 && n <= 14 ? String.fromCharCode(0x326e + n - 1) : HANGUL[(n - 1) % 14];
+    case 'HANGUL_JAMO': return JAMO[(n - 1) % 14] || String(n);
+    case 'CIRCLED_HANGUL_JAMO': return n >= 1 && n <= 14 ? String.fromCharCode(0x3260 + n - 1) : JAMO[(n - 1) % 14];
+    case 'HANGUL_PHONETIC': return ['일', '이', '삼', '사', '오', '육', '칠', '팔', '구', '십'][n - 1] || String(n);
+    case 'IDEOGRAPH': return IDEO[n - 1] || String(n);
+    case 'CIRCLED_IDEOGRAPH': return n >= 1 && n <= 10 ? String.fromCharCode(0x3280 + n - 1) : IDEO[n - 1] || String(n);
+    default: return String(n);
+  }
+}
+
+// ------------------------------------------------------------------ the document's shapes
+/** header.xml → lookup tables and the style sheet. */
+function readHeader(header) {
+  const fonts = {}; // lang → [face]
+  for (const ff of header.getElementsByTagNameNS('*', 'fontface')) {
+    const lang = attr(ff, 'lang').toLowerCase();
+    fonts[lang] = kids(ff, 'font').map((f) => fontName(attr(f, 'face')));
+  }
+  const byId = (name) => {
+    const m = new Map();
+    for (const e of header.getElementsByTagNameNS('*', name)) m.set(attr(e, 'id'), e);
+    return m;
+  };
+  return {
+    fonts,
+    charPrs: byId('charPr'),
+    paraPrs: byId('paraPr'),
+    borderFills: byId('borderFill'),
+    numberings: byId('numbering'),
+    bullets: byId('bullet'),
+    styles: byId('style'),
+  };
+}
+
+function charCss(cp, fonts) {
+  const css = [];
+  const h = num(cp, 'height', 1000);
+  const rel = num(kid(cp, 'relSz'), 'hangul', 100) || 100;
+  css.push(`font-size:${((h / 100) * (rel / 100)).toFixed(2)}pt`);
+  const ref = kid(cp, 'fontRef');
+  if (ref) {
+    const fam = [];
+    for (const lang of ['latin', 'hangul', 'hanja', 'japanese', 'other', 'symbol']) {
+      const f = (fonts[lang] || [])[num(ref, lang, 0)];
+      if (f && !fam.includes(f)) fam.push(f);
+    }
+    if (fam.length) css.push(`font-family:${fam.map((f) => `"${f}"`).join(',')},${generic(fam[0])}`);
+  }
+  const c = color(attr(cp, 'textColor'));
+  if (c) css.push(`color:${c}`);
+  const shade = color(attr(cp, 'shadeColor'));
+  if (shade && shade.toLowerCase() !== '#ffffff') css.push(`background-color:${shade}`);
+  if (kid(cp, 'bold')) css.push('font-weight:bold');
+  if (kid(cp, 'italic')) css.push('font-style:italic');
+  const deco = [];
+  const ul = kid(cp, 'underline');
+  if (ul && attr(ul, 'type', 'NONE') !== 'NONE') deco.push(attr(ul, 'type') === 'TOP' ? 'overline' : 'underline');
+  const so = kid(cp, 'strikeout');
+  if (so && !/^(NONE|3D)$/.test(attr(so, 'shape', 'NONE'))) deco.push('line-through');
+  if (deco.length) css.push(`text-decoration:${deco.join(' ')}`);
+  const sp = num(kid(cp, 'spacing'), 'hangul', 0);
+  if (sp) css.push(`letter-spacing:${(Math.max(-50, Math.min(50, sp)) / 100).toFixed(3)}em`);
+  if (kid(cp, 'supscript')) css.push('vertical-align:super;font-size:70%');
+  else if (kid(cp, 'subscript')) css.push('vertical-align:sub;font-size:70%');
+  return css.join(';');
+}
+
+function paraCss(pp) {
+  const css = [];
+  const align = attr(kid(pp, 'align'), 'horizontal', 'LEFT');
+  const a = { JUSTIFY: 'justify', CENTER: 'center', RIGHT: 'right', DISTRIBUTE: 'justify', DISTRIBUTE_SPACE: 'justify' }[align] || 'left';
+  css.push(`text-align:${a}`);
+  if (/^DISTRIBUTE/.test(align)) css.push('text-align-last:justify');
+  const m = sub(pp, 'margin');
+  const val = (n) => num(kid(m, n), 'value', 0);
+  const indent = val('intent');
+  const left = val('left');
+  if (indent < 0) css.push(`padding-left:${px(left - indent).toFixed(2)}px`, `text-indent:${px(indent).toFixed(2)}px`);
+  else css.push(`padding-left:${px(left).toFixed(2)}px`, `text-indent:${px(indent).toFixed(2)}px`);
+  css.push(`padding-right:${px(val('right')).toFixed(2)}px`, `margin-top:${px(val('prev')).toFixed(2)}px`, `margin-bottom:${px(val('next')).toFixed(2)}px`);
+  const ls = sub(pp, 'lineSpacing');
+  const type = attr(ls, 'type', 'PERCENT');
+  const v = num(ls, 'value', 160);
+  if (type === 'PERCENT') css.push(`line-height:${(Math.max(50, Math.min(500, v)) / 100).toFixed(3)}`);
+  else if (type === 'FIXED') css.push(`line-height:${px(v).toFixed(2)}px`);
+  else if (type === 'BETWEEN_LINES') css.push(`line-height:calc(1.2em + ${px(v).toFixed(2)}px)`);
+  else if (type === 'AT_LEAST') css.push(`line-height:max(1.2em,${px(v).toFixed(2)}px)`);
+  const bs = kid(pp, 'breakSetting');
+  if (on(bs, 'keepWithNext')) css.push('break-after:avoid');
+  if (on(bs, 'keepLines')) css.push('break-inside:avoid');
+  if (on(bs, 'pageBreakBefore')) css.push('break-before:column');
+  return css.join(';');
+}
+
+function fillCss(bf) {
+  const css = [];
+  const fill = kid(bf, 'fillBrush');
+  const win = kid(fill, 'winBrush');
+  const face = color(attr(win, 'faceColor'));
+  if (face && attr(win, 'faceColor').toLowerCase() !== 'none') css.push(`background-color:${face}`);
+  else {
+    const g = kid(fill, 'gradation');
+    const cs = kids(g, 'color').map((c) => color(attr(c, 'value'))).filter(Boolean);
+    if (cs.length >= 2) css.push(`background-image:linear-gradient(${num(g, 'angle', 90)}deg,${cs.join(',')})`);
+  }
+  return css;
+}
+function borderFillCss(bf) {
+  if (!bf) return '';
+  const css = [
+    `border-left:${borderCss(kid(bf, 'leftBorder'))}`, `border-right:${borderCss(kid(bf, 'rightBorder'))}`,
+    `border-top:${borderCss(kid(bf, 'topBorder'))}`, `border-bottom:${borderCss(kid(bf, 'bottomBorder'))}`,
+    ...fillCss(bf),
+  ];
+  return css.join(';');
+}
+
+/** The style sheet for the document's shapes (class per id). */
+function styleSheet(h) {
+  const rules = [
+    // base: Hancom's default look; the converter's own page rules come after these
+    'section.docx{box-sizing:border-box;background:#fff;color:#000;font-family:"함초롬바탕",serif;font-size:10pt;line-height:1.6}',
+    '.hw-p{margin:0;min-height:1em;white-space:pre-wrap;overflow-wrap:break-word;orphans:1;widows:1}',
+    '.hw-p>span{white-space:pre-wrap}',
+    '.hw-tbl{border-collapse:collapse;table-layout:fixed;empty-cells:show}',
+    '.hw-tbl td{vertical-align:top;box-sizing:border-box;overflow-wrap:anywhere}',
+    '.hw-obj{display:inline-block;position:relative;vertical-align:bottom;box-sizing:border-box}',
+    '.hw-block{display:block}',
+    'table.hw-block{display:table}',
+    'div.hw-block,table.hw-nobreak{break-inside:avoid}',
+    '.hw-tbl:not(.hw-nobreak) tr{break-inside:auto}',
+    '.hw-float{position:absolute;z-index:2}',
+    '.hw-float.behind{z-index:0}',
+    '.hw-img{display:block;width:100%;height:100%;object-fit:fill}',
+    '.hw-missing{background:#f2f2f2;border:.5px dashed #999}',
+    '.hw-tab{display:inline-block}',
+    '.hw-eq{font-family:serif;font-style:italic}',
+    '.hw-notes{margin-top:12pt;font-size:9pt}',
+    '.hw-notes::before{content:"";display:block;width:33%;border-top:.75pt solid #000;margin-bottom:4pt}',
+    '.hw-noteref{vertical-align:super;font-size:70%}',
+  ];
+  for (const [id, cp] of h.charPrs) rules.push(`.cp${cssId(id)}{${charCss(cp, h.fonts)}}`);
+  for (const [id, pp] of h.paraPrs) rules.push(`.pp${cssId(id)}{${paraCss(pp)}}`);
+  return rules.join('\n');
+}
+const cssId = (id) => String(id).replace(/[^0-9a-z_-]/gi, '_');
+
+// ------------------------------------------------------------------ pictures
+const MAGIC = [
+  [[0x89, 0x50, 0x4e, 0x47], 'image/png'], [[0xff, 0xd8, 0xff], 'image/jpeg'], [[0x47, 0x49, 0x46, 0x38], 'image/gif'],
+  [[0x42, 0x4d], 'image/bmp'], [[0x52, 0x49, 0x46, 0x46], 'image/webp'],
+];
+/** A picture's bytes as a data: URL, only for formats a browser draws (not WMF/EMF). */
+export function pictureUrl(bytes) {
+  if (!bytes || !bytes.length) return null;
+  const type = (MAGIC.find(([m]) => m.every((b, i) => bytes[i] === b)) || [])[1];
+  if (!type) return null;
+  if (type === 'image/webp' && String.fromCharCode(...bytes.subarray(8, 12)) !== 'WEBP') return null;
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return `data:${type};base64,${btoa(s)}`;
+}
+
+// ------------------------------------------------------------------ building pages
+/**
+ * Lays the document out into `box` (in the frame document `doc`) and its styles into `head`.
+ * src: { header: XMLDocument, sections: [XMLDocument], picture: async (binaryItemId) → data: URL | null }
+ */
+export async function renderOwpml(src, doc, box, head) {
+  const h = readHeader(src.header);
+  const style = doc.createElement('style');
+  style.textContent = styleSheet(h);
+  head.append(style);
+  const b = new Builder(h, doc, src.picture);
+  for (const sec of src.sections) await b.section(sec.documentElement || sec);
+  b.endnotes();
+  for (const el of b.pages) box.append(el);
+}
+
+class Builder {
+  constructor(h, doc, picture) {
+    this.h = h;
+    this.doc = doc;
+    this.picture = picture;
+    this.pages = [];
+    this.counters = new Map(); // numbering id → [level values]
+    this.endnoteList = [];
+    this.footnoteNo = 0;
+    this.endnoteNo = 0;
+    this.pictures = 0;
+  }
+
+  el(tag, cls, css) {
+    const e = this.doc.createElement(tag);
+    if (cls) e.className = cls;
+    if (css) e.style.cssText = css;
+    return e;
+  }
+
+  // ---------------------------------------------------------------- sections and pages
+  async section(sec) {
+    // page setup from the first secPr (in the first paragraph's first run)
+    const secPr = sec.getElementsByTagNameNS('*', 'secPr')[0] || null;
+    const page = kid(secPr, 'pagePr');
+    const m = kid(page, 'margin');
+    let w = num(page, 'width', 59528);
+    let hh = num(page, 'height', 84188);
+    if (attr(page, 'landscape') === 'NARROWLY' && w < hh) [w, hh] = [hh, w]; // landscape: stored upright
+    this.geo = {
+      w: Math.max(100, Math.min(4000, px(w))), h: Math.max(100, Math.min(6000, px(hh))),
+      left: px(num(m, 'left', 8504)), right: px(num(m, 'right', 8504)), top: px(num(m, 'top', 5668)), bottom: px(num(m, 'bottom', 4252)),
+      header: px(num(m, 'header', 4252)), footer: px(num(m, 'footer', 4252)), gutter: px(num(m, 'gutter', 0)),
+    };
+    this.geo.left += this.geo.gutter;
+    const vis = kid(secPr, 'visibility');
+    this.hideFirst = { header: on(vis, 'hideFirstHeader'), footer: on(vis, 'hideFirstFooter'), pageNum: on(vis, 'hideFirstPageNum') };
+    this.outline = attr(secPr, 'outlineShapeIDRef', '');
+    this.pageBg = await this.pageBorder(secPr);
+    this.headers = [];
+    this.footers = [];
+    this.pageNum = null;
+    this.notes = [];
+    this.firstPage = true;
+    this.newPage();
+    for (const p of kids(sec, 'p')) await this.paragraph(p, this.article);
+    this.finishPage();
+  }
+
+  newPage() {
+    const g = this.geo;
+    const s = this.el('section', 'docx');
+    s.style.width = g.w + 'px';
+    s.style.minHeight = g.h + 'px';
+    s.style.padding = `${g.top + g.header}px ${g.right}px ${g.bottom + g.footer}px ${g.left}px`;
+    s.dataset.nvFirst = this.firstPage ? '1' : '';
+    // "hide on the first page": the first page of the section shows only its first-page parts (none)
+    s.dataset.nvTitle = this.firstPage && (this.hideFirst.header || this.hideFirst.footer || this.hideFirst.pageNum) ? '1' : '';
+    this.firstPage = false;
+    this.page = s;
+    this.pages.push(s);
+    if (this.pageBg) s.append(this.pageBg.cloneNode(true));
+    this.article = this.el('article');
+    if (this.cols) this.applyCols(this.article, this.cols);
+    s.append(this.article);
+  }
+
+  /**
+   * The section's page border and background (쪽 테두리/배경): lines around the page, a colour,
+   * gradient or picture over the paper, behind everything. (Even/odd variants: the "both" one.)
+   */
+  async pageBorder(secPr) {
+    const pbf = kids(secPr, 'pageBorderFill').find((x) => attr(x, 'type', 'BOTH') === 'BOTH') || kids(secPr, 'pageBorderFill')[0];
+    const bf = pbf && this.h.borderFills.get(attr(pbf, 'borderFillIDRef'));
+    if (!bf) return null;
+    const g = this.geo;
+    const off = kid(pbf, 'offset');
+    const o = ['top', 'right', 'bottom', 'left'].map((k) => px(num(off, k, 1417)));
+    // the border: from the paper's edge, or around the text area
+    const box = attr(pbf, 'textBorder', 'PAPER') === 'PAPER'
+      ? [o[0], o[1], o[2], o[3]]
+      : [g.top + g.header - o[0], g.right - o[1], g.bottom + g.footer - o[2], g.left - o[3]];
+    const fillArea = attr(pbf, 'fillArea', 'PAPER');
+    const fill = fillArea === 'PAPER' ? [0, 0, 0, 0] : fillArea === 'PAGE' ? [g.top + g.header, g.right, g.bottom + g.footer, g.left] : box;
+    const layer = this.el('div', '', 'position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none');
+    layer.dataset.nvPage = '1';
+    const fillCss2 = fillCss(bf);
+    const img = kid(kid(bf, 'fillBrush'), 'imgBrush');
+    const ref = img && attr(img.getElementsByTagNameNS('*', 'img')[0], 'binaryItemIDRef');
+    const url = ref && this.picture ? await this.picture(ref) : null;
+    if (fillCss2.length || url) {
+      const f = this.el('div', '', `position:absolute;top:${fill[0]}px;right:${fill[1]}px;bottom:${fill[2]}px;left:${fill[3]}px;${fillCss2.join(';')}`);
+      if (url) {
+        const i = this.el('img', 'hw-img');
+        i.alt = '';
+        i.src = url;
+        f.append(i);
+      }
+      layer.append(f);
+    }
+    const lines = ['topBorder', 'rightBorder', 'bottomBorder', 'leftBorder'].map((k) => borderCss(kid(bf, k)));
+    if (lines.some((l) => l !== 'none')) {
+      layer.append(this.el('div', '', `position:absolute;box-sizing:border-box;top:${box[0]}px;right:${box[1]}px;bottom:${box[2]}px;left:${box[3]}px;`
+        + `border-top:${lines[0]};border-right:${lines[1]};border-bottom:${lines[2]};border-left:${lines[3]}`));
+    }
+    return layer.childNodes.length ? layer : null;
+  }
+
+  /** Headers, footers, page numbers and footnotes go on the page element when it is complete. */
+  finishPage() {
+    const s = this.page;
+    const g = this.geo;
+    const title = s.dataset.nvTitle === '1';
+    const place = (list, kind, dist) => {
+      for (const part of list) {
+        const e = this.el(kind);
+        e.dataset.nvHf = part.type;
+        if (kind === 'header') { e.style.marginTop = `-${g.header}px`; e.style.minHeight = `${g.header}px`; } else { e.style.marginBottom = `-${g.footer}px`; e.style.minHeight = `${g.footer}px`; }
+        e.append(...part.nodes.map((n) => n.cloneNode(true)));
+        if (kind === 'header') s.prepend(e); else s.append(e);
+      }
+      void dist;
+    };
+    const hide = (list, what) => (title && this.hideFirst[what] ? [...list, { type: 'first', nodes: [] }] : list);
+    if (this.notes.length) {
+      const ol = this.el('div', 'hw-notes');
+      for (const n of this.notes) ol.append(n);
+      this.article.after(ol);
+      this.notes = [];
+    }
+    const footers = [...this.footers];
+    if (this.pageNum) {
+      // the page number (쪽 번호 매기기) sits in the footer or header area
+      const top = /^TOP/.test(this.pageNum.pos);
+      const list = top ? this.headers : footers;
+      const p = this.el('div', 'hw-p', `text-align:${/LEFT/.test(this.pageNum.pos) ? 'left' : /RIGHT/.test(this.pageNum.pos) ? 'right' : 'center'};font-size:10pt`);
+      const side = this.pageNum.side;
+      p.append(this.doc.createTextNode(side ? side + ' ' : ''), this.mark(this.pageNum.format), this.doc.createTextNode(side ? ' ' + side : ''));
+      if (!list.length) list.push({ type: 'default', nodes: [] });
+      for (const part of list) part.nodes = [...part.nodes, p];
+      if (top) this.headers = list;
+    }
+    place(hide(this.headers, 'header'), 'header');
+    place(hide(footers, 'footer'), 'footer');
+  }
+
+  pageBreak() {
+    this.finishPage();
+    this.newPage();
+  }
+
+  /** A page-number mark: convert.js puts each page's number there (digits; other formats below). */
+  mark(format) {
+    const span = this.el('span');
+    span.textContent = '\uE0F1';
+    if (format && format !== 'DIGIT') span.dataset.nvNumFormat = format;
+    return span;
+  }
+
+  applyCols(article, cols) {
+    if (cols.count > 1) {
+      article.style.columnCount = String(cols.count);
+      article.style.columnGap = cols.gap + 'px';
+      if (cols.line) article.style.columnRule = cols.line;
+    }
+  }
+
+  // ---------------------------------------------------------------- paragraphs
+  async paragraph(p, into, inCell = false) {
+    if (!inCell && on(p, 'pageBreak') && into === this.article && this.article.childNodes.length) this.pageBreak();
+    if (!inCell && on(p, 'pageBreak')) into = this.article;
+    const div = this.el('div', `hw-p pp${cssId(attr(p, 'paraPrIDRef', '0'))}`);
+    if (on(p, 'columnBreak')) div.style.breakBefore = 'column';
+    const pp = this.h.paraPrs.get(attr(p, 'paraPrIDRef', '0'));
+    const head = this.heading(pp);
+    const blocks = []; // tables and objects that stand on their own (not inline)
+    let hasText = false;
+    let firstChar = null;
+    if (head) {
+      const s = this.el('span');
+      s.textContent = head.text + ' ';
+      div.append(s);
+      hasText = true;
+    }
+    for (const run of kids(p, 'run')) {
+      const cp = attr(run, 'charPrIDRef', '0');
+      if (firstChar === null) firstChar = cp;
+      for (const c of unswitch(run)) {
+        const name = c.localName;
+        if (name === 't') {
+          const span = this.el('span', `cp${cssId(cp)}`);
+          this.text(c, span);
+          if (span.childNodes.length) { div.append(span); hasText = true; }
+        } else if (name === 'ctrl') {
+          await this.ctrl(c, div, cp, inCell);
+        } else if (name === 'secPr') {
+          // (read in section())
+        } else {
+          const obj = await this.object(c, cp);
+          if (!obj) continue;
+          if (obj.inline) { div.append(obj.node); hasText = true; }
+          // (one on the page itself stays where it is anchored, in the line, until convert.js
+          // moves it: no line of its own)
+          else if (obj.node.dataset.nvFloat) div.append(obj.node);
+          else blocks.push(obj);
+        }
+      }
+    }
+    if (!hasText) {
+      // an empty paragraph still takes a line of its font
+      const span = this.el('span', `cp${cssId(firstChar || '0')}`);
+      span.append(this.el('br'));
+      div.append(span);
+    }
+    // Objects standing on their own come where their paragraph starts (behind/in-front ones
+    // are taken out of the text by convert.js and put at their place on the page).
+    for (const o of blocks) into.append(o.node);
+    if (!(blocks.length && !hasText && !head)) into.append(div);
+  }
+
+  /** The number or bullet a paragraph starts with (개요, 번호, 글머리표). */
+  heading(pp) {
+    const hd = kid(pp, 'heading');
+    const type = attr(hd, 'type', 'NONE');
+    if (!hd || type === 'NONE') return null;
+    const level = Math.max(0, Math.min(9, num(hd, 'level', 0)));
+    if (type === 'BULLET') {
+      const bl = this.h.bullets.get(attr(hd, 'idRef'));
+      const ch = attr(bl, 'char', '•');
+      return { text: /[\uF000-\uF0FF]/.test(ch) || !ch ? '•' : ch };
+    }
+    const id = type === 'OUTLINE' ? this.outline || attr(hd, 'idRef') : attr(hd, 'idRef');
+    const nb = this.h.numberings.get(id);
+    if (!nb) return null;
+    const heads = kids(nb, 'paraHead');
+    const fmt = (lv) => heads.find((x) => num(x, 'level', 0) === lv + 1) || null;
+    const ph = fmt(level);
+    if (!ph) return null;
+    let vals = this.counters.get(id);
+    if (!vals) { vals = []; this.counters.set(id, vals); }
+    for (let i = 0; i <= level; i++) if (vals[i] === undefined) vals[i] = num(fmt(i), 'start', 1) - (i === level ? 1 : 0);
+    vals[level]++;
+    vals.length = level + 1; // deeper levels start again
+    const text = (ph.textContent || '').replace(/\^(\d)/g, (x, d) => {
+      const lv = Number(d) - 1;
+      return vals[lv] === undefined ? '' : formatNumber(vals[lv], attr(fmt(lv), 'numFormat', 'DIGIT'));
+    });
+    return { text };
+  }
+
+  /** The text of <hp:t>: characters, tabs, line breaks, special spaces, highlights. */
+  text(t, span) {
+    let into = span;
+    for (const n of t.childNodes) {
+      if (n.nodeType === 3) { into.append(this.doc.createTextNode(n.data)); continue; }
+      if (n.nodeType !== 1) continue;
+      switch (n.localName) {
+        case 'tab': {
+          const w = Math.max(4, Math.min(600, px(num(n, 'width', 4000))));
+          into.append(this.el('span', 'hw-tab', `width:${w.toFixed(1)}px`));
+          break;
+        }
+        case 'lineBreak': into.append(this.el('br')); break;
+        case 'nbSpace': into.append(this.doc.createTextNode('\u00a0')); break;
+        case 'fwSpace': into.append(this.doc.createTextNode('\u3000')); break;
+        case 'hyphen': into.append(this.doc.createTextNode('-')); break;
+        case 'markpenBegin': {
+          const mark = this.el('span', '', `background-color:${color(attr(n, 'color'), '#ffff00')}`);
+          span.append(mark);
+          into = mark;
+          break;
+        }
+        case 'markpenEnd': into = span; break;
+        default:
+          if (n.textContent) into.append(this.doc.createTextNode(n.textContent));
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------- controls
+  async ctrl(c, div, cp, inCell) {
+    for (const x of unswitch(c)) {
+      switch (x.localName) {
+        case 'colPr': {
+          const count = Math.max(1, Math.min(8, num(x, 'colCount', 1)));
+          const line = kid(x, 'colLine');
+          const cols = { count, gap: px(num(x, 'sameGap', 0)) || 24, line: line && attr(line, 'type', 'NONE') !== 'NONE' ? borderCss(line) : '' };
+          if (inCell) break;
+          const changed = (this.cols ? this.cols.count : 1) !== count;
+          this.cols = cols;
+          if (changed) {
+            // the paragraph that changes the columns starts a new part of the page
+            const art = this.el('article');
+            this.applyCols(art, cols);
+            this.article.after(art);
+            this.article = art;
+          }
+          break;
+        }
+        case 'header':
+        case 'footer': {
+          const nodes = [];
+          const subl = kid(x, 'subList');
+          const tmp = this.el('div');
+          for (const p of kids(subl, 'p')) await this.paragraph(p, tmp, true);
+          nodes.push(...tmp.childNodes);
+          const type = { BOTH: 'default', EVEN: 'even', ODD: 'default' }[attr(x, 'applyPageType', 'BOTH')] || 'default';
+          const list = x.localName === 'header' ? this.headers : this.footers;
+          const at = list.findIndex((p) => p.type === type);
+          if (at >= 0) list[at] = { type, nodes }; else list.push({ type, nodes });
+          // only odd pages: even ones get an empty one
+          if (attr(x, 'applyPageType') === 'ODD' && !list.some((p) => p.type === 'even')) list.push({ type: 'even', nodes: [] });
+          break;
+        }
+        case 'pageNum':
+          if (attr(x, 'pos', 'NONE') !== 'NONE') this.pageNum = { pos: attr(x, 'pos'), format: attr(x, 'formatType', 'DIGIT'), side: attr(x, 'sideChar', '').slice(0, 2) };
+          break;
+        case 'autoNum':
+        case 'newNum':
+          if (x.localName === 'autoNum' && attr(x, 'numType') === 'PAGE') div.append(this.mark(attr(kid(x, 'autoNumFormat'), 'type', 'DIGIT')));
+          break;
+        case 'footNote':
+        case 'endNote': {
+          const end = x.localName === 'endNote';
+          const n = end ? ++this.endnoteNo : ++this.footnoteNo;
+          const ref = this.el('span', `hw-noteref cp${cssId(cp)}`);
+          ref.textContent = String(n);
+          div.append(ref);
+          const note = this.el('div');
+          const tmp = this.el('div');
+          for (const p of kids(kid(x, 'subList'), 'p')) await this.paragraph(p, tmp, true);
+          const first = tmp.querySelector('.hw-p');
+          const label = this.el('span');
+          label.textContent = n + ') ';
+          if (first) first.prepend(label); else note.append(label);
+          note.append(...tmp.childNodes);
+          (end ? this.endnoteList : this.notes).push(note);
+          break;
+        }
+        default:
+          break; // fields, bookmarks, hidden comments, page hiding: nothing to draw
+      }
+    }
+  }
+
+  endnotes() {
+    if (!this.endnoteList.length || !this.pages.length) return;
+    const last = this.pages[this.pages.length - 1];
+    const box = this.el('div', 'hw-notes');
+    box.append(...this.endnoteList);
+    const art = [...last.children].filter((c) => c.tagName === 'ARTICLE' || c.className === 'hw-notes').pop();
+    (art || last).after(box);
+  }
+
+  // ---------------------------------------------------------------- objects
+  /** Size, place and wrapping of a table, picture or drawing. */
+  frame(o) {
+    const sz = kid(o, 'sz');
+    const pos = kid(o, 'pos');
+    const out = kid(o, 'outMargin');
+    // in a group, the size is the drawn one (curSz), or the original one scaled
+    let w = num(sz, 'width', 0);
+    let h = num(sz, 'height', 0);
+    if (!w || !h) {
+      const cur = kid(o, 'curSz');
+      w = num(cur, 'width', 0);
+      h = num(cur, 'height', 0);
+      if (!w || !h) {
+        const org = kid(o, 'orgSz');
+        const sca = [...(kid(o, 'renderingInfo') || o).children].filter((c) => c.localName === 'scaMatrix').pop();
+        w = num(org, 'width', 0) * (Math.abs(num(sca, 'e1', 1)) || 1);
+        h = num(org, 'height', 0) * (Math.abs(num(sca, 'e5', 1)) || 1);
+      }
+    }
+    return {
+      w: Math.max(1, Math.min(4000, px(w))),
+      h: Math.max(1, Math.min(6000, px(h))),
+      inline: !pos || on(pos, 'treatAsChar'),
+      wrap: attr(o, 'textWrap', 'TOP_AND_BOTTOM'),
+      pos,
+      margin: [px(num(out, 'top', 0)), px(num(out, 'right', 0)), px(num(out, 'bottom', 0)), px(num(out, 'left', 0))],
+    };
+  }
+
+  /** An object: {node, inline}. Floating objects get their place on the page as data-nv-* attributes. */
+  async object(o, cp) {
+    const name = o.localName;
+    let node = null;
+    if (name === 'tbl') node = await this.table(o);
+    else if (name === 'pic') node = await this.pic(o);
+    else if (['rect', 'ellipse', 'line', 'polygon', 'curve', 'arc', 'connectLine'].includes(name)) node = await this.shape(o);
+    else if (name === 'container') node = await this.container(o);
+    else if (name === 'equation') {
+      const s = this.el('span', `hw-eq cp${cssId(cp)}`);
+      s.textContent = (kid(o, 'script') || o).textContent.replace(/\s+/g, ' ').trim().slice(0, 500);
+      return { node: s, inline: true };
+    } else if (name === 'textart') {
+      const s = this.el('span', `cp${cssId(cp)}`);
+      s.textContent = attr(o, 'text', '').slice(0, 500);
+      return { node: s, inline: true };
+    } else if (['ole', 'video', 'chart', 'btn', 'radioBtn', 'checkBtn', 'comboBox', 'listBox', 'edit', 'scrollBar'].includes(name)) {
+      node = this.el('div', 'hw-missing');
+      const cap = attr(o, 'caption', '');
+      if (cap) node.textContent = cap.slice(0, 200);
+    } else return null;
+    if (!node) return null;
+    const f = this.frame(o);
+    if (name !== 'tbl') { node.style.width = f.w + 'px'; node.style.height = f.h + 'px'; }
+    node.classList.add('hw-obj');
+    if (f.inline) return { node, inline: true };
+    this.place(node, f);
+    return { node, inline: false };
+  }
+
+  /** Where a floating object goes. Text-wrapped ones stay in the text where their paragraph is. */
+  place(node, f) {
+    const pos = f.pos;
+    const g = this.geo;
+    const horzRel = attr(pos, 'horzRelTo', 'COLUMN');
+    const vertRel = attr(pos, 'vertRelTo', 'PARA');
+    const hAlign = attr(pos, 'horzAlign', 'LEFT');
+    const vAlign = attr(pos, 'vertAlign', 'TOP');
+    const hOff = clampPx(sint(pos, 'horzOffset', 0));
+    const vOff = clampPx(sint(pos, 'vertOffset', 0));
+    const behind = f.wrap === 'BEHIND_TEXT' || f.wrap === 'IN_FRONT_OF_TEXT';
+    // the box it is placed in (paper, page = text area, column/paragraph ≈ text area)
+    const area = (rel, along) => {
+      if (rel === 'PAPER') return along === 'x' ? [0, g.w] : [0, g.h];
+      return along === 'x' ? [g.left, g.w - g.right] : [g.top + g.header, g.h - g.bottom - g.footer];
+    };
+    const at = ([a, b], size, align, off) => (align === 'CENTER' ? (a + b - size) / 2 + off : align === 'RIGHT' || align === 'BOTTOM' || align === 'OUTSIDE' ? b - size - off : a + off);
+    if (behind) {
+      // Behind or in front of the text: it takes no room. convert.js takes it out of the text and
+      // puts it at its place on the page where its paragraph is (relative to that paragraph, or
+      // to the page or paper).
+      node.classList.add('hw-float');
+      if (f.wrap === 'BEHIND_TEXT') node.classList.add('behind');
+      node.dataset.nvFloat = '1';
+      node.dataset.nvX = String(horzRel === 'PARA' || horzRel === 'COLUMN' ? g.left + hOff : at(area(horzRel, 'x'), f.w, hAlign, hOff));
+      if (vertRel === 'PARA') node.dataset.nvYPara = String(vOff);
+      else node.dataset.nvY = String(at(area(vertRel, 'y'), f.h, vAlign, vOff));
+      return;
+    }
+    // in the text: a block of its own, across from the left of the text area
+    node.classList.add('hw-block');
+    const [a, b] = horzRel === 'PAPER' ? [-g.left, g.w - g.left] : [0, g.w - g.left - g.right];
+    const x = Math.max(-g.left, Math.min(g.w - g.left - f.w, at([a, b], f.w, hAlign, hOff)));
+    node.style.marginLeft = x.toFixed(1) + 'px';
+    node.style.marginTop = (vertRel === 'PARA' ? Math.max(0, vOff) + f.margin[0] : f.margin[0]).toFixed(1) + 'px';
+    node.style.marginBottom = f.margin[2].toFixed(1) + 'px';
+  }
+
+  async subList(list, into) {
+    for (const p of kids(list, 'p')) await this.paragraph(p, into, true);
+  }
+
+  async table(t) {
+    const rows = kids(t, 'tr');
+    if (!rows.length) return null;
+    // (a table splits across pages at its rows, unless it says it doesn't)
+    const table = this.el('table', attr(t, 'pageBreak', 'CELL') === 'NONE' ? 'hw-tbl hw-nobreak' : 'hw-tbl');
+    const f = this.frame(t);
+    table.style.width = f.w + 'px';
+    const tblBf = this.h.borderFills.get(attr(t, 'borderFillIDRef'));
+    const inM = kid(t, 'inMargin');
+    // column widths from the cells that span one column
+    // (as many columns as the cells use: a table may say fewer)
+    let used = num(t, 'colCnt', 1);
+    for (const tr of rows) {
+      for (const tc of kids(tr, 'tc')) used = Math.max(used, num(kid(tc, 'cellAddr'), 'colAddr', 0) + Math.max(1, num(kid(tc, 'cellSpan'), 'colSpan', 1)));
+    }
+    const colCnt = Math.max(1, Math.min(200, used));
+    const widths = new Array(colCnt).fill(0);
+    for (const tr of rows) {
+      for (const tc of kids(tr, 'tc')) {
+        const a = kid(tc, 'cellAddr');
+        const sp = kid(tc, 'cellSpan');
+        const col = num(a, 'colAddr', 0);
+        if (num(sp, 'colSpan', 1) === 1 && col < colCnt) widths[col] = Math.max(widths[col], px(num(kid(tc, 'cellSz'), 'width', 0)));
+      }
+    }
+    const known = widths.filter((x) => x > 0);
+    const rest = Math.max(0, f.w - known.reduce((a, b) => a + b, 0));
+    const missing = widths.filter((x) => !x).length;
+    const cg = this.el('colgroup');
+    for (const w0 of widths) {
+      const c = this.el('col');
+      c.style.width = (w0 || (missing ? rest / missing : 0) || 20).toFixed(2) + 'px';
+      cg.append(c);
+    }
+    table.append(cg);
+    for (const tr of rows) {
+      const row = this.el('tr');
+      for (const tc of kids(tr, 'tc')) {
+        const td = this.el('td');
+        const sp = kid(tc, 'cellSpan');
+        const cs = Math.max(1, Math.min(200, num(sp, 'colSpan', 1)));
+        const rs = Math.max(1, Math.min(2000, num(sp, 'rowSpan', 1)));
+        if (cs > 1) td.colSpan = cs;
+        if (rs > 1) td.rowSpan = rs;
+        const sz = kid(tc, 'cellSz');
+        const m = on(tc, 'hasMargin') ? kid(tc, 'cellMargin') : inM || kid(tc, 'cellMargin');
+        const bf = this.h.borderFills.get(attr(tc, 'borderFillIDRef')) || tblBf;
+        const list = kid(tc, 'subList');
+        const va = { CENTER: 'middle', BOTTOM: 'bottom' }[attr(list, 'vertAlign', 'TOP')] || 'top';
+        td.style.cssText = `${borderFillCss(bf)};height:${px(num(sz, 'height', 0)).toFixed(2)}px;vertical-align:${va};`
+          + `padding:${px(num(m, 'top', 141)).toFixed(2)}px ${px(num(m, 'right', 510)).toFixed(2)}px ${px(num(m, 'bottom', 141)).toFixed(2)}px ${px(num(m, 'left', 510)).toFixed(2)}px`;
+        await this.subList(list, td);
+        row.append(td);
+      }
+      table.append(row);
+    }
+    return table;
+  }
+
+  async pic(o) {
+    const img = o.getElementsByTagNameNS('*', 'img')[0];
+    const ref = attr(img, 'binaryItemIDRef');
+    const url = ref && this.picture ? await this.picture(ref) : null;
+    const box = this.el('div', url ? '' : 'hw-missing');
+    if (url) {
+      const i = this.el('img', 'hw-img');
+      i.alt = '';
+      i.src = url;
+      box.append(i);
+    }
+    const bf = this.h.borderFills.get(attr(o, 'borderFillIDRef'));
+    const line = kid(o, 'lineShape');
+    if (line && attr(line, 'style', 'NONE') !== 'NONE' && num(line, 'width', 0) > 0) box.style.border = `${Math.max(0.5, px(num(line, 'width', 0))).toFixed(2)}px solid ${color(attr(line, 'color'), '#000000')}`;
+    else if (bf) box.style.cssText += borderFillCss(bf);
+    return box;
+  }
+
+  /** A drawing (rectangle, ellipse, line…) as SVG, and its text box (글상자) over it. */
+  async shape(o) {
+    const name = o.localName;
+    const f = this.frame(o);
+    const box = this.el('div');
+    const line = kid(o, 'lineShape');
+    const stroke = line && attr(line, 'style', 'SOLID') !== 'NONE' ? color(attr(line, 'color'), '#000000') : 'none';
+    const sw = Math.max(0.6, Math.min(20, px(num(line, 'width', 33)))); // (Hangul draws thin lines a pixel wide)
+    const fill = kid(o, 'fillBrush');
+    const face = color(attr(kid(fill, 'winBrush'), 'faceColor'), '');
+    const grad = kids(kid(fill, 'gradation'), 'color').map((c) => color(attr(c, 'value'))).filter(Boolean);
+    const fillColor = face || grad[0] || 'none';
+    const svg = this.doc.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('width', String(f.w));
+    svg.setAttribute('height', String(f.h));
+    svg.setAttribute('viewBox', `0 0 ${f.w} ${f.h}`);
+    svg.setAttribute('style', 'position:absolute;left:0;top:0;overflow:visible');
+    const mk = (tag, attrs) => {
+      const e = this.doc.createElementNS('http://www.w3.org/2000/svg', tag);
+      for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, String(v));
+      e.setAttribute('stroke', stroke);
+      e.setAttribute('stroke-width', String(sw));
+      e.setAttribute('fill', name === 'line' ? 'none' : fillColor);
+      svg.append(e);
+      return e;
+    };
+    const org = kid(o, 'orgSz');
+    const sx = f.w / Math.max(1, px(num(org, 'width', 0)) || f.w);
+    const sy = f.h / Math.max(1, px(num(org, 'height', 0)) || f.h);
+    const pt = (e) => [clampPx(sint(e, 'x', 0)) * sx, clampPx(sint(e, 'y', 0)) * sy];
+    if (name === 'rect') {
+      const r = Math.min(f.w, f.h) * (num(o, 'ratio', 0) / 100) / 2;
+      mk('rect', { x: sw / 2, y: sw / 2, width: Math.max(0, f.w - sw), height: Math.max(0, f.h - sw), rx: r, ry: r });
+    } else if (name === 'ellipse' || name === 'arc') {
+      mk('ellipse', { cx: f.w / 2, cy: f.h / 2, rx: Math.max(0, f.w / 2 - sw / 2), ry: Math.max(0, f.h / 2 - sw / 2) });
+    } else if (name === 'line' || name === 'connectLine') {
+      const [x1, y1] = pt(kid(o, 'startPt'));
+      const [x2, y2] = pt(kid(o, 'endPt'));
+      mk('line', { x1, y1, x2, y2 });
+    } else if (name === 'polygon' || name === 'curve') {
+      const pts = kids(o, 'pt').map(pt).slice(0, 2000);
+      if (name === 'curve') { const segs = kids(o, 'seg'); if (segs.length) pts.push(...segs.map((s) => [px(num(s, 'x1', 0)) * sx, px(num(s, 'y1', 0)) * sy])); }
+      if (pts.length >= 2) mk(name === 'polygon' ? 'polygon' : 'polyline', { points: pts.map((p) => p.join(',')).join(' ') });
+    }
+    box.append(svg);
+    const dt = kid(o, 'drawText');
+    if (dt) {
+      const tm = kid(dt, 'textMargin');
+      const list = kid(dt, 'subList');
+      const va = { CENTER: 'center', BOTTOM: 'flex-end' }[attr(list, 'vertAlign', 'TOP')] || 'flex-start';
+      const inner = this.el('div', '', `position:absolute;inset:0;display:flex;flex-direction:column;justify-content:${va};`
+        + `padding:${px(num(tm, 'top', 283))}px ${px(num(tm, 'right', 283))}px ${px(num(tm, 'bottom', 283))}px ${px(num(tm, 'left', 283))}px;overflow:hidden`);
+      const flow = this.el('div');
+      await this.subList(list, flow);
+      inner.append(flow);
+      box.append(inner);
+    }
+    return box;
+  }
+
+  /** Grouped drawings: each at its place inside the group. */
+  async container(o) {
+    const f = this.frame(o);
+    const box = this.el('div');
+    let n = 0;
+    for (const c of o.children) {
+      if (++n > 500) break;
+      const name = c.localName;
+      if (!['rect', 'ellipse', 'line', 'polygon', 'curve', 'arc', 'pic', 'container', 'connectLine'].includes(name)) continue;
+      const node = name === 'pic' ? await this.pic(c) : name === 'container' ? await this.container(c) : await this.shape(c);
+      if (!node) continue;
+      const cf = this.frame(c);
+      const off = kid(c, 'offset');
+      node.classList.add('hw-obj');
+      const rot = num(kid(c, 'rotationInfo'), 'angle', 0) % 360;
+      node.style.cssText += `;position:absolute;left:${clampPx(sint(off, 'x', 0)).toFixed(1)}px;top:${clampPx(sint(off, 'y', 0)).toFixed(1)}px;width:${cf.w}px;height:${cf.h}px`
+        + (rot ? `;transform:rotate(${rot}deg)` : '');
+      box.append(node);
+    }
+    box.style.overflow = 'hidden'; // (a group's parts stay inside it)
+    void f;
+    return box;
+  }
+}

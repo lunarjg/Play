@@ -83,7 +83,7 @@ public class MainActivity extends ComponentActivity {
     private static final String HOST = "appassets.androidplatform.net";
     private static final String ORIGIN = "https://" + HOST;
     private static final String START_URL = ORIGIN + "/assets/index.html";
-    /** Word documents: offered to open and accepted from other apps; the page turns them into PDFs. */
+    /** Word documents (and Hangul ones, see the manifest): offered to open and accepted from other apps; the page turns them into PDFs. */
     static final String DOCX_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
     private static final Scope DRIVE_READONLY = new Scope("https://www.googleapis.com/auth/drive.readonly");
     /** Our own scripts only; network only to Google Drive, of GitHub its API (files come through /gh) and Microsoft Graph for OneDrive (files come through /od). Stricter than the meta tag in index.html, which the web version also uses. */
@@ -269,9 +269,9 @@ public class MainActivity extends ComponentActivity {
                 fileCallback = cb;
                 Intent i = new Intent(Intent.ACTION_GET_CONTENT);
                 i.addCategory(Intent.CATEGORY_OPENABLE);
-                // PDFs, and Word documents (the page turns them into PDFs)
+                // PDFs, and Word and Hangul documents (the page turns them into PDFs)
                 i.setType("*/*");
-                i.putExtra(Intent.EXTRA_MIME_TYPES, new String[] {"application/pdf", DOCX_TYPE});
+                i.putExtra(Intent.EXTRA_MIME_TYPES, new String[] {"application/pdf", DOCX_TYPE, "application/hwp+zip", "application/haansofthwpx", "application/vnd.hancom.hwpx"});
                 i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);
                 try {
                     fileLauncher.launch(i);

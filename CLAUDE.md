@@ -31,7 +31,8 @@ While Codex is unavailable (usage limit), an adversarial reviewer agent stands i
 says Codex works again, run the Codex adversarial review on every range below, fix what is real,
 and clear this list:
 - 1.19.0 — `2e95c94..972eefb` (Dropbox, MYBOX, WebDAV)
-- 1.20.0 — from `972eefb` (Word → PDF conversion)
+- 1.20.0 — `972eefb..0572104` (Word → PDF conversion)
+- 1.21.0 — from `0572104` (Hangul HWPX → PDF)
 
 ## Project facts
 - Web app in `goodnotes-viewer/` (vanilla ES modules, no build), bundled into the Android app

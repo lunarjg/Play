@@ -14,8 +14,8 @@ android {
         applicationId 'io.github.lunarjg.noteviewer'
         minSdk 29
         targetSdk 36
-        versionCode 33
-        versionName '1.20.0'
+        versionCode 34
+        versionName '1.21.0'
         // OneDrive: the Application (client) ID of the app registered with Microsoft (see
         // publishing/onedrive-setup.md). Not a secret. Empty: OneDrive stays hidden in the app.
         resValue 'string', 'ms_client_id', ''

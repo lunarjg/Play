@@ -16,7 +16,7 @@ import { $, $$, esc, toast, actionSheet, dialog, formDialog, modalPage, fmtDate,
 import { t, LANGS, applyLang, currentLang } from './i18n.js';
 import { ocrSupported, ocrOn, loadOcr, indexDoc, doneCount, findAll } from './ocr.js';
 import { base64Of } from './export.js';
-import { baseName, formatOf, converted, sniff, DOCX_TYPE, CONVERT_VERSION } from './formats.js';
+import { baseName, formatOf, converted, sniff, DOCX_TYPE, CONVERT_VERSION, driveFormat, zipFormat, formatTag } from './formats.js';
 
 if (!settings.clientId && DEFAULT_CLIENT_ID) saveSettings({ clientId: DEFAULT_CLIENT_ID });
 settings.ghRepos = github.cleanRepos(settings.ghRepos);
@@ -1406,14 +1406,15 @@ async function applyAccount(acct, sources, single, folders, files, token) {
       const f = c.file;
       const id = c.fileId || (f && f.id);
       if (!id || folders[id] || (f && f.mimeType === drive.FOLDER_TYPE)) continue;
-      const p = c.removed || !f || (f.mimeType !== 'application/pdf' && f.mimeType !== DOCX_TYPE) ? undefined : parentIn(f);
+      const fmt = f && driveFormat(f.mimeType, f.name);
+      const p = c.removed || !f || !fmt ? undefined : parentIn(f);
       if (p === undefined) { if (mine(files[id])) delete files[id]; continue; }
       const was = files[id] || {};
       files[id] = {
         ...was,
         id,
         name: baseName(f.name),
-        fmt: f.mimeType === DOCX_TYPE ? 'docx' : undefined,
+        fmt: fmt !== 'pdf' ? fmt : undefined,
         parent: placeOf(p),
         modifiedTime: f.modifiedTime,
         size: Number(f.size || 0),
@@ -1736,7 +1737,7 @@ function docCell(f, { showPath = false, variant = '' } = {}) {
   const pct = st.lastPage && st.pages ? Math.min(100, Math.round((st.lastPage / st.pages) * 100)) : 0;
   const meta = variant === 'resume' && st.lastPage && st.pages ? t('resumeMeta', { p: st.lastPage, n: st.pages, ago: fmtAgo(st.lastOpened) }) : (path || fmtDate(f.modifiedTime));
   return `<div class="item doc ${selected.has(f.id) ? 'sel' : ''}" data-id="${esc(f.id)}">
-    <a class="thumb" href="#/doc/${encodeURIComponent(f.id)}" data-open aria-label="${esc(f.name)}${converted(f) ? ', ' + t('docxTag') : ''}">
+    <a class="thumb" href="#/doc/${encodeURIComponent(f.id)}" data-open aria-label="${esc(f.name)}${converted(f) ? ', ' + formatTag(f.fmt) : ''}">
       <span class="selmark">${icon('check')}</span>
       <div class="cover" style="--c:${coverColor(f.name)}">
         <img alt="" decoding="async">
@@ -1745,10 +1746,10 @@ function docCell(f, { showPath = false, variant = '' } = {}) {
       ${b.updated ? `<span class="newtag">${t('newTag')}</span>` : ''}
       ${b.notCached ? `<span class="badge cloud" title="${t('notDownloaded')}">${icon('cloud')}</span>` : ''}
       ${b.fav ? `<span class="badge fav">${icon('starFill')}</span>` : ''}
-      ${converted(f) ? `<span class="fmtbadge" aria-hidden="true">${t('docxTag')}</span>` : ''}
+      ${converted(f) ? `<span class="fmtbadge" aria-hidden="true">${formatTag(f.fmt)}</span>` : ''}
     </a>
     <div class="name">${b.updated ? `<i class="newdot" title="${t('updated')}"></i>` : ''}<span>${esc(f.name)}</span><button class="menubtn" data-menu="${esc(f.id)}" aria-label="${t('more')}">${icon('chevronDown')}</button></div>
-    <div class="meta">${converted(f) ? `<span class="fmttag">${t('docxTag')}</span> ` : ''}${esc(meta)}${variant === 'resume' ? '' : '<span class="pagecount"></span>'}</div>
+    <div class="meta">${converted(f) ? `<span class="fmttag">${formatTag(f.fmt)}</span> ` : ''}${esc(meta)}${variant === 'resume' ? '' : '<span class="pagecount"></span>'}</div>
     ${pct ? `<div class="progress-line" title="${t('percentRead', { pct })}"><i style="width:${pct}%"></i></div>` : ''}
   </div>`;
 }
@@ -2912,7 +2913,10 @@ async function importFiles(fileList) {
     // What the file really is (a shared file may come without a type, a name or the right one).
     let kind = await sniff(file);
     if (!kind && (/pdf$/i.test(file.type) || /\.pdf$/i.test(file.name))) kind = 'pdf'; // (pdf.js reads a little junk before the header)
-    const word = kind === 'docx' && (formatOf(file.name) === 'docx' || file.type === DOCX_TYPE || !OTHER_ZIP.test(file.name));
+    // a document to turn into a PDF: Hangul (HWPX), or a ZIP that is a Word file (by its name or
+    // type; a shared one may have neither)
+    const fmt = kind === 'hwpx' || kind === 'docx' ? zipFormat(kind, file.name, file.type) : null;
+    const word = !!fmt && (fmt === 'hwpx' || formatOf(file.name) === 'docx' || file.type === DOCX_TYPE || !OTHER_ZIP.test(file.name));
     if (kind !== 'pdf' && !word) continue;
     const name = baseName(file.name);
     if (word) {
@@ -2920,7 +2924,7 @@ async function importFiles(fileList) {
       let shown = -1;
       say(0);
       try {
-        file = await toPdf(file, { name, fmt: 'docx' }, { onProgress: (p) => { if (p - shown >= 0.05) { shown = p; say(p); } } });
+        file = await toPdf(file, { name, fmt }, { onProgress: (p) => { if (p - shown >= 0.05) { shown = p; say(p); } } });
       } catch (e) {
         console.warn('convert failed', e);
         failed.push(name);
@@ -2941,7 +2945,7 @@ async function importFiles(fileList) {
     // Re-read right before writing so concurrent imports don't overwrite each other.
     const all = localFiles.get();
     all[id] = { id, name: replace ? same.name : name, modifiedTime, size: file.size };
-    if (word) all[id].fmt = 'docx'; else delete all[id].fmt;
+    if (word) all[id].fmt = fmt; else delete all[id].fmt;
     localFiles.set(all);
     if (replace) replaced++;
     last = id;

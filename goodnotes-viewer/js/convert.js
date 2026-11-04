@@ -8,6 +8,7 @@
 
 import JSZip from '../vendor/jszip/jszip.mjs';
 import { renderAsync } from '../vendor/docx-preview/docx-preview.mjs';
+import { renderOwpml, pictureUrl } from './hwpx.js';
 import {
   PDFDocument, PDFName, PDFString, PDFHexString, PDFRawStream, pushGraphicsState, popGraphicsState,
   beginText, endText, setFontAndSize, setTextRenderingMode, setTextMatrix, showText, setCharacterSqueeze,
@@ -118,9 +119,9 @@ async function convert(blob, fmt, opts) {
 
 async function convertNow(blob, fmt, { onProgress, signal, title = '' } = {}) {
   if (onProgress) onProgress(0);
-  if (fmt !== 'docx') throw new ConvertError(t('convUnsupported'));
   if (blob.size > MAX_INPUT) throw new ConvertError(t('convTooLarge'));
-  const { data, fontsOff } = await prepareDocx(blob);
+  const prep = fmt === 'docx' ? await prepareDocx(blob) : fmt === 'hwpx' ? await prepareHwpx(blob) : null;
+  if (!prep) throw new ConvertError(t('convUnsupported'));
   const frame = document.createElement('iframe');
   // No scripts run in it; the app only lays the document out there and reads where things are.
   frame.setAttribute('sandbox', 'allow-same-origin');
@@ -140,12 +141,10 @@ async function convertNow(blob, fmt, { onProgress, signal, title = '' } = {}) {
     const box = doc.createElement('div');
     doc.body.append(box);
     try {
-      await renderAsync(data, box, doc.head, {
-        inWrapper: false, breakPages: true, ignoreLastRenderedPageBreak: true, experimental: true,
-        useBase64URL: true, renderComments: false, renderChanges: false, renderAltChunks: false, ignoreFonts: fontsOff,
-      });
+      await prep.render(doc, box);
     } catch (e) {
-      console.warn('docx render failed', e);
+      if (e && (e.convert || e.name === 'AbortError')) throw e;
+      console.warn('render failed', e);
       throw new ConvertError(t('convBroken'));
     }
     await settle(doc);
@@ -216,13 +215,67 @@ async function settle(doc) {
  * footers marked (each page gets its own number); "page break before" and "no space between
  * paragraphs of the same style" (two things docx-preview ignores) written out.
  */
-async function prepareDocx(blob) {
+/** A ZIP file opened, after checking it isn't too big unpacked (whatever it says about itself). */
+async function openZip(blob) {
   let zip;
   try { zip = await JSZip.loadAsync(blob); } catch { throw new ConvertError(t('convBroken')); }
   let unpacked = 0;
   let entries = 0;
   zip.forEach((path, f) => { unpacked += (f._data && f._data.uncompressedSize) || 0; entries++; });
   if (unpacked > MAX_UNPACKED || entries > MAX_ENTRIES || (await inflatedSize(zip)) > MAX_UNPACKED) throw new ConvertError(t('convTooLarge'));
+  return zip;
+}
+
+/** Paragraphs (any namespace prefix) and characters of text: laying out more would take minutes. */
+function checkText(text) {
+  let paras = 0;
+  for (const m of text.matchAll(/<(?:[\w.-]+:)?p[\s>\/]/g)) if (m && ++paras > MAX_PARAGRAPHS) throw new ConvertError(t('convTooLarge'));
+  let chars = 0;
+  for (const m of text.matchAll(/<(?:[\w.-]+:)?t(?:\s[^>]*)?>([^<]*)</g)) if ((chars += m[1].length) > MAX_TEXT) throw new ConvertError(t('convTooLarge'));
+}
+
+/**
+ * A Hangul HWPX package: its manifest (content.hpf) names the header, the sections in order and
+ * the pictures. Only those are read.
+ */
+async function prepareHwpx(blob) {
+  const zip = await openZip(blob);
+  const hpf = await readXml(zip, 'Contents/content.hpf');
+  const items = new Map();
+  const order = [];
+  if (hpf) {
+    for (const it of hpf.getElementsByTagNameNS('*', 'item')) items.set(it.getAttribute('id'), it.getAttribute('href') || '');
+    for (const r of hpf.getElementsByTagNameNS('*', 'itemref')) order.push(items.get(r.getAttribute('idref')) || '');
+  }
+  let sectionPaths = order.filter((h) => /(^|\/)section\d+\.xml$/i.test(h) && zip.file(h));
+  if (!sectionPaths.length) {
+    sectionPaths = Object.keys(zip.files).filter((p) => /^Contents\/section\d+\.xml$/i.test(p))
+      .sort((a, b) => Number(a.match(/(\d+)\.xml$/i)[1]) - Number(b.match(/(\d+)\.xml$/i)[1]));
+  }
+  const headerPath = [...items.values()].find((h) => /header\.xml$/i.test(h) && zip.file(h)) || 'Contents/header.xml';
+  if (!sectionPaths.length || !zip.file(headerPath)) throw new ConvertError(t('convBroken'));
+  let xml = 0;
+  const texts = [];
+  for (const path of [headerPath, ...sectionPaths]) {
+    const text = await zip.file(path).async('string');
+    if ((xml += text.length) > MAX_XML) throw new ConvertError(t('convTooLarge'));
+    texts.push(text);
+  }
+  for (const text of texts.slice(1)) checkText(text);
+  const docs = texts.map(parseXml);
+  if (docs.some((d) => !d)) throw new ConvertError(t('convBroken'));
+  const [header, ...sections] = docs;
+  const picture = async (id) => {
+    const href = items.get(id) || '';
+    const f = (href && zip.file(href)) || zip.file(new RegExp('^BinData/' + id.replace(/[^\w.-]/g, '') + '\\.[a-z0-9]+$', 'i'))[0];
+    if (!f) return null;
+    try { return pictureUrl(await f.async('uint8array')); } catch { return null; }
+  };
+  return { render: (doc, box) => renderOwpml({ header, sections, picture }, doc, box, doc.head) };
+}
+
+async function prepareDocx(blob) {
+  const zip = await openZip(blob);
   if (!zip.file('word/document.xml')) throw new ConvertError(t('convBroken'));
   // Only what a Word document is made of goes on (anything else in the file is left out).
   const out = new JSZip();
@@ -242,14 +295,17 @@ async function prepareDocx(blob) {
     if (x && markFields(x)) out.file(path, new XMLSerializer().serializeToString(x));
   }
   const text = await out.file('word/document.xml').async('string');
-  // Paragraphs (any namespace prefix) and characters of text: laying out more would take minutes.
-  let paras = 0;
-  for (const m of text.matchAll(/<(?:[\w.-]+:)?p[\s>\/]/g)) if (m && ++paras > MAX_PARAGRAPHS) throw new ConvertError(t('convTooLarge'));
-  let chars = 0;
-  for (const m of text.matchAll(/<(?:[\w.-]+:)?t(?:\s[^>]*)?>([^<]*)</g)) if ((chars += m[1].length) > MAX_TEXT) throw new ConvertError(t('convTooLarge'));
+  checkText(text);
   const body = parseXml(text);
   if (body && adjustBody(body, styles)) out.file('word/document.xml', new XMLSerializer().serializeToString(body));
-  return { data: await out.generateAsync({ type: 'arraybuffer', compression: 'STORE' }), fontsOff: fonts > MAX_FONTS };
+  const data = await out.generateAsync({ type: 'arraybuffer', compression: 'STORE' });
+  const fontsOff = fonts > MAX_FONTS;
+  return {
+    render: (doc, box) => renderAsync(data, box, doc.head, {
+      inWrapper: false, breakPages: true, ignoreLastRenderedPageBreak: true, experimental: true,
+      useBase64URL: true, renderComments: false, renderChanges: false, renderAltChunks: false, ignoreFonts: fontsOff,
+    }),
+  };
 }
 
 /**
@@ -486,7 +542,7 @@ function tidy(doc) {
 // Pages are cut from a column layout: the body text of a section flows through columns as wide as
 // the page's text area, one column per page, with the page's side margins as the gap between them.
 const PAGE_CSS = `
-section.docx{display:block!important;position:relative;overflow:hidden;margin:0!important;box-shadow:none!important;background:#fff}
+section.docx{display:block!important;box-sizing:border-box;position:relative;overflow:hidden;margin:0!important;box-shadow:none!important;background:#fff}
 section.docx>header,section.docx>footer{position:absolute;margin:0!important}
 .nv-flow{position:absolute;column-fill:auto;overflow:visible}
 .nv-flow p[class*="heading"],.nv-flow p[class*="title"]{break-after:avoid}
@@ -526,7 +582,9 @@ async function layoutSection(doc, sec, pages, counters, lastSection) {
   // Everything but headers and footers goes into the flow.
   const flow = doc.createElement('div');
   flow.className = 'nv-flow';
-  for (const c of [...sec.children]) if (!/^(HEADER|FOOTER)$/.test(c.tagName)) flow.append(c);
+  // (and a page's background stays behind everything: a Hangul section's page border and fill)
+  for (const c of [...sec.children]) if (!/^(HEADER|FOOTER)$/.test(c.tagName) && !c.dataset.nvPage) flow.append(c);
+  for (const c of sec.querySelectorAll(':scope > [data-nv-page]')) c.dataset.nvKey = 'page';
   sec.append(flow);
   Object.assign(flow.style, { left: pl + 'px', top: pt + 'px', width: cw + 'px', height: ch + 'px', columnWidth: cw + 'px', columnGap: gap + 'px', columnCount: 'auto' });
   for (const hf of sec.querySelectorAll(':scope > header')) {
@@ -548,17 +606,34 @@ async function layoutSection(doc, sec, pages, counters, lastSection) {
     const art = arts[arts.length - 1];
     if (art && /^[2-9]/.test(win.getComputedStyle(art).columnCount)) art.style.columnFill = 'auto';
   }
+  // Things placed on the page itself (behind or in front of the text, from Hangul documents): out
+  // of the text onto the page; their page is the one their paragraph ends up on.
+  const floats = [];
+  for (const fl of [...flow.querySelectorAll('[data-nv-float]')]) {
+    const mark = doc.createElement('span');
+    mark.style.cssText = 'display:inline-block;width:0;height:1px';
+    fl.replaceWith(mark);
+    fl.style.left = num(fl.dataset.nvX) + 'px';
+    fl.style.top = num(fl.dataset.nvY) + 'px'; // (relative to its paragraph: set once laid out)
+    fl.dataset.nvKey = 'float:' + floats.length;
+    if (fl.classList.contains('behind')) sec.insertBefore(fl, flow); else sec.append(fl);
+    floats.push({ fl, mark });
+  }
   const sr = sec.getBoundingClientRect();
   const fr = flow.getBoundingClientRect();
   const step = cw + gap;
   const colOf = (x) => Math.max(0, Math.floor((x - fr.left + gap / 2) / step));
   // Too many pages: say so before measuring every line of them.
-  if (pages.length + Math.floor(flow.scrollWidth / step) > MAX_PAGES) throw new ConvertError(t('convTooLarge'));
+  // (by the column of the last block: something sticking out sideways doesn't count)
+  const tail = flow.lastElementChild ? [...flow.lastElementChild.getClientRects()].pop() : null;
+  if (tail && pages.length + colOf(tail.left) > MAX_PAGES) throw new ConvertError(t('convTooLarge'));
   // Text, by line, with the column (page) it is in.
   const runs = await textRuns(doc, flow, (r) => colOf(r.left));
   let last = 0;
   for (const r of runs) last = Math.max(last, r.k);
-  for (const el of flow.querySelectorAll('img, svg, table, hr')) {
+  // (the pages blocks are on — pictures and tables in them count, things sticking out sideways don't)
+  for (const el of flow.querySelectorAll(':scope > article > *, :scope > :not(article)')) {
+    if (!el.querySelector('img, svg, table, hr') && !/^(IMG|SVG|TABLE|HR)$/i.test(el.tagName)) continue;
     for (const r of el.getClientRects()) if (r.width || r.height) last = Math.max(last, colOf(r.left + 1));
   }
   // A page element with nothing in it (what is left before a page break at the start of a
@@ -577,6 +652,17 @@ async function layoutSection(doc, sec, pages, counters, lastSection) {
     hf.dataset.nvKey = key;
     hfRuns[key] = await textRuns(doc, hf, () => 0);
   }
+  for (const f of floats) {
+    const mr = f.mark.getBoundingClientRect();
+    f.k = colOf(mr.left);
+    if (f.fl.dataset.nvYPara !== undefined) {
+      // its paragraph's line on its page, in page coordinates
+      const line = f.mark.closest('.hw-p') || f.mark;
+      const lr = [...line.getClientRects()].find((r) => colOf(r.left + 1) === f.k) || mr;
+      f.fl.style.top = (pt + (lr.top - fr.top) + num(f.fl.dataset.nvYPara)) + 'px';
+    }
+    f.runs = await textRuns(doc, f.fl, () => 0);
+  }
   const units = flowUnits(doc, flow, colOf, fr, counters);
   const has = (k) => !!sec.querySelector(`:scope > [data-nv-key="${k}"]`);
   const startsSection = sec.dataset.nvFirst === '1';
@@ -589,10 +675,12 @@ async function layoutSection(doc, sec, pages, counters, lastSection) {
       if (n % 2 === 0 && has(part + ':even')) return part + ':even';
       return has(part + ':default') ? part + ':default' : null;
     };
-    const show = [pick('header'), pick('footer')].filter(Boolean);
+    const show = [pick('header'), pick('footer'), 'page'].filter(Boolean);
+    for (const f of floats) if (f.k === k) show.push(f.fl.dataset.nvKey);
     const texts = [];
     for (const r of byPage.get(k) || []) texts.push({ ...r, x: r.left - fr.left - k * step + pl, y: r.top - sr.top });
     for (const key of show) for (const r of hfRuns[key] || []) texts.push({ ...r, x: r.left - sr.left, y: r.top - sr.top });
+    for (const f of floats) if (f.k === k) for (const r of f.runs) texts.push({ ...r, x: r.left - sr.left, y: r.top - sr.top });
     // Only the blocks on this page are drawn (drawing the whole section for every page would make
     // long documents slow): from the first one, laid out again exactly where it was.
     const on = [];
@@ -650,7 +738,9 @@ function flowUnits(doc, flow, colOf, fr, counters) {
       const at = place(el);
       // A table over several pages: its rows are blocks of their own (drawing the whole table
       // for each of its pages would take long).
-      const rows = el.tagName === 'TABLE' && at.k1 > at.k0 ? [...el.children].filter((r) => r.tagName === 'TR') : [];
+      // (not when a cell spans rows: cut between its rows, the cells after it would move over)
+      const rows = el.tagName === 'TABLE' && at.k1 > at.k0 && !el.querySelector(':scope > tr > td[rowspan]:not([rowspan="1"])')
+        ? [...el.children].filter((r) => r.tagName === 'TR') : [];
       if (rows.length && rows.length === el.querySelectorAll(':scope > tr, :scope > tbody > tr').length) {
         for (const r of rows) add(r, own ? [c, el] : [el], place(r));
       } else add(el, own ? [c] : [], at);
@@ -698,9 +788,12 @@ function counterRules(doc) {
 function pageSection(pg) {
   const { sec, flow, slice } = pg;
   const out = sec.cloneNode(false);
-  for (const c of sec.children) if (c !== flow && pg.show.includes(c.dataset.nvKey)) out.append(c.cloneNode(true));
   const f = flow.cloneNode(false);
-  out.append(f);
+  // (in the section's order: what lies behind the text comes before it)
+  for (const c of sec.children) {
+    if (c === flow) out.append(f);
+    else if (pg.show.includes(c.dataset.nvKey)) out.append(c.cloneNode(true));
+  }
   // the containers of the blocks (an article; a table for rows), copied without their content
   let chain = [];
   let clones = [];

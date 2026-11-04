@@ -7,7 +7,7 @@
 
 import { settings, kv } from './store.js';
 import { t } from './i18n.js';
-import { DOCX_TYPE, baseName } from './formats.js';
+import { DRIVE_TYPES, driveFormat, baseName } from './formats.js';
 
 const SCOPE = 'https://www.googleapis.com/auth/drive.readonly';
 const API = 'https://www.googleapis.com/drive/v3';
@@ -465,7 +465,7 @@ export async function listTree(rootId, onProgress, acct = '', { stopAt = null } 
     for (let i = 0; i < queue.length; i += 4) {
       const batch = queue.slice(i, i + 4);
       const results = await Promise.all(batch.map((id) => listAll(
-        `'${esc(id)}' in parents and trashed=false and (mimeType='${FOLDER}' or mimeType='application/pdf' or mimeType='${DOCX_TYPE}')`,
+        `'${esc(id)}' in parents and trashed=false and (mimeType='${FOLDER}' or ${DRIVE_TYPES.map((m) => `mimeType='${m}'`).join(' or ')})`,
         'id,name,mimeType,modifiedTime,size,thumbnailLink',
         acct,
       ).then((items) => ({ id, items }))));
@@ -475,11 +475,12 @@ export async function listTree(rootId, onProgress, acct = '', { stopAt = null } 
             if (stopAt && stopAt.has(it.id)) continue; // another chosen note folder: read on its own
             folders[it.id] = { id: it.id, name: it.name, parent: id, modifiedTime: it.modifiedTime, acct };
             next.push(it.id);
-          } else {
+          } else if (driveFormat(it.mimeType, it.name)) {
+            const fmt = driveFormat(it.mimeType, it.name);
             files[it.id] = {
               id: it.id,
               name: baseName(it.name),
-              ...(it.mimeType === DOCX_TYPE ? { fmt: 'docx' } : {}),
+              ...(fmt !== 'pdf' ? { fmt } : {}),
               parent: id,
               modifiedTime: it.modifiedTime,
               size: Number(it.size || 0),

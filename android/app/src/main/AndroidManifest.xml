@@ -30,12 +30,15 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- "다른 앱으로 열기 / 공유" → 노트 뷰어 for PDF and Word (.docx) files -->
+            <!-- "다른 앱으로 열기 / 공유" → 노트 뷰어 for PDF, Word (.docx) and Hangul (.hwpx) files -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:scheme="content" android:mimeType="application/pdf" />
                 <data android:scheme="content" android:mimeType="application/vnd.openxmlformats-officedocument.wordprocessingml.document" />
+                <data android:scheme="content" android:mimeType="application/hwp+zip" />
+                <data android:scheme="content" android:mimeType="application/haansofthwpx" />
+                <data android:scheme="content" android:mimeType="application/vnd.hancom.hwpx" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
@@ -43,6 +46,9 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="application/pdf" />
                 <data android:mimeType="application/vnd.openxmlformats-officedocument.wordprocessingml.document" />
+                <data android:mimeType="application/hwp+zip" />
+                <data android:mimeType="application/haansofthwpx" />
+                <data android:mimeType="application/vnd.hancom.hwpx" />
             </intent-filter>
         </activity>
 
