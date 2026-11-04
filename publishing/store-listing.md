@@ -75,6 +75,7 @@
 ※ Microsoft, OneDrive, Word는 Microsoft Corporation의 상표이며, 노트 뷰어는 Microsoft와 제휴 관계가 없습니다.
 ※ Dropbox는 Dropbox, Inc.의 상표이며, 노트 뷰어는 Dropbox와 제휴 관계가 없습니다.
 ※ NAVER와 MYBOX는 NAVER Corp.의 상표이며, 노트 뷰어는 NAVER와 제휴 관계가 없습니다.
+※ 한컴오피스 한글(Hangul)은 ㈜한글과컴퓨터의 상표이며, 노트 뷰어는 한글과컴퓨터와 제휴 관계가 없습니다.
 ```
 
 ---
@@ -147,6 +148,7 @@ Cloud access is read-only; the app never modifies or deletes your files.
 ※ Microsoft, OneDrive and Word are trademarks of Microsoft Corporation. Note Viewer is not affiliated with Microsoft.
 ※ Dropbox is a trademark of Dropbox, Inc. Note Viewer is not affiliated with Dropbox.
 ※ NAVER and MYBOX are trademarks of NAVER Corp. Note Viewer is not affiliated with NAVER.
+※ Hancom Office Hangul is a trademark of Hancom Inc. Note Viewer is not affiliated with Hancom.
 ```
 
 ---
@@ -219,6 +221,7 @@ Cloud access is read-only; the app never modifies or deletes your files.
 ※ Microsoft、OneDrive、Word は Microsoft Corporation の商標です。ノートビューアは Microsoft と提携していません。
 ※ Dropbox は Dropbox, Inc. の商標です。ノートビューアは Dropbox と提携していません。
 ※ NAVER と MYBOX は NAVER Corp. の商標です。ノートビューアは NAVER と提携していません。
+※ Hancom Office Hangul（ハングル）は Hancom Inc. の商標です。ノートビューアは Hancom と提携していません。
 ```
 
 ---
@@ -291,6 +294,7 @@ Cloud access is read-only; the app never modifies or deletes your files.
 ※ Microsoft、OneDrive 和 Word 是 Microsoft Corporation 的商标。笔记查看器与 Microsoft 无关联。
 ※ Dropbox 是 Dropbox, Inc. 的商标。笔记查看器与 Dropbox 无关联。
 ※ NAVER 和 MYBOX 是 NAVER Corp. 的商标。笔记查看器与 NAVER 无关联。
+※ Hancom Office Hangul 是 Hancom Inc. 的商标。笔记查看器与 Hancom 无关联。
 ```
 
 ---
@@ -363,6 +367,7 @@ El acceso a la nube es de solo lectura: la app nunca modifica ni borra tus archi
 ※ Microsoft, OneDrive y Word son marcas de Microsoft Corporation. Visor de notas no está afiliado a Microsoft.
 ※ Dropbox es una marca de Dropbox, Inc. Visor de notas no está afiliado a Dropbox.
 ※ NAVER y MYBOX son marcas de NAVER Corp. Visor de notas no está afiliado a NAVER.
+※ Hancom Office Hangul es una marca de Hancom Inc. Visor de notas no está afiliado a Hancom.
 ```
 
 ---

@@ -2,7 +2,9 @@
 // pages, draws them and writes the PDF. Reads the package's header.xml (fonts, character and
 // paragraph shapes, borders and fills, numbering), its sections (paragraphs, runs, tables,
 // pictures, text boxes, simple shapes, headers and footers, page numbers, footnotes, columns,
-// page breaks) and its pictures. HWP 5.0 files (js/hwp.js) are turned into the same XML first.
+// page breaks) and its pictures. (HWP 5.0 files are to be turned into the same XML first.)
+//
+// 본 제품은 한컴의 HWP 문서 파일(.hwp) 공개 문서를 참고하여 개발하였습니다.
 //
 // Everything is built with DOM methods (never markup from the file), values from the file are
 // checked before they reach a style, and pictures are data: URLs of the formats a browser shows.

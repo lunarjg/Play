@@ -3,11 +3,11 @@
 ## 앱의 실제 동작 (답변 근거)
 - 개발자가 운영하는 서버가 없습니다. 분석·광고·크래시 리포트 SDK는 없습니다(아래 ML Kit 진단 제외).
 - **예외 (1.12.0부터): 필기 검색(기본 꺼짐)**에 쓰는 Google **ML Kit** 글자 인식(Google Play 서비스)은, Google의 [ML Kit 데이터 공개](https://developers.google.com/ml-kit/android-data-disclosure)에 따라 진단·사용 통계용으로 기기·앱 정보와 성능 지표를 Google에 보낼 수 있습니다. 페이지 이미지와 인식된 글자는 기기 밖으로 나가지 않습니다.
-- 앱은 사용자의 Google 드라이브에서 PDF·Word 문서와 폴더 목록을 **읽기만** 하고, 결과를 기기 안에만 저장합니다.
+- 앱은 사용자의 Google 드라이브에서 PDF·Word·한글 문서와 폴더 목록을 **읽기만** 하고, 결과를 기기 안에만 저장합니다.
 - 네트워크 통신은 Google 로그인(Play 서비스), Google Drive API, 필기 검색을 켠 경우 ML Kit(모델 다운로드·진단), 사용자가 GitHub 저장소를 추가한 경우 GitHub(1.15.0, 아래), 그리고 사용자가 연결한 클라우드(OneDrive 1.18.0, Dropbox·네이버 MYBOX·WebDAV 서버 1.19.0, 아래)뿐이며, 모두 HTTPS입니다.
 - **GitHub 공개 저장소 (1.15.0부터, 선택)**: 사용자가 주소를 입력한 공개 저장소의 PDF 목록·파일을 GitHub(api.github.com, raw.githubusercontent.com, github.com)에서 **로그인 없이** 직접 받습니다. 요청에는 사용자가 입력한 저장소·파일 주소가 담기고, GitHub는 일반 웹 요청처럼 IP 주소와 User-Agent(기기 종류·Android 버전; 백그라운드 확인은 앱 이름만) 같은 요청 헤더를 받습니다. 개발자 서버를 거치지 않으며 GitHub 계정·토큰·노트·드라이브 데이터는 보내지 않습니다.
-- **Microsoft OneDrive (1.18.0부터, 선택, Android 앱)**: Microsoft 계정으로 로그인(휴대폰 브라우저, OAuth 2.0 + PKCE)하고 `Files.Read`·`User.Read`·`offline_access` 권한으로 사용자가 고른 OneDrive 폴더의 PDF·Word 문서를 **읽기만** 합니다. 데이터는 Microsoft 서버와 기기 사이에서만 오가며 개발자 서버를 거치지 않습니다. 갱신 토큰은 Android Keystore 키로 암호화해 앱 내부 저장소에만 둡니다. OneDrive의 변경 목록(드라이브 전체의 바뀐 항목 메타데이터)은 필요한 필드만(`$select`: id, 이름, 종류, 크기, 상위 폴더, 수정 시각, 삭제 여부) 받아 기기 안에서 고른 폴더와의 관련만 확인하고 저장하지 않습니다.
-- **Dropbox·네이버 MYBOX·WebDAV (1.19.0부터, 선택, Android 앱)**: Dropbox는 OAuth 2.0 + PKCE(읽기 범위 files.metadata.read, files.content.read, account_info.read), MYBOX는 사용자가 직접 만든 개인 액세스 토큰, WebDAV는 사용자가 입력한 https 서버의 사용자 이름·앱 비밀번호로 연결해 고른 폴더의 PDF·Word 문서를 **읽기만** 합니다. 비밀 정보는 Android Keystore 키로 암호화해 앱 내부 저장소에만 두고, 모든 요청은 앱(네이티브)이 해당 서버와 직접 주고받습니다(개발자 서버 없음, WebView에도 넘기지 않음).
+- **Microsoft OneDrive (1.18.0부터, 선택, Android 앱)**: Microsoft 계정으로 로그인(휴대폰 브라우저, OAuth 2.0 + PKCE)하고 `Files.Read`·`User.Read`·`offline_access` 권한으로 사용자가 고른 OneDrive 폴더의 PDF·Word·한글 문서를 **읽기만** 합니다. 데이터는 Microsoft 서버와 기기 사이에서만 오가며 개발자 서버를 거치지 않습니다. 갱신 토큰은 Android Keystore 키로 암호화해 앱 내부 저장소에만 둡니다. OneDrive의 변경 목록(드라이브 전체의 바뀐 항목 메타데이터)은 필요한 필드만(`$select`: id, 이름, 종류, 크기, 상위 폴더, 수정 시각, 삭제 여부) 받아 기기 안에서 고른 폴더와의 관련만 확인하고 저장하지 않습니다.
+- **Dropbox·네이버 MYBOX·WebDAV (1.19.0부터, 선택, Android 앱)**: Dropbox는 OAuth 2.0 + PKCE(읽기 범위 files.metadata.read, files.content.read, account_info.read), MYBOX는 사용자가 직접 만든 개인 액세스 토큰, WebDAV는 사용자가 입력한 https 서버의 사용자 이름·앱 비밀번호로 연결해 고른 폴더의 PDF·Word·한글 문서를 **읽기만** 합니다. 비밀 정보는 Android Keystore 키로 암호화해 앱 내부 저장소에만 두고, 모든 요청은 앱(네이티브)이 해당 서버와 직접 주고받습니다(개발자 서버 없음, WebView에도 넘기지 않음).
 - 계정 이메일과 이름(Google·Microsoft·Dropbox, WebDAV는 서버 주소와 사용자 이름)은 설정 화면에 표시하는 데만 씁니다 (기기 안에만 저장).
 - 백그라운드 동기화와 업데이트 알림도 기기 안에서 Google Drive API(와 GitHub 저장소를 추가한 경우 GitHub API, OneDrive를 연결한 경우 Microsoft Graph)를 직접 호출합니다. 알림 내용(노트 이름)은 기기 밖으로 나가지 않습니다.
 - 페이지 추출(PDF·이미지·ZIP)은 기기 안에서 만들어 휴대폰의 다운로드 폴더에 저장합니다.
@@ -48,7 +48,7 @@
 - 그래서 데이터 보안 양식의 답은 **바뀌지 않습니다**. 개인정보처리방침 2·3·4·6항에 OneDrive, Dropbox, 네이버 MYBOX, WebDAV를 밝혀 두었습니다.
 
 ### Word(1.20.0)·한글 HWPX(1.21.0) 문서 변환에 새 데이터 유형을 신고하지 않는 이유
-- Word 문서(.docx)와 한글 문서(.hwpx)는 PDF와 같은 곳에서 같은 방식으로 읽고, **휴대폰 안에서** PDF로 바꿉니다. 변환에 외부 서비스나 서버를 쓰지 않고 문서를 어디로도 보내지 않으므로 데이터 보안 양식의 답은 **바뀌지 않습니다**. 개인정보처리방침에 Word 문서와 기기 안 변환을 밝혀 두었습니다.
+- Word 문서(.docx)와 한글 문서(.hwpx)는 PDF와 같은 곳에서 같은 방식으로 읽고, **휴대폰 안에서** PDF로 바꿉니다. 변환에 외부 서비스나 서버를 쓰지 않고 문서를 어디로도 보내지 않으므로 데이터 보안 양식의 답은 **바뀌지 않습니다**. 개인정보처리방침 2·3항에 Word·한글 문서와 기기 안 변환을 밝혀 두었습니다.
 
 ### 드라이브 파일 등을 "수집하지 않음"으로 답하는 이유
 Play 정책에서 "수집"은 데이터가 **기기 밖으로 전송되어 개발자나 제3자에게 가는 것**을 뜻합니다.
