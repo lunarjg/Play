@@ -129,6 +129,11 @@ const pageMark = (fmt) => {
 const MAX_PLACED = 48e6;
 /** How deep objects go inside each other (tables, text boxes, groups), and table cells in all. */
 const MAX_DEPTH = 12;
+/** Elements copied onto pages (headers, footers, backgrounds), and objects behind/in front of the text. */
+const MAX_COPIES = 600000;
+const MAX_FLOATS = 2000;
+/** Tables, pictures and drawings in a document (an 80-page report with many: ~750). */
+const MAX_OBJECTS = 10000;
 const MAX_CELLS = 200000;
 function tooLarge() {
   const e = new Error('too large');
@@ -313,6 +318,7 @@ function equation(into, script, b) {
   const toks = String(script).match(/"[^"]*"|[A-Za-z]+|\d+(?:\.\d+)?|\s+|[^\sA-Za-z\d]/g) || [];
   let i = 0;
   let depth = 0;
+  let fracs = 0; // (fractions nest as flex boxes, which the browser can't take very deep)
   const atom = () => {
     // one thing to which ^, _ and over apply
     while (i < toks.length && /^\s+$/.test(toks[i])) i++;
@@ -325,6 +331,7 @@ function equation(into, script, b) {
       return g;
     }
     if (t === '}') return null;
+    if (t === 'over') return b.doc.createTextNode('/'); // (past the fractions drawn as such)
     if (t[0] === '"') return b.doc.createTextNode(t.slice(1, -1));
     if (t === 'sqrt' || t === 'root') {
       const s = b.el('span');
@@ -365,7 +372,8 @@ function equation(into, script, b) {
         into2.append(e);
         continue;
       }
-      if (t === 'over' && prev) {
+      if (t === 'over' && prev && fracs < 24) {
+        fracs++;
         i++;
         const f = b.el('span', 'hw-frac');
         const top = b.el('span');
@@ -393,12 +401,44 @@ const MAGIC = [
   [[0x89, 0x50, 0x4e, 0x47], 'image/png'], [[0xff, 0xd8, 0xff], 'image/jpeg'], [[0x47, 0x49, 0x46, 0x38], 'image/gif'],
   [[0x42, 0x4d], 'image/bmp'], [[0x52, 0x49, 0x46, 0x46], 'image/webp'],
 ];
+const MAX_PIXELS = 40e6;
+/** Width × height from a picture's header (0 when it can't be read). */
+function pixels(b, type) {
+  const be16 = (i) => (b[i] << 8) | b[i + 1];
+  const be32 = (i) => ((b[i] << 24) >>> 0) + (b[i + 1] << 16) + (b[i + 2] << 8) + b[i + 3];
+  const le16 = (i) => b[i] | (b[i + 1] << 8);
+  const le32 = (i) => (b[i] | (b[i + 1] << 8) | (b[i + 2] << 16)) + ((b[i + 3] << 24) >>> 0);
+  if (b.length < 30) return 0;
+  if (type === 'image/png') return be32(16) * be32(20);
+  if (type === 'image/gif') return le16(6) * le16(8);
+  if (type === 'image/bmp') return Math.abs(le32(18) | 0) * Math.abs(le32(22) | 0);
+  if (type === 'image/webp') {
+    const kind = String.fromCharCode(...b.subarray(12, 16));
+    if (kind === 'VP8X') return (1 + (b[24] | (b[25] << 8) | (b[26] << 16))) * (1 + (b[27] | (b[28] << 8) | (b[29] << 16)));
+    if (kind === 'VP8L') { const v = le32(21); return ((v & 0x3fff) + 1) * (((v >>> 14) & 0x3fff) + 1); }
+    if (kind === 'VP8 ') return (le16(26) & 0x3fff) * (le16(28) & 0x3fff);
+    return 0;
+  }
+  // JPEG: the frame header (SOFn) after the markers before it
+  for (let i = 2; i + 9 < b.length && i < 2e6;) {
+    if (b[i] !== 0xff) { i++; continue; }
+    const m = b[i + 1];
+    if (m === 0xd8 || m === 0x01 || (m >= 0xd0 && m <= 0xd7) || m === 0xff) { i += m === 0xff ? 1 : 2; continue; }
+    if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) return be16(i + 5) * be16(i + 7);
+    i += 2 + be16(i + 2);
+  }
+  return 0;
+}
+
 /** A picture's bytes as a data: URL, only for formats a browser draws (not WMF/EMF). */
 export function pictureUrl(bytes) {
   if (!bytes || !bytes.length) return null;
   const type = (MAGIC.find(([m]) => m.every((b, i) => bytes[i] === b)) || [])[1];
   if (!type) return null;
   if (type === 'image/webp' && String.fromCharCode(...bytes.subarray(8, 12)) !== 'WEBP') return null;
+  // (a small file can hold a huge picture: decoding it would take more memory than a phone has)
+  const px2 = pixels(bytes, type);
+  if (!(px2 > 0) || px2 > MAX_PIXELS) return null;
   let s = '';
   for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
   return `data:${type};base64,${btoa(s)}`;
@@ -428,6 +468,9 @@ class Builder {
     this.limits = limits;
     this.textCount = 0;
     this.depth = 0; // objects inside objects
+    this.copies = 0; // elements copied onto every page
+    this.floats = 0;
+    this.objects = 0;
     this.cells = 0;
     this.pages = [];
     this.counters = new Map(); // numbering id → [level values]
@@ -491,7 +534,7 @@ class Builder {
     this.firstPage = false;
     this.page = s;
     this.pages.push(s);
-    if (this.pageBg) s.append(this.pageBg.cloneNode(true));
+    if (this.pageBg) s.append(this.addCopy(this.pageBg.cloneNode(true)));
     this.article = this.el('article');
     if (this.cols) this.applyCols(this.article, this.cols);
     s.append(this.article);
@@ -570,6 +613,7 @@ class Builder {
         if (kind === 'header') { e.style.marginTop = `-${g.header}px`; e.style.minHeight = `${g.header}px`; } else { e.style.marginBottom = `-${g.footer}px`; e.style.minHeight = `${g.footer}px`; }
         e.append(...part.nodes.map((n) => n.cloneNode(true)));
         this.addText(e.textContent.length);
+        this.addCopy(e);
         if (kind === 'header') { if (bg) bg.after(e); else s.prepend(e); } else s.append(e);
       }
     };
@@ -606,6 +650,20 @@ class Builder {
     };
     place(parts(this.headers, 'header'), 'header');
     place(parts(this.footers, 'footer'), 'footer');
+  }
+
+  /**
+   * What goes on every page (headers, footers, the page background) counts once per page: its
+   * elements, and its pictures, which are drawn again on every page (past the limit, left out).
+   */
+  addCopy(e) {
+    if ((this.copies += e.getElementsByTagName('*').length + 1) > MAX_COPIES) throw tooLarge();
+    for (const el of [e, ...e.querySelectorAll('img, [style*="background-image"]')]) {
+      const url = el.tagName === 'IMG' ? el.getAttribute('src') || '' : el.style.backgroundImage;
+      if (!url || (this.pictures += url.length) <= MAX_PLACED) continue;
+      if (el.tagName === 'IMG') { el.parentNode.classList.add('hw-missing'); el.remove(); } else el.style.backgroundImage = '';
+    }
+    return e;
   }
 
   /** Text that goes on every page (headers, footers) counts once per page. */
@@ -775,6 +833,16 @@ class Builder {
   // ---------------------------------------------------------------- controls
   async ctrl(c, div, cp, inCell) {
     for (const x of unswitch(c)) {
+      // (headers, footers and notes hold paragraphs: as deep as objects can go, and no deeper)
+      const holds = /^(header|footer|footNote|endNote)$/.test(x.localName);
+      if (holds && this.depth >= MAX_DEPTH) continue;
+      if (holds) this.depth++;
+      try { await this.ctrl1(x, div, cp, inCell); } finally { if (holds) this.depth--; }
+    }
+  }
+
+  async ctrl1(x, div, cp, inCell) {
+    {
       switch (x.localName) {
         case 'colPr': {
           const count = Math.max(1, Math.min(8, num(x, 'colCount', 1)));
@@ -814,7 +882,7 @@ class Builder {
         case 'newNum':
           if (x.localName !== 'autoNum') {
             // 새 번호로 시작: the page numbers start again from here
-            if (attr(x, 'numType', 'PAGE') === 'PAGE' && !inCell) this.page.dataset.nvPageNo = String(Math.max(1, Math.min(1e6, num(x, 'num', 1))));
+            if (attr(x, 'numType', 'PAGE') === 'PAGE' && !inCell) div.dataset.nvPageNo = String(Math.max(1, Math.min(1e6, num(x, 'num', 1))));
           } else if (attr(x, 'numType') === 'PAGE') div.append(this.mark(attr(kid(x, 'autoNumFormat'), 'type', 'DIGIT')));
           else {
             // a picture's, table's or equation's number (in its caption)
@@ -887,6 +955,7 @@ class Builder {
   /** An object: {node, inline}. Floating objects get their place on the page as data-nv-* attributes. */
   async object(o, cp) {
     const name = o.localName;
+    if (++this.objects > MAX_OBJECTS) throw tooLarge();
     // tables in tables, text boxes in text boxes…: deeper than Hangul documents go, a grey box
     if (this.depth >= MAX_DEPTH) {
       const f = this.frame(o);
@@ -969,7 +1038,8 @@ class Builder {
     const vAlign = attr(pos, 'vertAlign', 'TOP');
     const hOff = clampPx(sint(pos, 'horzOffset', 0));
     const vOff = clampPx(sint(pos, 'vertOffset', 0));
-    const behind = f.wrap === 'BEHIND_TEXT' || f.wrap === 'IN_FRONT_OF_TEXT';
+    // (past the limit, in the text: each one is placed on its page separately)
+    const behind = (f.wrap === 'BEHIND_TEXT' || f.wrap === 'IN_FRONT_OF_TEXT') && ++this.floats <= MAX_FLOATS;
     // the box it is placed in (paper, page = text area, column/paragraph ≈ text area)
     const area = (rel, along) => {
       if (rel === 'PAPER') return along === 'x' ? [0, g.w] : [0, g.h];

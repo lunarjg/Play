@@ -20,6 +20,7 @@ const PT = 0.75; // PDF points per CSS pixel
 const SCALE = 2.5; // picture pixels per CSS pixel (about 240 dpi)
 const MAX_PAGE_PX = 1.4e7; // pixels in one page picture
 const MAX_PAGES = 500;
+const MAX_PDF = 300 * 1024 * 1024; // page pictures in the PDF (pages full of photos or noise)
 const MAX_INPUT = 60 * 1024 * 1024;
 const MAX_UNPACKED = 150 * 1024 * 1024; // (pictures in a document are packed already: real ones stay far below)
 const MAX_ENTRIES = 20000;
@@ -175,6 +176,7 @@ async function convertNow(blob, fmt, { onProgress, signal, title = '' } = {}) {
     let html = null;
     let htmlOf = null;
     let shift = 0;
+    let pdfBytes = 0;
     for (let i = 0; i < total; i++) {
       check();
       const pg = pages[i];
@@ -184,6 +186,7 @@ async function convertNow(blob, fmt, { onProgress, signal, title = '' } = {}) {
         shift = pg.fullShift;
       }
       const png = await drawPage(canvas, pg, html, css, shift, pg.no || i + 1, total);
+      if ((pdfBytes += (png.gray || png.png).length) > MAX_PDF) throw new ConvertError(t('convTooLarge'));
       const page = pdf.addPage([pg.w * PT, pg.h * PT]);
       page.node.setXObject(PDFName.of('NVPage'), png.gray ? grayImage(pdf, png) : await pngImage(pdf, png.png));
       page.node.setFontDictionary(PDFName.of('NVText'), font);
@@ -201,6 +204,13 @@ async function convertNow(blob, fmt, { onProgress, signal, title = '' } = {}) {
 }
 
 /** The page-number marks in a page's markup or text: this page's number (in its format), the count. */
+/**
+ * The private-use characters the converter marks page numbers with, as a document's own text
+ * (written out or as a character reference), turned into a box so they don't become numbers.
+ */
+const OWN_MARKS = /[\uE0F1\uE0F2\uE100-\uE10F]|&#(?:[xX]0*(?:[eE]0[fF][12]|[eE]10[0-9a-fA-F])|0*(?:5758[56]|576(?:0\d|1[0-5])));/g;
+const unmark = (xml) => xml.replace(OWN_MARKS, '\u25A1');
+
 function pageNumbers(s, n, total) {
   return s.split(PAGE_MARK).join(String(n)).split(PAGES_MARK).join(String(total))
     .replace(/[\uE100-\uE10F]/g, (c) => formatNumber(n, NUM_FORMATS[c.charCodeAt(0) - NUM_MARK_BASE] || 'DIGIT'));
@@ -271,7 +281,7 @@ async function prepareHwpx(blob) {
   for (const path of [headerPath, ...sectionPaths]) {
     const text = await zip.file(path).async('string');
     if ((xml += text.length) > MAX_XML) throw new ConvertError(t('convTooLarge'));
-    texts.push(text);
+    texts.push(unmark(text));
   }
   const docs = texts.map(parseXml);
   if (docs.some((d) => !d)) throw new ConvertError(t('convBroken'));
@@ -322,6 +332,11 @@ async function prepareDocx(blob) {
     const bytes = await f.async('uint8array');
     if (/\.(xml|rels)$/i.test(path) && (xml += bytes.length) > MAX_XML) throw new ConvertError(t('convTooLarge'));
     if (/^word\/fonts\//i.test(path)) fonts += bytes.length;
+    if (/^word\/[^/]+\.xml$/i.test(path)) {
+      const x = new TextDecoder().decode(bytes);
+      OWN_MARKS.lastIndex = 0;
+      if (OWN_MARKS.test(x)) { out.file(path, unmark(x)); continue; }
+    }
     out.file(path, bytes);
   }
   const styles = await readStyles(out);
@@ -721,9 +736,16 @@ async function layoutSection(doc, sec, pages, counters, lastSection) {
   const has = (k) => !!sec.querySelector(`:scope > [data-nv-key="${k}"]`);
   const startsSection = sec.dataset.nvFirst === '1';
   const titlePage = sec.dataset.nvTitle === '1';
-  // page numbers run on through the document, from where a section or paragraph restarts them
+  // page numbers run on through the document, from where a section or a paragraph (on the page
+  // it is on) restarts them
   if (sec.dataset.nvPageNo) counters.pageNo = Math.max(1, Number(sec.dataset.nvPageNo) || 1);
+  const restarts = new Map();
+  for (const m of flow.querySelectorAll('[data-nv-page-no]')) {
+    const r = m.getClientRects()[0];
+    if (r) restarts.set(colOf(r.left + 1), Math.max(1, Number(m.dataset.nvPageNo) || 1));
+  }
   for (let k = 0; k < count; k++) {
+    if (restarts.has(k)) counters.pageNo = restarts.get(k);
     const n = counters.pageNo || pages.length + 1; // the page's number
     counters.pageNo = n + 1;
     const pick = (part) => {
