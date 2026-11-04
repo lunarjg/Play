@@ -56,7 +56,7 @@ export class Viewer {
     this.loading.hidden = false;
     // An earlier "can't open this note" card replaced the contents: put the loading view back.
     if (!$('.vloading-text', this.loading)) {
-      this.loading.innerHTML = '<div class="spinner"></div><div class="vloading-text"></div><div class="progress"><i></i></div>';
+      this.loading.innerHTML = '<div class="spinner"></div><div class="vloading-text" role="status" aria-live="polite"></div><div class="progress"><i></i></div>';
     }
     $('.vloading-text', this.loading).textContent = text || t('loading');
     const bar = $('.progress', this.loading);

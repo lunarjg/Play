@@ -10,4 +10,10 @@ Apache License 2.0 (see LICENSE). Changes:
    page, even pages, default), each marked `data-nv-hf="<type>"`, and marks the page element with
    `data-nv-first` when it starts a section. `js/convert.js` breaks the text into pages itself and
    picks the right variant for each page.
-4. The source map comment is removed.
+4. The page element also gets `data-nv-title` when its section has a separate first page
+   (Word's "different first page": the first page shows only first-page headers and footers).
+5. `h()` creates nodes in the document being rendered into (the app's script-less frame), not in
+   the app's own document.
+6. A paragraph split by a page break marks its second part `nv-cont` (the app draws it without a
+   second list number).
+7. The source map comment is removed.

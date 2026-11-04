@@ -200,6 +200,12 @@ export const cache = {
     return rec ? rec.blob : null;
   },
   async putPdf(id, blob, modifiedTime) {
+    // The same version converted again (a newer converter): its pages may differ, so what was
+    // worked out from the old copy (cover, text, chapters, page marks, handwriting) goes.
+    const was = cacheIndex[id];
+    if (was && was.modifiedTime === modifiedTime && (was.conv || 0) !== (blob.converted || 0)) {
+      await Promise.all([idb.del('covers', id), idb.del('texts', id), idb.del('texts', 'toc:' + id), idb.del('texts', 'fp:' + id), idb.del('ocr', id)]).catch(() => {});
+    }
     await idb.put('pdfs', id, { blob, modifiedTime });
     cacheIndex[id] = { modifiedTime, size: blob.size };
     if (blob.converted) cacheIndex[id].conv = blob.converted;

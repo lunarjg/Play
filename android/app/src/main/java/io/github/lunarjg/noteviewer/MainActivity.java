@@ -90,6 +90,8 @@ public class MainActivity extends ComponentActivity {
     private static final String CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.googleusercontent.com; font-src 'self' data: blob:; connect-src 'self' blob: data: https://www.googleapis.com https://oauth2.googleapis.com https://*.googleusercontent.com https://api.github.com https://graph.microsoft.com; worker-src 'self' blob:; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'";
 
     private WebView web;
+    /** Its process is gone (see onRenderProcessGone): the activity is being made again. */
+    private boolean webGone;
     private FrameLayout root;
     private String pendingAuthCallback;
     /** The account the pending consent screen is for ("" = whichever Play services picks). */
@@ -243,6 +245,21 @@ public class MainActivity extends ComponentActivity {
             public void onPageFinished(WebView view, String url) {
                 pushInsets();
             }
+
+            /**
+             * The page's process crashed or ran out of memory (a huge document being converted,
+             * say): start again with a new page instead of the whole app closing. (The page skips
+             * the document it was converting when it comes back.)
+             */
+            @Override
+            public boolean onRenderProcessGone(WebView view, android.webkit.RenderProcessGoneDetail detail) {
+                if (view != web || webGone) return true;
+                webGone = true;
+                root.removeView(web);
+                web.destroy();
+                recreate();
+                return true;
+            }
         });
 
         web.setWebChromeClient(new WebChromeClient() {
@@ -367,7 +384,7 @@ public class MainActivity extends ComponentActivity {
     @Override
     protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
-        web.saveState(outState);
+        if (!webGone) web.saveState(outState);
     }
 
     @Override
@@ -395,7 +412,7 @@ public class MainActivity extends ComponentActivity {
         OneDrive.detach(this); // a sign-in still open answers the next page instead
         Cloud.detach(this);
         if (Cloud.listener == cloudListener) Cloud.listener = null;
-        if (web != null) {
+        if (web != null && !webGone) {
             root.removeView(web);
             web.destroy();
         }
@@ -685,7 +702,7 @@ public class MainActivity extends ComponentActivity {
             // fall through
         }
         String last = uri.getLastPathSegment();
-        return last != null ? last : "document.pdf";
+        return last != null ? last : "document";
     }
 
     // ------------------------------------------------------------------ Google authorization
@@ -1026,7 +1043,7 @@ public class MainActivity extends ComponentActivity {
             }
         }
 
-        /** PDFs shared/opened into the app that the page hasn't imported yet: [{name,url}]. */
+        /** PDFs and Word files shared/opened into the app that the page hasn't imported yet: [{name,type,url}]. */
         @JavascriptInterface
         public String takeShares() {
             JSONArray arr = new JSONArray();
@@ -1043,6 +1060,13 @@ public class MainActivity extends ComponentActivity {
                     JSONObject o = new JSONObject();
                     o.put("index", i);
                     o.put("name", displayName(u));
+                    String type = null;
+                    try {
+                        type = getContentResolver().getType(u);
+                    } catch (Exception ignored) {
+                        // not said
+                    }
+                    if (type != null) o.put("type", type); // (the page checks the file's bytes too)
                     o.put("url", ORIGIN + "/shared/" + i);
                     arr.put(o);
                 } catch (Exception ignored) {

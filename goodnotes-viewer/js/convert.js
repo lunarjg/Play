@@ -20,7 +20,12 @@ const SCALE = 2.5; // picture pixels per CSS pixel (about 240 dpi)
 const MAX_PAGE_PX = 1.4e7; // pixels in one page picture
 const MAX_PAGES = 500;
 const MAX_INPUT = 60 * 1024 * 1024;
-const MAX_UNPACKED = 400 * 1024 * 1024;
+const MAX_UNPACKED = 150 * 1024 * 1024; // (pictures in a document are packed already: real ones stay far below)
+const MAX_ENTRIES = 20000;
+const MAX_XML = 60 * 1024 * 1024; // the document's text, unpacked
+const MAX_PARAGRAPHS = 60000;
+const MAX_FONTS = 6 * 1024 * 1024; // fonts embedded in the document: larger ones are left out (every page carries them)
+const FRAME_CSP = "default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'";
 const W_NS = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
 const PAGE_MARK = '\uE0F1';
 const PAGES_MARK = '\uE0F2';
@@ -34,21 +39,73 @@ export class ConvertError extends Error {
   }
 }
 
-let queue = Promise.resolve();
+const abortError = () => new DOMException('Aborted', 'AbortError');
+const jobs = [];
+let running = null;
 /**
- * A document (Blob) as a PDF Blob. One conversion runs at a time. onProgress(0…1) after each
- * page; signal stops it between pages.
+ * A document (Blob) as a PDF Blob. One conversion runs at a time; one the user waits for goes
+ * first, and stops a background one (opts.background), which the app tries again later.
+ * opts: onProgress(0…1) (0 when it starts, then after each page), signal (stops it between
+ * pages), key (which note version it is, for hurry()), title.
  */
 export function toPdf(blob, fmt, opts = {}) {
-  const run = queue.then(() => convert(blob, fmt, opts));
-  queue = run.catch(() => {});
-  return run;
+  return new Promise((resolve, reject) => {
+    const job = { blob, fmt, opts, resolve, reject, ctrl: new AbortController(), urgent: !opts.background };
+    if (opts.signal) {
+      if (opts.signal.aborted) { reject(abortError()); return; }
+      opts.signal.addEventListener('abort', () => job.ctrl.abort(), { once: true });
+    }
+    if (job.urgent) {
+      jobs.unshift(job);
+      if (running && !running.urgent) running.ctrl.abort();
+    } else jobs.push(job);
+    pump();
+  });
 }
 
-async function convert(blob, fmt, { onProgress, signal, title = '' } = {}) {
+async function pump() {
+  if (running) return;
+  while (jobs.length) {
+    const job = jobs.shift();
+    if (job.ctrl.signal.aborted) { job.reject(abortError()); continue; }
+    running = job;
+    try {
+      job.resolve(await convert(job.blob, job.fmt, { ...job.opts, signal: job.ctrl.signal }));
+    } catch (e) {
+      job.reject(e);
+    }
+    running = null;
+  }
+}
+
+/** The background conversion of `key` (waiting or running) is now one the user waits for. */
+export function hurry(key) {
+  const job = running && running.opts.key === key ? running : jobs.find((j) => j.opts.key === key);
+  if (!job || job.urgent) return;
+  job.urgent = true;
+  if (job !== running) {
+    jobs.splice(jobs.indexOf(job), 1);
+    jobs.unshift(job);
+    if (running && !running.urgent) running.ctrl.abort();
+  }
+}
+
+/** Whatever goes wrong is a ConvertError (shown as is, and not tried again in the background). */
+async function convert(blob, fmt, opts) {
+  try {
+    return await convertNow(blob, fmt, opts);
+  } catch (e) {
+    if (e && (e.convert || e.name === 'AbortError')) throw e;
+    console.warn('conversion failed', e);
+    throw new ConvertError(t('convBroken'));
+  }
+}
+
+async function convertNow(blob, fmt, { onProgress, signal, title = '' } = {}) {
+  if (onProgress) onProgress(0);
   if (fmt !== 'docx') throw new ConvertError(t('convUnsupported'));
   if (blob.size > MAX_INPUT) throw new ConvertError(t('convTooLarge'));
-  const data = await prepareDocx(blob);
+  const { data, fontsOff } = await prepareDocx(blob);
   const frame = document.createElement('iframe');
   // No scripts run in it; the app only lays the document out there and reads where things are.
   frame.setAttribute('sandbox', 'allow-same-origin');
@@ -60,14 +117,17 @@ async function convert(blob, fmt, { onProgress, signal, title = '' } = {}) {
   try {
     const doc = frame.contentDocument;
     doc.open();
-    doc.write('<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0;background:#fff"></body></html>');
+    // (text-size-adjust: the app's own text zoom must not reach the layout: pages are drawn without it)
+    // (and nothing in the document can load anything from the network: only data: pictures and fonts)
+    doc.write('<!doctype html><html style="-webkit-text-size-adjust:none;text-size-adjust:none"><head><meta charset="utf-8">'
+      + `<meta http-equiv="Content-Security-Policy" content="${FRAME_CSP}"></head><body style="margin:0;background:#fff"></body></html>`);
     doc.close();
     const box = doc.createElement('div');
     doc.body.append(box);
     try {
       await renderAsync(data, box, doc.head, {
         inWrapper: false, breakPages: true, ignoreLastRenderedPageBreak: true, experimental: true,
-        useBase64URL: true, renderComments: false, renderChanges: false, renderAltChunks: false,
+        useBase64URL: true, renderComments: false, renderChanges: false, renderAltChunks: false, ignoreFonts: fontsOff,
       });
     } catch (e) {
       console.warn('docx render failed', e);
@@ -81,8 +141,9 @@ async function convert(blob, fmt, { onProgress, signal, title = '' } = {}) {
     const sections = [...doc.querySelectorAll('section.docx')];
     if (!sections.length) throw new ConvertError(t('convBroken'));
     const pages = [];
-    for (const sec of sections) {
-      await layoutSection(doc, sec, pages);
+    const counters = { values: null }; // list numbers run on through the whole document
+    for (let i = 0; i < sections.length; i++) {
+      await layoutSection(doc, sections[i], pages, counters, i === sections.length - 1);
       if (pages.length > MAX_PAGES) throw new ConvertError(t('convTooLarge'));
       stop(signal);
     }
@@ -144,24 +205,89 @@ async function prepareDocx(blob) {
   let zip;
   try { zip = await JSZip.loadAsync(blob); } catch { throw new ConvertError(t('convBroken')); }
   let unpacked = 0;
-  zip.forEach((path, f) => { unpacked += (f._data && f._data.uncompressedSize) || 0; });
-  if (unpacked > MAX_UNPACKED) throw new ConvertError(t('convTooLarge'));
+  let entries = 0;
+  zip.forEach((path, f) => { unpacked += (f._data && f._data.uncompressedSize) || 0; entries++; });
+  if (unpacked > MAX_UNPACKED || entries > MAX_ENTRIES || (await inflatedSize(zip)) > MAX_UNPACKED) throw new ConvertError(t('convTooLarge'));
   if (!zip.file('word/document.xml')) throw new ConvertError(t('convBroken'));
-  const styles = await readStyles(zip);
-  for (const path of Object.keys(zip.files)) {
-    if (!/^word\/(header|footer)\d*\.xml$/i.test(path)) continue;
-    const x = await readXml(zip, path);
-    if (x && markFields(x)) zip.file(path, new XMLSerializer().serializeToString(x));
+  // Only what a Word document is made of goes on (anything else in the file is left out).
+  const out = new JSZip();
+  let xml = 0;
+  let fonts = 0;
+  for (const [path, f] of Object.entries(zip.files)) {
+    if (f.dir || !/^(\[Content_Types\]\.xml$|_rels\/|word\/|docProps\/)/.test(path)) continue;
+    const bytes = await f.async('uint8array');
+    if (/\.(xml|rels)$/i.test(path) && (xml += bytes.length) > MAX_XML) throw new ConvertError(t('convTooLarge'));
+    if (/^word\/fonts\//i.test(path)) fonts += bytes.length;
+    out.file(path, bytes);
   }
-  const body = await readXml(zip, 'word/document.xml');
-  if (body && adjustBody(body, styles)) zip.file('word/document.xml', new XMLSerializer().serializeToString(body));
-  return zip.generateAsync({ type: 'arraybuffer', compression: 'STORE' });
+  const styles = await readStyles(out);
+  for (const path of Object.keys(out.files)) {
+    if (!/^word\/(header|footer)\d*\.xml$/i.test(path)) continue;
+    const x = await readXml(out, path);
+    if (x && markFields(x)) out.file(path, new XMLSerializer().serializeToString(x));
+  }
+  const text = await out.file('word/document.xml').async('string');
+  let paras = 0;
+  for (let i = text.indexOf('<w:p'); i >= 0; i = text.indexOf('<w:p', i + 4)) {
+    const c = text[i + 4];
+    if ((c === ' ' || c === '>' || c === '/') && ++paras > MAX_PARAGRAPHS) throw new ConvertError(t('convTooLarge'));
+  }
+  const body = parseXml(text);
+  if (body && adjustBody(body, styles)) out.file('word/document.xml', new XMLSerializer().serializeToString(body));
+  return { data: await out.generateAsync({ type: 'arraybuffer', compression: 'STORE' }), fontsOff: fonts > MAX_FONTS };
+}
+
+/**
+ * How big the files really are unpacked (the sizes a ZIP states can lie): each one is unpacked by
+ * the browser, counting, and given up once it is over the limit.
+ */
+async function inflatedSize(zip) {
+  if (typeof DecompressionStream !== 'function') return 0;
+  let total = 0;
+  for (const f of Object.values(zip.files)) {
+    const d = f._data;
+    if (f.dir || !d || !d.compressedContent || !d.compression) continue;
+    if (d.compression.magic === '\x00\x00') { total += d.compressedContent.length; continue; }
+    if (d.compression.magic !== '\x08\x00') continue;
+    // fed in small pieces: the browser unpacks each piece it is given at once
+    const ds = new DecompressionStream('deflate-raw');
+    const writer = ds.writable.getWriter();
+    const reader = ds.readable.getReader();
+    let over = false;
+    const counting = (async () => {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) return;
+        total += value.length;
+        if (total > MAX_UNPACKED) {
+          over = true;
+          reader.cancel().catch(() => {}); // (makes the pending write fail: the loop below ends)
+          return;
+        }
+      }
+    })();
+    try {
+      const data = d.compressedContent;
+      for (let o = 0; o < data.length && !over; o += 16384) await writer.write(data.subarray(o, o + 16384));
+      if (!over) await writer.close();
+      await counting;
+    } catch {
+      if (!over) throw new ConvertError(t('convBroken'));
+    } finally {
+      reader.cancel().catch(() => {});
+      writer.abort().catch(() => {});
+    }
+    if (over) return total;
+  }
+  return total;
 }
 
 async function readXml(zip, path) {
   const f = zip.file(path);
-  if (!f) return null;
-  const x = new DOMParser().parseFromString(await f.async('string'), 'application/xml');
+  return f ? parseXml(await f.async('string')) : null;
+}
+function parseXml(text) {
+  const x = new DOMParser().parseFromString(text, 'application/xml');
   return x.getElementsByTagName('parsererror').length ? null : x;
 }
 
@@ -350,11 +476,15 @@ section.docx>header,section.docx>footer{position:absolute;margin:0!important}
 .nv-flow{position:absolute;column-fill:auto;overflow:visible}
 .nv-flow p[class*="heading"],.nv-flow p[class*="title"]{break-after:avoid}
 .nv-flow tr{break-inside:avoid}
+p.nv-cont::before{content:none!important;counter-increment:none!important}
+p.nv-cont{text-indent:0!important}
+.nv-flow>ol{margin-top:12pt}
+.nv-flow>ol::before{content:"";display:block;width:33%;margin:0 0 4pt -40px;border-top:.75pt solid #000}
 `;
 
 const num = (v) => parseFloat(v) || 0;
 
-async function layoutSection(doc, sec, pages) {
+async function layoutSection(doc, sec, pages, counters, lastSection) {
   const win = doc.defaultView;
   if (!doc.getElementById('nv-page-css')) {
     const st = doc.createElement('style');
@@ -390,12 +520,25 @@ async function layoutSection(doc, sec, pages) {
     Object.assign(hf.style, { left: pl + 'px', width: cw + 'px', top: top + 'px' });
   }
   for (const hf of sec.querySelectorAll(':scope > footer')) {
-    Object.assign(hf.style, { left: pl + 'px', width: cw + 'px', top: H - pb + 'px' });
+    // at the footer distance from the bottom edge (docx-preview's negative bottom margin), growing
+    // upwards, but not into the text
+    const dist = Math.max(0, pb + lengthPx(win, hf.style.marginBottom));
+    Object.assign(hf.style, { left: pl + 'px', width: cw + 'px', minHeight: '0', top: H - pb + 'px' });
+    hf.style.top = Math.max(H - pb, H - dist - hf.offsetHeight) + 'px';
+  }
+  // The last section's own columns fill one after the other (Word balances only before a
+  // continuous section break).
+  if (lastSection) {
+    const arts = [...flow.querySelectorAll(':scope > article')];
+    const art = arts[arts.length - 1];
+    if (art && /^[2-9]/.test(win.getComputedStyle(art).columnCount)) art.style.columnFill = 'auto';
   }
   const sr = sec.getBoundingClientRect();
   const fr = flow.getBoundingClientRect();
   const step = cw + gap;
   const colOf = (x) => Math.max(0, Math.floor((x - fr.left + gap / 2) / step));
+  // Too many pages: say so before measuring every line of them.
+  if (pages.length + Math.floor(flow.scrollWidth / step) > MAX_PAGES) throw new ConvertError(t('convTooLarge'));
   // Text, by line, with the column (page) it is in.
   const runs = await textRuns(doc, flow, (r) => colOf(r.left));
   let last = 0;
@@ -404,8 +547,8 @@ async function layoutSection(doc, sec, pages) {
     for (const r of el.getClientRects()) if (r.width || r.height) last = Math.max(last, colOf(r.left + 1));
   }
   // A page element with nothing in it (what is left before a page break at the start of a
-  // paragraph) isn't a page.
-  if (!runs.length && !flow.querySelector('img, svg, table, hr') && pages.length) return;
+  // paragraph) isn't a page, unless the whole document is empty.
+  if (!runs.length && !flow.querySelector('img, svg, table, hr') && !(lastSection && !pages.length)) return;
   const count = last + 1;
   if (pages.length + count > MAX_PAGES) throw new ConvertError(t('convTooLarge'));
   const byPage = new Map();
@@ -419,13 +562,15 @@ async function layoutSection(doc, sec, pages) {
     hf.dataset.nvKey = key;
     hfRuns[key] = await textRuns(doc, hf, () => 0);
   }
-  const units = flowUnits(doc, flow, colOf, fr);
+  const units = flowUnits(doc, flow, colOf, fr, counters);
   const has = (k) => !!sec.querySelector(`:scope > [data-nv-key="${k}"]`);
   const startsSection = sec.dataset.nvFirst === '1';
+  const titlePage = sec.dataset.nvTitle === '1';
   for (let k = 0; k < count; k++) {
     const n = pages.length + 1; // page number in the document
     const pick = (part) => {
-      if (k === 0 && startsSection && has(part + ':first')) return part + ':first';
+      // a section with its own first page: only its first-page header/footer there (none: blank)
+      if (k === 0 && startsSection && titlePage) return has(part + ':first') ? part + ':first' : null;
       if (n % 2 === 0 && has(part + ':even')) return part + ':even';
       return has(part + ':default') ? part + ':default' : null;
     };
@@ -438,6 +583,7 @@ async function layoutSection(doc, sec, pages) {
     const on = [];
     for (let i = 0; i < units.length; i++) if (units[i].k0 <= k && units[i].k1 >= k) on.push(i);
     const slice = on.length ? { units: on.map((i) => units[i]), lead: on[0] > 0, k0: units[on[0]].k0 } : null;
+    if (!slice && pages.length + 1 > MAX_PAGES) throw new ConvertError(t('convTooLarge'));
     pages.push({ sec, flow, w: W, h: H, shift: (k - (slice ? slice.k0 : 0)) * step, fullShift: k * step, show, texts, slice });
   }
 }
@@ -448,14 +594,18 @@ async function layoutSection(doc, sec, pages) {
  * before it (lists number themselves with CSS counters, which would start again on a page drawn
  * from its own blocks).
  */
-function flowUnits(doc, flow, colOf, fr) {
+function flowUnits(doc, flow, colOf, fr, counters) {
   const win = doc.defaultView;
   const rules = counterRules(doc);
-  const values = {};
-  for (const r of rules) if (r.root) for (const [name, v] of r.reset) values[name] = v;
+  if (!counters.values) {
+    counters.values = {};
+    for (const r of rules) if (r.root) for (const [name, v] of r.reset) counters.values[name] = v;
+  }
+  const values = counters.values;
   const apply = (el) => {
+    const cont = el.classList.contains('nv-cont'); // (its ::before is gone: no number of its own)
     for (const r of rules) {
-      if (r.root || !el.matches(r.sel)) continue;
+      if (r.root || (r.pseudo && cont) || !el.matches(r.sel)) continue;
       for (const [name, v] of r.reset) values[name] = v;
       for (const [name, v] of r.inc) values[name] = (values[name] || 0) + v;
       for (const [name, v] of r.set) values[name] = v;
@@ -511,7 +661,7 @@ function counterRules(doc) {
       const root = /^:root$|^html$/i.test(r.selectorText.trim());
       const sel = r.selectorText.replace(/::?before|::?after|::?marker/g, '');
       try { if (!root) doc.body.matches(sel); } catch { continue; }
-      rules.push({ sel, root, reset, inc, set });
+      rules.push({ sel, root, reset, inc, set, pseudo: sel !== r.selectorText });
     }
   }
   doc.__nvCounters = rules;
@@ -533,15 +683,17 @@ function pageSection(pg) {
       into = parent ? f.appendChild(parent.cloneNode(false)) : f;
     }
     const el = u.el.cloneNode(true);
-    if (i === 0 && slice.lead) {
-      // the space above the first block on its first page, and the list numbers so far
-      const h = u.top - u.mt;
-      const spacer = (u.el.ownerDocument).createElement('div');
+    if (i === 0) el.style.breakBefore = 'auto'; // it starts this page already
+    const sets = i === 0 ? Object.entries(u.counters).map(([name, v]) => name + ' ' + v).join(' ') : '';
+    if (i === 0 && (slice.lead || sets)) {
+      // the list numbers so far (they go on across pages and sections), and the space above the
+      // first block when it started on an earlier page
+      const h = slice.lead ? u.top - u.mt : 0;
+      const spacer = u.el.ownerDocument.createElement('div');
       spacer.style.height = Math.max(0, h) + 'px';
-      const sets = Object.entries(u.counters).map(([name, v]) => name + ' ' + v).join(' ');
       if (sets) spacer.style.counterSet = sets;
       into.append(spacer);
-      if (h < 0.5) el.style.marginTop = '0';
+      if (slice.lead && h < 0.5) el.style.marginTop = '0';
     }
     into.append(el);
   });
@@ -640,7 +792,7 @@ async function drawPage(canvas, pg, html, css, shift, n, total) {
   const pageCss = `.nv-flow{transform:translateX(-${shift}px)}[data-nv-key]{display:none!important}${only ? only + '{display:block!important}' : ''}`;
   const body = html.split(PAGE_MARK).join(String(n)).split(PAGES_MARK).join(String(total));
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><foreignObject x="0" y="0" width="${w}" height="${h}">`
-    + `<div xmlns="http://www.w3.org/1999/xhtml" style="width:${w}px;height:${h}px;overflow:hidden;background:#fff"><style>${escXml(css + pageCss)}</style>${body}</div></foreignObject></svg>`;
+    + `<div xmlns="http://www.w3.org/1999/xhtml" style="width:${w}px;height:${h}px;overflow:hidden;background:#fff;-webkit-text-size-adjust:none;text-size-adjust:none"><style>${escXml(css + pageCss)}</style>${body}</div></foreignObject></svg>`;
   const img = new Image();
   img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   try {
@@ -771,7 +923,8 @@ function textFont(pdf) {
 function textOps(pg, n, total) {
   const ops = [pushGraphicsState(), beginText(), setTextRenderingMode(3)];
   for (const r of pg.texts) {
-    const str = r.t.split(PAGE_MARK).join(String(n)).split(PAGES_MARK).join(String(total)).replace(/\s+$/, '');
+    // (a space at the end stays: it is what separates this run from the next one in search)
+    const str = r.t.split(PAGE_MARK).join(String(n)).split(PAGES_MARK).join(String(total));
     const codes = [];
     for (const ch of str) {
       const c = ch.codePointAt(0);

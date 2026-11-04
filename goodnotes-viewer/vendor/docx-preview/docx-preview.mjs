@@ -5,7 +5,8 @@
  * Copyright Volodymyr Baydalka
  *
  * Modified for Note Viewer (2026): JSZip import path, tab stops measured at 0 ms,
- * all header/footer variants rendered and marked (data-nv-hf / data-nv-first),
+ * all header/footer variants rendered and marked (data-nv-hf / data-nv-first / data-nv-title),
+ * nodes created in the document being rendered into, split paragraphs marked nv-cont,
  * source map comment removed. See PATCHES.md.
  */
 import JSZip from '../jszip/jszip.mjs'; // Note Viewer: see PATCHES.md
@@ -2871,21 +2872,23 @@ var ns;
     ns["svg"] = "http://www.w3.org/2000/svg";
     ns["mathML"] = "http://www.w3.org/1998/Math/MathML";
 })(ns || (ns = {}));
+// Note Viewer: nodes are made in the document being rendered into (see PATCHES.md).
+let nvDocument = null;
 function h(elem) {
     if (isString(elem))
-        return document.createTextNode(elem);
-    if (elem instanceof Node)
+        return (nvDocument || document).createTextNode(elem);
+    if (elem instanceof Node || (elem && typeof elem.nodeType === "number")) // Note Viewer: nodes of the frame too
         return elem;
     const { ns, tagName, className, style, children, ...props } = elem;
     if (tagName === "#fragment") {
-        const res = document.createDocumentFragment();
+        const res = (nvDocument || document).createDocumentFragment();
         if (children)
             children.forEach(c => res.appendChild(h(c)));
         return res;
     }
     if (tagName === "#comment")
-        return document.createComment(children ? children[0] : '');
-    const result = (ns ? document.createElementNS(ns, tagName) : document.createElement(tagName));
+        return (nvDocument || document).createComment(children ? children[0] : '');
+    const result = (ns ? (nvDocument || document).createElementNS(ns, tagName) : (nvDocument || document).createElement(tagName));
     if (className)
         result.setAttribute("class", className);
     if (style) {
@@ -3168,6 +3171,7 @@ class HtmlRenderer {
         // Note Viewer: every variant that can show (first page, even pages, the rest), each marked
         // with data-nv-hf, so the app's own page breaking picks one per page (see PATCHES.md).
         into.dataset.nvFirst = firstOfSection ? "1" : "";
+        into.dataset.nvTitle = props.titlePage ? "1" : "";
         const picks = [
             props.titlePage ? refs.find(x => x.type == "first") : null,
             evenAndOddHeaders ? refs.find(x => x.type == "even") : null,
@@ -3250,7 +3254,7 @@ class HtmlRenderer {
                     let splitRun = rBreakIndex < breakRun.children.length - 1;
                     if (pBreakIndex < p.children.length - 1 || splitRun) {
                         var children = elem.children;
-                        var newParagraph = { ...elem, children: children.slice(pBreakIndex) };
+                        var newParagraph = { ...elem, children: children.slice(pBreakIndex), nvContinued: true }; // Note Viewer: the rest of the same paragraph
                         elem.children = children.slice(0, pBreakIndex);
                         current.elements.push(newParagraph);
                         if (splitRun) {
@@ -3548,6 +3552,8 @@ section.${c}>footer { z-index: 1; }
         if (numbering) {
             result.classList.add(this.numberingClass(numbering.id, numbering.level));
         }
+        if (elem.nvContinued)
+            result.classList.add("nv-cont"); // Note Viewer: no second list number (see PATCHES.md)
         return result;
     }
     renderHyperlink(elem) {
@@ -4004,6 +4010,7 @@ async function renderDocument(document, userOptions) {
     return await renderer.render(document, ops);
 }
 async function renderAsync(data, bodyContainer, styleContainer, userOptions) {
+    nvDocument = bodyContainer.ownerDocument; // Note Viewer
     const doc = await parseAsync(data, userOptions);
     const nodes = await renderDocument(doc, userOptions);
     styleContainer ?? (styleContainer = bodyContainer);

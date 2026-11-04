@@ -308,11 +308,18 @@ body.scrolled .hdr { background: var(--bar); -webkit-backdrop-filter: blur(18px)
 .item .menubtn .ic { width: 20px; height: 20px; }
 .item.folder .name { pointer-events: none; }
 .item .meta { font-size: 12px; color: var(--text2); margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* a Word document shown as a PDF */
+/* a Word document shown as a PDF: a tag on the cover (grid), in the date line (list) */
 .item .fmttag {
-  display: inline-block; margin-right: 5px; padding: 0 5px; border-radius: 4px; vertical-align: 1px;
-  background: var(--fill); color: var(--text2); font-size: 10.5px; font-weight: 700; line-height: 16px;
+  display: none; margin-right: 1px; padding: 0 5px; border-radius: 4px; vertical-align: 1px;
+  background: var(--fill); color: var(--text); font-size: 10.5px; font-weight: 700; line-height: 16px;
 }
+.items.list .item .fmttag { display: inline-block; }
+.fmtbadge {
+  position: absolute; top: 8px; right: 8px; z-index: 1; padding: 1px 6px; border-radius: 6px;
+  background: var(--surface); color: var(--text); box-shadow: 0 1px 4px rgba(0, 0, 0, .2);
+  font-size: 10.5px; font-weight: 700; line-height: 15px;
+}
+.items.list .fmtbadge { display: none; }
 .item .pagecount:not(:empty)::before { content: " · "; }
 .newdot { width: 8px; height: 8px; border-radius: 50%; background: var(--marker); box-shadow: 0 0 0 2px var(--bg); flex: none; margin-top: 5px; }
 .items:not(.list) .newdot { display: none; }
@@ -397,7 +404,7 @@ button.glist-row:active, a.glist-row:active, label.glist-row:active { background
 .glist-row .pill-btn { min-height: 40px; }
 .ocrbusy .textbtn { min-height: 44px; }
 /* Korean: break lines between words, not inside them. */
-:lang(ko) .ocrbusy span, :lang(ko) .glist-label, :lang(ko) .glist-label small, :lang(ko) #toast span, :lang(ko) .sr-ocr, :lang(ko) .autotoc-note, :lang(ko) .outline .glist-label { word-break: keep-all; }
+:lang(ko) .vloading .empty p, :lang(ko) .ocrbusy span, :lang(ko) .glist-label, :lang(ko) .glist-label small, :lang(ko) #toast span, :lang(ko) .sr-ocr, :lang(ko) .autotoc-note, :lang(ko) .outline .glist-label { word-break: keep-all; }
 .autotoc-note { color: var(--text); }
 @media (min-width: 700px) { .autotoc-note { max-width: 720px; margin-left: auto; margin-right: auto; } }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -780,7 +787,7 @@ button.glist-row:active, a.glist-row:active, label.glist-row:active { background
 .selmark .ic { width: 16px; height: 16px; stroke-width: 3; }
 body.selecting .selmark { display: grid; }
 body.selecting .item.sel .selmark { background: var(--accent-fill); color: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .25); }
-body.selecting .item .menubtn, body.selecting .item .badge, body.selecting .item .newtag { visibility: hidden; }
+body.selecting .item .menubtn, body.selecting .item .badge, body.selecting .item .newtag, body.selecting .item .fmtbadge { visibility: hidden; }
 body.selecting .item.doc:not(.sel) .thumb { opacity: .7; }
 body.selecting .item.folder .selmark { display: none; } /* folders open instead of being selected */
 .items.list .selmark { bottom: -4px; right: -6px; width: 20px; height: 20px; }
