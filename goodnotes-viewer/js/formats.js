@@ -24,13 +24,14 @@ export const converted = (f) => !!(f && f.fmt && f.fmt !== 'pdf');
 /**
  * What a file really is, from its first bytes: 'pdf', 'hwpx' (a ZIP that starts with Hangul's
  * "mimetype" entry), 'docx' (any other ZIP), 'cfb' (a compound file: an older Hangul file, or an
- * older Office one) or null.
+ * older Office one), 'hwp3' (a Hangul file older than HWP 5.0, which can't be read) or null.
  */
 export async function sniff(blob) {
   let head;
   try { head = new Uint8Array(await blob.slice(0, 4096).arrayBuffer()); } catch { return null; }
   const text = String.fromCharCode(...head.subarray(0, 1024));
   if (text.includes('%PDF-')) return 'pdf';
+  if (text.startsWith('HWP Document File')) return 'hwp3';
   if (head[0] === 0x50 && head[1] === 0x4b && head[2] === 0x03 && head[3] === 0x04) {
     // the first entry's name and (stored) content, after its extra field
     const nameLen = head[26] | (head[27] << 8);
@@ -46,8 +47,11 @@ export async function sniff(blob) {
   if ([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1].every((b, i) => head[i] === b)) return 'cfb';
   return null;
 }
-/** Older Office files are compound files too: a compound file is an .hwp unless its name says otherwise. */
-export const cfbFormat = (name) => (/\.(doc|dot|xls|xlt|ppt|pps|pot|msg|msi|vsd|pub|mpp)$/i.test(name || '') ? null : 'hwp');
+/**
+ * Older Office files (and password-protected newer ones, Hancom's sheets and slides) are compound
+ * files too: a compound file is an .hwp unless its name says otherwise.
+ */
+export const cfbFormat = (name) => (/\.(doc|dot|xls|xlt|ppt|pps|pot|msg|msi|vsd|pub|mpp|docx|xlsx|pptx|cell|show|nxl|hwt|hwdt)$/i.test(name || '') ? null : 'hwp');
 /** Types a cloud gives files it doesn't know (a Hangul file is found by its name then). */
 const GENERIC_TYPES = ['application/octet-stream', 'application/zip', 'application/x-zip-compressed'];
 /** Google Drive types listed in note folders. */

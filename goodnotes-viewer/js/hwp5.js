@@ -11,7 +11,7 @@
 
 import { openCfb } from './cfb.js';
 
-/** Why a document can't be read: 'locked' (password, distribution or DRM), 'broken', 'tooLarge'. */
+/** Why a document can't be read: 'locked' (password, distribution or DRM), 'old' (HWP 3.x or older), 'broken', 'tooLarge'. */
 export class HwpError extends Error {
   constructor(kind) {
     super('hwp: ' + kind);
@@ -164,6 +164,8 @@ export async function readHwp(bytes, limits = {}) {
     maxPicture: limits.maxPicture || 30 * 1024 * 1024,
     paras: 0, maxParas: limits.maxParagraphs || 60000, chars: 0, maxChars: limits.maxText || 2e6,
   };
+  // (HWP 3.x and older files aren't compound files: they start with the signature itself)
+  if (bytes.length >= 17 && String.fromCharCode(...bytes.subarray(0, 17)) === 'HWP Document File') throw new HwpError('old');
   let cfb;
   try { cfb = openCfb(bytes); } catch { throw broken(); }
   if (typeof DecompressionStream === 'undefined') throw broken(); // (a WebView too old to unpack)
@@ -379,8 +381,9 @@ function headerXml(info, budget) {
     chars.append(x.el('charPr', { id: i, height: c.size, textColor: colorOf(c.text) || '#000000', shadeColor: colorOf(c.shade) },
       per('fontRef', c.faces), per('ratio', c.ratio), per('spacing', c.spacing), per('relSz', c.rel),
       c.prop & 2 ? x.el('bold') : null, c.prop & 1 ? x.el('italic') : null,
-      ul ? x.el('underline', { type: ul === 1 ? 'BOTTOM' : 'TOP' }) : null,
-      (c.prop >> 18) & 7 ? x.el('strikeout', { shape: 'SOLID' }) : null,
+      ul === 1 || ul === 3 ? x.el('underline', { type: ul === 1 ? 'BOTTOM' : 'TOP' }) : null,
+      // (a line through the middle: kind 2 of the underline, or a strike-through)
+      (c.prop >> 18) & 7 || ul === 2 ? x.el('strikeout', { shape: 'SOLID' }) : null,
       c.prop & (1 << 15) ? x.el('supscript') : null, c.prop & (1 << 16) ? x.el('subscript') : null));
   });
   const nums = x.el('numberings');
@@ -514,7 +517,7 @@ class SectionWriter {
     // controls of a paragraph with no text record (a section's first one, an empty table line…)
     for (; ci < ctrls.length; ci++) {
       const id = ctrlId(ctrls[ci]);
-      if (id === 'secd' || id === 'cold' || id === 'head' || id === 'foot' || id === 'pgnp' || id === 'nwno') for (const e of this.ctrl(ctrls[ci])) run.append(e);
+      if (id === 'secd' || id === 'cold' || id === 'head' || id === 'foot' || id === 'pgnp' || id === 'nwno' || id === 'pghd') for (const e of this.ctrl(ctrls[ci])) run.append(e);
     }
     return p;
   }
@@ -527,12 +530,18 @@ class SectionWriter {
     switch (id) {
       case 'secd': return [this.secPr(rec, r)];
       case 'cold': {
+        // (equal widths: the gap, then the rest of the properties; unequal ones: the rest of the
+        // properties, then each column's width and gap)
         const prop = r.u16();
-        const gap = r.u16();
         const same = (prop >> 12) & 1;
         const count = Math.max(1, (prop >> 2) & 255);
-        if (!same) r.skip(2 * count);
-        r.u16();
+        let gap = 0;
+        if (count < 2 || same) { gap = r.u16(); r.u16(); } else {
+          r.u16();
+          r.u16();
+          gap = r.u16();
+          r.skip(4 * (count - 1));
+        }
         const line = border(r);
         return [x.el('ctrl', null, x.el('colPr', { colCount: count, sameGap: gap }, line.type !== 'NONE' ? x.el('colLine', line) : null))];
       }
@@ -561,6 +570,12 @@ class SectionWriter {
         const side = r.u16();
         const pos = ['NONE', 'TOP_LEFT', 'TOP_CENTER', 'TOP_RIGHT', 'BOTTOM_LEFT', 'BOTTOM_CENTER', 'BOTTOM_RIGHT', 'OUTSIDE_TOP', 'OUTSIDE_BOTTOM', 'INSIDE_TOP', 'INSIDE_BOTTOM'][(prop >> 8) & 15] || 'NONE';
         return [x.el('ctrl', null, x.el('pageNum', { pos, formatType: numFmt(prop & 255), sideChar: side >= 32 ? unmark(String.fromCharCode(side)) : '' }))];
+      }
+      case 'pghd': {
+        const prop = r.u32();
+        return [x.el('ctrl', null, x.el('pageHiding', {
+          hideHeader: prop & 1, hideFooter: (prop >> 1) & 1, hideMasterPage: (prop >> 2) & 1, hideBorder: (prop >> 3) & 1, hideFill: (prop >> 4) & 1, hidePageNum: (prop >> 5) & 1,
+        }))];
       }
       case 'tdut': {
         const main = r.str(1000);
@@ -702,7 +717,7 @@ class SectionWriter {
       const cbf = cr.u16();
       if (row >= 2000 || col >= 200) continue;
       const tc = x.el('tc', { borderFillIDRef: cbf, hasMargin: 1 },
-        x.el('subList', { vertAlign: VALIGN[(prop >> 5) & 3] || 'TOP' }, ...this.list(cell.paras)),
+        x.el('subList', { vertAlign: VALIGN[(prop >> 5) & 3] || 'TOP', textDirection: prop & 7 ? 'VERTICAL' : 'HORIZONTAL' }, ...this.list(cell.paras)),
         x.el('cellAddr', { colAddr: col, rowAddr: row }), x.el('cellSpan', { colSpan: Math.max(1, cs), rowSpan: Math.max(1, rs) }),
         x.el('cellSz', { width: w, height: h }), x.el('cellMargin', m));
       if (!rows.has(row)) rows.set(row, []);
@@ -798,7 +813,8 @@ class SectionWriter {
         kr.skip(3);
         const bin = kr.u16();
         el.append(x.el('img', { binaryItemIDRef: bin }), x.el('inMargin', im));
-        if ((bp & 63) && bw > 0) el.append(x.el('lineShape', { style: 'SOLID', width: bw, color: colorOf(bc) || '#000000' }));
+        // (a frame of width 0 is drawn as a hairline)
+        if (bp & 63) el.append(x.el('lineShape', { style: 'SOLID', width: Math.max(28, bw), color: colorOf(bc) || '#000000' }));
       }
     }
     // a text box (글상자)

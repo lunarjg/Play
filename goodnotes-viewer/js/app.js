@@ -816,7 +816,12 @@ function migrateOneDrive() {
       if (f && typeof f === 'object' && id.startsWith('od:')) files[id] = { ...f, source: 'onedrive', rid: f.od || id.slice(3), croot: f.odRoot };
     }
     // (read in full at the next look: the old one kept no changes cursor of this store's kind)
-    if (!cloudLibrary.set('onedrive', { ...cur, sig: String(old.sig || ''), acct: String(old.acct || ''), folders, files, link: '', fullAt: 0, checkedAt: 0, errors: {}, pending: {} })) return;
+    // (and the notes 1.18 was still waiting to see gone: their offline copies stay too)
+    const pending = {};
+    for (const [id, f] of Object.entries(old.pending && typeof old.pending === 'object' ? old.pending : {})) {
+      if (f && typeof f === 'object' && id.startsWith('od:')) pending[id] = { ...f, source: 'onedrive', rid: f.od || id.slice(3), croot: f.odRoot };
+    }
+    if (!cloudLibrary.set('onedrive', { ...cur, sig: String(old.sig || ''), acct: String(old.acct || ''), folders, files, link: '', fullAt: 0, checkedAt: 0, errors: {}, pending, truncated: !!old.truncated })) return;
   }
   settings.clouds = clouds;
   delete settings.odFolders;
@@ -2942,6 +2947,7 @@ async function importFiles(fileList) {
   let replaced = 0;
   const failed = [];
   let failMsg = '';
+  let oldHwp = ''; // (a Hangul file older than HWP 5.0 that was left out: said by name)
   const startedAt = location.hash;
   for (let file of fileList) {
     // What the file really is (a shared file may come without a type, a name or the right one).
@@ -2951,7 +2957,10 @@ async function importFiles(fileList) {
     // type; a shared one may have neither)
     const fmt = kind === 'hwpx' || kind === 'docx' ? zipFormat(kind, file.name, file.type) : kind === 'cfb' ? cfbFormat(file.name) : null;
     const word = !!fmt && (fmt === 'hwpx' || fmt === 'hwp' || formatOf(file.name) === 'docx' || file.type === DOCX_TYPE || !OTHER_ZIP.test(file.name));
-    if (kind !== 'pdf' && !word) continue;
+    if (kind !== 'pdf' && !word) {
+      if (kind === 'hwp3' && !oldHwp) oldHwp = baseName(file.name) || file.name || '';
+      continue;
+    }
     const name = baseName(file.name);
     if (word) {
       const say = (p) => toast(t('convertingNamePct', { name, pct: Math.round(p * 100) }), { duration: 10 * 60_000 });
@@ -2985,7 +2994,7 @@ async function importFiles(fileList) {
     last = id;
   }
   if (failed.length) toast(failed.length === 1 && !last ? failMsg : t('convFailedSome', { name: failed.join(', ') }), { duration: 6000 });
-  if (!last) { if (!failed.length) toast(t('onlyPdf')); return; }
+  if (!last) { if (!failed.length) toast(oldHwp ? t('oldHwp3', { name: oldHwp }) : t('onlyPdf'), oldHwp ? { duration: 6000 } : undefined); return; }
   if (!failed.length) toast(replaced ? t('sameNameUpdated') : t('imported'));
   if (replaced && viewer.isOpen && viewer.meta && viewer.meta.id === last) reloadOpenDoc();
   else if (location.hash !== startedAt) {

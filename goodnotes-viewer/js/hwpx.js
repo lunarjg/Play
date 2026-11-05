@@ -127,6 +127,8 @@ const pageMark = (fmt) => {
 /** Too much to lay out (convert.js says so). */
 /** All the pictures placed in a document, in data: URL characters (about 36 MB of pictures). */
 const MAX_PLACED = 48e6;
+/** Bullets in symbol fonts (Wingdings and the like, stored as U+F0xx) as the characters they draw. */
+const SYMBOL_BULLETS = { 0x6c: '●', 0x6e: '■', 0x6f: '□', 0x71: '❑', 0x75: '◆', 0xa7: '▪', 0xa8: '◻', 0xd8: '➢', 0xfc: '✔', 0x9f: '•', 0xb7: '•' };
 /** How deep objects go inside each other (tables, text boxes, groups), and table cells in all. */
 const MAX_DEPTH = 12;
 /** Elements copied onto pages (headers, footers, backgrounds), and objects behind/in front of the text. */
@@ -224,11 +226,15 @@ function paraCss(pp) {
   const left = val('left');
   if (indent < 0) css.push(`padding-left:${px(left - indent).toFixed(2)}px`, `text-indent:${px(indent).toFixed(2)}px`);
   else css.push(`padding-left:${px(left).toFixed(2)}px`, `text-indent:${px(indent).toFixed(2)}px`);
-  css.push(`padding-right:${px(val('right')).toFixed(2)}px`, `margin-top:${px(val('prev')).toFixed(2)}px`, `margin-bottom:${px(val('next')).toFixed(2)}px`);
+  css.push(`padding-right:${px(val('right')).toFixed(2)}px`, `--hw-prev:${px(val('prev')).toFixed(2)}px`, `--hw-next:${px(val('next')).toFixed(2)}px`,
+    'margin-top:var(--hw-prev)', 'margin-bottom:var(--hw-next)');
   const ls = sub(pp, 'lineSpacing');
   const type = attr(ls, 'type', 'PERCENT');
   const v = num(ls, 'value', 160);
-  if (type === 'PERCENT') css.push(`line-height:${(Math.max(50, Math.min(500, v)) / 100).toFixed(3)}`);
+  if (type === 'PERCENT') {
+    const lh = Math.max(50, Math.min(500, v)) / 100;
+    css.push(`line-height:${lh.toFixed(3)}`, `--hw-lead:${(Math.max(0, lh - 1) / 2).toFixed(3)}em`);
+  }
   else if (type === 'FIXED') css.push(`line-height:${px(v).toFixed(2)}px`);
   else if (type === 'BETWEEN_LINES') css.push(`line-height:calc(1.2em + ${px(v).toFixed(2)}px)`);
   else if (type === 'AT_LEAST') css.push(`line-height:max(1.2em,${px(v).toFixed(2)}px)`);
@@ -271,6 +277,10 @@ function styleSheet(h) {
     '.hw-p>span{white-space:pre-wrap}',
     '.hw-tbl{border-collapse:collapse;table-layout:fixed;empty-cells:show}',
     '.hw-tbl td{vertical-align:top;box-sizing:border-box;overflow-wrap:anywhere}',
+    // (in a cell, no line spacing above the first line or below the last one, as in Hangul)
+    '.hw-tbl td>.hw-p:first-child{margin-top:calc(var(--hw-prev,0px) - var(--hw-lead,0em))}',
+    '.hw-tbl td>.hw-p:last-child{margin-bottom:calc(var(--hw-next,0px) - var(--hw-lead,0em))}',
+    '.hw-vert{writing-mode:vertical-rl;text-orientation:upright;display:inline-block;text-align:left}',
     '.hw-obj{display:inline-block;position:relative;vertical-align:bottom;box-sizing:border-box}',
     '.hw-block{display:block}',
     'table.hw-block,table.hw-obj{display:table}',
@@ -635,6 +645,7 @@ class Builder {
     // the page number (쪽 번호 매기기): a line in the footer or header area of this page
     let num = null;
     const numTop = !!this.pageNum && /^TOP/.test(this.pageNum.pos);
+    if (this.pageNum) s.dataset.nvNumIn = numTop ? 'header' : 'footer'; // (for 감추기: where the number is)
     if (this.pageNum) {
       const pos = this.pageNum.pos;
       num = this.el('div', 'hw-p', `text-align:${/LEFT/.test(pos) ? 'left' : /RIGHT/.test(pos) ? 'right' : 'center'};font-size:10pt`);
@@ -789,7 +800,7 @@ class Builder {
     if (type === 'BULLET') {
       const bl = this.h.bullets.get(attr(hd, 'idRef'));
       const ch = attr(bl, 'char', '•').slice(0, 4);
-      return { text: /[\uF000-\uF0FF]/.test(ch) || !ch ? '•' : ch };
+      return { text: !ch ? '•' : /[\uF000-\uF0FF]/.test(ch) ? SYMBOL_BULLETS[ch.charCodeAt(0) & 0xff] || '•' : ch };
     }
     const id = type === 'OUTLINE' ? this.outline || attr(hd, 'idRef') : attr(hd, 'idRef');
     const nb = this.h.numberings.get(id);
@@ -878,10 +889,22 @@ class Builder {
           nodes.push(...tmp.childNodes);
           const type = { BOTH: 'default', EVEN: 'even', ODD: 'default' }[attr(x, 'applyPageType', 'BOTH')] || 'default';
           const list = x.localName === 'header' ? this.headers : this.footers;
+          // A header that starts after text on this page part shows from the page it is on (as
+          // in Hangul), not on the pages before it: convert.js finds that page.
+          if (!inCell && !list.length && [...this.page.querySelectorAll(':scope > article')].some((a) => a.childNodes.length)) {
+            div.dataset.nvHfFrom = (div.dataset.nvHfFrom || '') + x.localName[0];
+          }
           const at = list.findIndex((p) => p.type === type);
           if (at >= 0) list[at] = { type, nodes }; else list.push({ type, nodes });
           // only odd pages: even ones get an empty one
           if (attr(x, 'applyPageType') === 'ODD' && !list.some((p) => p.type === 'even')) list.push({ type: 'even', nodes: [] });
+          break;
+        }
+        case 'pageHiding': {
+          // (감추기: on the page this paragraph is on; convert.js finds the page)
+          const what = (on(x, 'hideHeader') ? 'h' : '') + (on(x, 'hideFooter') ? 'f' : '') + (on(x, 'hidePageNum') ? 'n' : '')
+            + (on(x, 'hideBorder') || on(x, 'hideFill') ? 'b' : '');
+          if (what && !inCell) div.dataset.nvHide = what;
           break;
         }
         case 'pageNum':
@@ -893,7 +916,9 @@ class Builder {
             // 새 번호로 시작: the page numbers start again from here
             if (attr(x, 'numType', 'PAGE') === 'PAGE' && !inCell) div.dataset.nvPageNo = String(Math.max(1, Math.min(1e6, num(x, 'num', 1))));
           } else if (attr(x, 'numType') === 'PAGE') div.append(this.mark(attr(kid(x, 'autoNumFormat'), 'type', 'DIGIT')));
-          else {
+          else if (/^(FOOTNOTE|ENDNOTE)$/.test(attr(x, 'numType'))) {
+            // (a note's own number: the note is labelled once, when it is put together)
+          } else {
             // a picture's, table's or equation's number (in its caption)
             const s = this.el('span');
             s.textContent = formatNumber(Math.max(0, Math.min(1e6, num(x, 'num', 0))), attr(kid(x, 'autoNumFormat'), 'type', 'DIGIT'));
@@ -1013,7 +1038,7 @@ class Builder {
     const gap = Math.max(0, Math.min(200, px(num(c, 'gap', 850))));
     const box = this.el('div');
     await this.subList(kid(c, 'subList'), box);
-    if (node.tagName === 'TABLE') {
+    if (node.tagName === 'TABLE' && (side === 'TOP' || side === 'BOTTOM')) {
       // (a table's own caption: the table still splits across pages)
       const cap = this.el('caption', '', `caption-side:${side === 'TOP' ? 'top' : 'bottom'};padding:${side === 'TOP' ? `0 0 ${gap}px` : `${gap}px 0 0`}`);
       cap.append(...box.childNodes);
@@ -1021,7 +1046,7 @@ class Builder {
       return node;
     }
     const wrap = this.el('div', '', `width:${f.w}px`);
-    node.style.display = 'block';
+    node.style.display = node.tagName === 'TABLE' ? 'table' : 'block';
     if (side === 'LEFT' || side === 'RIGHT') {
       const w = Math.max(10, Math.min(2000, px(num(c, 'width', 8504))));
       wrap.style.cssText = `display:inline-flex;align-items:flex-start;gap:${gap}px;width:${f.w + gap + w}px`;
@@ -1147,7 +1172,13 @@ class Builder {
           + `padding:${px(num(m, 'top', 141)).toFixed(2)}px ${px(num(m, 'right', 510)).toFixed(2)}px ${px(num(m, 'bottom', 141)).toFixed(2)}px ${px(num(m, 'left', 510)).toFixed(2)}px`;
         const bg = await this.imgFill(bf);
         if (bg) { td.style.backgroundImage = `url("${bg}")`; td.style.backgroundSize = '100% 100%'; }
-        await this.subList(list, td);
+        if (attr(list, 'textDirection', 'HORIZONTAL') === 'VERTICAL') {
+          // (세로쓰기: the cell's text set top to bottom, in the middle of the cell)
+          const v = this.el('div', 'hw-vert');
+          await this.subList(list, v);
+          td.style.textAlign = 'center';
+          td.append(v);
+        } else await this.subList(list, td);
         row.append(td);
       }
       table.append(row);

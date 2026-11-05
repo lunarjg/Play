@@ -129,7 +129,7 @@ async function convert(blob, fmt, opts) {
 async function convertNow(blob, fmt, { onProgress, signal, title = '' } = {}) {
   if (onProgress) onProgress(0);
   if (blob.size > MAX_INPUT) throw new ConvertError(t('convTooLarge'));
-  const prep = fmt === 'docx' ? await prepareDocx(blob) : fmt === 'hwpx' ? await prepareHwpx(blob) : fmt === 'hwp' ? await prepareHwp(blob) : null;
+  const prep = fmt === 'docx' ? await prepareDocx(blob) : fmt === 'hwpx' ? await prepareHwpx(blob) : fmt === 'hwp' ? await prepareHwp(blob, title) : null;
   if (!prep) throw new ConvertError(t('convUnsupported'));
   const frame = document.createElement('iframe');
   // No scripts run in it; the app only lays the document out there and reads where things are.
@@ -340,7 +340,10 @@ function owpml(header, sections, bytesOf) {
         try {
           const bytes = await bytesOf(id);
           if (!bytes || bytes.length > MAX_PICTURE || (picBytes += bytes.length) > MAX_PICTURES) return null;
-          if ((picPixels += picturePixels(bytes)) > MAX_PIXELS_ALL) return null;
+          // (only pictures that are drawn count: one refused for its own size takes nothing)
+          const n = picturePixels(bytes);
+          if (!(n > 0) || n > MAX_PIXELS_ONE || picPixels + n > MAX_PIXELS_ALL) return null;
+          picPixels += n;
           return pictureUrl(bytes);
         } catch { return null; }
       })());
@@ -351,13 +354,14 @@ function owpml(header, sections, bytesOf) {
 }
 
 /** An older Hangul document (HWP 5.0): read by hwp5.js into HWPX's terms. */
-async function prepareHwp(blob) {
+async function prepareHwp(blob, title) {
   let doc;
   try {
     doc = await readHwp(new Uint8Array(await blob.arrayBuffer()), {
       maxUnpacked: MAX_UNPACKED, maxParagraphs: MAX_PARAGRAPHS, maxText: MAX_TEXT, maxPicture: MAX_PICTURE, maxElements: MAX_ELEMENTS,
     });
   } catch (e) {
+    if (e instanceof HwpError && e.kind === 'old') throw new ConvertError(t('oldHwp3', { name: String(title || '').replace(/\.hwp$/i, '') }));
     if (e instanceof HwpError) throw new ConvertError(t(e.kind === 'locked' ? 'convLocked' : e.kind === 'tooLarge' ? 'convTooLarge' : 'convBroken'));
     throw e;
   }
@@ -381,7 +385,8 @@ async function prepareDocx(blob) {
     // (a picture too big to decode on a phone, or past what all of them may take: left out)
     if (/^word\/media\//i.test(path)) {
       const n = picturePixels(bytes);
-      if (n > MAX_PIXELS_ONE || (pixels += n) > MAX_PIXELS_ALL) { out.file(path, BLANK_PNG); continue; }
+      if (n > MAX_PIXELS_ONE || pixels + n > MAX_PIXELS_ALL) { out.file(path, BLANK_PNG); continue; }
+      pixels += n;
     }
     // (everything the document's text parts hold becomes an element on the page: counted, as a
     // small packed file can hold millions of empty runs)
@@ -800,6 +805,18 @@ async function layoutSection(doc, sec, pages, counters, lastSection) {
     const r = m.getClientRects()[0];
     if (r) restarts.set(colOf(r.left + 1), Math.max(1, Number(m.dataset.nvPageNo) || 1));
   }
+  // 감추기: what a paragraph hides on the page it is on (h header, f footer, n page number, b border/fill)
+  const hides = new Map();
+  for (const m of flow.querySelectorAll('[data-nv-hide]')) {
+    const r = m.getClientRects()[0];
+    if (r) { const k = colOf(r.left + 1); hides.set(k, (hides.get(k) || '') + m.dataset.nvHide); }
+  }
+  // a header or footer that starts further on: not on the pages before (h / f → its first page)
+  const from = {};
+  for (const m of flow.querySelectorAll('[data-nv-hf-from]')) {
+    const r = m.getClientRects()[0];
+    if (r) for (const c of m.dataset.nvHfFrom) from[c] = Math.min(from[c] ?? Infinity, colOf(r.left + 1));
+  }
   for (let k = 0; k < count; k++) {
     if (restarts.has(k)) counters.pageNo = restarts.get(k);
     const n = counters.pageNo || pages.length + 1; // the page's number
@@ -810,7 +827,10 @@ async function layoutSection(doc, sec, pages, counters, lastSection) {
       if (n % 2 === 0 && has(part + ':even')) return part + ':even';
       return has(part + ':default') ? part + ':default' : null;
     };
-    const show = [pick('header'), pick('footer'), 'page'].filter(Boolean);
+    const hide = hides.get(k) || '';
+    const numIn = sec.dataset.nvNumIn || '';
+    const hidden = (part) => hide.includes(part[0]) || (hide.includes('n') && numIn === part) || k < (from[part[0]] ?? 0);
+    const show = [hidden('header') ? null : pick('header'), hidden('footer') ? null : pick('footer'), hide.includes('b') ? null : 'page'].filter(Boolean);
     for (const f of floats) if (f.k === k) show.push(f.fl.dataset.nvKey);
     const texts = [];
     for (const r of byPage.get(k) || []) texts.push({ ...r, x: r.left - fr.left - k * step + pl, y: r.top - sr.top });
