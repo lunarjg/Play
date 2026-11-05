@@ -355,7 +355,7 @@ async function prepareHwp(blob) {
   let doc;
   try {
     doc = await readHwp(new Uint8Array(await blob.arrayBuffer()), {
-      maxUnpacked: MAX_UNPACKED, maxParagraphs: MAX_PARAGRAPHS, maxText: MAX_TEXT, maxPicture: MAX_PICTURE,
+      maxUnpacked: MAX_UNPACKED, maxParagraphs: MAX_PARAGRAPHS, maxText: MAX_TEXT, maxPicture: MAX_PICTURE, maxElements: MAX_ELEMENTS,
     });
   } catch (e) {
     if (e instanceof HwpError) throw new ConvertError(t(e.kind === 'locked' ? 'convLocked' : e.kind === 'tooLarge' ? 'convTooLarge' : 'convBroken'));

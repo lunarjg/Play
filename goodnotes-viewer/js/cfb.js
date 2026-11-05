@@ -45,8 +45,10 @@ export function openCfb(bytes, { maxStreams = 20000 } = {}) {
   }
   let difat = u32(0x44);
   const per = size / 4;
-  for (let guard = 0; difat !== END && difat !== FREE; guard++) {
-    if (guard > nSectors) throw bad('table chain loops');
+  const seenDifat = new Set();
+  while (difat !== END && difat !== FREE) {
+    if (seenDifat.has(difat) || fatSectors.length > nSectors) throw bad('table chain loops');
+    seenDifat.add(difat);
     const s = new DataView(sector(difat).buffer);
     for (let i = 0; i < per - 1; i++) {
       const v = s.getUint32(i * 4, true);
@@ -114,6 +116,7 @@ export function openCfb(bytes, { maxStreams = 20000 } = {}) {
   miniFatSids.forEach((sid, i) => miniFat.set(new Uint32Array(sector(sid).buffer), i * per));
   const readMini = (start, len) => {
     const sids = chain(start, miniFat, Math.ceil(len / miniSize) + 1);
+    if (sids.length * miniSize < len) throw bad('small stream shorter than its size');
     const out = new Uint8Array(len);
     let at = 0;
     for (const sid of sids) {

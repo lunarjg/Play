@@ -94,7 +94,7 @@ const ctrlId = (r) => {
 const colorOf = (c) => (c >>> 24 ? '' : '#' + [c & 255, (c >>> 8) & 255, (c >>> 16) & 255].map((x) => x.toString(16).padStart(2, '0')).join(''));
 
 /** Stream inflation (raw deflate), counted against the document's budget. */
-async function inflate(bytes, budget) {
+async function inflate(bytes, budget, max = Infinity) {
   const reader = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader();
   const parts = [];
   let n = 0;
@@ -103,7 +103,7 @@ async function inflate(bytes, budget) {
       const { done, value } = await reader.read();
       if (done) break;
       n += value.length;
-      if ((budget.unpacked += value.length) > budget.maxUnpacked) {
+      if ((budget.unpacked += value.length) > budget.maxUnpacked || n > max) {
         reader.cancel().catch(() => {});
         throw tooLarge();
       }
@@ -136,11 +136,14 @@ const VALIGN = ['TOP', 'CENTER', 'BOTTOM'];
 
 // ------------------------------------------------------------------ XML out
 class Out {
-  constructor(root) {
+  /** budget: shared by all of a document's parts (elements made, checked as they are made). */
+  constructor(root, budget) {
     this.doc = document.implementation.createDocument(null, root, null);
+    this.budget = budget;
   }
   get root() { return this.doc.documentElement; }
   el(name, attrs, ...kids) {
+    if (this.budget && ++this.budget.elements > this.budget.maxElements) throw tooLarge();
     const e = this.doc.createElement(name);
     if (attrs) for (const [k, v] of Object.entries(attrs)) if (v !== undefined && v !== null && v !== '') e.setAttribute(k, String(v));
     for (const k of kids) if (k) e.append(k);
@@ -156,12 +159,16 @@ class Out {
 export async function readHwp(bytes, limits = {}) {
   const budget = {
     unpacked: 0, maxUnpacked: limits.maxUnpacked || 150 * 1024 * 1024,
-    records: 0, maxRecords: limits.maxRecords || 3e6,
+    records: 0, maxRecords: limits.maxRecords || 1.5e6,
+    elements: 0, maxElements: (limits.maxElements || 600000) + 50000, // (+ the header's)
+    maxPicture: limits.maxPicture || 30 * 1024 * 1024,
     paras: 0, maxParas: limits.maxParagraphs || 60000, chars: 0, maxChars: limits.maxText || 2e6,
   };
   let cfb;
   try { cfb = openCfb(bytes); } catch { throw broken(); }
-  const head = cfb.read('FileHeader');
+  if (typeof DecompressionStream === 'undefined') throw broken(); // (a WebView too old to unpack)
+  let head;
+  try { head = cfb.read('FileHeader'); } catch { throw broken(); }
   if (!head || head.length < 40 || String.fromCharCode(...head.subarray(0, 17)) !== 'HWP Document File') throw broken();
   const hr = new Reader(head, 32);
   const version = hr.u32();
@@ -181,7 +188,7 @@ export async function readHwp(bytes, limits = {}) {
   const docInfo = await stream('DocInfo');
   if (!docInfo) throw broken();
   const info = readDocInfo(recordTree(docInfo, budget));
-  const header = headerXml(info);
+  const header = headerXml(info, budget);
 
   const names = [...cfb.streams.keys()].filter((k) => /^BodyText\/Section\d+$/.test(k))
     .sort((a, b) => Number(a.slice(16)) - Number(b.slice(16)));
@@ -202,7 +209,13 @@ export async function readHwp(bytes, limits = {}) {
     if (!b) return null;
     const packed = item.compress === 1 || (item.compress === 0 && compressed);
     if (!packed) return b;
-    try { return await inflate(b, budget); } catch (e) { if (e.kind === 'tooLarge') throw e; return null; }
+    // (a picture past its own limit is left out; past the document's, the document is too large)
+    const before = budget.unpacked;
+    try { return await inflate(b, budget, budget.maxPicture); } catch (e) {
+      if (e.kind === 'tooLarge' && budget.unpacked <= budget.maxUnpacked) { budget.unpacked = before; return null; }
+      if (e.kind === 'tooLarge') throw e;
+      return null;
+    }
   };
   return { header, sections, binary };
 }
@@ -236,7 +249,7 @@ function readDocInfo(recs) {
       case T.BORDER_FILL: info.borderFills.push(readBorderFill(r)); break;
       case T.CHAR_SHAPE: info.charShapes.push(readCharShape(r)); break;
       case T.NUMBERING: info.numberings.push(readNumbering(r)); break;
-      case T.BULLET: r.skip(12); info.bullets.push(String.fromCharCode(r.u16() || 0x2022)); break;
+      case T.BULLET: r.skip(12); info.bullets.push(unmark(String.fromCharCode(r.u16() || 0x2022))); break;
       case T.PARA_SHAPE: info.paraShapes.push(readParaShape(r)); break;
       default: break;
     }
@@ -347,8 +360,8 @@ function readParaShape(r) {
 }
 
 /** The header document: fonts, borders and fills, character and paragraph shapes, numbering. */
-function headerXml(info) {
-  const x = new Out('head');
+function headerXml(info, budget) {
+  const x = new Out('head', budget);
   const fontfaces = x.el('fontfaces');
   for (const lang of LANGS) fontfaces.append(x.el('fontface', { lang }, ...info.fonts[lang].map((face) => x.el('font', { face }))));
   const fills = x.el('borderFills');
@@ -374,7 +387,7 @@ function headerXml(info) {
   info.numberings.forEach((levels, i) => {
     nums.append(x.el('numbering', { id: i + 1 }, ...levels.map((lv, k) => {
       const e = x.el('paraHead', { level: k + 1, start: Math.min(1e6, lv.start), numFormat: lv.fmt });
-      e.textContent = lv.text;
+      e.textContent = unmark(lv.text);
       return e;
     })));
   });
@@ -415,7 +428,7 @@ class SectionWriter {
   constructor(info, budget) {
     this.info = info;
     this.budget = budget;
-    this.x = new Out('sec');
+    this.x = new Out('sec', budget);
     this.depth = 0;
   }
 
@@ -547,7 +560,7 @@ class SectionWriter {
         r.u16();
         const side = r.u16();
         const pos = ['NONE', 'TOP_LEFT', 'TOP_CENTER', 'TOP_RIGHT', 'BOTTOM_LEFT', 'BOTTOM_CENTER', 'BOTTOM_RIGHT', 'OUTSIDE_TOP', 'OUTSIDE_BOTTOM', 'INSIDE_TOP', 'INSIDE_BOTTOM'][(prop >> 8) & 15] || 'NONE';
-        return [x.el('ctrl', null, x.el('pageNum', { pos, formatType: numFmt(prop & 255), sideChar: side >= 32 ? String.fromCharCode(side) : '' }))];
+        return [x.el('ctrl', null, x.el('pageNum', { pos, formatType: numFmt(prop & 255), sideChar: side >= 32 ? unmark(String.fromCharCode(side)) : '' }))];
       }
       case 'tdut': {
         const main = r.str(1000);
@@ -693,9 +706,13 @@ class SectionWriter {
         x.el('cellAddr', { colAddr: col, rowAddr: row }), x.el('cellSpan', { colSpan: Math.max(1, cs), rowSpan: Math.max(1, rs) }),
         x.el('cellSz', { width: w, height: h }), x.el('cellMargin', m));
       if (!rows.has(row)) rows.set(row, []);
-      rows.get(row).push([col, tc]);
+      rows.get(row).push([col, tc, Math.max(1, rs)]);
     }
-    const last = Math.max(nRows, ...[...rows.keys()].map((k) => k + 1));
+    // (rows down to the last one a cell is in or spans: none for a table with no cells)
+    let last = 0;
+    for (const [row, cells] of rows) {
+      for (const [, tc, rs] of cells) last = Math.max(last, row + 1, Math.min(nRows, row + rs));
+    }
     for (let i = 0; i < last; i++) {
       const cells = (rows.get(i) || []).sort((a, b) => a[0] - b[0]);
       tbl.append(x.el('tr', null, ...cells.map((c) => c[1])));
@@ -769,7 +786,8 @@ class SectionWriter {
       else if (k.tag === T.SC_LINE) {
         el.append(x.el('startPt', { x: kr.i32(), y: kr.i32() }), x.el('endPt', { x: kr.i32(), y: kr.i32() }));
       } else if (k.tag === T.SC_POLYGON || k.tag === T.SC_CURVE) {
-        const count = Math.min(2000, Math.max(0, kr.i32()));
+        // (no more points than the record holds)
+        const count = Math.min(2000, Math.max(0, kr.i32()), kr.left >> 3);
         for (let i = 0; i < count; i++) el.append(x.el('pt', { x: kr.i32(), y: kr.i32() }));
       } else if (k.tag === T.SC_PICTURE) {
         const bc = kr.u32();
