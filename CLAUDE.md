@@ -27,11 +27,9 @@ APK is handed over:
 4. Tell the owner in Korean what the reviewers found, what was fixed, and what was left and why.
 
 ## Codex reviews still owed
-While Codex is unavailable (usage limit), an adversarial reviewer agent stands in; when the owner
-says Codex works again, run the Codex adversarial review on every range below, fix what is real,
-and clear this list:
-- 1.20.0 — `972eefb..0572104` (Word → PDF conversion): the first Codex run stopped at capacity; rerun
-(1.19.0 and 1.21.0 were reviewed by Codex in 1.22.0; their findings are fixed, see `publishing/security.md`.)
+None: 1.19.0–1.21.0 were reviewed by Codex in 1.22.0 (findings fixed, see `publishing/security.md`).
+If Codex is unavailable again, an adversarial reviewer agent stands in and the skipped ranges are
+listed here until Codex reviews them.
 
 ## Project facts
 - Web app in `goodnotes-viewer/` (vanilla ES modules, no build), bundled into the Android app

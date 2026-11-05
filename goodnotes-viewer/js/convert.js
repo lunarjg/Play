@@ -28,6 +28,7 @@ const MAX_ENTRIES = 20000;
 const MAX_XML = 60 * 1024 * 1024; // the document's text, unpacked
 const MAX_PARAGRAPHS = 60000;
 const MAX_TEXT = 2_000_000; // characters of text (about 1000 full pages)
+const MAX_PIXELS_ONE = 40e6; // one picture, decoded
 const MAX_PIXELS_ALL = 120e6; // of all a Hangul document's pictures, decoded (about 480 MB)
 const MAX_RUNS = 1_000_000; // lines of text kept for the text layer of all pages
 const MAX_ELEMENTS = 600000; // in a Hangul document's sections (a long report: ~60 000)
@@ -80,6 +81,7 @@ async function pump() {
     running = job;
     try {
       active = { signal: job.ctrl.signal, job, started: Date.now() };
+      if (job.opts.onStart) job.opts.onStart();
       job.resolve(await convert(job.blob, job.fmt, { ...job.opts, signal: job.ctrl.signal }));
     } catch (e) {
       job.reject(e);
@@ -175,6 +177,7 @@ async function convertNow(blob, fmt, { onProgress, signal, title = '' } = {}) {
     pdf.setProducer('Note Viewer');
     pdf.setCreator('Note Viewer');
     const font = textFont(pdf);
+    const extra = new Map(); // characters past U+FFFF → the codes standing for them
     const canvas = document.createElement('canvas');
     let html = null;
     let htmlOf = null;
@@ -192,13 +195,14 @@ async function convertNow(blob, fmt, { onProgress, signal, title = '' } = {}) {
       if ((pdfBytes += (png.gray || png.png).length) > MAX_PDF) throw new ConvertError(t('convTooLarge'));
       const page = pdf.addPage([pg.w * PT, pg.h * PT]);
       page.node.setXObject(PDFName.of('NVPage'), png.gray ? grayImage(pdf, png) : await pngImage(pdf, png.png));
-      page.node.setFontDictionary(PDFName.of('NVText'), font);
+      page.node.setFontDictionary(PDFName.of('NVText'), font.ref);
       page.pushOperators(pushGraphicsState(), concatTransformationMatrix(pg.w * PT, 0, 0, pg.h * PT, 0, 0), drawObject('NVPage'), popGraphicsState());
-      const ops = textOps(pg, pg.no || i + 1, total);
+      const ops = textOps(pg, pg.no || i + 1, total, extra);
       for (let o = 0; o < ops.length; o += 2000) page.pushOperators(...ops.slice(o, o + 2000));
       if (onProgress) onProgress((i + 1) / total);
       await idle();
     }
+    font.finish(extra);
     const bytes = await pdf.save({ useObjectStreams: false });
     return new Blob([bytes], { type: 'application/pdf' });
   } finally {
@@ -207,6 +211,17 @@ async function convertNow(blob, fmt, { onProgress, signal, title = '' } = {}) {
 }
 
 /** The page-number marks in a page's markup or text: this page's number (in its format), the count. */
+/** A 1×1 transparent PNG, in place of a picture that is left out. */
+const BLANK_PNG = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII='), (c) => c.charCodeAt(0));
+/** Start tags in an XML part's bytes ("<" and a letter). */
+function countTags(b) {
+  let n = 0;
+  for (let i = 0; i + 1 < b.length; i++) {
+    if (b[i] === 60) { const c = b[i + 1] | 32; if (c >= 97 && c <= 122) n++; }
+  }
+  return n;
+}
+
 /**
  * The private-use characters the converter marks page numbers with, as a document's own text
  * (written out or as a character reference), turned into a box so they don't become numbers.
@@ -356,11 +371,23 @@ async function prepareDocx(blob) {
   const out = new JSZip();
   let xml = 0;
   let fonts = 0;
+  let pixels = 0;
+  let elements = 0;
   for (const [path, f] of Object.entries(zip.files)) {
     if (f.dir || !/^(\[Content_Types\]\.xml$|_rels\/|word\/|docProps\/)/.test(path)) continue;
     const bytes = await f.async('uint8array');
     if (/\.(xml|rels)$/i.test(path) && (xml += bytes.length) > MAX_XML) throw new ConvertError(t('convTooLarge'));
     if (/^word\/fonts\//i.test(path)) fonts += bytes.length;
+    // (a picture too big to decode on a phone, or past what all of them may take: left out)
+    if (/^word\/media\//i.test(path)) {
+      const n = picturePixels(bytes);
+      if (n > MAX_PIXELS_ONE || (pixels += n) > MAX_PIXELS_ALL) { out.file(path, BLANK_PNG); continue; }
+    }
+    // (everything the document's text parts hold becomes an element on the page: counted, as a
+    // small packed file can hold millions of empty runs)
+    if (/^word\/(document|header\d*|footer\d*|footnotes|endnotes)\.xml$/i.test(path) && (elements += countTags(bytes)) > MAX_ELEMENTS) {
+      throw new ConvertError(t('convTooLarge'));
+    }
     if (/^word\/[^/]+\.xml$/i.test(path)) {
       const x = new TextDecoder().decode(bytes);
       OWN_MARKS.lastIndex = 0;
@@ -1155,9 +1182,12 @@ async function pngImage(pdf, b) {
 /**
  * A font for invisible text: no glyphs, each character code is its Unicode value (UTF-16, two
  * bytes), every character 1 em wide; the text is stretched to the width it has on the page.
+ * Characters past U+FFFF get codes from the surrogates' range (no character has those), mapped in
+ * the ToUnicode table written at the end: { ref, finish(extra) }.
  */
 function textFont(pdf) {
   const ctx = pdf.context;
+  const toUnicode = ctx.nextRef();
   const lines = [];
   for (let hi = 0; hi < 256; hi++) {
     if (hi >= 0xd8 && hi <= 0xdf) continue;
@@ -1169,10 +1199,19 @@ function textFont(pdf) {
     const part = lines.slice(i, i + 100);
     ranges += `${part.length} beginbfrange\n${part.join('\n')}\nendbfrange\n`;
   }
-  const cmap = '/CIDInit /ProcSet findresource begin\n12 dict begin\nbegincmap\n'
-    + '/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def\n/CMapName /Adobe-Identity-UCS def\n/CMapType 2 def\n'
-    + `1 begincodespacerange\n<0000> <FFFF>\nendcodespacerange\n${ranges}endcmap\nCMapName currentdict /CMap defineresource pop\nend\nend`;
-  const toUnicode = ctx.register(ctx.flateStream(cmap));
+  const hex4 = (n) => n.toString(16).toUpperCase().padStart(4, '0');
+  const finish = (extra) => {
+    const chars = [...extra].map(([cp, code]) => `<${hex4(code)}> <${hex4(0xd800 + ((cp - 0x10000) >> 10))}${hex4(0xdc00 + ((cp - 0x10000) & 0x3ff))}>`);
+    let more = '';
+    for (let i = 0; i < chars.length; i += 100) {
+      const part = chars.slice(i, i + 100);
+      more += `${part.length} beginbfchar\n${part.join('\n')}\nendbfchar\n`;
+    }
+    const cmap = '/CIDInit /ProcSet findresource begin\n12 dict begin\nbegincmap\n'
+      + '/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def\n/CMapName /Adobe-Identity-UCS def\n/CMapType 2 def\n'
+      + `1 begincodespacerange\n<0000> <FFFF>\nendcodespacerange\n${ranges}${more}endcmap\nCMapName currentdict /CMap defineresource pop\nend\nend`;
+    ctx.assign(toUnicode, ctx.flateStream(cmap));
+  };
   const descriptor = ctx.register(ctx.obj({
     Type: 'FontDescriptor', FontName: 'NVText', Flags: 4, FontBBox: [0, -200, 1000, 800], ItalicAngle: 0,
     Ascent: 800, Descent: -200, CapHeight: 700, StemV: 80,
@@ -1181,10 +1220,11 @@ function textFont(pdf) {
     Type: 'Font', Subtype: 'CIDFontType2', BaseFont: 'NVText', FontDescriptor: descriptor, DW: 1000, CIDToGIDMap: 'Identity',
     CIDSystemInfo: { Registry: PDFString.of('Adobe'), Ordering: PDFString.of('Identity'), Supplement: 0 },
   }));
-  return ctx.register(ctx.obj({ Type: 'Font', Subtype: 'Type0', BaseFont: 'NVText', Encoding: 'Identity-H', DescendantFonts: [cid], ToUnicode: toUnicode }));
+  const ref = ctx.register(ctx.obj({ Type: 'Font', Subtype: 'Type0', BaseFont: 'NVText', Encoding: 'Identity-H', DescendantFonts: [cid], ToUnicode: toUnicode }));
+  return { ref, finish };
 }
 
-function textOps(pg, n, total) {
+function textOps(pg, n, total, extra) {
   const ops = [pushGraphicsState(), beginText(), setTextRenderingMode(3)];
   for (const r of pg.texts) {
     // (a space at the end stays: it is what separates this run from the next one in search)
@@ -1193,6 +1233,12 @@ function textOps(pg, n, total) {
     for (const ch of str) {
       const c = ch.codePointAt(0);
       if (c < 0x10000 && (c < 0xd800 || c > 0xdfff)) codes.push(c);
+      else if (c >= 0x10000) {
+        // (emoji, rarer CJK…: a code from the surrogates' range, which no character uses,
+        // mapped to the character in the font's ToUnicode table)
+        if (!extra.has(c) && extra.size < 2048) extra.set(c, 0xd800 + extra.size);
+        if (extra.has(c)) codes.push(extra.get(c));
+      }
     }
     if (!codes.length || !codes.some((c) => c > 32)) continue;
     const size = Math.max(1, Math.min(r.size, r.h) * PT);

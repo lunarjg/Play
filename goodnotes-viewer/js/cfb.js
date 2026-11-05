@@ -1,6 +1,8 @@
 // A reader for the compound files (OLE/CFB) older Hangul documents (.hwp, HWP 5.0) are stored in:
 // sectors, the allocation tables, the directory and the streams in it. Only reads; every chain
 // and size is checked against the file, so a damaged or crafted file can't loop or read past it.
+//
+// 본 제품은 한컴의 HWP 문서 파일(.hwp) 공개 문서를 참고하여 개발하였습니다.
 
 const SIGNATURE = [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1];
 const FREE = 0xffffffff;

@@ -76,6 +76,7 @@
 ※ Dropbox는 Dropbox, Inc.의 상표이며, 노트 뷰어는 Dropbox와 제휴 관계가 없습니다.
 ※ NAVER와 MYBOX는 NAVER Corp.의 상표이며, 노트 뷰어는 NAVER와 제휴 관계가 없습니다.
 ※ 한컴오피스 한글(Hangul)은 ㈜한글과컴퓨터의 상표이며, 노트 뷰어는 한글과컴퓨터와 제휴 관계가 없습니다.
+※ 본 제품은 한컴의 HWP 문서 파일(.hwp) 공개 문서를 참고하여 개발하였습니다.
 ```
 
 ---
@@ -149,6 +150,7 @@ Cloud access is read-only; the app never modifies or deletes your files.
 ※ Dropbox is a trademark of Dropbox, Inc. Note Viewer is not affiliated with Dropbox.
 ※ NAVER and MYBOX are trademarks of NAVER Corp. Note Viewer is not affiliated with NAVER.
 ※ Hancom Office Hangul is a trademark of Hancom Inc. Note Viewer is not affiliated with Hancom.
+※ 본 제품은 한컴의 HWP 문서 파일(.hwp) 공개 문서를 참고하여 개발하였습니다. (This product was developed with reference to Hancom's published HWP document file (.hwp) documents.)
 ```
 
 ---
@@ -222,6 +224,7 @@ Cloud access is read-only; the app never modifies or deletes your files.
 ※ Dropbox は Dropbox, Inc. の商標です。ノートビューアは Dropbox と提携していません。
 ※ NAVER と MYBOX は NAVER Corp. の商標です。ノートビューアは NAVER と提携していません。
 ※ Hancom Office Hangul（ハングル）は Hancom Inc. の商標です。ノートビューアは Hancom と提携していません。
+※ 본 제품은 한컴의 HWP 문서 파일(.hwp) 공개 문서를 참고하여 개발하였습니다.（本製品は Hancom が公開した HWP 文書ファイル（.hwp）の仕様書を参考に開発しました。）
 ```
 
 ---
@@ -295,6 +298,7 @@ Cloud access is read-only; the app never modifies or deletes your files.
 ※ Dropbox 是 Dropbox, Inc. 的商标。笔记查看器与 Dropbox 无关联。
 ※ NAVER 和 MYBOX 是 NAVER Corp. 的商标。笔记查看器与 NAVER 无关联。
 ※ Hancom Office Hangul 是 Hancom Inc. 的商标。笔记查看器与 Hancom 无关联。
+※ 본 제품은 한컴의 HWP 문서 파일(.hwp) 공개 문서를 참고하여 개발하였습니다.（本产品参考 Hancom 公开的 HWP 文档文件（.hwp）规范开发。）
 ```
 
 ---
@@ -368,6 +372,7 @@ El acceso a la nube es de solo lectura: la app nunca modifica ni borra tus archi
 ※ Dropbox es una marca de Dropbox, Inc. Visor de notas no está afiliado a Dropbox.
 ※ NAVER y MYBOX son marcas de NAVER Corp. Visor de notas no está afiliado a NAVER.
 ※ Hancom Office Hangul es una marca de Hancom Inc. Visor de notas no está afiliado a Hancom.
+※ 본 제품은 한컴의 HWP 문서 파일(.hwp) 공개 문서를 참고하여 개발하였습니다. (Este producto se desarrolló consultando la documentación pública de Hancom sobre el formato de archivo HWP (.hwp).)
 ```
 
 ---

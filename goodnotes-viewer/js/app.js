@@ -134,10 +134,11 @@ async function toPdf(blob, f, opts = {}) {
     return blob;
   }
   const key = f.id ? versionKey(f) : null;
-  if (key) kv.set('convBusy', key);
   try {
     const mod = await import('./convert.js');
-    const pdf = await mod.toPdf(blob, f.fmt || formatOf(f.name), { ...opts, title: f.name });
+    // (the crash marker names the document being converted when it starts, not when it is queued
+    // behind another one)
+    const pdf = await mod.toPdf(blob, f.fmt || formatOf(f.name), { ...opts, title: f.name, onStart: () => { if (key) kv.set('convBusy', key); } });
     pdf.converted = CONVERT_VERSION;
     return pdf;
   } catch (e) {
