@@ -651,6 +651,7 @@ class Builder {
       num = this.el('div', 'hw-p', `text-align:${/LEFT/.test(pos) ? 'left' : /RIGHT/.test(pos) ? 'right' : 'center'};font-size:10pt`);
       const side = this.pageNum.side;
       num.append(this.doc.createTextNode(side ? side + ' ' : ''), this.mark(this.pageNum.format), this.doc.createTextNode(side ? ' ' + side : ''));
+      num.dataset.nvPageNum = '1'; // (감추기 hides just this, not the rest of the header or footer)
     }
     // This page's parts (copies: the section's own stay as they are). On a first page that hides
     // something (감추기), a first-page part: the default one without what is hidden.
@@ -783,6 +784,11 @@ class Builder {
     const after = hasText && !head ? blocks.filter((o) => o.after) : [];
     for (const o of blocks) if (!after.includes(o)) into.append(o.node);
     if (!(blocks.length && !hasText && !head)) into.append(div);
+    else {
+      // (a paragraph holding only a table or object has no line of its own: what it marks for
+      // convert.js — page hiding, a new page number, a header's start — goes on the object)
+      for (const k of ['nvHide', 'nvPageNo', 'nvHfFrom']) if (div.dataset[k]) blocks[0].node.dataset[k] = div.dataset[k];
+    }
     for (const o of after) {
       // its offset was from the paragraph's top: less the paragraph's (first) line
       const m = parseFloat(o.node.style.marginTop) || 0;
@@ -904,7 +910,9 @@ class Builder {
           // (감추기: on the page this paragraph is on; convert.js finds the page)
           const what = (on(x, 'hideHeader') ? 'h' : '') + (on(x, 'hideFooter') ? 'f' : '') + (on(x, 'hidePageNum') ? 'n' : '')
             + (on(x, 'hideBorder') || on(x, 'hideFill') ? 'b' : '');
-          if (what && !inCell) div.dataset.nvHide = what;
+          // (also from a table cell: on the page the cell is on; text boxes, headers and notes are
+          // taken out of the text, so convert.js doesn't see theirs)
+          if (what) div.dataset.nvHide = what;
           break;
         }
         case 'pageNum':

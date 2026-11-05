@@ -213,11 +213,11 @@ async function convertNow(blob, fmt, { onProgress, signal, title = '' } = {}) {
 /** The page-number marks in a page's markup or text: this page's number (in its format), the count. */
 /** A 1×1 transparent PNG, in place of a picture that is left out. */
 const BLANK_PNG = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII='), (c) => c.charCodeAt(0));
-/** Start tags in an XML part's bytes ("<" and a letter). */
+/** Start tags in an XML part's bytes: every "<" that isn't an end tag, a declaration or a comment. */
 function countTags(b) {
   let n = 0;
   for (let i = 0; i + 1 < b.length; i++) {
-    if (b[i] === 60) { const c = b[i + 1] | 32; if (c >= 97 && c <= 122) n++; }
+    if (b[i] === 60) { const c = b[i + 1]; if (c !== 47 && c !== 63 && c !== 33) n++; }
   }
   return n;
 }
@@ -383,7 +383,7 @@ async function prepareDocx(blob) {
     if (/\.(xml|rels)$/i.test(path) && (xml += bytes.length) > MAX_XML) throw new ConvertError(t('convTooLarge'));
     if (/^word\/fonts\//i.test(path)) fonts += bytes.length;
     // (a picture too big to decode on a phone, or past what all of them may take: left out)
-    if (/^word\/media\//i.test(path)) {
+    if (!/\.(xml|rels)$/i.test(path) && !/^word\/fonts\//i.test(path)) {
       const n = picturePixels(bytes);
       if (n > MAX_PIXELS_ONE || pixels + n > MAX_PIXELS_ALL) { out.file(path, BLANK_PNG); continue; }
       pixels += n;
@@ -789,6 +789,9 @@ async function layoutSection(doc, sec, pages, counters, lastSection) {
       own.push({ key: fl.dataset.nvKey, fl });
     }
     hfRuns[key] = await textRuns(doc, hf, () => 0);
+    // (the page number's own lines: left out on a page that hides the number)
+    const nums = [...hf.querySelectorAll('[data-nv-page-num]')].map((e) => e.getBoundingClientRect());
+    for (const r of hfRuns[key]) r.num = nums.some((b) => r.top >= b.top - 1 && r.top <= b.bottom && r.left >= b.left - 1 && r.right <= b.right + 1);
     for (const o of own) o.runs = await textRuns(doc, o.fl, () => 0);
     hfFloats[key] = own;
   }
@@ -828,13 +831,13 @@ async function layoutSection(doc, sec, pages, counters, lastSection) {
       return has(part + ':default') ? part + ':default' : null;
     };
     const hide = hides.get(k) || '';
-    const numIn = sec.dataset.nvNumIn || '';
-    const hidden = (part) => hide.includes(part[0]) || (hide.includes('n') && numIn === part) || k < (from[part[0]] ?? 0);
+    const hideNum = hide.includes('n');
+    const hidden = (part) => hide.includes(part[0]) || k < (from[part[0]] ?? 0);
     const show = [hidden('header') ? null : pick('header'), hidden('footer') ? null : pick('footer'), hide.includes('b') ? null : 'page'].filter(Boolean);
     for (const f of floats) if (f.k === k) show.push(f.fl.dataset.nvKey);
     const texts = [];
     for (const r of byPage.get(k) || []) texts.push({ ...r, x: r.left - fr.left - k * step + pl, y: r.top - sr.top });
-    for (const key of show) for (const r of hfRuns[key] || []) texts.push({ ...r, x: r.left - sr.left, y: r.top - sr.top });
+    for (const key of show) for (const r of hfRuns[key] || []) if (!(hideNum && r.num)) texts.push({ ...r, x: r.left - sr.left, y: r.top - sr.top });
     for (const key of [...show]) {
       for (const o of hfFloats[key] || []) {
         show.push(o.key);
@@ -850,7 +853,7 @@ async function layoutSection(doc, sec, pages, counters, lastSection) {
     if (!slice && pages.length + 1 > MAX_PAGES) throw new ConvertError(t('convTooLarge'));
     // (headers and footers are copied onto every page, also the pages a long section makes)
     if ((counters.runs = (counters.runs || 0) + texts.length) > MAX_RUNS) throw new ConvertError(t('convTooLarge'));
-    pages.push({ sec, flow, w: W, h: H, shift: (k - (slice ? slice.k0 : 0)) * step, fullShift: k * step, show, texts, slice, no: n });
+    pages.push({ sec, flow, w: W, h: H, shift: (k - (slice ? slice.k0 : 0)) * step, fullShift: k * step, show, texts, slice, no: n, hideNum });
   }
 }
 
@@ -1100,7 +1103,8 @@ const escXml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/
 async function drawPage(canvas, pg, html, css, shift, n, total) {
   const { w, h } = pg;
   const only = pg.show.map((k) => `[data-nv-key="${k}"]`).join(',');
-  const pageCss = `.nv-flow{transform:translateX(-${shift}px)}[data-nv-key]{display:none!important}${only ? only + '{display:block!important}' : ''}`;
+  const pageCss = `.nv-flow{transform:translateX(-${shift}px)}[data-nv-key]{display:none!important}${only ? only + '{display:block!important}' : ''}`
+    + (pg.hideNum ? '[data-nv-page-num]{visibility:hidden!important}' : '');
   const body = pageNumbers(html, n, total);
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><foreignObject x="0" y="0" width="${w}" height="${h}">`
     + `<div xmlns="http://www.w3.org/1999/xhtml" style="width:${w}px;height:${h}px;overflow:hidden;background:#fff;-webkit-text-size-adjust:none;text-size-adjust:none"><style>${escXml(css + pageCss)}</style>${body}</div></foreignObject></svg>`;

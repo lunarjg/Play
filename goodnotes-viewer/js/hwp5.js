@@ -189,7 +189,7 @@ export async function readHwp(bytes, limits = {}) {
 
   const docInfo = await stream('DocInfo');
   if (!docInfo) throw broken();
-  const info = readDocInfo(recordTree(docInfo, budget));
+  const info = readDocInfo(recordTree(docInfo, budget), budget);
   const header = headerXml(info, budget);
 
   const names = [...cfb.streams.keys()].filter((k) => /^BodyText\/Section\d+$/.test(k))
@@ -223,7 +223,10 @@ export async function readHwp(bytes, limits = {}) {
 }
 
 // ------------------------------------------------------------------ DocInfo
-function readDocInfo(recs) {
+function readDocInfo(recs, budget) {
+  // (each record becomes several header elements: charged before it is read, as a small file
+  // can hold a great many of them)
+  const COST = { [T.CHAR_SHAPE]: 8, [T.PARA_SHAPE]: 10, [T.NUMBERING]: 8, [T.BORDER_FILL]: 7, [T.BULLET]: 1, [T.FACE_NAME]: 1, [T.BIN_DATA]: 1 };
   const info = { counts: [], fonts: {}, bins: [], borderFills: [], charShapes: [], numberings: [], bullets: [], paraShapes: [] };
   const faceRecs = [];
   // (most records are children of ID_MAPPINGS: all of them, in order)
@@ -231,6 +234,7 @@ function readDocInfo(recs) {
   const walk = (list) => { for (const rec of list) { all.push(rec); walk(rec.kids); } };
   walk(recs);
   for (const rec of all) {
+    if (COST[rec.tag] && (budget.elements += COST[rec.tag]) > budget.maxElements) throw tooLarge();
     const r = new Reader(rec.data);
     switch (rec.tag) {
       case T.ID_MAPPINGS:
