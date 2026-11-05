@@ -271,7 +271,8 @@ public class MainActivity extends ComponentActivity {
                 i.addCategory(Intent.CATEGORY_OPENABLE);
                 // PDFs, and Word and Hangul documents (the page turns them into PDFs)
                 i.setType("*/*");
-                i.putExtra(Intent.EXTRA_MIME_TYPES, new String[] {"application/pdf", DOCX_TYPE, "application/hwp+zip", "application/haansofthwpx", "application/vnd.hancom.hwpx"});
+                i.putExtra(Intent.EXTRA_MIME_TYPES, new String[] {"application/pdf", DOCX_TYPE, "application/hwp+zip", "application/haansofthwpx", "application/vnd.hancom.hwpx",
+                        "application/x-hwp", "application/haansofthwp", "application/vnd.hancom.hwp"});
                 i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);
                 try {
                     fileLauncher.launch(i);

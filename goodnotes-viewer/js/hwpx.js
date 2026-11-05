@@ -247,7 +247,7 @@ function fillCss(bf) {
   if (face && attr(win, 'faceColor').toLowerCase() !== 'none') css.push(`background-color:${face}`);
   else {
     const g = kid(fill, 'gradation');
-    const cs = kids(g, 'color').map((c) => color(attr(c, 'value'))).filter(Boolean);
+    const cs = kids(g, 'color').slice(0, 8).map((c) => color(attr(c, 'value'))).filter(Boolean);
     if (cs.length >= 2) css.push(`background-image:linear-gradient(${num(g, 'angle', 90)}deg,${cs.join(',')})`);
   }
   return css;
@@ -430,12 +430,21 @@ function pixels(b, type) {
   return 0;
 }
 
+const pictureType = (bytes) => {
+  if (!bytes || bytes.length < 12) return null;
+  const type = (MAGIC.find(([m]) => m.every((b, i) => bytes[i] === b)) || [])[1] || null;
+  return type === 'image/webp' && String.fromCharCode(...bytes.subarray(8, 12)) !== 'WEBP' ? null : type;
+};
+/** A picture's size in pixels once decoded (0 when it isn't one that is drawn). */
+export const picturePixels = (bytes) => {
+  const type = pictureType(bytes);
+  return type ? pixels(bytes, type) || 0 : 0;
+};
+
 /** A picture's bytes as a data: URL, only for formats a browser draws (not WMF/EMF). */
 export function pictureUrl(bytes) {
-  if (!bytes || !bytes.length) return null;
-  const type = (MAGIC.find(([m]) => m.every((b, i) => bytes[i] === b)) || [])[1];
+  const type = pictureType(bytes);
   if (!type) return null;
-  if (type === 'image/webp' && String.fromCharCode(...bytes.subarray(8, 12)) !== 'WEBP') return null;
   // (a small file can hold a huge picture: decoding it would take more memory than a phone has)
   const px2 = pixels(bytes, type);
   if (!(px2 > 0) || px2 > MAX_PIXELS) return null;
@@ -1151,6 +1160,9 @@ class Builder {
     const ref = attr(img, 'binaryItemIDRef');
     const url = ref ? await this.usePicture(ref) : null;
     const box = this.el('div', url ? '' : 'hw-missing');
+    // (the picture's inner margins: white around it inside its frame)
+    const im = kid(o, 'inMargin');
+    if (im) box.style.padding = ['top', 'right', 'bottom', 'left'].map((k) => `${Math.max(0, Math.min(200, px(num(im, k, 0)))).toFixed(2)}px`).join(' ');
     if (url) {
       const i = this.el('img', 'hw-img');
       i.alt = '';

@@ -611,9 +611,17 @@ final class Cloud {
         throw new IOException("unknown cloud");
     }
 
-    /** GET over https, following up to 4 redirects to https (auth only to the same host). */
+    /** An https URL's origin: its host and port (443 when it names none). */
+    private static String origin(Uri u) {
+        return String.valueOf(u.getHost()).toLowerCase(java.util.Locale.ROOT) + ":" + (u.getPort() == -1 ? 443 : u.getPort());
+    }
+
+    /**
+     * GET over https, following up to 4 redirects to https. The login goes only to the origin the
+     * user approved (same host and port): another port on the same host is another service.
+     */
     private static HttpURLConnection openPlain(String url, String auth) throws IOException {
-        String host = Uri.parse(url).getHost();
+        String home = origin(Uri.parse(url));
         for (int hops = 0; hops < 5; hops++) {
             Uri u = Uri.parse(url);
             if (!"https".equals(u.getScheme()) || u.getHost() == null) throw new IOException("not https");
@@ -621,7 +629,7 @@ final class Cloud {
             c.setConnectTimeout(20_000);
             c.setReadTimeout(60_000);
             c.setInstanceFollowRedirects(false);
-            if (auth != null && u.getHost().equalsIgnoreCase(host)) c.setRequestProperty("Authorization", auth);
+            if (auth != null && origin(u).equals(home)) c.setRequestProperty("Authorization", auth);
             int code = c.getResponseCode();
             if (code == 200) return c;
             String loc = code >= 300 && code < 400 ? c.getHeaderField("Location") : null;
@@ -826,7 +834,12 @@ final class Cloud {
                             JSONObject o = entry(href, base, want, dir, name, modified, etag, size);
                             if (o != null) {
                                 out.put(o);
-                                if (out.length() > 20000) return out;
+                                // (past the limit: say the listing is incomplete, so the notes not
+                                // seen aren't taken for deleted ones)
+                                if (out.length() > 20000) {
+                                    out.put(new JSONObject().put("more", true));
+                                    return out;
+                                }
                             }
                         }
                         break;

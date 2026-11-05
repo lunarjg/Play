@@ -30,9 +30,8 @@ APK is handed over:
 While Codex is unavailable (usage limit), an adversarial reviewer agent stands in; when the owner
 says Codex works again, run the Codex adversarial review on every range below, fix what is real,
 and clear this list:
-- 1.19.0 — `2e95c94..972eefb` (Dropbox, MYBOX, WebDAV)
-- 1.20.0 — `972eefb..0572104` (Word → PDF conversion)
-- 1.21.0 — from `0572104` (Hangul HWPX → PDF)
+- 1.20.0 — `972eefb..0572104` (Word → PDF conversion): the first Codex run stopped at capacity; rerun
+(1.19.0 and 1.21.0 were reviewed by Codex in 1.22.0; their findings are fixed, see `publishing/security.md`.)
 
 ## Project facts
 - Web app in `goodnotes-viewer/` (vanilla ES modules, no build), bundled into the Android app

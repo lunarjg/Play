@@ -8,7 +8,8 @@
 
 import JSZip from '../vendor/jszip/jszip.mjs';
 import { renderAsync } from '../vendor/docx-preview/docx-preview.mjs';
-import { renderOwpml, pictureUrl, formatNumber, NUM_FORMATS, NUM_MARK_BASE } from './hwpx.js';
+import { renderOwpml, pictureUrl, picturePixels, formatNumber, NUM_FORMATS, NUM_MARK_BASE } from './hwpx.js';
+import { readHwp, HwpError } from './hwp5.js';
 import {
   PDFDocument, PDFName, PDFString, PDFHexString, PDFRawStream, pushGraphicsState, popGraphicsState,
   beginText, endText, setFontAndSize, setTextRenderingMode, setTextMatrix, showText, setCharacterSqueeze,
@@ -27,6 +28,8 @@ const MAX_ENTRIES = 20000;
 const MAX_XML = 60 * 1024 * 1024; // the document's text, unpacked
 const MAX_PARAGRAPHS = 60000;
 const MAX_TEXT = 2_000_000; // characters of text (about 1000 full pages)
+const MAX_PIXELS_ALL = 120e6; // of all a Hangul document's pictures, decoded (about 480 MB)
+const MAX_RUNS = 1_000_000; // lines of text kept for the text layer of all pages
 const MAX_ELEMENTS = 600000; // in a Hangul document's sections (a long report: ~60 000)
 const MAX_PICTURE = 30 * 1024 * 1024; // one picture in a Hangul document, unpacked
 const MAX_PICTURES = 120 * 1024 * 1024; // all of them
@@ -124,7 +127,7 @@ async function convert(blob, fmt, opts) {
 async function convertNow(blob, fmt, { onProgress, signal, title = '' } = {}) {
   if (onProgress) onProgress(0);
   if (blob.size > MAX_INPUT) throw new ConvertError(t('convTooLarge'));
-  const prep = fmt === 'docx' ? await prepareDocx(blob) : fmt === 'hwpx' ? await prepareHwpx(blob) : null;
+  const prep = fmt === 'docx' ? await prepareDocx(blob) : fmt === 'hwpx' ? await prepareHwpx(blob) : fmt === 'hwp' ? await prepareHwp(blob) : null;
   if (!prep) throw new ConvertError(t('convUnsupported'));
   const frame = document.createElement('iframe');
   // No scripts run in it; the app only lays the document out there and reads where things are.
@@ -286,6 +289,19 @@ async function prepareHwpx(blob) {
   const docs = texts.map(parseXml);
   if (docs.some((d) => !d)) throw new ConvertError(t('convBroken'));
   const [header, ...sections] = docs;
+  return owpml(header, sections, async (id) => {
+    const href = items.get(id) || '';
+    const f = (href && zip.file(href)) || zip.file(new RegExp('^BinData/' + id.replace(/[^\w.-]/g, '') + '\\.[a-z0-9]+$', 'i'))[0];
+    if (!f || (f._data && f._data.uncompressedSize > MAX_PICTURE)) return null;
+    return f.async('uint8array');
+  });
+}
+
+/**
+ * A Hangul document in HWPX's terms (from an HWPX file, or read from an HWP one): its limits
+ * checked, and laid out by hwpx.js. `bytesOf(id)` gives a picture's bytes.
+ */
+function owpml(header, sections, bytesOf) {
   // Paragraphs and text of all sections together (text elements may hold tabs and the like, so
   // counted in the parsed document, not in the file's text)
   let paras = 0;
@@ -302,15 +318,14 @@ async function prepareHwpx(blob) {
   // drawn as empty boxes.
   const pics = new Map();
   let picBytes = 0;
+  let picPixels = 0; // (all the pictures are decoded at once: their pixels add up in memory)
   const picture = (id) => {
     if (!pics.has(id)) {
       pics.set(id, (async () => {
-        const href = items.get(id) || '';
-        const f = (href && zip.file(href)) || zip.file(new RegExp('^BinData/' + id.replace(/[^\w.-]/g, '') + '\\.[a-z0-9]+$', 'i'))[0];
-        if (!f || (f._data && f._data.uncompressedSize > MAX_PICTURE)) return null;
         try {
-          const bytes = await f.async('uint8array');
-          if (bytes.length > MAX_PICTURE || (picBytes += bytes.length) > MAX_PICTURES) return null;
+          const bytes = await bytesOf(id);
+          if (!bytes || bytes.length > MAX_PICTURE || (picBytes += bytes.length) > MAX_PICTURES) return null;
+          if ((picPixels += picturePixels(bytes)) > MAX_PIXELS_ALL) return null;
           return pictureUrl(bytes);
         } catch { return null; }
       })());
@@ -318,6 +333,20 @@ async function prepareHwpx(blob) {
     return pics.get(id);
   };
   return { render: (doc, box) => renderOwpml({ header, sections, picture, maxPages: MAX_PAGES, maxText: MAX_TEXT * 2 }, doc, box, doc.head) };
+}
+
+/** An older Hangul document (HWP 5.0): read by hwp5.js into HWPX's terms. */
+async function prepareHwp(blob) {
+  let doc;
+  try {
+    doc = await readHwp(new Uint8Array(await blob.arrayBuffer()), {
+      maxUnpacked: MAX_UNPACKED, maxParagraphs: MAX_PARAGRAPHS, maxText: MAX_TEXT, maxPicture: MAX_PICTURE,
+    });
+  } catch (e) {
+    if (e instanceof HwpError) throw new ConvertError(t(e.kind === 'locked' ? 'convLocked' : e.kind === 'tooLarge' ? 'convTooLarge' : 'convBroken'));
+    throw e;
+  }
+  return owpml(doc.header, doc.sections, doc.binary);
 }
 
 async function prepareDocx(blob) {
@@ -772,6 +801,8 @@ async function layoutSection(doc, sec, pages, counters, lastSection) {
     for (let i = 0; i < units.length; i++) if (units[i].k0 <= k && units[i].k1 >= k) on.push(i);
     const slice = on.length ? { units: on.map((i) => units[i]), lead: on[0] > 0, k0: units[on[0]].k0 } : null;
     if (!slice && pages.length + 1 > MAX_PAGES) throw new ConvertError(t('convTooLarge'));
+    // (headers and footers are copied onto every page, also the pages a long section makes)
+    if ((counters.runs = (counters.runs || 0) + texts.length) > MAX_RUNS) throw new ConvertError(t('convTooLarge'));
     pages.push({ sec, flow, w: W, h: H, shift: (k - (slice ? slice.k0 : 0)) * step, fullShift: k * step, show, texts, slice, no: n });
   }
 }

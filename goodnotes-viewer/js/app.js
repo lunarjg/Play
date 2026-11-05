@@ -16,7 +16,7 @@ import { $, $$, esc, toast, actionSheet, dialog, formDialog, modalPage, fmtDate,
 import { t, LANGS, applyLang, currentLang } from './i18n.js';
 import { ocrSupported, ocrOn, loadOcr, indexDoc, doneCount, findAll } from './ocr.js';
 import { base64Of } from './export.js';
-import { baseName, formatOf, converted, sniff, isOldHwp, DOCX_TYPE, CONVERT_VERSION, driveFormat, zipFormat, formatTag } from './formats.js';
+import { baseName, formatOf, converted, sniff, cfbFormat, DOCX_TYPE, CONVERT_VERSION, driveFormat, zipFormat, formatTag } from './formats.js';
 
 if (!settings.clientId && DEFAULT_CLIENT_ID) saveSettings({ clientId: DEFAULT_CLIENT_ID });
 settings.ghRepos = github.cleanRepos(settings.ghRepos);
@@ -789,12 +789,45 @@ const cloudResync = {};
 const cloudSigningIn = {};
 status.cloudSyncing = {};
 status.cloudError = {};
+migrateOneDrive();
 settings.clouds = cleanClouds(settings.clouds);
 
-// 1.20: Word documents are notes too, 1.21: Hangul ones. Changes lists only report files that
-// change, so read every source in full once to find the documents already there.
-if (kv.get('formatScan', 0) < 2) {
-  kv.set('formatScan', 2);
+/**
+ * 1.19 moved OneDrive's chosen folders and its notes into the store all clouds share. A phone that
+ * last ran 1.18 still has them under the old names: they move over (same note ids, so offline
+ * copies, bookmarks and reading places stay), and only then are the old ones removed.
+ */
+function migrateOneDrive() {
+  let old = null;
+  try { old = JSON.parse(localStorage.getItem('gnv.odlib') || 'null'); } catch { old = null; }
+  const chosen = Array.isArray(settings.odFolders) ? settings.odFolders : null;
+  if (!chosen && !old) return;
+  const clouds = { ...(settings.clouds || {}) };
+  if (chosen && chosen.length && !(Array.isArray(clouds.onedrive) && clouds.onedrive.length)) clouds.onedrive = chosen;
+  const cur = cloudLibrary.get('onedrive');
+  if (old && old.files && typeof old.files === 'object' && !Object.keys(cur.files || {}).length) {
+    const folders = {};
+    for (const [id, d] of Object.entries(old.folders || {})) {
+      if (d && typeof d === 'object' && id.startsWith('odf:')) folders[id] = { ...d, rid: id.slice(4), croot: d.odRoot || id.slice(4) };
+    }
+    const files = {};
+    for (const [id, f] of Object.entries(old.files)) {
+      if (f && typeof f === 'object' && id.startsWith('od:')) files[id] = { ...f, source: 'onedrive', rid: f.od || id.slice(3), croot: f.odRoot };
+    }
+    // (read in full at the next look: the old one kept no changes cursor of this store's kind)
+    if (!cloudLibrary.set('onedrive', { ...cur, sig: String(old.sig || ''), acct: String(old.acct || ''), folders, files, link: '', fullAt: 0, checkedAt: 0, errors: {}, pending: {} })) return;
+  }
+  settings.clouds = clouds;
+  delete settings.odFolders;
+  saveSettings({ clouds });
+  try { localStorage.removeItem('gnv.odlib'); } catch { /* (it is read again next time) */ }
+}
+
+// 1.20: Word documents are notes too, 1.21: Hangul ones (.hwpx), 1.22: older Hangul ones (.hwp).
+// Changes lists only report files that change, so read every source in full once to find the
+// documents already there.
+if (kv.get('formatScan', 0) < 3) {
+  kv.set('formatScan', 3);
   const cur = kv.get('cursors', null);
   if (cur) kv.set('cursors', { ...cur, fullAt: 0 });
   for (const k of CLOUD_KEYS) {
@@ -2908,7 +2941,6 @@ async function importFiles(fileList) {
   let replaced = 0;
   const failed = [];
   let failMsg = '';
-  let oldHwp = ''; // (the name of an older Hangul file that was skipped)
   const startedAt = location.hash;
   for (let file of fileList) {
     // What the file really is (a shared file may come without a type, a name or the right one).
@@ -2916,12 +2948,9 @@ async function importFiles(fileList) {
     if (!kind && (/pdf$/i.test(file.type) || /\.pdf$/i.test(file.name))) kind = 'pdf'; // (pdf.js reads a little junk before the header)
     // a document to turn into a PDF: Hangul (HWPX), or a ZIP that is a Word file (by its name or
     // type; a shared one may have neither)
-    const fmt = kind === 'hwpx' || kind === 'docx' ? zipFormat(kind, file.name, file.type) : null;
-    const word = !!fmt && (fmt === 'hwpx' || formatOf(file.name) === 'docx' || file.type === DOCX_TYPE || !OTHER_ZIP.test(file.name));
-    if (kind !== 'pdf' && !word) {
-      if (!kind && !oldHwp && await isOldHwp(file, file.name)) oldHwp = file.name.replace(/\.hwp$/i, '') || file.name;
-      continue;
-    }
+    const fmt = kind === 'hwpx' || kind === 'docx' ? zipFormat(kind, file.name, file.type) : kind === 'cfb' ? cfbFormat(file.name) : null;
+    const word = !!fmt && (fmt === 'hwpx' || fmt === 'hwp' || formatOf(file.name) === 'docx' || file.type === DOCX_TYPE || !OTHER_ZIP.test(file.name));
+    if (kind !== 'pdf' && !word) continue;
     const name = baseName(file.name);
     if (word) {
       const say = (p) => toast(t('convertingNamePct', { name, pct: Math.round(p * 100) }), { duration: 10 * 60_000 });
@@ -2955,7 +2984,7 @@ async function importFiles(fileList) {
     last = id;
   }
   if (failed.length) toast(failed.length === 1 && !last ? failMsg : t('convFailedSome', { name: failed.join(', ') }), { duration: 6000 });
-  if (!last) { if (!failed.length) toast(oldHwp ? t('oldHwp', { name: oldHwp }) : t('onlyPdf'), oldHwp ? { duration: 6000 } : undefined); return; }
+  if (!last) { if (!failed.length) toast(t('onlyPdf')); return; }
   if (!failed.length) toast(replaced ? t('sameNameUpdated') : t('imported'));
   if (replaced && viewer.isOpen && viewer.meta && viewer.meta.id === last) reloadOpenDoc();
   else if (location.hash !== startedAt) {
