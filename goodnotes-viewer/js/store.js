@@ -209,6 +209,7 @@ export const cache = {
     await idb.put('pdfs', id, { blob, modifiedTime });
     cacheIndex[id] = { modifiedTime, size: blob.size };
     if (blob.converted) cacheIndex[id].conv = blob.converted;
+    if (blob.restricted) cacheIndex[id].noCopy = true; // (a distribution document: no export)
     writeJSON('cacheIndex', cacheIndex);
   },
   /** Bumped when stored data goes: background work started before must not write it back. */
@@ -225,6 +226,8 @@ export const cache = {
     cacheIndex = {};
     writeJSON('cacheIndex', cacheIndex);
   },
+  /** A copy of a distribution document (배포용 문서): read only, never exported or saved. */
+  restricted(id) { return !!(cacheIndex[id] && cacheIndex[id].noCopy); },
   totalBytes() {
     return Object.values(cacheIndex).reduce((a, c) => a + (c.size || 0), 0);
   },

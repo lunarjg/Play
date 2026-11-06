@@ -1217,7 +1217,13 @@ export class Viewer {
   }
 
   /** Export sheet: PDF or images (optionally one ZIP), with an editable file name. */
+  /** A distribution document's copy: kept to reading (its author chose: no copying or printing). */
+  restricted() {
+    return !!((this.blob && this.blob.restricted) || (this.meta && cache.restricted(this.meta.id)));
+  }
+
   openExport() {
+    if (this.restricted()) { toast(t('restrictedDoc'), { duration: 4000 }); return; }
     const nums = [...this.picked].sort((a, b) => a - b);
     if (!nums.length || !this.blob || !this.doc) return;
     const base = safeFileName(this.meta.name);
@@ -1537,6 +1543,7 @@ export class Viewer {
   /** Recognize the pages not read yet, refreshing the results as pages come in. */
   startOcr() {
     if (this.ocrRunning || !this.doc || !this.meta || doneCount(this.ocr) >= this.pages.length) return;
+    if (this.restricted()) return; // (its text isn't read out, by hand or otherwise)
     const gen = this.gen;
     const meta = this.meta;
     this.ocrRunning = true;
@@ -1982,6 +1989,7 @@ export class Viewer {
 
   async savePdf() {
     if (!this.blob) return;
+    if (this.restricted()) { toast(t('restrictedDoc'), { duration: 4000 }); return; }
     const name = safeFileName(this.meta.name) + '.pdf';
     const ok = await saveFile(this.blob, name);
     toast(ok ? t('savedToDownloads', { name }) : t('saveFailed'));

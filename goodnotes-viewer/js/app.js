@@ -139,7 +139,7 @@ async function toPdf(blob, f, opts = {}) {
     // (the crash marker names the document being converted when it starts, not when it is queued
     // behind another one)
     const pdf = await mod.toPdf(blob, f.fmt || formatOf(f.name), { ...opts, title: f.name, onStart: () => { if (key) kv.set('convBusy', key); } });
-    pdf.converted = CONVERT_VERSION;
+    pdf.converted = CONVERT_VERSION; // (and pdf.restricted for a distribution document, from convert.js)
     return pdf;
   } catch (e) {
     if (e && e.convert && key) {
@@ -2270,7 +2270,7 @@ async function runOcrAll() {
     $('[data-x=ocrstop]', box).onclick = () => { cancelled = true; };
   };
   try {
-    const files = searchableFiles();
+    const files = searchableFiles().filter((f) => !cache.restricted(f.id));
     for (let k = 0; k < files.length && !stopped(); k++) {
       const f = files[k];
       try {
@@ -3082,7 +3082,11 @@ async function openDoc(id, page) {
     // An older offline copy: reading position, handwriting and chapters belong to that version.
     await viewer.open(blob.staleVersion ? { ...f, modifiedTime: blob.staleVersion } : f, blob, { page });
     if (needDownload) refreshCells(id);
-    if (converted(f) && !kv.get('convNoted', false)) {
+    if ((blob.restricted || cache.restricted(id)) && kv.get('restrictedNoted', '') !== id) {
+      // (each time another distribution document is opened: why export and search don't work)
+      kv.set('restrictedNoted', id);
+      toast(t('restrictedDoc'), { duration: 6000 });
+    } else if (converted(f) && !kv.get('convNoted', false)) {
       kv.set('convNoted', true);
       toast(t('convertedNote'), { duration: 6000 });
     }

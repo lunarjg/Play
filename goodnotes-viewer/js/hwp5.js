@@ -10,6 +10,7 @@
 // hwpx.js, which checks them again), text becomes text nodes. Every count and size is limited.
 
 import { openCfb } from './cfb.js';
+import { aesEcbDecrypt } from './aes.js';
 
 /** Why a document can't be read: 'locked' (password, distribution or DRM), 'old' (HWP 3.x or older), 'broken', 'tooLarge'. */
 export class HwpError extends Error {
@@ -24,7 +25,7 @@ const tooLarge = () => new HwpError('tooLarge');
 // ------------------------------------------------------------------ records
 const T = {
   DOC_PROPS: 16, ID_MAPPINGS: 17, BIN_DATA: 18, FACE_NAME: 19, BORDER_FILL: 20, CHAR_SHAPE: 21, TAB_DEF: 22,
-  NUMBERING: 23, BULLET: 24, PARA_SHAPE: 25, STYLE: 26,
+  NUMBERING: 23, BULLET: 24, PARA_SHAPE: 25, STYLE: 26, DISTRIBUTE_DOC_DATA: 28,
   PARA_HEADER: 66, PARA_TEXT: 67, PARA_CHAR_SHAPE: 68, CTRL_HEADER: 71, LIST_HEADER: 72, PAGE_DEF: 73,
   PAGE_BORDER_FILL: 75, SHAPE_COMPONENT: 76, TABLE: 77, SC_LINE: 78, SC_RECT: 79, SC_ELLIPSE: 80, SC_ARC: 81,
   SC_POLYGON: 82, SC_CURVE: 83, SC_OLE: 84, SC_PICTURE: 85, SC_CONTAINER: 86, EQEDIT: 88, SC_TEXTART: 90,
@@ -177,7 +178,11 @@ export async function readHwp(bytes, limits = {}) {
   const flags = hr.u32();
   if (version >>> 24 !== 5) throw broken();
   // password, distribution-only (its text is encrypted) or DRM: can't be read
-  if (flags & (2 | 4 | 16)) throw new HwpError('locked');
+  // password or DRM: can't be read. A distribution document (배포용 문서) is read for viewing only:
+  // its text is in ViewText, encrypted as Hancom's published format describes, and the copy made
+  // here keeps the author's limits (no text to copy or search, no export: see convert.js, app.js).
+  if (flags & (2 | 16)) throw new HwpError('locked');
+  const distribution = !!(flags & 4);
   const compressed = !!(flags & 1);
   const stream = async (name) => {
     let b;
@@ -192,12 +197,13 @@ export async function readHwp(bytes, limits = {}) {
   const info = readDocInfo(recordTree(docInfo, budget), budget);
   const header = headerXml(info, budget);
 
-  const names = [...cfb.streams.keys()].filter((k) => /^BodyText\/Section\d+$/.test(k))
-    .sort((a, b) => Number(a.slice(16)) - Number(b.slice(16)));
+  const dir = distribution ? 'ViewText' : 'BodyText';
+  const names = [...cfb.streams.keys()].filter((k) => new RegExp(`^${dir}/Section\\d+$`).test(k))
+    .sort((a, b) => Number(a.slice(dir.length + 8)) - Number(b.slice(dir.length + 8)));
   if (!names.length) throw broken();
   const sections = [];
   for (const name of names) {
-    const recs = recordTree(await stream(name), budget);
+    const recs = recordTree(distribution ? await viewText(cfb, name, compressed, budget) : await stream(name), budget);
     sections.push(new SectionWriter(info, budget).section(recs));
   }
 
@@ -219,7 +225,31 @@ export async function readHwp(bytes, limits = {}) {
       return null;
     }
   };
-  return { header, sections, binary };
+  return { header, sections, binary, restricted: distribution };
+}
+
+/**
+ * A distribution document's section: a 256-byte record whose bytes, unscrambled with the
+ * generator seeded by its first four, hold the AES-128 key of the rest (ECB), which is then the
+ * section as usual (packed when the document is).
+ */
+async function viewText(cfb, name, compressed, budget) {
+  let b;
+  try { b = cfb.read(name); } catch { throw broken(); }
+  if (!b || b.length < 260 || b.length > budget.maxUnpacked) throw b && b.length > budget.maxUnpacked ? tooLarge() : broken();
+  const head = new DataView(b.buffer, b.byteOffset, 4).getUint32(0, true);
+  if ((head & 0x3ff) !== T.DISTRIBUTE_DOC_DATA || head >>> 20 !== 256) throw broken();
+  const data = b.slice(4, 260);
+  const seed = new DataView(data.buffer).getUint32(0, true);
+  let state = seed;
+  const rand = () => { state = (Math.imul(state, 214013) + 2531011) >>> 0; return (state >>> 16) & 0x7fff; };
+  for (let i = 0, key = 0, count = 0; i < 256; i++, count--) {
+    if (count === 0) { key = rand() & 0xff; count = (rand() & 0xf) + 1; }
+    if (i >= 4) data[i] ^= key;
+  }
+  const at = 4 + (seed & 0xf);
+  const plain = aesEcbDecrypt(b.subarray(260), data.subarray(at, at + 16));
+  return compressed ? inflate(plain, budget) : plain;
 }
 
 // ------------------------------------------------------------------ DocInfo

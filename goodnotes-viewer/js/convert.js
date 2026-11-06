@@ -197,14 +197,17 @@ async function convertNow(blob, fmt, { onProgress, signal, title = '' } = {}) {
       page.node.setXObject(PDFName.of('NVPage'), png.gray ? grayImage(pdf, png) : await pngImage(pdf, png.png));
       page.node.setFontDictionary(PDFName.of('NVText'), font.ref);
       page.pushOperators(pushGraphicsState(), concatTransformationMatrix(pg.w * PT, 0, 0, pg.h * PT, 0, 0), drawObject('NVPage'), popGraphicsState());
-      const ops = textOps(pg, pg.no || i + 1, total, extra);
+      // (a distribution document: no text to copy or search, as its author chose)
+      const ops = prep.restricted ? [] : textOps(pg, pg.no || i + 1, total, extra);
       for (let o = 0; o < ops.length; o += 2000) page.pushOperators(...ops.slice(o, o + 2000));
       if (onProgress) onProgress((i + 1) / total);
       await idle();
     }
     font.finish(extra);
     const bytes = await pdf.save({ useObjectStreams: false });
-    return new Blob([bytes], { type: 'application/pdf' });
+    const out = new Blob([bytes], { type: 'application/pdf' });
+    if (prep.restricted) out.restricted = true;
+    return out;
   } finally {
     frame.remove();
   }
@@ -365,7 +368,7 @@ async function prepareHwp(blob, title) {
     if (e instanceof HwpError) throw new ConvertError(t(e.kind === 'locked' ? 'convLocked' : e.kind === 'tooLarge' ? 'convTooLarge' : 'convBroken'));
     throw e;
   }
-  return owpml(doc.header, doc.sections, doc.binary);
+  return { ...owpml(doc.header, doc.sections, doc.binary), restricted: doc.restricted };
 }
 
 async function prepareDocx(blob) {
