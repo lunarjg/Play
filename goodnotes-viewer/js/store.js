@@ -197,7 +197,10 @@ export const cache = {
   },
   async getPdf(id) {
     const rec = await idb.get('pdfs', id);
-    return rec ? rec.blob : null;
+    if (!rec) return null;
+    // (a distribution document's copy says so itself, whatever happens to the index)
+    if (rec.noCopy) rec.blob.restricted = true;
+    return rec.blob;
   },
   async putPdf(id, blob, modifiedTime) {
     // The same version converted again (a newer converter): its pages may differ, so what was
@@ -206,7 +209,7 @@ export const cache = {
     if (was && was.modifiedTime === modifiedTime && (was.conv || 0) !== (blob.converted || 0)) {
       await Promise.all([idb.del('covers', id), idb.del('texts', id), idb.del('texts', 'toc:' + id), idb.del('texts', 'fp:' + id), idb.del('ocr', id)]).catch(() => {});
     }
-    await idb.put('pdfs', id, { blob, modifiedTime });
+    await idb.put('pdfs', id, blob.restricted ? { blob, modifiedTime, noCopy: true } : { blob, modifiedTime });
     cacheIndex[id] = { modifiedTime, size: blob.size };
     if (blob.converted) cacheIndex[id].conv = blob.converted;
     if (blob.restricted) cacheIndex[id].noCopy = true; // (a distribution document: no export)
