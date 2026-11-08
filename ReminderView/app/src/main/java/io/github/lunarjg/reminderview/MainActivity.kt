@@ -116,7 +116,10 @@ class MainActivity : Activity() {
             getString(R.string.widget_data_none)
         } else {
             val source = getString(if (snapshot.source == "cloudkit") R.string.widget_source_cloudkit else R.string.widget_source_screen)
-            val lines = snapshot.lists.joinToString("\n") { list -> "• ${list.name}" + (list.count?.let { " ($it)" } ?: "") }
+            val lines = snapshot.lists.joinToString("\n") { list ->
+                "• ${list.name}" + (list.count?.let { " ($it)" } ?: "") +
+                    list.items.joinToString("") { "\n    - ${it.title}" }
+            }
             getString(
                 R.string.widget_data_summary,
                 android.text.format.DateUtils.formatDateTime(

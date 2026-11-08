@@ -5,7 +5,9 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** The last Reminders lists seen in the app, kept for the home-screen widget. */
-data class ReminderList(val name: String, val count: Int?)
+data class ReminderItem(val title: String, val due: Long?)
+
+data class ReminderList(val name: String, val count: Int?, val items: List<ReminderItem> = emptyList())
 
 data class ReminderSnapshot(val source: String, val lists: List<ReminderList>, val updatedAt: Long)
 
@@ -14,6 +16,8 @@ object ReminderStore {
     private const val KEY = "snapshot"
     private const val MAX_LISTS = 100
     private const val MAX_NAME = 100
+    private const val MAX_ITEMS = 50
+    private const val MAX_TITLE = 300
     // Readings from the screen are a fallback; don't let them replace fresh CloudKit data.
     private const val CLOUDKIT_PRIORITY_MS = 10 * 60_000L
 
@@ -42,7 +46,16 @@ object ReminderStore {
             .put("source", source)
             .put("updatedAt", now)
             .put("lists", JSONArray().apply {
-                lists.forEach { put(JSONObject().put("name", it.name).put("count", it.count ?: JSONObject.NULL)) }
+                lists.forEach { list ->
+                    put(
+                        JSONObject()
+                            .put("name", list.name)
+                            .put("count", list.count ?: JSONObject.NULL)
+                            .put("items", JSONArray().apply {
+                                list.items.forEach { put(JSONObject().put("title", it.title).put("due", it.due ?: JSONObject.NULL)) }
+                            })
+                    )
+                }
             })
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, out.toString()).apply()
         return true
@@ -52,6 +65,16 @@ object ReminderStore {
         val item = array.optJSONObject(i) ?: return@mapNotNull null
         val name = item.optString("name").trim().take(MAX_NAME)
         if (name.isEmpty()) return@mapNotNull null
-        ReminderList(name, if (item.isNull("count")) null else item.optInt("count"))
+        ReminderList(name, if (item.isNull("count")) null else item.optInt("count"), parseItems(item.optJSONArray("items")))
+    }
+
+    private fun parseItems(array: JSONArray?): List<ReminderItem> {
+        if (array == null) return emptyList()
+        return (0 until minOf(array.length(), MAX_ITEMS)).mapNotNull { i ->
+            val item = array.optJSONObject(i) ?: return@mapNotNull null
+            val title = item.optString("title").trim().take(MAX_TITLE)
+            if (title.isEmpty()) return@mapNotNull null
+            ReminderItem(title, if (item.isNull("due")) null else item.optLong("due"))
+        }
     }
 }

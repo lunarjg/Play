@@ -58,22 +58,40 @@ class RemindersWidget : AppWidgetProvider() {
                 } ?: "",
             )
 
-            val items = RemoteViews.RemoteCollectionItems.Builder().setViewTypeCount(1)
-            snapshot?.lists?.forEachIndexed { index, list ->
-                val row = RemoteViews(context.packageName, R.layout.widget_reminder_row)
-                row.setTextViewText(R.id.row_name, list.name)
+            // Each list is a heading row followed by its open reminders.
+            val items = RemoteViews.RemoteCollectionItems.Builder().setViewTypeCount(2)
+            var id = 0L
+            snapshot?.lists?.forEach { list ->
+                val heading = RemoteViews(context.packageName, R.layout.widget_reminder_row)
+                heading.setTextViewText(R.id.row_name, list.name)
                 if (list.count != null) {
-                    row.setTextViewText(R.id.row_count, list.count.toString())
-                    row.setViewVisibility(R.id.row_count, View.VISIBLE)
+                    heading.setTextViewText(R.id.row_count, list.count.toString())
+                    heading.setViewVisibility(R.id.row_count, View.VISIBLE)
                 } else {
-                    row.setViewVisibility(R.id.row_count, View.GONE)
+                    heading.setViewVisibility(R.id.row_count, View.GONE)
                 }
-                row.setOnClickFillInIntent(R.id.row_root, Intent())
-                items.addItem(index.toLong(), row)
+                heading.setOnClickFillInIntent(R.id.row_root, Intent())
+                items.addItem(id++, heading)
+
+                list.items.forEach { reminder ->
+                    val row = RemoteViews(context.packageName, R.layout.widget_reminder_item)
+                    row.setTextViewText(R.id.item_title, reminder.title)
+                    if (reminder.due != null) {
+                        row.setTextViewText(R.id.item_due, formatDue(context, reminder.due))
+                        row.setViewVisibility(R.id.item_due, View.VISIBLE)
+                    } else {
+                        row.setViewVisibility(R.id.item_due, View.GONE)
+                    }
+                    row.setOnClickFillInIntent(R.id.item_root, Intent())
+                    items.addItem(id++, row)
+                }
             }
             views.setRemoteAdapter(R.id.widget_lists, items.build())
             views.setEmptyView(R.id.widget_lists, R.id.widget_empty)
             return views
         }
+
+        private fun formatDue(context: Context, due: Long): String =
+            DateUtils.formatDateTime(context, due, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH)
     }
 }

@@ -1,12 +1,12 @@
-// Collects the names of the user's Reminders lists (and, when possible, how many open reminders
-// each has) for the home-screen widget, and hands them to the app through ReminderViewBridge.
+// Collects the user's Reminders lists (and, when possible, their open reminders) for the
+// home-screen widget, and hands them to the app through ReminderViewBridge.
 // Primary source: the CloudKit responses iCloud.com loads. Fallback: the list names on screen.
 (function () {
   if (window.__reminderViewCapture) return;
   window.__reminderViewCapture = true;
 
   var lists = {};      // list recordName -> { name, deleted }
-  var reminders = {};  // reminder recordName -> { list, open }
+  var reminders = {};  // reminder recordName -> { list, open, title, due, doc }
   var listOrder = [];
   var lastSent = '';
   var haveCloudKit = false;
@@ -27,11 +27,119 @@
       };
     } else if (record.recordType === 'Reminder') {
       var ref = value(fields.List);
-      reminders[record.recordName] = {
-        list: ref && ref.recordName,
-        open: !gone && value(fields.Completed) !== 1
-      };
+      var due = value(fields.DueDate);
+      var entry = reminders[record.recordName] || (reminders[record.recordName] = {});
+      entry.list = ref && ref.recordName;
+      entry.open = !gone && value(fields.Completed) !== 1;
+      entry.due = typeof due === 'number' ? due : null;
+      var plainTitle = value(fields.Title);
+      if (typeof plainTitle === 'string' && plainTitle.trim()) entry.title = plainTitle.trim();
+      var doc = value(fields.TitleDocument);
+      if (typeof doc === 'string' && doc !== entry.doc) {
+        entry.doc = doc;
+        decodeTitle(doc).then(function (title) {
+          if (title && entry.doc === doc) {
+            entry.title = title;
+            scheduleCloudKitSend();
+          }
+        }, function () {});
+      }
     }
+  }
+
+  // --- Reminder titles -------------------------------------------------------------------
+  // A reminder's title arrives as TitleDocument: base64 of a (usually gzip-compressed) protobuf
+  // "versioned document" whose text sits in a nested string field. Decode the protobuf
+  // generically and take the longest piece of readable text in it.
+
+  function base64Bytes(text) {
+    var raw = atob(text);
+    var bytes = new Uint8Array(raw.length);
+    for (var i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+    return bytes;
+  }
+
+  function inflate(bytes) {
+    var format = bytes[0] === 0x1f && bytes[1] === 0x8b ? 'gzip'
+      : (bytes[0] === 0x78 ? 'deflate' : null);
+    if (!format || typeof DecompressionStream === 'undefined') return Promise.resolve(bytes);
+    var stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream(format));
+    return new Response(stream).arrayBuffer().then(function (buffer) { return new Uint8Array(buffer); });
+  }
+
+  var utf8 = new TextDecoder('utf-8', { fatal: true });
+
+  function readableText(bytes) {
+    try {
+      var text = utf8.decode(bytes);
+      return /^[^\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffd]+$/.test(text) && /\S/.test(text) ? text : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  // Collects readable strings from every length-delimited field, recursing into the ones that
+  // themselves parse as protobuf messages. Returns false when bytes are not a valid message.
+  function protobufStrings(bytes, depth, out) {
+    if (depth > 8) return false;
+    var pos = 0;
+    function varint() {
+      var result = 0, shift = 0, b;
+      do {
+        if (pos >= bytes.length || shift > 49) throw new Error('varint');
+        b = bytes[pos++];
+        result += (b & 0x7f) * Math.pow(2, shift);
+        shift += 7;
+      } while (b & 0x80);
+      return result;
+    }
+    var found = [];
+    try {
+      while (pos < bytes.length) {
+        var key = varint();
+        var wire = key % 8;
+        if (key < 8) return false;
+        if (wire === 0) varint();
+        else if (wire === 1) pos += 8;
+        else if (wire === 5) pos += 4;
+        else if (wire === 2) {
+          var length = varint();
+          if (pos + length > bytes.length) return false;
+          var chunk = bytes.subarray(pos, pos + length);
+          pos += length;
+          var text = readableText(chunk);
+          if (text) found.push(text);
+          protobufStrings(chunk, depth + 1, found);
+        } else return false;
+        if (pos > bytes.length) return false;
+      }
+    } catch (e) {
+      return false;
+    }
+    Array.prototype.push.apply(out, found);
+    return true;
+  }
+
+  function decodeTitle(doc) {
+    return inflate(base64Bytes(doc)).then(function (bytes) {
+      var strings = [];
+      protobufStrings(bytes, 0, strings);
+      var best = null;
+      strings.forEach(function (s) {
+        var t = s.trim();
+        if (t && (!best || t.length > best.length)) best = t;
+      });
+      return best && best.length <= 300 ? best : (best ? best.slice(0, 300) : null);
+    });
+  }
+
+  var sendTimer = null;
+  function scheduleCloudKitSend() {
+    if (sendTimer) return;
+    sendTimer = setTimeout(function () {
+      sendTimer = null;
+      send('cloudkit', cloudKitSnapshot());
+    }, 300);
   }
 
   function walk(node, depth) {
@@ -52,10 +160,23 @@
       var r = reminders[id];
       if (r.open && r.list) counted[r.list] = (counted[r.list] || 0) + 1;
     }
+    var items = {};
+    for (var rid in reminders) {
+      var rem = reminders[rid];
+      if (rem.open && rem.list && rem.title) (items[rem.list] = items[rem.list] || []).push(rem);
+    }
     var out = [];
     listOrder.forEach(function (id) {
       var l = lists[id];
-      if (l && !l.deleted && l.name) out.push({ name: l.name, count: anyReminder ? (counted[id] || 0) : null });
+      if (!l || l.deleted || !l.name) return;
+      // Reminders with a due date first, soonest first; the rest keep their order.
+      var listItems = (items[id] || []).slice().sort(function (a, b) {
+        if (a.due === b.due) return 0;
+        if (a.due === null) return 1;
+        if (b.due === null) return -1;
+        return a.due - b.due;
+      }).slice(0, 50).map(function (r) { return { title: r.title, due: r.due }; });
+      out.push({ name: l.name, count: anyReminder ? (counted[id] || 0) : null, items: listItems });
     });
     return out;
   }
