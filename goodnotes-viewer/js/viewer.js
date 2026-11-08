@@ -989,6 +989,7 @@ export class Viewer {
         m.size || this.blob ? fmtSize(m.size || this.blob.size) : '',
         m.modifiedTime ? t('modifiedAt', { d: fmtDate(m.modifiedTime) }) : '',
         m.path ? t('locationAt', { p: m.path }) : '',
+        this.restricted() ? t('restrictedInfo') : '',
       ].filter(Boolean).join('\n'),
       cancelText: '',
     });
@@ -1068,6 +1069,7 @@ export class Viewer {
     $('.pick-count', head).hidden = !on;
     const left = $('.sheet-left', head);
     left.dataset.act = on ? 'pick-all' : 'pick-start';
+    left.hidden = !on && this.restricted(); // (picking pages only leads to exporting them)
     left.className = (on ? 'textbtn' : 'ibtn') + ' sheet-left';
     if (on) left.removeAttribute('aria-label'); else left.setAttribute('aria-label', t('select')); // text says it when picking
     const right = $('.sheet-right', head);
@@ -1219,11 +1221,12 @@ export class Viewer {
   /** Export sheet: PDF or images (optionally one ZIP), with an editable file name. */
   /** A distribution document's copy: kept to reading (its author chose: no copying or printing). */
   restricted() {
-    return !!((this.blob && this.blob.restricted) || (this.meta && cache.restricted(this.meta.id)));
+    // (the copy being shown says so itself: the index may still describe an older version)
+    return !!(this.blob && this.blob.restricted);
   }
 
   openExport() {
-    if (this.restricted()) { toast(t('restrictedDoc'), { duration: 4000 }); return; }
+    if (this.restricted()) { toast(t('restrictedDoc'), { duration: 6000 }); return; }
     const nums = [...this.picked].sort((a, b) => a - b);
     if (!nums.length || !this.blob || !this.doc) return;
     const base = safeFileName(this.meta.name);
@@ -1521,6 +1524,11 @@ export class Viewer {
     this.hits = hits;
     if (this.hitIndex >= hits.length) this.hitIndex = -1;
     this.updateSearchNav();
+    if (this.restricted() && !hits.length) {
+      // (a distribution document has no text to search, and its pages aren't read out by hand)
+      this.searchResults.innerHTML = `<div class="sr-empty">${t('noResults', { q: esc(q) })}<small>${esc(t('restrictedSearch'))}</small></div>`;
+      return;
+    }
     const n = this.pages.length;
     const done = doneCount(this.ocr);
     let status = '';
@@ -1697,7 +1705,7 @@ export class Viewer {
       if (act === 'back') this.onBack();
       else if (act === 'thumbs') this.openSheet('thumbs');
       else if (act === 'thumbs-close') this.closeSheet();
-      else if (act === 'pick-start') this.setPicking(true);
+      else if (act === 'pick-start') { if (this.restricted()) toast(t('restrictedDoc'), { duration: 6000 }); else this.setPicking(true); }
       else if (act === 'pick-all') this.pickAll();
       else if (act === 'pick-cancel') this.setPicking(false);
       else if (act === 'pick-export') this.openExport();
@@ -1738,7 +1746,7 @@ export class Viewer {
     const extra = this.onMenu ? this.onMenu(this.meta) : [];
     actionSheet({
       title: this.meta.name,
-      subtitle: this.pages.length ? t('menuSubtitle', { n: this.pages.length, cur: this.current + 1 }) : '',
+      subtitle: (this.pages.length ? t('menuSubtitle', { n: this.pages.length, cur: this.current + 1 }) : '') + (this.restricted() ? ' · ' + t('restrictedInfo') : ''),
       items: [
         { label: t('goToPageMenu'), icon: 'page', onClick: () => this.askPage() },
         { label: t('showPageList'), icon: 'grid', onClick: () => this.openSheet('thumbs') },
@@ -1989,7 +1997,7 @@ export class Viewer {
 
   async savePdf() {
     if (!this.blob) return;
-    if (this.restricted()) { toast(t('restrictedDoc'), { duration: 4000 }); return; }
+    if (this.restricted()) { toast(t('restrictedDoc'), { duration: 6000 }); return; }
     const name = safeFileName(this.meta.name) + '.pdf';
     const ok = await saveFile(this.blob, name);
     toast(ok ? t('savedToDownloads', { name }) : t('saveFailed'));

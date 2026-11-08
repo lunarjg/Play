@@ -12,7 +12,7 @@
 import { openCfb } from './cfb.js';
 import { aesEcbDecrypt } from './aes.js';
 
-/** Why a document can't be read: 'locked' (password, distribution or DRM), 'old' (HWP 3.x or older), 'broken', 'tooLarge'. */
+/** Why a document can't be read: 'locked' (password, certificate or DRM), 'old' (HWP 3.x or older), 'broken', 'tooLarge'. */
 export class HwpError extends Error {
   constructor(kind) {
     super('hwp: ' + kind);
@@ -177,11 +177,10 @@ export async function readHwp(bytes, limits = {}) {
   const version = hr.u32();
   const flags = hr.u32();
   if (version >>> 24 !== 5) throw broken();
-  // password, distribution-only (its text is encrypted) or DRM: can't be read
-  // password or DRM: can't be read. A distribution document (배포용 문서) is read for viewing only:
+  // password, certificate encryption or DRM (flags 2, 0x100; 16, 0x400): can't be read. A distribution document (배포용 문서) is read for viewing only:
   // its text is in ViewText, encrypted as Hancom's published format describes, and the copy made
   // here keeps the author's limits (no text to copy or search, no export: see convert.js, app.js).
-  if (flags & (2 | 16)) throw new HwpError('locked');
+  if (flags & (2 | 16 | 0x100 | 0x400)) throw new HwpError('locked');
   const distribution = !!(flags & 4);
   const compressed = !!(flags & 1);
   const stream = async (name) => {
@@ -189,6 +188,8 @@ export async function readHwp(bytes, limits = {}) {
     try { b = cfb.read(name); } catch { throw broken(); }
     if (!b) return null;
     if (b.length > budget.maxUnpacked) throw tooLarge();
+    // (stored as is: counted like unpacked data, so many sections can't add up past the limit)
+    if (!compressed && (budget.unpacked += b.length) > budget.maxUnpacked) throw tooLarge();
     return compressed ? inflate(b, budget) : b;
   };
 
@@ -236,7 +237,9 @@ export async function readHwp(bytes, limits = {}) {
 async function viewText(cfb, name, compressed, budget) {
   let b;
   try { b = cfb.read(name); } catch { throw broken(); }
-  if (!b || b.length < 260 || b.length > budget.maxUnpacked) throw b && b.length > budget.maxUnpacked ? tooLarge() : broken();
+  if (!b || b.length < 260) throw broken();
+  // (what is decrypted counts toward the document's limit too)
+  if ((budget.unpacked += b.length) > budget.maxUnpacked) throw tooLarge();
   const head = new DataView(b.buffer, b.byteOffset, 4).getUint32(0, true);
   if ((head & 0x3ff) !== T.DISTRIBUTE_DOC_DATA || head >>> 20 !== 256) throw broken();
   const data = b.slice(4, 260);

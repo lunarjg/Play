@@ -119,6 +119,9 @@ function fetchFile(f, opts = {}) {
  */
 const convertFailed = new Set(); // note versions
 const CONV_SKIP_MAX = 30;
+// 1.23 reads distribution documents, which earlier versions gave up on: those are tried again (a
+// version that crashed the page just now is still kept out, below).
+if (kv.get('convSkipFor', '') !== '1.23') { kv.set('convSkip', []); kv.set('convSkipFor', '1.23'); }
 {
   const crashed = kv.get('convBusy', null);
   if (crashed) {
@@ -1776,7 +1779,7 @@ function docCell(f, { showPath = false, variant = '' } = {}) {
   const pct = st.lastPage && st.pages ? Math.min(100, Math.round((st.lastPage / st.pages) * 100)) : 0;
   const meta = variant === 'resume' && st.lastPage && st.pages ? t('resumeMeta', { p: st.lastPage, n: st.pages, ago: fmtAgo(st.lastOpened) }) : (path || fmtDate(f.modifiedTime));
   return `<div class="item doc ${selected.has(f.id) ? 'sel' : ''}" data-id="${esc(f.id)}">
-    <a class="thumb" href="#/doc/${encodeURIComponent(f.id)}" data-open aria-label="${esc(f.name)}${converted(f) ? ', ' + formatTag(f.fmt) : ''}">
+    <a class="thumb" href="#/doc/${encodeURIComponent(f.id)}" data-open aria-label="${esc(f.name)}${converted(f) ? ', ' + formatTag(f.fmt) : ''}${cache.restricted(f.id) ? ', ' + esc(t('readOnlyTag')) : ''}">
       <span class="selmark">${icon('check')}</span>
       <div class="cover" style="--c:${coverColor(f.name)}">
         <img alt="" decoding="async">
@@ -1788,7 +1791,7 @@ function docCell(f, { showPath = false, variant = '' } = {}) {
       ${converted(f) ? `<span class="fmtbadge" aria-hidden="true">${formatTag(f.fmt)}</span>` : ''}
     </a>
     <div class="name">${b.updated ? `<i class="newdot" title="${t('updated')}"></i>` : ''}<span>${esc(f.name)}</span><button class="menubtn" data-menu="${esc(f.id)}" aria-label="${t('more')}">${icon('chevronDown')}</button></div>
-    <div class="meta">${converted(f) ? `<span class="fmttag">${formatTag(f.fmt)}</span> ` : ''}${esc(meta)}${variant === 'resume' ? '' : '<span class="pagecount"></span>'}</div>
+    <div class="meta">${converted(f) ? `<span class="fmttag">${formatTag(f.fmt)}</span> ` : ''}${cache.restricted(f.id) ? `<span class="fmttag">${esc(t('readOnlyTag'))}</span> ` : ''}${esc(meta)}${variant === 'resume' ? '' : '<span class="pagecount"></span>'}</div>
     ${pct ? `<div class="progress-line" title="${t('percentRead', { pct })}"><i style="width:${pct}%"></i></div>` : ''}
   </div>`;
 }
@@ -2275,7 +2278,7 @@ async function runOcrAll() {
       const f = files[k];
       try {
         const blob = await fileBlob(f);
-        if (!blob) continue;
+        if (!blob || blob.restricted) continue; // (a distribution document isn't read out)
         const doc = await openPdf(blob);
         try {
           const texts = await fileTexts(f, doc);
@@ -3082,7 +3085,7 @@ async function openDoc(id, page) {
     // An older offline copy: reading position, handwriting and chapters belong to that version.
     await viewer.open(blob.staleVersion ? { ...f, modifiedTime: blob.staleVersion } : f, blob, { page });
     if (needDownload) refreshCells(id);
-    if ((blob.restricted || cache.restricted(id)) && kv.get('restrictedNoted', '') !== id) {
+    if (blob.restricted && kv.get('restrictedNoted', '') !== id) {
       // (each time another distribution document is opened: why export and search don't work)
       kv.set('restrictedNoted', id);
       toast(t('restrictedDoc'), { duration: 6000 });

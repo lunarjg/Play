@@ -134,6 +134,7 @@ export function openCfb(bytes, { maxStreams = 20000 } = {}) {
   // names: each storage's children are a tree of siblings
   const streams = new Map();
   const seen = new Set();
+  const starts = new Set();
   const walk = (i, prefix, depth) => {
     const stack = [i];
     while (stack.length) {
@@ -144,7 +145,15 @@ export function openCfb(bytes, { maxStreams = 20000 } = {}) {
       const e = entry(k);
       stack.push(e.left, e.right);
       const path = prefix + e.name;
-      if (e.type === 2) streams.set(path, e);
+      if (e.type === 2) {
+        // (two streams on the same sectors: only a crafted file has that, to have them read twice)
+        const at = (e.size < (u32(0x38) || 4096) ? 'm' : 's') + e.start;
+        if (e.size && e.start !== END && e.start !== FREE) {
+          if (starts.has(at)) throw bad('streams share sectors');
+          starts.add(at);
+        }
+        streams.set(path, e);
+      }
       else if (e.type === 1 && depth < 8) walk(e.child, path + '/', depth + 1);
     }
   };
