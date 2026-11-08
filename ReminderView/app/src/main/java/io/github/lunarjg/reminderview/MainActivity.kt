@@ -2,6 +2,7 @@ package io.github.lunarjg.reminderview
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -18,6 +19,8 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.ProgressBar
 import android.widget.Toast
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
 
 /** Shows iCloud.com's Reminders page in a WebView that keeps the Apple sign-in between launches. */
 class MainActivity : Activity() {
@@ -81,9 +84,54 @@ class MainActivity : Activity() {
             }
         }
 
+        installWidgetCapture()
+
         if (savedInstanceState == null || webView.restoreState(savedInstanceState) == null) {
             webView.loadUrl(WebPolicy.START_URL)
         }
+    }
+
+    /**
+     * Runs capture.js in iCloud.com pages, which reports the user's Reminders lists back through
+     * ReminderViewBridge for the home-screen widget. Only iCloud origins can post to the bridge.
+     */
+    private fun installWidgetCapture() {
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT) ||
+            !WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)
+        ) {
+            return
+        }
+        val origins = setOf("https://icloud.com", "https://*.icloud.com")
+        WebViewCompat.addWebMessageListener(webView, "ReminderViewBridge", origins) { _, message, _, _, _ ->
+            val data = message.data ?: return@addWebMessageListener
+            if (ReminderStore.saveFromPage(this, data)) RemindersWidget.updateAll(this)
+        }
+        val script = assets.open("capture.js").bufferedReader().use { it.readText() }
+        WebViewCompat.addDocumentStartJavaScript(webView, script, origins)
+    }
+
+    private fun showWidgetData() {
+        val snapshot = ReminderStore.load(this)
+        val text = if (snapshot == null) {
+            getString(R.string.widget_data_none)
+        } else {
+            val source = getString(if (snapshot.source == "cloudkit") R.string.widget_source_cloudkit else R.string.widget_source_screen)
+            val lines = snapshot.lists.joinToString("\n") { list -> "• ${list.name}" + (list.count?.let { " ($it)" } ?: "") }
+            getString(
+                R.string.widget_data_summary,
+                android.text.format.DateUtils.formatDateTime(
+                    this, snapshot.updatedAt,
+                    android.text.format.DateUtils.FORMAT_SHOW_DATE or android.text.format.DateUtils.FORMAT_SHOW_TIME,
+                ),
+                source,
+                lines,
+            )
+        }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.action_widget_data)
+            .setMessage(text)
+            .setPositiveButton(android.R.string.ok, null)
+            .show()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -130,6 +178,10 @@ class MainActivity : Activity() {
             item.isChecked = desktopMode
             applyUserAgent()
             webView.loadUrl(WebPolicy.START_URL)
+            true
+        }
+        R.id.action_widget_data -> {
+            showWidgetData()
             true
         }
         R.id.action_browser -> {

@@ -13,6 +13,9 @@
         android:checkable="true"
         android:title="@string/action_desktop" />
     <item
+        android:id="@+id/action_widget_data"
+        android:title="@string/action_widget_data" />
+    <item
         android:id="@+id/action_browser"
         android:title="@string/action_browser" />
 </menu>
