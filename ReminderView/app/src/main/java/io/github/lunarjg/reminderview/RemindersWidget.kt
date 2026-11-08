@@ -87,6 +87,12 @@ class RemindersWidget : AppWidgetProvider() {
                         row.setViewVisibility(R.id.item_due, View.GONE)
                     }
                     row.setOnClickFillInIntent(R.id.item_root, Intent())
+                    row.setOnClickFillInIntent(
+                        R.id.item_check,
+                        Intent()
+                            .putExtra(MainActivity.EXTRA_COMPLETE_LIST, list.name)
+                            .putExtra(MainActivity.EXTRA_COMPLETE_TITLE, reminder.title),
+                    )
                     items.addItem(id++, row)
                 }
             }

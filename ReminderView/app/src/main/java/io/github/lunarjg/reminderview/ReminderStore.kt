@@ -42,11 +42,30 @@ object ReminderStore {
             return false
         }
 
+        write(context, ReminderSnapshot(source, lists, now))
+        return true
+    }
+
+    /** Drops a reminder the user just completed from the widget, before iCloud.com reports it. */
+    fun removeItem(context: Context, listName: String, title: String) {
+        val current = load(context) ?: return
+        val lists = current.lists.map { list ->
+            val index = list.items.indexOfFirst { it.title == title }
+            if (list.name != listName || index < 0) return@map list
+            list.copy(
+                count = list.count?.let { maxOf(0, it - 1) },
+                items = list.items.filterIndexed { i, _ -> i != index },
+            )
+        }
+        write(context, current.copy(lists = lists))
+    }
+
+    private fun write(context: Context, snapshot: ReminderSnapshot) {
         val out = JSONObject()
-            .put("source", source)
-            .put("updatedAt", now)
+            .put("source", snapshot.source)
+            .put("updatedAt", snapshot.updatedAt)
             .put("lists", JSONArray().apply {
-                lists.forEach { list ->
+                snapshot.lists.forEach { list ->
                     put(
                         JSONObject()
                             .put("name", list.name)
@@ -58,7 +77,6 @@ object ReminderStore {
                 }
             })
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, out.toString()).apply()
-        return true
     }
 
     private fun parseLists(array: JSONArray): List<ReminderList> = (0 until minOf(array.length(), MAX_LISTS)).mapNotNull { i ->

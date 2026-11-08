@@ -262,4 +262,101 @@
     if (haveCloudKit || location.pathname.indexOf('/reminders') !== 0 || !document.body) return;
     send('screen', screenSnapshot());
   }, 4000);
+
+  // --- Completing a reminder from the widget -------------------------------------------
+  // Done through the page itself, as if the user ticked the checkbox, so iCloud.com saves the
+  // change the way it always does, sync metadata included. Gives up rather than guess when the
+  // match is ambiguous, so it never ticks the wrong reminder.
+
+  var SIDEBAR = 'nav, aside, [role="navigation"], [role="tree"], [role="listbox"]';
+  var CHECKBOX = '[role="checkbox"], input[type="checkbox"], [aria-label*="complete" i], [aria-label*="완료"]';
+
+  function norm(text) { return String(text || '').replace(/\s+/g, ' ').trim(); }
+
+  function visible(el) {
+    var rect = el.getBoundingClientRect();
+    return rect.width > 0 && rect.height > 0;
+  }
+
+  function isField(el) { return el.tagName === 'INPUT' || el.tagName === 'TEXTAREA'; }
+
+  function findListLink(name) {
+    var target = norm(name);
+    var found = null;
+    Array.prototype.some.call(document.querySelectorAll(SIDEBAR), function (root) {
+      return Array.prototype.some.call(root.querySelectorAll('*'), function (el) {
+        if (el.children.length || !visible(el) || norm(el.textContent) !== target) return false;
+        found = el.closest('[role="treeitem"], [role="option"], [role="listitem"], li, a, button') || el;
+        return true;
+      });
+    });
+    return found;
+  }
+
+  function findTitles(title) {
+    var target = norm(title);
+    var out = [];
+    Array.prototype.forEach.call(document.querySelectorAll('input, textarea, [contenteditable], span, div, p, label'), function (el) {
+      if (el.closest(SIDEBAR) || !visible(el)) return;
+      if (!isField(el) && el.children.length) return;
+      if (norm(isField(el) ? el.value : el.textContent) === target) out.push(el);
+    });
+    return out;
+  }
+
+  // The checkbox of a reminder row: the only checkbox in the nearest ancestor that has one.
+  function findCheckbox(el) {
+    for (var node = el.parentElement, depth = 0; node && depth < 8; node = node.parentElement, depth++) {
+      var boxes = node.querySelectorAll(CHECKBOX);
+      if (boxes.length === 1) return boxes[0];
+      if (boxes.length > 1) return null;
+    }
+    return null;
+  }
+
+  function isChecked(box) { return box.getAttribute('aria-checked') === 'true' || box.checked === true; }
+
+  window.__reminderViewComplete = function (listName, title) {
+    var started = Date.now();
+    var listSelected = false;
+
+    function report(ok, reason) {
+      if (window.ReminderViewBridge) {
+        window.ReminderViewBridge.postMessage(JSON.stringify({
+          type: 'complete', ok: ok, reason: reason, list: listName, title: title
+        }));
+      }
+    }
+
+    function step() {
+      if (Date.now() - started > 25000) return report(false, 'timeout');
+      if (!document.body) return setTimeout(step, 800);
+
+      // Open the right list first, so a reminder with the same title elsewhere is never touched.
+      if (!listSelected) {
+        var link = findListLink(listName);
+        if (link) {
+          link.click();
+          listSelected = true;
+          return setTimeout(step, 1200);
+        }
+        if (Date.now() - started < 10000) return setTimeout(step, 800);
+        return report(false, 'list-not-found');
+      }
+
+      var matches = findTitles(title);
+      if (!matches.length) return setTimeout(step, 800);
+      if (matches.length > 1) return report(false, 'duplicate');
+      var box = findCheckbox(matches[0]);
+      if (!box) return report(false, 'no-checkbox');
+      if (isChecked(box)) return report(true, 'already');
+      box.click();
+      setTimeout(function () {
+        var done = isChecked(box) || !document.contains(box);
+        report(done, done ? 'clicked' : 'not-changed');
+      }, 1500);
+    }
+
+    step();
+  };
 })();

@@ -14,5 +14,13 @@
     <string name="widget_source_cloudkit">iCloud 데이터</string>
     <string name="widget_source_screen">화면에 보이는 목록</string>
     <string name="widget_data_summary">%1$s · %2$s\n\n%3$s</string>
+    <string name="widget_complete">완료로 표시</string>
+    <string name="completing">"%1$s" 체크하는 중…</string>
+    <string name="completed">"%1$s" 완료</string>
+    <string name="complete_failed_timeout">미리 알림 화면이 열리지 않았어요. 로그인 상태를 확인하고 직접 체크해 주세요.</string>
+    <string name="complete_failed_list">"%1$s" 목록을 찾지 못했어요. 직접 체크해 주세요.</string>
+    <string name="complete_failed_duplicate">같은 제목의 미리 알림이 여러 개라 직접 체크해 주세요.</string>
+    <string name="complete_failed_checkbox">체크 버튼을 찾지 못했어요. 직접 체크해 주세요.</string>
+    <string name="complete_unsupported">이 휴대폰의 WebView가 오래돼서 위젯에서 체크할 수 없어요.</string>
     <string name="cannot_open">이 링크를 열 앱이 없어요</string>
 </resources>
