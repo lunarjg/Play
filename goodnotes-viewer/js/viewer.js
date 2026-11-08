@@ -1229,6 +1229,8 @@ export class Viewer {
     if (this.restricted()) { toast(t('restrictedDoc'), { duration: 6000 }); return; }
     const nums = [...this.picked].sort((a, b) => a - b);
     if (!nums.length || !this.blob || !this.doc) return;
+    // (the export is of this document: if another one is opened meanwhile, it stops)
+    const src = { blob: this.blob, doc: this.doc };
     const base = safeFileName(this.meta.name);
     let fmt = kv.get('exportFormat', 'pdf') === 'image' ? 'image' : 'pdf';
     let zip = !!kv.get('exportZip', false);
@@ -1284,14 +1286,15 @@ export class Viewer {
     };
     q('[data-x=go]').onclick = async () => {
       if (busy) return;
+      if (this.blob !== src.blob || this.doc !== src.doc || this.restricted()) { shut(); if (this.restricted()) toast(t('restrictedDoc'), { duration: 6000 }); return; }
       busy = true;
       q('[data-x=go]').disabled = true;
       input.disabled = zipBox.disabled = true;
       const file = name();
       try {
         const msg = fmt === 'pdf'
-          ? await this.exportPdf(nums, file, progress)
-          : await this.exportImages(nums, file, nums.length > 1 && zip, progress, () => cancelled);
+          ? await this.exportPdf(nums, file, progress, src)
+          : await this.exportImages(nums, file, nums.length > 1 && zip, progress, () => cancelled || this.doc !== src.doc, src);
         if (cancelled) return;
         close();
         this.setPicking(false);
@@ -1308,25 +1311,27 @@ export class Viewer {
     };
   }
 
-  async exportPdf(nums, file, progress) {
+  async exportPdf(nums, file, progress, src) {
+    if (!src || src.blob.restricted) throw new Error(t('restrictedDoc'));
     progress(t('exportingPdf'), null);
-    const blob = nums.length === this.pages.length && nums.every((n, i) => n === i + 1)
-      ? this.blob // every page in order: the original file as it is
-      : await extractPdf(this.blob, nums);
+    const blob = nums.length === src.doc.numPages && nums.every((n, i) => n === i + 1)
+      ? src.blob // every page in order: the original file as it is
+      : await extractPdf(src.blob, nums);
     progress(t('exportingSave'), null);
     const name = file + '.pdf';
     if (!(await saveFile(blob, name))) throw new Error(t('saveFailed'));
     return t('savedToDownloads', { name });
   }
 
-  async exportImages(nums, file, zip, progress, isCancelled) {
-    const pad = String(this.pages.length).length;
+  async exportImages(nums, file, zip, progress, isCancelled, src) {
+    if (!src || src.blob.restricted) throw new Error(t('restrictedDoc'));
+    const pad = String(src.doc.numPages).length;
     const multi = nums.length > 1;
     const files = [];
     for (let k = 0; k < nums.length; k++) {
       if (isCancelled()) return '';
       progress(t('exportingImages', { i: k + 1, n: nums.length }), k / nums.length);
-      const png = await pageToPng(this.doc, nums[k]);
+      const png = await pageToPng(src.doc, nums[k]);
       const name = multi ? `${file}_${String(nums[k]).padStart(pad, '0')}.png` : `${file}.png`;
       if (zip) files.push({ name, blob: png });
       else if (!(await saveFile(png, name, { folder: multi ? file : '' }))) throw new Error(t('saveFailed'));
