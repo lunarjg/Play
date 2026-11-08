@@ -1,12 +1,15 @@
 // Collects the user's Reminders lists (and, when possible, their open reminders) for the
-// home-screen widget, and hands them to the app through ReminderViewBridge.
+// home-screen widget, and hands them to the app through ReminderViewBridge. It also reports the
+// CloudKit endpoint, zone and record versions the app needs to tick a reminder from the widget.
 // Primary source: the CloudKit responses iCloud.com loads. Fallback: the list names on screen.
 (function () {
   if (window.__reminderViewCapture) return;
   window.__reminderViewCapture = true;
 
   var lists = {};      // list recordName -> { name, deleted }
-  var reminders = {};  // reminder recordName -> { list, open, title, due, doc }
+  var reminders = {};  // reminder recordName -> { list, open, title, due, doc, tag, tokens }
+  var zone = null;
+  var lastEndpoint = '';
   var listOrder = [];
   var lastSent = '';
   var haveCloudKit = false;
@@ -32,6 +35,9 @@
       entry.list = ref && ref.recordName;
       entry.open = !gone && value(fields.Completed) !== 1;
       entry.due = typeof due === 'number' ? due : null;
+      entry.tag = record.recordChangeTag || entry.tag || null;
+      var tokens = value(fields.ResolutionTokenMap);
+      if (typeof tokens === 'string') entry.tokens = tokens;
       var plainTitle = value(fields.Title);
       if (typeof plainTitle === 'string' && plainTitle.trim()) entry.title = plainTitle.trim();
       var doc = value(fields.TitleDocument);
@@ -148,6 +154,10 @@
       for (var i = 0; i < node.length; i++) walk(node[i], depth + 1);
       return;
     }
+    if (node.zoneID && typeof node.zoneID.zoneName === 'string' &&
+        (!zone || node.zoneID.zoneName === 'Reminders')) {
+      zone = node.zoneID;
+    }
     if (typeof node.recordType === 'string') { absorbRecord(node); return; }
     for (var key in node) walk(node[key], depth + 1);
   }
@@ -163,6 +173,7 @@
     var items = {};
     for (var rid in reminders) {
       var rem = reminders[rid];
+      rem.id = rid;
       if (rem.open && rem.list && rem.title) (items[rem.list] = items[rem.list] || []).push(rem);
     }
     var out = [];
@@ -175,7 +186,9 @@
         if (a.due === null) return 1;
         if (b.due === null) return -1;
         return a.due - b.due;
-      }).slice(0, 50).map(function (r) { return { title: r.title, due: r.due }; });
+      }).slice(0, 50).map(function (r) {
+        return { title: r.title, due: r.due, id: r.id, tag: r.tag || null, tokens: r.tokens || null };
+      });
       out.push({ name: l.name, count: anyReminder ? (counted[id] || 0) : null, items: listItems });
     });
     return out;
@@ -183,7 +196,7 @@
 
   function send(source, items) {
     if (!items.length || !window.ReminderViewBridge) return;
-    var message = JSON.stringify({ source: source, lists: items });
+    var message = JSON.stringify({ source: source, lists: items, zone: source === 'cloudkit' ? zone : null });
     if (message === lastSent) return;
     lastSent = message;
     window.ReminderViewBridge.postMessage(message);
@@ -198,7 +211,18 @@
     }
   }
 
-  function isCloudKit(url) { return String(url).indexOf('ckdatabasews') >= 0; }
+  function isCloudKit(url) {
+    var text = String(url);
+    if (text.indexOf('ckdatabasews') < 0) return false;
+    // The private Reminders database URL, with the session's query parameters, is what the app
+    // reuses to save a tick made in the widget.
+    if (text.indexOf('/private/') >= 0 && text !== lastEndpoint && window.ReminderViewBridge &&
+        (text.indexOf('reminders') >= 0 || !lastEndpoint)) {
+      lastEndpoint = text;
+      window.ReminderViewBridge.postMessage(JSON.stringify({ type: 'endpoint', url: text }));
+    }
+    return true;
+  }
 
   var originalFetch = window.fetch;
   if (originalFetch) {
@@ -262,101 +286,4 @@
     if (haveCloudKit || location.pathname.indexOf('/reminders') !== 0 || !document.body) return;
     send('screen', screenSnapshot());
   }, 4000);
-
-  // --- Completing a reminder from the widget -------------------------------------------
-  // Done through the page itself, as if the user ticked the checkbox, so iCloud.com saves the
-  // change the way it always does, sync metadata included. Gives up rather than guess when the
-  // match is ambiguous, so it never ticks the wrong reminder.
-
-  var SIDEBAR = 'nav, aside, [role="navigation"], [role="tree"], [role="listbox"]';
-  var CHECKBOX = '[role="checkbox"], input[type="checkbox"], [aria-label*="complete" i], [aria-label*="완료"]';
-
-  function norm(text) { return String(text || '').replace(/\s+/g, ' ').trim(); }
-
-  function visible(el) {
-    var rect = el.getBoundingClientRect();
-    return rect.width > 0 && rect.height > 0;
-  }
-
-  function isField(el) { return el.tagName === 'INPUT' || el.tagName === 'TEXTAREA'; }
-
-  function findListLink(name) {
-    var target = norm(name);
-    var found = null;
-    Array.prototype.some.call(document.querySelectorAll(SIDEBAR), function (root) {
-      return Array.prototype.some.call(root.querySelectorAll('*'), function (el) {
-        if (el.children.length || !visible(el) || norm(el.textContent) !== target) return false;
-        found = el.closest('[role="treeitem"], [role="option"], [role="listitem"], li, a, button') || el;
-        return true;
-      });
-    });
-    return found;
-  }
-
-  function findTitles(title) {
-    var target = norm(title);
-    var out = [];
-    Array.prototype.forEach.call(document.querySelectorAll('input, textarea, [contenteditable], span, div, p, label'), function (el) {
-      if (el.closest(SIDEBAR) || !visible(el)) return;
-      if (!isField(el) && el.children.length) return;
-      if (norm(isField(el) ? el.value : el.textContent) === target) out.push(el);
-    });
-    return out;
-  }
-
-  // The checkbox of a reminder row: the only checkbox in the nearest ancestor that has one.
-  function findCheckbox(el) {
-    for (var node = el.parentElement, depth = 0; node && depth < 8; node = node.parentElement, depth++) {
-      var boxes = node.querySelectorAll(CHECKBOX);
-      if (boxes.length === 1) return boxes[0];
-      if (boxes.length > 1) return null;
-    }
-    return null;
-  }
-
-  function isChecked(box) { return box.getAttribute('aria-checked') === 'true' || box.checked === true; }
-
-  window.__reminderViewComplete = function (listName, title) {
-    var started = Date.now();
-    var listSelected = false;
-
-    function report(ok, reason) {
-      if (window.ReminderViewBridge) {
-        window.ReminderViewBridge.postMessage(JSON.stringify({
-          type: 'complete', ok: ok, reason: reason, list: listName, title: title
-        }));
-      }
-    }
-
-    function step() {
-      if (Date.now() - started > 25000) return report(false, 'timeout');
-      if (!document.body) return setTimeout(step, 800);
-
-      // Open the right list first, so a reminder with the same title elsewhere is never touched.
-      if (!listSelected) {
-        var link = findListLink(listName);
-        if (link) {
-          link.click();
-          listSelected = true;
-          return setTimeout(step, 1200);
-        }
-        if (Date.now() - started < 10000) return setTimeout(step, 800);
-        return report(false, 'list-not-found');
-      }
-
-      var matches = findTitles(title);
-      if (!matches.length) return setTimeout(step, 800);
-      if (matches.length > 1) return report(false, 'duplicate');
-      var box = findCheckbox(matches[0]);
-      if (!box) return report(false, 'no-checkbox');
-      if (isChecked(box)) return report(true, 'already');
-      box.click();
-      setTimeout(function () {
-        var done = isChecked(box) || !document.contains(box);
-        report(done, done ? 'clicked' : 'not-changed');
-      }, 1500);
-    }
-
-    step();
-  };
 })();

@@ -21,6 +21,18 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".WidgetActionActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.ReminderView.Invisible" />
+
+        <service
+            android:name=".CompleteService"
+            android:exported="false" />
+
         <receiver
             android:name=".RemindersWidget"
             android:exported="false">

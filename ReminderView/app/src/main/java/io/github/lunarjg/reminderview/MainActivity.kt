@@ -32,13 +32,6 @@ class MainActivity : Activity() {
 
     private val prefs by lazy { getSharedPreferences("reminderview", Context.MODE_PRIVATE) }
 
-    private var captureInstalled = false
-    private var pageLoaded = false
-
-    /** A reminder the widget asked to tick, waiting for the Reminders page to load. */
-    private var pendingCompletion: Pair<String, String>? = null
-    private var completionFromWidget = false
-
     private var desktopMode: Boolean
         get() = prefs.getBoolean("desktop_mode", false)
         set(value) = prefs.edit().putBoolean("desktop_mode", value).apply()
@@ -79,14 +72,11 @@ class MainActivity : Activity() {
 
             override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
                 progress.visibility = View.VISIBLE
-                pageLoaded = false
             }
 
             override fun onPageFinished(view: WebView, url: String?) {
                 progress.visibility = View.GONE
                 CookieManager.getInstance().flush()
-                pageLoaded = true
-                runPendingCompletion()
             }
         }
         webView.webChromeClient = object : WebChromeClient() {
@@ -100,63 +90,12 @@ class MainActivity : Activity() {
         if (savedInstanceState == null || webView.restoreState(savedInstanceState) == null) {
             webView.loadUrl(WebPolicy.START_URL)
         }
-        handleWidgetIntent(intent)
-    }
-
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        setIntent(intent)
-        handleWidgetIntent(intent)
-    }
-
-    private fun handleWidgetIntent(intent: Intent?) {
-        val list = intent?.getStringExtra(EXTRA_COMPLETE_LIST) ?: return
-        val title = intent.getStringExtra(EXTRA_COMPLETE_TITLE) ?: return
-        intent.removeExtra(EXTRA_COMPLETE_LIST)
-        intent.removeExtra(EXTRA_COMPLETE_TITLE)
-        if (!captureInstalled) {
-            Toast.makeText(this, R.string.complete_unsupported, Toast.LENGTH_LONG).show()
-            return
-        }
-        pendingCompletion = list to title
-        completionFromWidget = true
-        Toast.makeText(this, getString(R.string.completing, title), Toast.LENGTH_SHORT).show()
-        if (pageLoaded) runPendingCompletion()
-    }
-
-    private fun runPendingCompletion() {
-        val (list, title) = pendingCompletion ?: return
-        pendingCompletion = null
-        webView.evaluateJavascript(
-            "window.__reminderViewComplete(${JSONObject.quote(list)}, ${JSONObject.quote(title)})",
-            null,
-        )
-    }
-
-    private fun onCompletionResult(json: JSONObject) {
-        val list = json.optString("list")
-        val title = json.optString("title")
-        if (json.optBoolean("ok")) {
-            ReminderStore.removeItem(this, list, title)
-            RemindersWidget.updateAll(this)
-            Toast.makeText(this, getString(R.string.completed, title), Toast.LENGTH_SHORT).show()
-            // Back to where the user tapped the widget; the page has already saved the change.
-            if (completionFromWidget) moveTaskToBack(true)
-        } else {
-            val message = when (json.optString("reason")) {
-                "list-not-found" -> getString(R.string.complete_failed_list, list)
-                "duplicate" -> getString(R.string.complete_failed_duplicate)
-                "timeout" -> getString(R.string.complete_failed_timeout)
-                else -> getString(R.string.complete_failed_checkbox)
-            }
-            Toast.makeText(this, message, Toast.LENGTH_LONG).show()
-        }
-        completionFromWidget = false
     }
 
     /**
-     * Runs capture.js in iCloud.com pages, which reports the user's Reminders lists back through
-     * ReminderViewBridge for the home-screen widget. Only iCloud origins can post to the bridge.
+     * Runs capture.js in iCloud.com pages, which reports the user's Reminders lists (and the
+     * CloudKit endpoint used to tick them) back through ReminderViewBridge for the home-screen
+     * widget. Only iCloud origins can post to the bridge.
      */
     private fun installWidgetCapture() {
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT) ||
@@ -168,15 +107,14 @@ class MainActivity : Activity() {
         WebViewCompat.addWebMessageListener(webView, "ReminderViewBridge", origins) { _, message, _, _, _ ->
             val data = message.data ?: return@addWebMessageListener
             val json = runCatching { JSONObject(data) }.getOrNull()
-            if (json?.optString("type") == "complete") {
-                onCompletionResult(json)
+            if (json?.optString("type") == "endpoint") {
+                ReminderStore.saveEndpoint(this, json.optString("url"))
             } else if (ReminderStore.saveFromPage(this, data)) {
                 RemindersWidget.updateAll(this)
             }
         }
         val script = assets.open("capture.js").bufferedReader().use { it.readText() }
         WebViewCompat.addDocumentStartJavaScript(webView, script, origins)
-        captureInstalled = true
     }
 
     private fun showWidgetData() {
@@ -189,7 +127,10 @@ class MainActivity : Activity() {
                 "• ${list.name}" + (list.count?.let { " ($it)" } ?: "") +
                     list.items.joinToString("") { "\n    - ${it.title}" }
             }
-            getString(
+            val ready = ReminderStore.endpoint(this) != null && snapshot.zone != null &&
+                snapshot.lists.any { list -> list.items.any { it.id != null } }
+            getString(R.string.widget_ready_to_tick, getString(if (ready) R.string.widget_ready_yes else R.string.widget_ready_no)) +
+                "\n" + getString(
                 R.string.widget_data_summary,
                 android.text.format.DateUtils.formatDateTime(
                     this, snapshot.updatedAt,
@@ -266,11 +207,6 @@ class MainActivity : Activity() {
     private fun applyUserAgent() {
         webView.settings.userAgentString =
             if (desktopMode) WebPolicy.desktopUserAgent(defaultUserAgent) else WebPolicy.mobileUserAgent(defaultUserAgent)
-    }
-
-    companion object {
-        const val EXTRA_COMPLETE_LIST = "io.github.lunarjg.reminderview.COMPLETE_LIST"
-        const val EXTRA_COMPLETE_TITLE = "io.github.lunarjg.reminderview.COMPLETE_TITLE"
     }
 
     private fun openExternally(uri: Uri) {

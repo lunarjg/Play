@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.ReminderView" parent="android:Theme.DeviceDefault.DayNight" />
+
+    <!-- Widget taps go through an activity that finishes before it is ever drawn. -->
+    <style name="Theme.ReminderView.Invisible" parent="android:Theme.NoDisplay" />
 </resources>

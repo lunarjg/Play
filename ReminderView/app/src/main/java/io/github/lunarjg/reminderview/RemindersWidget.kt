@@ -39,12 +39,13 @@ class RemindersWidget : AppWidgetProvider() {
             )
             views.setOnClickPendingIntent(R.id.widget_header, openApp)
             views.setOnClickPendingIntent(R.id.widget_empty, openApp)
-            // List rows fill in this template, so it has to be mutable.
+            // List rows fill in this template, so it has to be mutable. It goes to an invisible
+            // activity so that ticking a reminder does not bring up the app.
             views.setPendingIntentTemplate(
                 R.id.widget_lists,
                 PendingIntent.getActivity(
                     context, 1,
-                    Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                    Intent(context, WidgetActionActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                     PendingIntent.FLAG_MUTABLE,
                 ),
             )
@@ -87,12 +88,17 @@ class RemindersWidget : AppWidgetProvider() {
                         row.setViewVisibility(R.id.item_due, View.GONE)
                     }
                     row.setOnClickFillInIntent(R.id.item_root, Intent())
-                    row.setOnClickFillInIntent(
-                        R.id.item_check,
-                        Intent()
-                            .putExtra(MainActivity.EXTRA_COMPLETE_LIST, list.name)
-                            .putExtra(MainActivity.EXTRA_COMPLETE_TITLE, reminder.title),
-                    )
+                    if (reminder.id != null) {
+                        row.setViewVisibility(R.id.item_check, View.VISIBLE)
+                        row.setOnClickFillInIntent(
+                            R.id.item_check,
+                            Intent()
+                                .putExtra(CompleteService.EXTRA_ID, reminder.id)
+                                .putExtra(CompleteService.EXTRA_TITLE, reminder.title),
+                        )
+                    } else {
+                        row.setViewVisibility(R.id.item_check, View.INVISIBLE)
+                    }
                     items.addItem(id++, row)
                 }
             }

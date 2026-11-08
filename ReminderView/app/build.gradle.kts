@@ -51,4 +51,6 @@ dependencies {
     implementation("androidx.webkit:webkit:1.12.1")
 
     testImplementation("junit:junit:4.13.2")
+    // The Android jar only has org.json stubs; unit tests need the real thing.
+    testImplementation("org.json:json:20240303")
 }
