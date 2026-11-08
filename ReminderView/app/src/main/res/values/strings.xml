@@ -8,6 +8,7 @@
     <string name="action_widget_data">위젯에 표시할 목록 보기</string>
     <string name="widget_title">미리 알림</string>
     <string name="widget_empty">앱을 열어 iCloud에 로그인하면 목록이 여기에 표시돼요</string>
+    <string name="widget_all_done">남은 미리 알림이 없어요</string>
     <string name="widget_description">애플 미리 알림의 목록과 남은 개수</string>
     <string name="widget_data_none">아직 읽어 온 목록이 없어요. 로그인한 뒤 미리 알림 화면이 뜰 때까지 기다려 주세요.</string>
     <string name="widget_source_cloudkit">iCloud 데이터</string>

@@ -58,10 +58,14 @@ class RemindersWidget : AppWidgetProvider() {
                 } ?: "",
             )
 
-            // Each list is a heading row followed by its open reminders.
-            val items = RemoteViews.RemoteCollectionItems.Builder().setViewTypeCount(2)
+            // Each list is a heading row followed by its open reminders. Lists known to have
+            // nothing left to do are left out.
+            val shown = snapshot?.lists.orEmpty().filter { it.count != 0 }
+            val items = RemoteViews.RemoteCollectionItems.Builder()
+                .setViewTypeCount(2)
+                .setHasStableIds(true)
             var id = 0L
-            snapshot?.lists?.forEach { list ->
+            shown.forEach { list ->
                 val heading = RemoteViews(context.packageName, R.layout.widget_reminder_row)
                 heading.setTextViewText(R.id.row_name, list.name)
                 if (list.count != null) {
@@ -88,6 +92,10 @@ class RemindersWidget : AppWidgetProvider() {
             }
             views.setRemoteAdapter(R.id.widget_lists, items.build())
             views.setEmptyView(R.id.widget_lists, R.id.widget_empty)
+            views.setTextViewText(
+                R.id.widget_empty,
+                context.getString(if (snapshot == null) R.string.widget_empty else R.string.widget_all_done),
+            )
             return views
         }
 
