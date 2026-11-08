@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/action_refresh"
+        android:icon="@drawable/ic_refresh"
+        android:showAsAction="ifRoom"
+        android:title="@string/action_refresh" />
+    <item
+        android:id="@+id/action_home"
+        android:title="@string/action_home" />
+    <item
+        android:id="@+id/action_desktop"
+        android:checkable="true"
+        android:title="@string/action_desktop" />
+    <item
+        android:id="@+id/action_browser"
+        android:title="@string/action_browser" />
+</menu>

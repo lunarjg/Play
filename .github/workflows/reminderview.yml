@@ -1,0 +1,55 @@
+name: ReminderView APK
+
+on:
+  push:
+    paths:
+      - "ReminderView/**"
+      - ".github/workflows/reminderview.yml"
+  pull_request:
+    paths:
+      - "ReminderView/**"
+      - ".github/workflows/reminderview.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ReminderView
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Unit tests and debug APK
+        run: ./gradlew --no-daemon testDebugUnitTest assembleDebug
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ReminderView-apk
+          path: ReminderView/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+      - name: Publish APK to GitHub Releases
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/ReminderView.apk"
+          # One rolling pre-release per app, always holding the latest build.
+          gh release delete reminderview-latest --cleanup-tag --yes --repo "$GITHUB_REPOSITORY" || true
+          gh release create reminderview-latest "$RUNNER_TEMP/ReminderView.apk" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --prerelease \
+            --title "미리 알림 보기 (최신 빌드)" \
+            --notes "iCloud.com 미리 알림을 보여주는 앱. 커밋: ${GITHUB_SHA::7}"
