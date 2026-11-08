@@ -2060,14 +2060,19 @@ function renderDocs(folderId) {
     href: parent === ROOT ? '#/docs' : `#/docs/${encodeURIComponent(parent)}`,
     label: parent === ROOT ? t('tabLibrary') : folders[parent] ? folders[parent].name : t('back'),
   };
-  const { folders: subs, files } = childrenOf(folderId);
+  let { folders: subs, files } = childrenOf(folderId);
+  // At the top, the notes of one source only when one is chosen (Google Drive, MYBOX, GitHub…).
+  const srcs = isRoot ? librarySources() : [];
+  const only = isRoot ? shownSource(srcs) : '';
+  if (only) { subs = subs.filter((x) => sourceOf(x) === only); files = files.filter((x) => sourceOf(x) === only); }
   const empty = !subs.length && !files.length;
-  const desk = isRoot && !selecting ? homeSections() : '';
+  const desk = isRoot && !selecting ? homeSections(only) : '';
   main.innerHTML = `
     ${isRoot
       ? largeHeader({ title: t('appName'), brand: true, actions: libActions() })
       : largeHeader({ title: folder.name, back, sub: [t('tabLibrary'), ...folderPath(folder.parent)].join(' › '), actions: libActions() })}
     ${isRoot ? '<div class="banner-slot">' + bannerHTML() + '</div>' : ''}
+    ${srcs.length > 1 ? sourceBarHTML(srcs, only) : ''}
     ${desk}
     ${desk && !empty ? `<div class="section-title"><span>${t('allNotes')}</span></div>` : ''}
     ${empty ? emptyHTML(isRoot) : itemsHTML(subs, files)}
@@ -2085,10 +2090,38 @@ function resumeNotes() {
     .map(([id]) => files[id]);
 }
 
-function homeSections() {
-  const files = allFiles();
+// ---------------------------------------------------------------------- sources (전체 / Google 드라이브 / MYBOX / GitHub…)
+/** Where a library item comes from: 'drive', a cloud ('mybox'…), 'github', or '' (imported, samples). */
+function sourceOf(x) {
+  if (!x || x.virtual) return '';
+  if (x.source) return x.source === 'local' || x.source === 'demo' ? '' : x.source; // a note
+  const id = String(x.id || '');
+  if (/^gh(r|f|rel):/.test(id)) return 'github';
+  return cloudKeyOfFolder(x) || 'drive';
+}
+const SOURCE_ORDER = ['drive', ...CLOUD_KEYS, 'github'];
+const sourceName = (k) => (k === 'drive' ? t('googleDrive') : k === 'github' ? 'GitHub' : shortCloud(k));
+/** The sources that have something at the top of the library, in a fixed order. */
+function librarySources() {
+  const { folders, files } = childrenOf(ROOT);
+  const have = new Set([...folders, ...files].map(sourceOf));
+  return SOURCE_ORDER.filter((k) => have.has(k));
+}
+/** The chosen source, while it still has notes ('' = all). */
+function shownSource(srcs) {
+  const k = kv.get('libSource', '');
+  return srcs.length > 1 && srcs.includes(k) ? k : '';
+}
+function sourceBarHTML(srcs, only) {
+  const b = (k, label) => `<button class="srcbtn${only === k ? ' on' : ''}" data-a="libsource" data-src="${k}" aria-pressed="${only === k}">${esc(label)}</button>`;
+  return `<div class="srcbar" role="group" aria-label="${t('srcFilter')}">${b('', t('srcAll'))}${srcs.map((k) => b(k, sourceName(k))).join('')}</div>`;
+}
+
+function homeSections(only = '') {
+  const all = allFiles();
+  const files = only ? Object.fromEntries(Object.entries(all).filter(([, f]) => sourceOf(f) === only)) : all;
   const states = allDocStates();
-  const recent = resumeNotes().slice(0, 10);
+  const recent = resumeNotes().filter((f) => !only || sourceOf(f) === only).slice(0, 10);
   const updated = Object.values(files)
     .filter((f) => { const st = states[f.id] || {}; return remote(f) && st.seenModified && st.seenModified !== f.modifiedTime; })
     .sort((a, b) => (b.modifiedTime || '').localeCompare(a.modifiedTime || ''))
@@ -2740,11 +2773,16 @@ function openFolderPicker(candidates = null, onClosed = null, { acct = '', index
       const items = provider ? await provider.list(cur.id) : await drive.listFolders(cur.id, acct);
       if (stack[stack.length - 1] !== cur) return;
       const list = $('#plist', box);
+      // A folder is chosen right from its row ("Select"), or opened (the rest of the row) to go further in.
       list.innerHTML = items.length ? items.map((f) => `
-        <button class="glist-row" data-id="${esc(f.id)}" data-name="${esc(f.name)}">
-          <span class="glist-ic blue">${icon('folder')}</span><span class="glist-label">${esc(f.name)}</span>${icon('chevronRight', 'chev')}
-        </button>`).join('') : `<p class="muted pad">${t('noSubfolders')}</p>`;
+        <div class="glist-row pick-row">
+          <button class="pick-open" data-id="${esc(f.id)}" data-name="${esc(f.name)}">
+            <span class="glist-ic blue">${icon('folder')}</span><span class="glist-label">${esc(f.name)}</span>${icon('chevronRight', 'chev')}
+          </button>
+          <button class="pill-btn" data-choose="${esc(f.id)}" data-name="${esc(f.name)}" aria-label="${esc(t('select') + ': ' + f.name)}">${t('select')}</button>
+        </div>`).join('') : `<p class="muted pad">${t('noSubfolders')}</p>`;
       $$('[data-id]', list).forEach((b) => { b.onclick = () => { stack.push({ id: b.dataset.id, name: b.dataset.name }); show(); }; });
+      $$('[data-choose]', list).forEach((b) => { b.onclick = () => { if (choose({ id: b.dataset.choose, name: b.dataset.name }) !== false) close(); }; });
     } catch (e) {
       $('#plist', box).innerHTML = `<p class="muted pad">${esc(e.message)}</p>`;
       if (provider ? provider.isAuthError(e) : e instanceof drive.AuthError) { if (provider) provider.onAuthError(); else markReauth(true); }
@@ -3191,6 +3229,12 @@ document.addEventListener('click', (e) => {
   if (act === 'sync') sync({ manual: true });
   else if (act === 'select') setSelecting(true);
   else if (act === 'selectdone') setSelecting(false);
+  else if (act === 'libsource') {
+    kv.set('libSource', a.dataset.src || '');
+    render();
+    const on = $('.srcbtn.on', main);
+    if (on) { on.focus({ preventScroll: true }); on.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+  }
   else if (act === 'hiddenlist') openHiddenList();
   else if (act === 'language') chooseLanguage();
   else if (act === 'version') versionTapped();

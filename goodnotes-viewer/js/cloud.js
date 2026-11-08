@@ -121,6 +121,18 @@ function ask(method, ...args) {
 }
 
 /** One cloud handled by the app's gateway (Dropbox, MYBOX, WebDAV). */
+/** The short reason a server gave with an error ({"message": …} or {"error": …}), for the error text. */
+function serverSays(detail) {
+  let m = '';
+  try {
+    const j = JSON.parse(String(detail || ''));
+    const v = j && (j.message || j.error_summary || (typeof j.error === 'string' ? j.error : '') || j.code);
+    m = typeof v === 'string' || typeof v === 'number' ? String(v) : '';
+  } catch { /* not JSON: left out */ }
+  m = m.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, ' ').trim().slice(0, 120);
+  return m ? ' · ' + m : '';
+}
+
 export function gateway(cloud, texts) {
   const gen = { n: 0 };
   return {
@@ -159,7 +171,7 @@ export function gateway(cloud, texts) {
       if (r.error === 'reauth' || status === 401) throw new AuthError(texts.reauth());
       if (status === 404) throw Object.assign(new NotFoundError(texts.gone()), { detail: r.detail });
       if (status === 429 || status === 503) throw new BusyError(texts.busy());
-      const err = new Error(texts.error(status ? 'HTTP ' + status : r.error || 'failed'));
+      const err = new Error(texts.error((status ? 'HTTP ' + status : r.error || 'failed') + serverSays(r.detail)));
       err.status = status;
       err.detail = r.detail || '';
       throw err;

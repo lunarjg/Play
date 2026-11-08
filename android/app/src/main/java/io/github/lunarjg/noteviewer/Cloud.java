@@ -65,7 +65,14 @@ final class Cloud {
 
     /** Dropbox file ids ("id:…"), MYBOX resource ids. */
     private static final Pattern DBX_ID = Pattern.compile("id:[A-Za-z0-9_-]{1,200}");
-    private static final Pattern MB_ID = Pattern.compile("[A-Za-z0-9_-][A-Za-z0-9!._:-]{0,199}");
+    // MYBOX doesn't publish the form of its ids: any visible ASCII but what would change the path
+    // (/ \\ ? # %, "." and ".."); each id is still encoded where it goes into the path (mbSeg).
+    private static final Pattern MB_ID = Pattern.compile("(?!\\.\\.?$)[!-~&&[^/\\\\?#%]]{1,300}");
+
+    /** A MYBOX id as one path segment. */
+    private static String mbSeg(String id) {
+        return Uri.encode(id, ":@$&+,;=");
+    }
 
     /** One queue per cloud: a slow server of one cloud doesn't hold up the others. */
     private static final ExecutorService[] EXECS = {
@@ -524,13 +531,13 @@ final class Cloud {
             if ("list".equals(op)) {
                 String id = args.optString("id", "");
                 if (!id.isEmpty() && !MB_ID.matcher(id).matches()) throw new HttpError(400);
-                url = MYBOX + (id.isEmpty() ? "/drive/resources" : "/drive/folders/" + id + "/resources") + "?count=1000";
+                url = MYBOX + (id.isEmpty() ? "/drive/resources" : "/drive/folders/" + mbSeg(id) + "/resources") + "?count=1000";
                 String cursor = args.optString("cursor", "");
                 if (!cursor.isEmpty()) url += "&cursor=" + enc(cursor);
             } else if ("info".equals(op)) {
                 String id = args.optString("id", "");
                 if (!MB_ID.matcher(id).matches()) throw new HttpError(400);
-                url = MYBOX + "/drive/resources/" + id;
+                url = MYBOX + "/drive/resources/" + mbSeg(id);
             } else {
                 throw new HttpError(400);
             }
@@ -586,7 +593,7 @@ final class Cloud {
             if (token == null) throw new HttpError(401);
             JSONObject ticket;
             try {
-                ticket = getJson(myboxOpen(token, MYBOX + "/drive/files/" + id + "/download"));
+                ticket = getJson(myboxOpen(token, MYBOX + "/drive/files/" + mbSeg(id) + "/download"));
             } catch (IOException e) {
                 throw e;
             } catch (Exception e) {
