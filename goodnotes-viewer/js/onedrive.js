@@ -134,6 +134,12 @@ export async function listFolders(id) {
   return (await children(id)).filter((it) => it && it.folder && typeof it.id === 'string').map((it) => ({ id: it.id, name: String(it.name || '') })).sort(byName);
 }
 
+/** The top of OneDrive by its real id ({id, name}): its changes name the parent by that id, not 'root'. */
+export async function topFolder() {
+  const r = await get(`${GRAPH}/me/drive/root?$select=id,name`);
+  return r && typeof r.id === 'string' ? { id: r.id, name: String(r.name || '') } : null;
+}
+
 /** Folders that look like GoodNotes backups ("GoodNotes" in the name): [{id, name, hint}]. */
 export async function findNoteFolders() {
   const r = await get(`${GRAPH}/me/drive/root/search(q='GoodNotes')?$select=${SELECT}&$top=50`).catch(() => null);

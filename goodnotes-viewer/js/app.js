@@ -1216,6 +1216,7 @@ function addCloudFolder(k) {
     provider: {
       rootName: mod.rootName(),
       list: (id) => mod.listFolders(id),
+      top: mod.topFolder || null, // the real id of the top, where its changes use it
       isAuthError: (e) => e instanceof AuthError,
       onAuthError: () => { status.cloudError[k] = reauthText(k); },
       choose: (f) => {
@@ -2757,29 +2758,36 @@ function openFolderPicker(candidates = null, onClosed = null, { acct = '', index
     },
   });
   /**
-   * The whole drive (every folder in it), after a word on what that means. Google Drive's top has
-   * an id of its own ('root' is only a name for it, and the library's own top is called 'root').
+   * The whole drive (every folder in it), after a word on what that means. Its top is stored by
+   * its real id where the cloud has one (Google Drive, OneDrive: their changes name it so, and
+   * the library's own top is called 'root'); the others take 'root'. Waiting for the id must not
+   * win over the picker being closed or another folder chosen meanwhile.
    */
+  let picks = 0; // every choice made in this picker
+  const open = () => el.isConnected && !!el.closest('.ov.open');
   let wholeBusy = false;
   const chooseWhole = async (done) => {
     if (wholeBusy) return;
     const name = stack[0].name;
+    const at = picks;
     const ok = await dialog({ title: t('wholeDriveTitle', { name }), message: t('wholeDriveMsg'), okText: t('select') });
-    if (!ok || !el.isConnected) return;
-    if (provider) { if (provider.choose({ id: 'root', name }) !== false) done(); return; }
+    if (!ok || !open() || at !== picks) return;
+    const resolve = provider ? provider.top : () => drive.getFolder('root', acct);
+    if (!resolve) { if (choose({ id: 'root', name }) !== false) done(); return; }
     wholeBusy = true;
     try {
-      const top = await drive.getFolder('root', acct);
-      if (!top || typeof top.id !== 'string' || !top.id || top.id === ROOT) throw new Error(t('cloudNetwork', { name: t('googleDrive') }));
-      if (el.isConnected && choose({ id: top.id, name }) !== false) done();
+      const top = await resolve();
+      if (!top || typeof top.id !== 'string' || !top.id || top.id === ROOT || top.id.length > 1000) throw new Error(t('cloudNetwork', { name }));
+      if (open() && at === picks && choose({ id: top.id, name }) !== false) done();
     } catch (e) {
-      if (e instanceof drive.AuthError) markReauth(true);
-      toast(e.message || String(e), { duration: 6000 });
+      if (provider ? provider.isAuthError(e) : e instanceof drive.AuthError) { if (provider) provider.onAuthError(); else markReauth(true); }
+      if (open() && at === picks) toast(e.message || String(e), { duration: 6000 });
     } finally {
       wholeBusy = false;
     }
   };
   const choose = (f) => {
+    picks++;
     if (provider) return provider.choose(f);
     const list = settings.sources.slice();
     const entry = { root: f.id, name: f.name, acct };
