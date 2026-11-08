@@ -1,0 +1,5 @@
+unslop by Damir Sokolovsky (@heydamir, https://heydamir.design/unslop)
+Source: https://github.com/heydamir/unslop (skills/unslop at commit a6f121e)
+License: CC BY 4.0, see LICENSE or https://creativecommons.org/licenses/by/4.0/
+Changes: copied unchanged except that agents/openai.yaml (Codex-only) was left out; LICENSE and
+this NOTICE were added to this folder. Provided as-is, without warranties (LICENSE, Section 5).

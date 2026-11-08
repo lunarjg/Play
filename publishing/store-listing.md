@@ -393,7 +393,7 @@ El acceso a la nube es de solo lectura: la app nunca modifica ni borra tus archi
 - 스크린샷은 실제 앱 화면이며, 노트 내용은 모두 예시용으로 만든 샘플입니다 (실제 사용자 데이터 없음).
 
 ## 출시 노트 (이번 버전의 새로운 기능)
-첫 업로드에는 아래 첫 블록을, 1.24.0을 업데이트로 올릴 때는 그 아래 블록을 씁니다.
+첫 업로드에는 아래 첫 블록을, 업데이트로 올릴 때는 그 버전의 블록을 씁니다(1.24.0을 올리지 않고 1.25.0을 올리면 두 블록을 합쳐서).
 ```
 <ko-KR>
 첫 출시입니다. Google 드라이브의 PDF 노트를 휴대폰에서 노트북처럼 읽어 보세요.
@@ -428,5 +428,24 @@ NAVER MYBOX でフォルダを選べなかった問題を修正しました。�
 </zh-CN>
 <es-ES>
 Corregida la elección de carpetas en NAVER MYBOX. Elige una carpeta desde la lista o una unidad entera, y filtra la biblioteca por origen (Todas, Google Drive, MYBOX, GitHub).
+</es-ES>
+```
+
+1.25.0 업데이트:
+```
+<ko-KR>
+아이콘이 새 청록색으로 바뀌었습니다. 글자 굵기·크기와 간격, 모서리를 정리해 화면이 더 차분해졌습니다.
+</ko-KR>
+<en-US>
+A new teal icon and a calmer look: tidier type sizes and weights, spacing and corners.
+</en-US>
+<ja-JP>
+アイコンが新しい青緑色になりました。文字の太さ・大きさ、余白、角の丸みを整え、落ち着いた画面になりました。
+</ja-JP>
+<zh-CN>
+换上了新的青绿色图标。统一了字体粗细与大小、间距和圆角，界面更加清爽。
+</zh-CN>
+<es-ES>
+Nuevo icono verde azulado y un aspecto más sereno: tamaños y grosores de letra, espacios y esquinas más ordenados.
 </es-ES>
 ```
