@@ -402,8 +402,10 @@ button.glist-row:active, a.glist-row:active, label.glist-row:active { background
 .glist-row:has(> .seg) > .seg { margin-left: auto; max-width: 100%; }
 .glist-row:has(> .seg) > .seg button { min-height: 40px; }
 .glist-row .pill-btn { min-height: 40px; }
-.glist-row.pick-row { padding: 0 16px 0 0; gap: 8px; }
-.pick-open { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; min-height: 52px; padding: 10px 0 10px 16px; text-align: left; color: inherit; }
+/* the name keeps at least ~9em; with less room (large text, long words) the button moves under it */
+.glist-row.pick-row { padding: 0 16px 0 0; gap: 0 8px; flex-wrap: wrap; }
+.pick-open { display: flex; align-items: center; gap: 12px; flex: 1 1 9em; min-width: 0; min-height: 52px; padding: 10px 0 10px 16px; text-align: left; color: inherit; }
+.pick-row > .pill-btn { margin: 6px 0 6px auto; }
 .pick-open:active { background: var(--fill); }
 .ocrbusy .textbtn { min-height: 44px; }
 /* Korean: break lines between words, not inside them. */
@@ -452,6 +454,7 @@ button.glist-row:active, a.glist-row:active, label.glist-row:active { background
 /* library sources: 전체 / Google 드라이브 / MYBOX / GitHub (scrolls sideways when they don't fit) */
 .srcbar { display: flex; gap: 8px; padding: 4px 16px 6px; overflow-x: auto; scrollbar-width: none; }
 .srcbar::-webkit-scrollbar { display: none; }
+.srcbar.more { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
 .srcbtn {
   flex: none; min-height: 40px; padding: 0 16px; border-radius: 999px; font-size: 14px; font-weight: 600;
   background: var(--surface); color: var(--text2); box-shadow: inset 0 0 0 .5px var(--sep); white-space: nowrap;

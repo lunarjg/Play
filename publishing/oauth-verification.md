@@ -45,7 +45,7 @@
   and Hangul (.hwpx, .hwp) files kept in the same folders, converting them to PDF on the device.
 
   The user picks one or more backup folders once (the app suggests likely folders by looking at the names
-  and locations of folders and recently changed PDFs). The app then lists that folder and its
+  and locations of folders and recently changed PDFs), or, if they want, all of My Drive. The app then lists that folder and its
   subfolders, downloads the PDFs, .docx, .hwpx and .hwp files to show them on the phone, and reads Drive's changes list
   (when the user opens or refreshes the app, and in the background) so that notebooks the note
   app creates or updates later appear automatically. The changes list cannot be limited to one

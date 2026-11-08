@@ -171,7 +171,8 @@ const M = {
   searching: ['검색 중…', 'Searching…', '検索中…', '正在搜索…', 'Buscando…'],
 
   // ---- settings
-  srcAll: ['전체', 'All', 'すべて', '全部', 'Todo'],
+  srcAll: ['전체', 'All', 'すべて', '全部', 'Todas'],
+  pickThis: ['선택', 'Select', '選択', '选择', 'Elegir'],
   srcFilter: ['노트 출처', 'Note source', 'ノートの保存先', '笔记来源', 'Origen de las notas'],
   googleDrive: ['Google 드라이브', 'Google Drive', 'Google ドライブ', 'Google 云端硬盘', 'Google Drive'],
   connected: ['연결됨', 'Connected', '接続済み', '已连接', 'Conectado'],
@@ -251,13 +252,16 @@ const M = {
   disconnectMsg: ['Google 계정에서 노트 뷰어의 드라이브 접근 권한이 해제됩니다. 이미 받아 둔 노트는 남아 있으며, 설정 → 오프라인 사본 모두 삭제로 지울 수 있어요.', "Note Viewer's access to your Drive is revoked in your Google Account. Notes already downloaded stay on this phone; remove them with Settings → Delete all offline copies.", 'Google アカウントでノートビューアのドライブへのアクセス権が取り消されます。ダウンロード済みのノートは残り、設定 → オフラインコピーをすべて削除で消せます。', '将在 Google 账号中撤销笔记查看器对云端硬盘的访问权限。已下载的笔记会保留，可在设置 → 删除全部离线副本中删除。', 'Se revocará el acceso de Visor de notas a tu Drive en tu cuenta de Google. Las notas ya descargadas se quedan en el teléfono; bórralas en Ajustes → Eliminar todas las copias sin conexión.'],
 
   // ---- folder picker
+  wholeDrive: ['{name} 전체', 'All of {name}', '{name} 全体', '整个{name}', 'Todo {name}'],
+  wholeDriveSub: ['모든 폴더의 노트를 봅니다', 'Notes from every folder', 'すべてのフォルダのノートを表示', '显示所有文件夹中的笔记', 'Notas de todas las carpetas'],
+  wholeDriveTitle: ['{name} 전체를 볼까요?', 'Show all of {name}?', '{name} 全体を表示しますか？', '要显示整个{name}吗？', '¿Mostrar todo {name}?'],
+  wholeDriveMsg: ['모든 폴더의 PDF·Word·한글 문서를 노트로 보여 줍니다. 폴더가 많으면 처음 불러올 때 시간이 걸릴 수 있어요.', 'Every PDF, Word and Hangul document in every folder shows as a note. With many folders, the first load can take a while.', 'すべてのフォルダの PDF・Word・ハングル文書をノートとして表示します。フォルダが多いと、最初の読み込みに時間がかかることがあります。', '所有文件夹中的 PDF、Word 和韩文文档都会作为笔记显示。文件夹较多时，首次加载可能需要一些时间。', 'Todos los PDF, documentos de Word y de Hangul de todas las carpetas se mostrarán como notas. Con muchas carpetas, la primera carga puede tardar.'],
   myDrive: ['내 드라이브', 'My Drive', 'マイドライブ', '我的云端硬盘', 'Mi unidad'],
   pickFolderTitle: ['노트 폴더 선택', 'Choose notes folder', 'ノートフォルダを選択', '选择笔记文件夹', 'Elegir carpeta de notas'],
-  openFolderFirst: ['노트가 있는 폴더를 열고 선택을 누르세요', 'Open the folder with your notes, then tap Select', 'ノートのあるフォルダを開いてから「選択」をタップしてください', '请打开存放笔记的文件夹，然后点按“选择”', 'Abre la carpeta con tus notas y toca Seleccionar'],
   syncingFolder: ['‘{name}’ 폴더를 동기화합니다', 'Syncing “{name}”', '「{name}」を同期します', '正在同步“{name}”', 'Sincronizando «{name}»'],
   findingSuggestions: ['추천 폴더를 찾는 중…', 'Looking for likely folders…', 'おすすめのフォルダを探しています…', '正在查找推荐的文件夹…', 'Buscando carpetas probables…'],
   suggested: ['추천 폴더', 'Suggested folders', 'おすすめのフォルダ', '推荐的文件夹', 'Carpetas sugeridas'],
-  pickerHint: ['노트 앱의 자동 백업은 보통 앱 이름으로 된 폴더(예: <b>GoodNotes</b>)에 저장됩니다. 폴더 옆 <b>선택</b>을 누르거나, 폴더를 열고 오른쪽 위 <b>선택</b>을 누르세요.', 'Note apps usually back up into a folder named after the app (e.g. <b>GoodNotes</b>). Tap <b>Select</b> next to it, or open it and tap <b>Select</b> at the top right.', 'ノートアプリの自動バックアップは通常、アプリ名のフォルダ（例: <b>GoodNotes</b>）に保存されます。フォルダの横の<b>選択</b>をタップするか、フォルダを開いて右上の<b>選択</b>をタップしてください。', '笔记应用的自动备份通常保存在以应用命名的文件夹中（例如 <b>GoodNotes</b>）。点按文件夹旁的<b>选择</b>，或打开该文件夹后点按右上角的<b>选择</b>。', 'Las apps de notas suelen guardar la copia en una carpeta con su nombre (p. ej. <b>GoodNotes</b>). Toca <b>Seleccionar</b> a su lado, o ábrela y toca <b>Seleccionar</b> arriba a la derecha.'],
+  pickerHint: ['노트 앱의 자동 백업은 보통 앱 이름으로 된 폴더(예: <b>GoodNotes</b>)에 저장됩니다. 폴더 옆 <b>선택</b>을 누르거나, 폴더를 열고 오른쪽 위 <b>선택</b>을 누르세요.', 'Note apps usually back up into a folder named after the app (e.g. <b>GoodNotes</b>). Tap <b>Select</b> next to it, or open it and tap <b>Select</b> at the top right.', 'ノートアプリの自動バックアップは通常、アプリ名のフォルダ（例: <b>GoodNotes</b>）に保存されます。フォルダの横の<b>選択</b>をタップするか、フォルダを開いて右上の<b>選択</b>をタップしてください。', '笔记应用的自动备份通常保存在以应用命名的文件夹中（例如 <b>GoodNotes</b>）。点按文件夹旁的<b>选择</b>，或打开该文件夹后点按右上角的<b>选择</b>。', 'Las apps de notas suelen guardar la copia en una carpeta con su nombre (p. ej. <b>GoodNotes</b>). Toca <b>Elegir</b> a su lado, o ábrela y toca <b>Seleccionar</b> arriba a la derecha.'],
   noSubfolders: ['하위 폴더가 없습니다.', 'No subfolders.', 'サブフォルダはありません。', '没有子文件夹。', 'No hay subcarpetas.'],
   hintAppFolder: ['{app} 폴더로 보여요', 'Looks like a {app} folder', '{app} のフォルダのようです', '看起来是 {app} 文件夹', 'Parece una carpeta de {app}'],
   hintRecentPdfs: ['최근 PDF {n}개', '{n} recent PDFs', '最近の PDF {n} 件', '最近的 PDF {n} 个', '{n} PDF recientes'],

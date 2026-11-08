@@ -120,7 +120,6 @@ function ask(method, ...args) {
   });
 }
 
-/** One cloud handled by the app's gateway (Dropbox, MYBOX, WebDAV). */
 /** The short reason a server gave with an error ({"message": …} or {"error": …}), for the error text. */
 function serverSays(detail) {
   let m = '';
@@ -129,10 +128,11 @@ function serverSays(detail) {
     const v = j && (j.message || j.error_summary || (typeof j.error === 'string' ? j.error : '') || j.code);
     m = typeof v === 'string' || typeof v === 'number' ? String(v) : '';
   } catch { /* not JSON: left out */ }
-  m = m.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, ' ').trim().slice(0, 120);
+  m = m.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029\u202a-\u202e\u2066-\u2069]+/g, ' ').trim().slice(0, 120);
   return m ? ' · ' + m : '';
 }
 
+/** One cloud handled by the app's gateway (Dropbox, MYBOX, WebDAV). */
 export function gateway(cloud, texts) {
   const gen = { n: 0 };
   return {

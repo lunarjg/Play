@@ -71,7 +71,7 @@ final class Cloud {
 
     /** A MYBOX id as one path segment. */
     private static String mbSeg(String id) {
-        return Uri.encode(id, ":@$&+,;=");
+        return Uri.encode(id, ":@$&+,="); // ";" too is encoded: "..;" must not read as ".."
     }
 
     /** One queue per cloud: a slow server of one cloud doesn't hold up the others. */

@@ -62,6 +62,7 @@
 · GitHub 공개 저장소와 최신 릴리스의 PDF도 로그인 없이 서재에 (바뀌면 새 버전으로)
 · Microsoft OneDrive의 노트 폴더도 연결 (읽기 전용)
 · 네이버 MYBOX, Dropbox, WebDAV(Nextcloud·Synology·pCloud 등)도 연결 (읽기 전용)
+· 폴더 하나 대신 드라이브 전체도 선택 가능, 서재를 출처별로 골라 보기 (Google 드라이브·MYBOX·GitHub 등)
 · 한국어, English, 日本語, 简体中文, Español
 
 ■ 개인정보를 지킵니다
@@ -136,6 +137,7 @@ Downloaded notes open without a connection.
 · PDFs from public GitHub repositories and their latest release, no sign-in (new versions appear automatically)
 · Connect notes folders on Microsoft OneDrive too (read only)
 · NAVER MYBOX, Dropbox and WebDAV (Nextcloud, Synology, pCloud…) too (read only)
+· Choose a whole drive instead of one folder, and filter the library by source (Google Drive, MYBOX, GitHub…)
 · 한국어, English, 日本語, 简体中文, Español
 
 ■ Private by design
@@ -210,6 +212,7 @@ Cloud access is read-only; the app never modifies or deletes your files.
 · 公開 GitHub リポジトリと最新リリースの PDF もログインなしで本棚に（更新されると新しい版に）
 · Microsoft OneDrive のノートフォルダも接続（読み取り専用）
 · NAVER MYBOX、Dropbox、WebDAV（Nextcloud・Synology・pCloud など）も接続（読み取り専用）
+· フォルダの代わりにドライブ全体も選択可能、本棚を保存先ごとに表示（Google ドライブ・MYBOX・GitHub など）
 · 한국어, English, 日本語, 简体中文, Español
 
 ■ プライバシー
@@ -284,6 +287,7 @@ Cloud access is read-only; the app never modifies or deletes your files.
 · 公开 GitHub 仓库及其最新发行版中的 PDF 也能免登录加入书架（更新后自动换成新版本）
 · 也可连接 Microsoft OneDrive 上的笔记文件夹（只读）
 · 也可连接 NAVER MYBOX、Dropbox 和 WebDAV（Nextcloud、Synology、pCloud 等）（只读）
+· 可选择整个云盘而不只是一个文件夹，并按来源筛选书库（Google 云端硬盘、MYBOX、GitHub 等）
 · 한국어, English, 日本語, 简体中文, Español
 
 ■ 保护隐私
@@ -358,6 +362,7 @@ Las notas descargadas se abren sin internet.
 · PDF de repositorios públicos de GitHub y de su última versión publicada, sin iniciar sesión (las versiones nuevas llegan solas)
 · Conecta también carpetas de notas de Microsoft OneDrive (solo lectura)
 · También NAVER MYBOX, Dropbox y WebDAV (Nextcloud, Synology, pCloud…) (solo lectura)
+· Elige una unidad entera en lugar de una carpeta y filtra la biblioteca por origen (Google Drive, MYBOX, GitHub…)
 · 한국어, English, 日本語, 简体中文, Español
 
 ■ Privacidad
@@ -388,6 +393,7 @@ El acceso a la nube es de solo lectura: la app nunca modifica ni borra tus archi
 - 스크린샷은 실제 앱 화면이며, 노트 내용은 모두 예시용으로 만든 샘플입니다 (실제 사용자 데이터 없음).
 
 ## 출시 노트 (이번 버전의 새로운 기능)
+첫 업로드에는 아래 첫 블록을, 1.24.0을 업데이트로 올릴 때는 그 아래 블록을 씁니다.
 ```
 <ko-KR>
 첫 출시입니다. Google 드라이브의 PDF 노트를 휴대폰에서 노트북처럼 읽어 보세요.
@@ -403,5 +409,24 @@ First release. Read the PDF notes in your Google Drive on your phone, like a not
 </zh-CN>
 <es-ES>
 Primera versión. Lee en tu móvil las notas PDF de Google Drive, como un cuaderno.
+</es-ES>
+```
+
+1.24.0 업데이트:
+```
+<ko-KR>
+네이버 MYBOX에서 폴더를 고를 수 없던 문제를 고쳤습니다. 폴더 옆 '선택'으로 바로 고르거나 드라이브 전체를 고를 수 있고, 서재를 출처별(전체·Google 드라이브·MYBOX·GitHub)로 볼 수 있습니다.
+</ko-KR>
+<en-US>
+Fixed choosing folders in NAVER MYBOX. Pick a folder right from the list, or a whole drive, and filter your library by source (All, Google Drive, MYBOX, GitHub).
+</en-US>
+<ja-JP>
+NAVER MYBOX でフォルダを選べなかった問題を修正しました。一覧から直接、またはドライブ全体を選べ、本棚を保存先ごと（すべて・Google ドライブ・MYBOX・GitHub）に表示できます。
+</ja-JP>
+<zh-CN>
+修复了无法在 NAVER MYBOX 中选择文件夹的问题。可直接在列表中选择文件夹或整个云盘，并按来源（全部、Google 云端硬盘、MYBOX、GitHub）筛选书库。
+</zh-CN>
+<es-ES>
+Corregida la elección de carpetas en NAVER MYBOX. Elige una carpeta desde la lista o una unidad entera, y filtra la biblioteca por origen (Todas, Google Drive, MYBOX, GitHub).
 </es-ES>
 ```

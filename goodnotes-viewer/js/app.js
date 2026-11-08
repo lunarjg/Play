@@ -2072,11 +2072,12 @@ function renderDocs(folderId) {
       ? largeHeader({ title: t('appName'), brand: true, actions: libActions() })
       : largeHeader({ title: folder.name, back, sub: [t('tabLibrary'), ...folderPath(folder.parent)].join(' › '), actions: libActions() })}
     ${isRoot ? '<div class="banner-slot">' + bannerHTML() + '</div>' : ''}
-    ${srcs.length > 1 ? sourceBarHTML(srcs, only) : ''}
+    ${srcs.length > 1 && !selecting ? sourceBarHTML(srcs, only) : ''}
     ${desk}
-    ${desk && !empty ? `<div class="section-title"><span>${t('allNotes')}</span></div>` : ''}
+    ${desk && !empty ? `<div class="section-title"><span>${only ? esc(sourceName(only)) : t('allNotes')}</span></div>` : ''}
     ${empty ? emptyHTML(isRoot) : itemsHTML(subs, files)}
   `;
+  setupSourceBar();
   hydrateCovers();
 }
 
@@ -2110,7 +2111,22 @@ function librarySources() {
 /** The chosen source, while it still has notes ('' = all). */
 function shownSource(srcs) {
   const k = kv.get('libSource', '');
+  if (srcs.length > 1 && k && !srcs.includes(k)) kv.set('libSource', ''); // that source left: back to all for good
   return srcs.length > 1 && srcs.includes(k) ? k : '';
+}
+/** The chosen source's button in sight (it may be far right after a restart), and a fade at the edge while more scroll in. */
+function setupSourceBar() {
+  const bar = $('.srcbar', main);
+  if (!bar) return;
+  const fade = () => bar.classList.toggle('more', bar.scrollLeft + bar.clientWidth < bar.scrollWidth - 2);
+  const on = $('.srcbtn.on', bar);
+  if (on) {
+    const r = on.getBoundingClientRect();
+    const box = bar.getBoundingClientRect();
+    if (r.right > box.right - 16) bar.scrollLeft += r.right - box.right + 40;
+  }
+  bar.addEventListener('scroll', fade, { passive: true });
+  fade();
 }
 function sourceBarHTML(srcs, only) {
   const b = (k, label) => `<button class="srcbtn${only === k ? ' on' : ''}" data-a="libsource" data-src="${k}" aria-pressed="${only === k}">${esc(label)}</button>`;
@@ -2735,17 +2751,40 @@ function openFolderPicker(candidates = null, onClosed = null, { acct = '', index
       label: t('select'),
       onClick: (done) => {
         const cur = stack[stack.length - 1];
-        if (cur.id === 'root') { toast(t('openFolderFirst')); return; }
+        if (cur.id === 'root') { chooseWhole(done); return; }
         if (choose(cur) !== false) done();
       },
     },
   });
+  /**
+   * The whole drive (every folder in it), after a word on what that means. Google Drive's top has
+   * an id of its own ('root' is only a name for it, and the library's own top is called 'root').
+   */
+  let wholeBusy = false;
+  const chooseWhole = async (done) => {
+    if (wholeBusy) return;
+    const name = stack[0].name;
+    const ok = await dialog({ title: t('wholeDriveTitle', { name }), message: t('wholeDriveMsg'), okText: t('select') });
+    if (!ok || !el.isConnected) return;
+    if (provider) { if (provider.choose({ id: 'root', name }) !== false) done(); return; }
+    wholeBusy = true;
+    try {
+      const top = await drive.getFolder('root', acct);
+      if (!top || typeof top.id !== 'string' || !top.id || top.id === ROOT) throw new Error(t('cloudNetwork', { name: t('googleDrive') }));
+      if (el.isConnected && choose({ id: top.id, name }) !== false) done();
+    } catch (e) {
+      if (e instanceof drive.AuthError) markReauth(true);
+      toast(e.message || String(e), { duration: 6000 });
+    } finally {
+      wholeBusy = false;
+    }
+  };
   const choose = (f) => {
     if (provider) return provider.choose(f);
     const list = settings.sources.slice();
     const entry = { root: f.id, name: f.name, acct };
     const at = add ? -1 : Math.min(index, list.length);
-    if (list.some((x, k) => k !== at && x.root === f.id)) { toast(t('folderAlready', { name: f.name })); return; }
+    if (list.some((x, k) => k !== at && x.root === f.id)) { toast(t('folderAlready', { name: f.name })); return false; }
     const replaced = at >= 0 ? list[at] : null;
     if (add) list.push(entry); else list[at] = entry;
     setSources(list);
@@ -2764,11 +2803,17 @@ function openFolderPicker(candidates = null, onClosed = null, { acct = '', index
       ${Array.isArray(candidates) && candidates.length && stack.length === 1 ? `
         <h3 class="sechead">${t('suggested')}</h3>
         <div class="glist">${candidates.map((c) => `<button class="glist-row" data-pick="${esc(c.id)}" data-name="${esc(c.name)}"><span class="glist-ic blue">${icon('folder')}</span><span class="glist-label">${esc(c.name)}${c.hint ? `<small>${esc(c.hint)}</small>` : ''}</span><span class="pill-btn">${t('select')}</span></button>`).join('')}</div>` : ''}
+      ${stack.length === 1 ? `
+        <div class="glist"><div class="glist-row pick-row">
+          <button class="pick-open" data-whole><span class="glist-ic blue">${icon('cloud')}</span><span class="glist-label">${esc(t('wholeDrive', { name: cur.name }))}<small>${t('wholeDriveSub')}</small></span></button>
+          <button class="pill-btn" data-whole aria-label="${esc(t('pickThis') + ': ' + t('wholeDrive', { name: cur.name }))}">${t('pickThis')}</button>
+        </div></div>` : ''}
       <h3 class="sechead">${esc(cur.name)}</h3>
       <div class="glist" id="plist"><div class="empty small"><div class="spinner"></div></div></div>
       <p class="muted small pad">${t('pickerHint')}</p>`;
     $$('.crumbs button', box).forEach((b) => { b.onclick = () => { stack.length = +b.dataset.i + 1; show(); }; });
     $$('[data-pick]', box).forEach((b) => { b.onclick = () => { if (choose({ id: b.dataset.pick, name: b.dataset.name }) !== false) close(); }; });
+    $$('[data-whole]', box).forEach((b) => { b.onclick = () => chooseWhole(close); });
     try {
       const items = provider ? await provider.list(cur.id) : await drive.listFolders(cur.id, acct);
       if (stack[stack.length - 1] !== cur) return;
@@ -2779,7 +2824,7 @@ function openFolderPicker(candidates = null, onClosed = null, { acct = '', index
           <button class="pick-open" data-id="${esc(f.id)}" data-name="${esc(f.name)}">
             <span class="glist-ic blue">${icon('folder')}</span><span class="glist-label">${esc(f.name)}</span>${icon('chevronRight', 'chev')}
           </button>
-          <button class="pill-btn" data-choose="${esc(f.id)}" data-name="${esc(f.name)}" aria-label="${esc(t('select') + ': ' + f.name)}">${t('select')}</button>
+          <button class="pill-btn" data-choose="${esc(f.id)}" data-name="${esc(f.name)}" aria-label="${esc(t('pickThis') + ': ' + f.name)}">${t('pickThis')}</button>
         </div>`).join('') : `<p class="muted pad">${t('noSubfolders')}</p>`;
       $$('[data-id]', list).forEach((b) => { b.onclick = () => { stack.push({ id: b.dataset.id, name: b.dataset.name }); show(); }; });
       $$('[data-choose]', list).forEach((b) => { b.onclick = () => { if (choose({ id: b.dataset.choose, name: b.dataset.name }) !== false) close(); }; });
@@ -3233,7 +3278,7 @@ document.addEventListener('click', (e) => {
     kv.set('libSource', a.dataset.src || '');
     render();
     const on = $('.srcbtn.on', main);
-    if (on) { on.focus({ preventScroll: true }); on.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+    if (on) on.focus({ preventScroll: true });
   }
   else if (act === 'hiddenlist') openHiddenList();
   else if (act === 'language') chooseLanguage();
