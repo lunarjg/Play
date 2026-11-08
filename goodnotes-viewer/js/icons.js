@@ -55,11 +55,11 @@ const P = {
 
 /** The app mark (same drawing as the launcher icon): a notebook with a pen stroke on a blue tile. */
 export const LOGO = `<svg class="brand-logo" viewBox="0 0 32 32" aria-hidden="true">
-  <rect width="32" height="32" rx="7.2" fill="#2f6bff"/>
+  <rect width="32" height="32" rx="7.2" fill="#0f766e"/>
   <rect x="7.7" y="6.4" width="17.3" height="19.3" rx="1.6" fill="#fff"/>
-  <path d="M9.3 6.4H10v19.3H9.3a1.6 1.6 0 0 1-1.6-1.6V8a1.6 1.6 0 0 1 1.6-1.6z" fill="#d2dfff"/>
-  <path d="M12 12.2h11.8M12 15h11.8M12 17.9h11.8M12 20.9h11.8" stroke="#aac3ff" stroke-width=".45"/>
-  <path d="M12.2 14.4c1.2-2 2.4-2 3.6 0s2.4 2 3.6 0 2.4-2 3.6 0" fill="none" stroke="#2f6bff" stroke-width=".95" stroke-linecap="round"/>
+  <path d="M9.3 6.4H10v19.3H9.3a1.6 1.6 0 0 1-1.6-1.6V8a1.6 1.6 0 0 1 1.6-1.6z" fill="#cbe1e0"/>
+  <path d="M12 12.2h11.8M12 15h11.8M12 17.9h11.8M12 20.9h11.8" stroke="#9dc7c4" stroke-width=".45"/>
+  <path d="M12.2 14.4c1.2-2 2.4-2 3.6 0s2.4 2 3.6 0 2.4-2 3.6 0" fill="none" stroke="#0f766e" stroke-width=".95" stroke-linecap="round"/>
 </svg>`;
 
 export function icon(name, cls = '') {
