@@ -1,0 +1,5 @@
+Hallmark by Nutlope / Together AI (https://www.usehallmark.com)
+Source: https://github.com/Nutlope/hallmark (skills/hallmark at commit 407fa68)
+License: MIT, see LICENSE. Photographs listed in scripts/photos.json keep their own licences (Wikimedia Commons).
+Changes: copied unchanged except that agents/openai.yaml (Codex-only), scripts/fixtures and the *.test.mjs files were left out; this NOTICE was added.
+Not installed: the optional edit-time hook (scripts/install-hook.mjs) is not wired into any settings.
