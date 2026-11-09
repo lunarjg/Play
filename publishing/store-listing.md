@@ -448,18 +448,18 @@ Nuevo icono verde azulado y un aspecto más sereno: tamaños y grosores de letra
 1.26.0 업데이트:
 ```
 <ko-KR>
-어두운 모드의 버튼과 작은 글씨를 더 잘 보이게 했고, 애니메이션 줄이기 설정과 키보드 사용을 지원합니다. 암기 모드는 뺐습니다.
+경고 버튼과 작은 글씨를 더 읽기 쉽게 했고, 휴대폰의 애니메이션 줄이기(삭제) 설정과 키보드 사용을 지원합니다. 암기 모드는 뺐습니다.
 </ko-KR>
 <en-US>
-Easier-to-read buttons in dark mode and small text, support for "remove animations" and keyboards. Memorize mode was removed.
+Warning buttons and small text are easier to read, and the app follows your phone's setting to remove animations and works with keyboards. Memorize mode has been removed.
 </en-US>
 <ja-JP>
-ダークモードのボタンと小さな文字を読みやすくし、「アニメーションを減らす」設定とキーボード操作に対応しました。暗記モードは削除しました。
+警告ボタンと小さな文字を読みやすくし、端末のアニメーション削除の設定とキーボード操作に対応しました。暗記モードは削除しました。
 </ja-JP>
 <zh-CN>
-深色模式下的按钮和小字更易阅读，并支持“减少动画”设置和键盘操作。已移除背诵模式。
+警告按钮和小字更易阅读，并支持手机的“移除动画”设置和键盘操作。已移除背诵模式。
 </zh-CN>
 <es-ES>
-Botones del modo oscuro y textos pequeños más legibles, y compatibilidad con «quitar animaciones» y el teclado. Se quitó el modo memorizar.
+Botones de aviso y textos pequeños más legibles; la app respeta el ajuste del teléfono para quitar animaciones y funciona con teclado. Se quitó el modo memorización.
 </es-ES>
 ```

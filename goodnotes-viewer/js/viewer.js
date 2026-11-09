@@ -537,12 +537,12 @@ export class Viewer {
     i = clamp(i, 0, this.pages.length - 1);
     if (this.single) {
       const k = Math.floor(i / this.per);
-      this.scroller.scrollTo({ left: k * this.layoutWidth * this.zoom, top: 0, behavior: instant ? 'instant' : 'smooth' });
+      this.scroller.scrollTo({ left: k * this.layoutWidth * this.zoom, top: 0, behavior: instant ? 'instant' : scrollBehavior() });
       if (instant) this.update();
       return;
     }
     const top = Math.max(0, this.pages[i].top - PAD * this.zoom);
-    this.scroller.scrollTo({ top, behavior: instant ? 'instant' : 'smooth' });
+    this.scroller.scrollTo({ top, behavior: instant ? 'instant' : scrollBehavior() });
     if (instant) this.update();
   }
 

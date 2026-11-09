@@ -78,6 +78,8 @@ a { color: var(--accent); text-decoration: none; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 [tabindex="-1"]:focus-visible, .searchfield input:focus-visible, .xname-field input:focus-visible { outline: none; }
 .banner:not(.warn) :focus-visible { outline-color: var(--surface); } /* on the teal banner a teal ring would vanish */
+/* rows inside rounded lists and sheets that clip their edges: the ring goes just inside */
+.glist :focus-visible, .items.list :focus-visible, .asheet :focus-visible, .seg :focus-visible { outline-offset: -2px; }
 [hidden] { display: none !important; }
 .ic { width: 22px; height: 22px; flex: none; display: block; }
 .muted { color: var(--text2); }
