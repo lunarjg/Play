@@ -68,6 +68,7 @@ export class Viewer {
     this.meta = meta;
     this.root.hidden = false;
     document.body.classList.add('in-viewer');
+    this.cover(true);
     $('.vtitle-text', this.root).textContent = meta.name;
     this.subtitle.textContent = '';
     this.applyPageColor();
@@ -189,6 +190,7 @@ export class Viewer {
     this.blob = null;
     this.meta = null;
     this.root.hidden = true;
+    this.cover(false);
     document.body.classList.remove('in-viewer');
   }
 
@@ -216,6 +218,11 @@ export class Viewer {
   }
 
   get isOpen() { return !this.root.hidden; }
+
+  /** The library and the tab bar under an open note: out of reach for Tab and screen readers. */
+  cover(on) {
+    for (const id of ['main', 'tabbar']) { const el = document.getElementById(id); if (el) el.inert = on; }
+  }
 
   /** Close in-viewer panels (for the Android back button). Returns true when something closed. */
   handleBack() {
@@ -992,8 +999,14 @@ export class Viewer {
   openSheet(tab = 'thumbs') {
     if (!this.doc) return;
     this.sheet.hidden = false;
+    this.underSheet(true);
     requestAnimationFrame(() => this.sheet.classList.add('open'));
     this.showSheetTab(tab);
+  }
+
+  /** The bars, the pages and the page slider under the sheet: out of reach for Tab while it is open. */
+  underSheet(on) {
+    for (const el of $$('.vbar, .scroller, .vdock', this.root)) el.inert = on;
   }
 
   closeSheet() {
@@ -1001,6 +1014,7 @@ export class Viewer {
     if (this.thumbObserver) { this.thumbObserver.disconnect(); this.thumbObserver = null; }
     this.sheet.classList.remove('open');
     this.sheet.hidden = true;
+    this.underSheet(false);
     $('.sheet-body', this.sheet).innerHTML = '';
   }
 

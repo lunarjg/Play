@@ -79,7 +79,9 @@ a { color: var(--accent); text-decoration: none; }
 [tabindex="-1"]:focus-visible, .searchfield input:focus-visible, .xname-field input:focus-visible { outline: none; }
 .banner:not(.warn) :focus-visible { outline-color: var(--surface); } /* on the teal banner a teal ring would vanish */
 /* rows inside rounded lists and sheets that clip their edges: the ring goes just inside */
-.glist :focus-visible, .items.list :focus-visible, .asheet :focus-visible, .seg :focus-visible { outline-offset: -2px; }
+.glist :focus-visible, .items.list :focus-visible, .items.row :focus-visible, .asheet :focus-visible, .seg :focus-visible { outline-offset: -2px; }
+.scroller:focus-visible { outline-offset: -3px; } /* the pages: inside the clipping page area */
+html[data-input="pointer"] :focus-visible:not(input):not(textarea) { outline: none; } /* touch and mouse: no ring */
 [hidden] { display: none !important; }
 .ic { width: 22px; height: 22px; flex: none; display: block; }
 .muted { color: var(--text2); }
@@ -242,7 +244,7 @@ body.scrolled .hdr { background: var(--bar); -webkit-backdrop-filter: blur(18px)
   background: rgba(255, 255, 255, .14); color: inherit; font: inherit; font-size: 14px; font-weight: 600;
 }
 .banner-alt .ic { width: 18px; height: 18px; }
-:lang(ko) .banner-alt { word-break: keep-all; }
+:lang(ko) .banner-alt, :lang(ko) #sresults > p.muted { word-break: keep-all; }
 .pill-btn {
   flex: none; background: var(--accent-tint); color: var(--accent);
   font-size: 14px; font-weight: 600; padding: 8px 16px; border-radius: 10px; white-space: nowrap;
@@ -461,7 +463,7 @@ button.glist-row:active, a.glist-row:active, label.glist-row:active { background
 .switch:checked::after { transform: translateX(20px); }
 
 /* library sources: 전체 / Google 드라이브 / MYBOX / GitHub (scrolls sideways when they don't fit) */
-.srcbar { display: flex; gap: 8px; padding: 4px 16px 8px; overflow-x: auto; scrollbar-width: none; }
+.srcbar { display: flex; gap: 8px; padding: 4px 16px 8px; overflow-x: auto; scrollbar-width: none; scroll-padding-inline: 16px; }
 .srcbar::-webkit-scrollbar { display: none; }
 .srcbar.more { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
 .srcbtn {

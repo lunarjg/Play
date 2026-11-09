@@ -161,7 +161,7 @@ const M = {
 
   // ---- search tab
   searchPlaceholder: ['노트 및 폴더 이름 검색', 'Search notes and folders', 'ノート名・フォルダ名を検索', '搜索笔记和文件夹名称', 'Buscar notas y carpetas'],
-  searchEmptyHint: ['노트·폴더 이름으로 찾고, 저장된 노트는 본문까지 찾을 수 있어요', 'Find notes and folders by name, and saved notes by their text too', 'ノートやフォルダを名前で、保存済みのノートは本文でも探せます', '可按名称查找笔记和文件夹，已保存的笔记还能搜索正文', 'Busca notas y carpetas por nombre, y las notas guardadas también por su texto'],
+  searchEmptyHint: ['노트와 폴더는 이름으로, 저장된 노트는 본문으로도 찾을 수 있어요', 'Find notes and folders by name, and saved notes by their text too', 'ノートやフォルダを名前で、保存済みのノートは本文でも探せます', '可按名称查找笔记和文件夹，已保存的笔记还能搜索正文', 'Busca notas y carpetas por nombre, y las notas guardadas también por su texto'],
   recentlyViewed: ['최근에 본 노트', 'Recently viewed', '最近見たノート', '最近查看', 'Vistas recientemente'],
   nameMatches: ['이름 일치 {n}개', '{n} name matches', '名前が一致 {n} 件', '名称匹配 {n} 项', '{n} coincidencias de nombre'],
   noNameMatch: ['이름이 일치하는 항목이 없습니다.', 'No names match.', '名前が一致する項目はありません。', '没有名称匹配的项目。', 'Ningún nombre coincide.'],

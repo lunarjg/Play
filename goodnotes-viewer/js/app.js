@@ -2127,6 +2127,7 @@ function setupSourceBar() {
     if (r.right > box.right - 16) bar.scrollLeft += r.right - box.right + 40;
   }
   bar.addEventListener('scroll', fade, { passive: true });
+  bar.addEventListener('focusin', (e) => { if (e.target.scrollIntoView) e.target.scrollIntoView({ inline: 'nearest', block: 'nearest' }); });
   fade();
 }
 function sourceBarHTML(srcs, only) {

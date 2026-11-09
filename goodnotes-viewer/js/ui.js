@@ -4,6 +4,14 @@ import { icon, hydrateIcons } from './icons.js';
 import { t, locale } from './i18n.js';
 
 export const $ = (sel, root = document) => root.querySelector(sel);
+
+// Touch or mouse, or keyboard: the focus ring is for keyboards. (Chromium counts Enter on a phone's
+// on-screen keyboard as a key press, so a dialog closed with it would ring the row that opened it.)
+if (typeof document !== 'undefined') {
+  const mode = (m) => { if (document.documentElement.dataset.input !== m) document.documentElement.dataset.input = m; };
+  document.addEventListener('pointerdown', () => mode('pointer'), true);
+  document.addEventListener('keydown', (e) => { if (/^(Tab|Arrow|Page|Home$|End$)/.test(e.key)) mode('key'); }, true);
+}
 export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
 /** 'smooth', or 'auto' when the phone asks for less motion. */
