@@ -108,7 +108,7 @@ export function reposSig(list) {
 export function repoName(e) {
   return e.path ? baseName(e.path.split('/').pop()) : e.repo;
 }
-/** owner/repo · branch · /folder — for Settings. */
+/** owner/repo, branch, /folder — for Settings. */
 export function repoLabel(e) {
   return joinList([`${e.owner}/${e.repo}`, e.ref, e.path && '/' + e.path, e.only && t('ghReleasesOnly')]);
 }
