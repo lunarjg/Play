@@ -8,7 +8,7 @@ import { docState, updateDocState, kv, settings, saveSettings, idb, cache } from
 import { $, $$, esc, scrollBehavior, toast, dialog, actionSheet, mountOverlay, fmtDate, fmtSize } from './ui.js';
 import { icon, hydrateIcons } from './icons.js';
 import { extractPdf, pageToPng, makeZip, saveFile, safeFileName } from './export.js';
-import { t, joinList } from './i18n.js';
+import { t, joinList, listSep } from './i18n.js';
 import { ocrSupported, ocrOn, loadOcr, indexDoc, doneCount, findAll, boxFor } from './ocr.js';
 import { detectToc } from './toc.js';
 import { fingerprint, changedPages, FP_TAG } from './pagediff.js';
@@ -1912,6 +1912,6 @@ function pageRanges(nums) {
     out.push(j > i ? `${nums[i]}–${nums[j]}` : `${nums[i]}`);
     i = j;
   }
-  const s = out.join(', ');
+  const s = out.join(listSep());
   return s.length > 48 ? s.slice(0, 46).replace(/,\s*[^,]*$/, '') + ' …' : s;
 }

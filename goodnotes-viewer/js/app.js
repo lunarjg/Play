@@ -56,8 +56,10 @@ function demoVisible() {
   return !drive.isConnected() && !settings.ghRepos.length && !anyCloudOn() && !kv.get('hideDemo', false);
 }
 
+/** 'Language' after the setting's own name, so anyone can find it: full-width brackets in ja and zh. */
+const langAlso = () => (['ja', 'zh'].includes(currentLang()) ? '（Language）' : ' (Language)');
 /** Notes from somewhere else that the app downloads: Google Drive, GitHub or another cloud. */
-const remote = (f) => f.source === 'drive' || f.source === 'github' || !!cloudOf(f);
+const remote =(f) => f.source === 'drive' || f.source === 'github' || !!cloudOf(f);
 /** Whether a remote note can be downloaded right now. */
 const canFetch = (f) => (f.source === 'github' ? navigator.onLine : cloudOf(f) ? cloudUsable(f.source) : driveUsable());
 /**
@@ -2489,7 +2491,7 @@ function renderSettings() {
       <div class="glist">
         <button class="glist-row" data-a="language">
           <span class="glist-ic indigo">${icon('globe')}</span>
-          <span class="glist-label">${t('language')}${currentLang() !== 'en' ? ' · Language' : ''}</span>
+          <span class="glist-label">${t('language')}${currentLang() !== 'en' ? langAlso() : ''}</span>
           <span class="glist-value">${esc(langLabel())}</span>${icon('chevronRight', 'chev')}
         </button>
         <div class="glist-row">
@@ -3942,7 +3944,7 @@ function langLabel() {
 function chooseLanguage() {
   const cur = settings.lang || 'auto';
   actionSheet({
-    title: t('language') + (currentLang() !== 'en' ? ' · Language' : ''),
+    title: t('language') + (currentLang() !== 'en' ? langAlso() : ''),
     items: [
       { label: `${cur === 'auto' ? '✓ ' : ''}${t('languageAuto')}`, icon: 'globe', onClick: () => setLanguage('auto') },
       ...LANGS.map(([code, name]) => ({ label: `${cur === code ? '✓ ' : ''}${name}`, onClick: () => setLanguage(code) })),
