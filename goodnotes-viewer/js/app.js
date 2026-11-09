@@ -13,7 +13,7 @@ import { makeCover, openPdf, extractText } from './pdf.js';
 import { Viewer } from './viewer.js';
 import { icon, hydrateIcons, LOGO } from './icons.js';
 import { $, $$, esc, scrollBehavior, toast, actionSheet, dialog, formDialog, modalPage, fmtDate, fmtAgo, fmtSize, coverColor } from './ui.js';
-import { t, LANGS, applyLang, currentLang } from './i18n.js';
+import { t, LANGS, applyLang, currentLang, joinList, listSep } from './i18n.js';
 import { ocrSupported, ocrOn, loadOcr, indexDoc, doneCount, findAll } from './ocr.js';
 import { base64Of } from './export.js';
 import { baseName, formatOf, converted, sniff, cfbFormat, DOCX_TYPE, CONVERT_VERSION, driveFormat, zipFormat, formatTag } from './formats.js';
@@ -1239,7 +1239,7 @@ function cloudFolderMenu(k, i) {
   const acc = CLOUDS[k].account();
   actionSheet({
     title: x.name,
-    subtitle: CLOUDS[k].label() + (acc && acc.email ? ' · ' + acc.email : ''),
+    subtitle: joinList([CLOUDS[k].label(), acc && acc.email]),
     items: [
       { label: t('syncNow'), icon: 'sync', onClick: () => syncCloud(k, { force: true, manual: true }) },
       { label: t('removeFolder'), icon: 'trash', danger: true, onClick: () => removeCloudFolder(k, x) },
@@ -1295,7 +1295,7 @@ function cloudsSection() {
     return `
         <div class="glist-row">
           <span class="glist-ic blue">${icon('cloud')}</span>
-          <span class="glist-label">${esc(mod.label())}<small>${esc([acc.email, acc.name && acc.name !== acc.email ? acc.name : ''].filter(Boolean).join(' · ') || (k === 'mybox' ? t('myboxToken') : ''))}</small>${acc.reauth ? `<small class="err">${esc(reauthText(k))}</small>` : ''}</span>
+          <span class="glist-label">${esc(mod.label())}<small>${esc(joinList([acc.email, acc.name && acc.name !== acc.email ? acc.name : '']) || (k === 'mybox' ? t('myboxToken') : ''))}</small>${acc.reauth ? `<small class="err">${esc(reauthText(k))}</small>` : ''}</span>
           <button class="pill-btn ${acc.reauth ? '' : 'ghost'}" data-a="${acc.reauth ? 'cloudconnect' : 'clouddisconnect'}" data-k="${k}" aria-label="${esc(acc.reauth ? mod.label() + ': ' + t('reconnect') : t('cloudDisconnectTitle', { name: mod.label() }))}">${acc.reauth ? t('reconnect') : t('disconnect')}</button>
         </div>
         ${cloudFolders(k).map((x, i) => `
@@ -1319,7 +1319,7 @@ function cloudsSection() {
       ${canAdd ? `${shown.length ? '<div class="glist-gap"></div>' : ''}<div class="glist">
         <button class="glist-row" data-a="cloudnew">
           <span class="glist-ic blue">${icon('cloud')}</span>
-          <span class="glist-label">${t('cloudAddTitle')}<small>${esc(addableClouds().map((k) => CLOUDS[k].label()).join(' · '))}</small></span>${icon('chevronRight', 'chev')}
+          <span class="glist-label">${t('cloudAddTitle')}<small>${esc(joinList(addableClouds().map((k) => CLOUDS[k].label())))}</small></span>${icon('chevronRight', 'chev')}
         </button>
       </div>` : ''}
       <p class="muted small pad">${t('cloudsNote')}</p>`;
@@ -1709,7 +1709,7 @@ function renderStatus() {
     el.innerHTML = statusLine();
     // Screen readers hear the state too ("Offline", "Sync failed", "2 min ago"), not only the action.
     const state = el.textContent.trim();
-    el.setAttribute('aria-label', state ? `${state} · ${t('syncNow')}` : t('syncNow'));
+    el.setAttribute('aria-label', joinList([state, t('syncNow')]));
   });
   $$('[data-a=sync]').forEach((b) => b.classList.toggle('spinning', status.syncing));
   const banner = $('.banner-slot');
@@ -1761,8 +1761,8 @@ function folderCell(f) {
   const special = f.id === LOCAL_FOLDER ? icon('phone') : f.id === DEMO_FOLDER ? icon('star') : f.repo && top ? icon('branch') : f.croot && top ? icon('cloud') : '';
   return `<a class="item folder" data-fid="${esc(f.id)}" href="#/docs/${encodeURIComponent(f.id)}">
     <div class="thumb"><span class="selmark">${icon('check')}</span>${folderSVG(f.id === DEMO_FOLDER ? 'var(--folder-demo)' : 'var(--folder)')}${special ? `<span class="folder-badge">${special}</span>` : ''}</div>
-    <div class="name"><span>${esc(f.name)}</span>${f.repo && top ? `<span class="sr-only"> · ${t('ghFolderLabel')}</span>` : ''}</div>
-    <div class="meta">${t('itemsCount', { n })}${f.croot && top && CLOUDS[cloudKeyOfFolder(f)] ? ' · ' + esc(shortCloud(cloudKeyOfFolder(f))) : ''}</div>
+    <div class="name"><span>${esc(f.name)}</span>${f.repo && top ? `<span class="sr-only">${listSep()}${t('ghFolderLabel')}</span>` : ''}</div>
+    <div class="meta">${esc(joinList([t('itemsCount', { n }), f.croot && top && CLOUDS[cloudKeyOfFolder(f)] ? shortCloud(cloudKeyOfFolder(f)) : '']))}</div>
   </a>`;
 }
 
@@ -1990,7 +1990,7 @@ function openHiddenList() {
         const parentHidden = e.kind !== 'demo' && rawPathIds(e.parent).some((pid) => hidden[pid] === true);
         return `<div class="glist-row">
           <span class="glist-ic ${e.kind === 'file' ? 'blue' : 'orange'}">${icon(e.kind === 'file' ? 'page' : 'folder')}</span>
-          <span class="glist-label">${esc(e.name)}<small>${esc(path)}${e.modifiedTime && e.kind === 'file' ? ' · ' + esc(fmtDate(e.modifiedTime)) : ''}${parentHidden ? ' · ' + t('parentAlsoDeleted') : ''}</small></span>
+          <span class="glist-label">${esc(e.name)}<small>${esc(joinList([path, e.modifiedTime && e.kind === 'file' ? fmtDate(e.modifiedTime) : '', parentHidden ? t('parentAlsoDeleted') : '']))}</small></span>
           <button class="pill-btn" data-restore="${esc(e.id)}">${t('restore')}</button>
         </div>`;
       }).join('')}</div>`;
@@ -2228,7 +2228,7 @@ function fullTextHTML(res) {
   if (!results.length) return `<p class="muted pad">${t('notFoundInText')}</p>${ocrRow}`;
   return `<div class="glist">${results.map((r) => `
     <a class="glist-row ft" href="#/doc/${encodeURIComponent(r.id)}/${r.page + 1}">
-      <span class="glist-label"><b>${esc(r.name)}</b> <small>${t('pageN', { n: r.page + 1 })}${r.ink ? ` · ${t('ocrInk')}` : ''}</small><br><span class="snippet">…${line(r.text.slice(Math.max(0, r.at - 20), r.at))}<mark>${line(r.text.slice(r.at, r.end))}</mark>${line(r.text.slice(r.end, r.end + 30))}…</span></span>
+      <span class="glist-label"><b>${esc(r.name)}</b> <small>${esc(joinList([t('pageN', { n: r.page + 1 }), r.ink && t('ocrInk')]))}</small><br><span class="snippet">…${line(r.text.slice(Math.max(0, r.at - 20), r.at))}<mark>${line(r.text.slice(r.at, r.end))}</mark>${line(r.text.slice(r.end, r.end + 30))}…</span></span>
       ${icon('chevronRight', 'chev')}
     </a>`).join('')}</div>${ocrRow}`;
 }
@@ -2962,7 +2962,7 @@ function itemMenu(id, { resume = false } = {}) {
   const path = folderPath(f.parent).join(' › ');
   actionSheet({
     title: f.name,
-    subtitle: [fmtDate(f.modifiedTime), f.size ? fmtSize(f.size) : '', path].filter(Boolean).join(' · '),
+    subtitle: joinList([fmtDate(f.modifiedTime), f.size ? fmtSize(f.size) : '', path]),
     items,
   });
 }

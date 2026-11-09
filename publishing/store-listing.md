@@ -463,3 +463,22 @@ Warning buttons and small text are easier to read, and the app follows your phon
 Botones de aviso y textos pequeños más legibles; la app respeta el ajuste del teléfono para quitar animaciones y funciona con teclado. Se quitó el modo memorización.
 </es-ES>
 ```
+
+1.27.0 업데이트:
+```
+<ko-KR>
+화면 곳곳의 정보 줄을 더 자연스러운 문장으로 다듬었습니다.
+</ko-KR>
+<en-US>
+Information lines across the app now read as plain, natural text.
+</en-US>
+<ja-JP>
+画面の各所の情報表示を、より自然な文に整えました。
+</ja-JP>
+<zh-CN>
+优化了各处的信息显示，读起来更自然。
+</zh-CN>
+<es-ES>
+Las líneas de información de la app ahora se leen de forma más natural.
+</es-ES>
+```

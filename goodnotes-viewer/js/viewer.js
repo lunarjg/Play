@@ -8,7 +8,7 @@ import { docState, updateDocState, kv, settings, saveSettings, idb, cache } from
 import { $, $$, esc, scrollBehavior, toast, dialog, actionSheet, mountOverlay, fmtDate, fmtSize } from './ui.js';
 import { icon, hydrateIcons } from './icons.js';
 import { extractPdf, pageToPng, makeZip, saveFile, safeFileName } from './export.js';
-import { t } from './i18n.js';
+import { t, joinList } from './i18n.js';
 import { ocrSupported, ocrOn, loadOcr, indexDoc, doneCount, findAll, boxFor } from './ocr.js';
 import { detectToc } from './toc.js';
 import { fingerprint, changedPages, FP_TAG } from './pagediff.js';
@@ -1044,7 +1044,7 @@ export class Viewer {
       return `<button class="thumb ${n - 1 === this.current ? 'current' : ''} ${changed ? 'changed' : ''}" data-n="${n}">
         <div class="thumb-img" style="aspect-ratio:${p.w}/${p.h}"></div>
         <i class="thumb-check">${icon('check')}</i>
-        <span>${n}${changed ? ` · ${t('changedTag')}` : ''}</span></button>`;
+        <span>${esc(joinList([String(n), changed && t('changedTag')]))}</span></button>`;
     }).join('')}</div>`;
     this.thumbCache = this.thumbCache || new Map();
     this.thumbObserver = new IntersectionObserver((entries) => {
@@ -1758,7 +1758,7 @@ export class Viewer {
     const extra = this.onMenu ? this.onMenu(this.meta) : [];
     actionSheet({
       title: this.meta.name,
-      subtitle: (this.pages.length ? t('menuSubtitle', { n: this.pages.length, cur: this.current + 1 }) : '') + (this.restricted() ? ' · ' + t('restrictedInfo') : ''),
+      subtitle: joinList([this.pages.length ? t('menuSubtitle', { n: this.pages.length, cur: this.current + 1 }) : '', this.restricted() && t('restrictedInfo')]),
       items: [
         { label: t('goToPageMenu'), icon: 'page', onClick: () => this.askPage() },
         { label: t('showPageList'), icon: 'grid', onClick: () => this.openSheet('thumbs') },
@@ -1802,7 +1802,7 @@ export class Viewer {
     const tag = document.createElement('span');
     tag.className = 'chg-tag';
     tag.textContent = t('changedTag');
-    tag.setAttribute('aria-label', `${t('pageN', { n: p.i + 1 })} · ${t('changedTag')}`);
+    tag.setAttribute('aria-label', joinList([t('pageN', { n: p.i + 1 }), t('changedTag')]));
     p.el.appendChild(tag);
   }
 

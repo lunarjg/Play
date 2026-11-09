@@ -129,7 +129,7 @@ function serverSays(detail) {
     m = typeof v === 'string' || typeof v === 'number' ? String(v) : '';
   } catch { /* not JSON: left out */ }
   m = m.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029\u202a-\u202e\u2066-\u2069]+/g, ' ').trim().slice(0, 120);
-  return m ? ' · ' + m : '';
+  return m ? ` (${m})` : '';
 }
 
 /** One cloud handled by the app's gateway (Dropbox, MYBOX, WebDAV). */

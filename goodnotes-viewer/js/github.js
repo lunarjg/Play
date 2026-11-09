@@ -6,7 +6,7 @@
 // change. Files come from raw.githubusercontent.com and release downloads, which aren't counted.
 
 import { kv } from './store.js';
-import { t } from './i18n.js';
+import { t, joinList } from './i18n.js';
 import { isNoteName, baseName, formatOf } from './formats.js';
 
 const API = 'https://api.github.com';
@@ -110,7 +110,7 @@ export function repoName(e) {
 }
 /** owner/repo · branch · /folder — for Settings. */
 export function repoLabel(e) {
-  return [`${e.owner}/${e.repo}`, e.ref, e.path && '/' + e.path, e.only && t('ghReleasesOnly')].filter(Boolean).join(' · ');
+  return joinList([`${e.owner}/${e.repo}`, e.ref, e.path && '/' + e.path, e.only && t('ghReleasesOnly')]);
 }
 
 /** A commit date with nine digits of fractions of a second taken from a blob's id. */
