@@ -12,7 +12,7 @@ import { AuthError, NetworkError, NotFoundError, BusyError, MAX_FOLDERS as MAX_C
 import { makeCover, openPdf, extractText } from './pdf.js';
 import { Viewer } from './viewer.js';
 import { icon, hydrateIcons, LOGO } from './icons.js';
-import { $, $$, esc, toast, actionSheet, dialog, formDialog, modalPage, fmtDate, fmtAgo, fmtSize, coverColor } from './ui.js';
+import { $, $$, esc, scrollBehavior, toast, actionSheet, dialog, formDialog, modalPage, fmtDate, fmtAgo, fmtSize, coverColor } from './ui.js';
 import { t, LANGS, applyLang, currentLang } from './i18n.js';
 import { ocrSupported, ocrOn, loadOcr, indexDoc, doneCount, findAll } from './ocr.js';
 import { base64Of } from './export.js';
@@ -2200,7 +2200,8 @@ function renderSearchResults() {
       .sort((a, b) => b[1].lastOpened - a[1].lastOpened)
       .slice(0, 8)
       .map(([id]) => findFile(id));
-    box.innerHTML = recent.length ? `<h3 class="sechead">${t('recentlyViewed')}</h3><div data-showpath>${itemsHTML([], recent, { showPath: true })}</div>` : '';
+    // Nothing opened yet: say what can be found here.
+    box.innerHTML = recent.length ? `<h3 class="sechead">${t('recentlyViewed')}</h3><div data-showpath>${itemsHTML([], recent, { showPath: true })}</div>` : `<p class="muted pad">${t('searchEmptyHint')}</p>`;
     hydrateCovers(box);
     return;
   }
@@ -3646,7 +3647,7 @@ function goHome() {
   } else if (viewer.isOpen) {
     go('#/docs', { replace: true });
   } else if (currentRoute && currentRoute.tab === 'docs' && currentRoute.folder === ROOT) {
-    main.scrollTo({ top: 0, behavior: 'smooth' });
+    main.scrollTo({ top: 0, behavior: scrollBehavior() });
   } else go('#/docs');
 }
 

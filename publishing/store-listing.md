@@ -40,7 +40,6 @@
 · 두 손가락 확대, 두 번 탭 확대, 가로 화면에서 높이에 맞추기
 · 태블릿·폴더블에서는 두 페이지 펼쳐 보기
 · 밤에는 눈부시지 않게 페이지를 어둡게
-· 암기 모드: 빨간·파란·초록 펜 필기를 가리고 탭하면 하나씩 보기
 · 엄지로 넘기는 페이지 슬라이더, 탭 한 번으로 전체화면
 · 페이지 썸네일, 책갈피, 목차(개요), 플래너 PDF의 링크 이동
 · 목차가 없는 PDF도 제목·장 번호를 보고 장(章)을 자동으로 찾아 이동 (베타)
@@ -115,7 +114,6 @@ Even with the app closed, changed notes are detected and you get a notification;
 · Pinch and double-tap zoom, fit to height in landscape
 · Two pages side by side on tablets and foldables
 · Dark pages for reading at night
-· Memorize mode: covers red, blue or green pen writing; tap to reveal one at a time
 · Thumb-friendly page slider, tap once for full screen
 · Page thumbnails, bookmarks, outline and working links in planner PDFs
 · Chapters detected automatically from headings in PDFs without an outline (beta)
@@ -190,7 +188,6 @@ Cloud access is read-only; the app never modifies or deletes your files.
 · ピンチ・ダブルタップで拡大、横向きでは高さに合わせて表示
 · タブレット・折りたたみ端末では見開き表示
 · 夜でも眩しくないダークページ
-· 暗記モード：赤・青・緑ペンの書き込みを隠し、タップで一つずつ表示
 · ページスライダー、タップ一回で全画面
 · サムネイル、しおり、目次、プランナー PDF のリンク
 · 目次のない PDF でも章を自動で見つけてすぐ移動（ベータ）
@@ -265,7 +262,6 @@ Cloud access is read-only; the app never modifies or deletes your files.
 · 双指缩放、双击放大，横屏时适应高度
 · 平板和折叠屏上双页并排显示
 · 夜间不刺眼的深色页面
-· 背诵模式：遮住红、蓝、绿笔迹，点按逐个显示
 · 页面滑块，单击即可全屏
 · 缩略图、书签、目录以及规划本 PDF 中的链接
 · 没有目录的 PDF 也能自动识别章节并跳转（测试版）
@@ -340,7 +336,6 @@ Incluso con la app cerrada, detecta las notas que cambian y te avisa; con Wi‑F
 · Zoom con dos dedos y doble toque, ajuste al alto en horizontal
 · Dos páginas a la vez en tabletas y plegables
 · Páginas oscuras para leer de noche
-· Modo memorizar: tapa lo escrito con bolígrafo rojo, azul o verde; toca para verlo uno a uno
 · Barra de páginas, un toque para pantalla completa
 · Miniaturas, marcadores, índice y enlaces en agendas PDF
 · Capítulos detectados automáticamente en PDF sin índice, para ir directo (beta)
@@ -447,5 +442,24 @@ A new teal icon and a calmer look: tidier type sizes and weights, spacing and co
 </zh-CN>
 <es-ES>
 Nuevo icono verde azulado y un aspecto más sereno: tamaños y grosores de letra, espacios y esquinas más ordenados.
+</es-ES>
+```
+
+1.26.0 업데이트:
+```
+<ko-KR>
+어두운 모드의 버튼과 작은 글씨를 더 잘 보이게 했고, 애니메이션 줄이기 설정과 키보드 사용을 지원합니다. 암기 모드는 뺐습니다.
+</ko-KR>
+<en-US>
+Easier-to-read buttons in dark mode and small text, support for "remove animations" and keyboards. Memorize mode was removed.
+</en-US>
+<ja-JP>
+ダークモードのボタンと小さな文字を読みやすくし、「アニメーションを減らす」設定とキーボード操作に対応しました。暗記モードは削除しました。
+</ja-JP>
+<zh-CN>
+深色模式下的按钮和小字更易阅读，并支持“减少动画”设置和键盘操作。已移除背诵模式。
+</zh-CN>
+<es-ES>
+Botones del modo oscuro y textos pequeños más legibles, y compatibilidad con «quitar animaciones» y el teclado. Se quitó el modo memorizar.
 </es-ES>
 ```

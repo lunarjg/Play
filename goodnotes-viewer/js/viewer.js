@@ -5,13 +5,12 @@
 
 import { openPdf, renderToCanvas, extractText } from './pdf.js';
 import { docState, updateDocState, kv, settings, saveSettings, idb, cache } from './store.js';
-import { $, $$, esc, toast, dialog, actionSheet, mountOverlay, fmtDate, fmtSize } from './ui.js';
+import { $, $$, esc, scrollBehavior, toast, dialog, actionSheet, mountOverlay, fmtDate, fmtSize } from './ui.js';
 import { icon, hydrateIcons } from './icons.js';
 import { extractPdf, pageToPng, makeZip, saveFile, safeFileName } from './export.js';
 import { t } from './i18n.js';
 import { ocrSupported, ocrOn, loadOcr, indexDoc, doneCount, findAll, boxFor } from './ocr.js';
 import { detectToc } from './toc.js';
-import { findInk, INK_WIDTH } from './memo.js';
 import { fingerprint, changedPages, FP_TAG } from './pagediff.js';
 
 const PAD = 10; // side/top padding at zoom 1 (CSS px)
@@ -138,9 +137,6 @@ export class Viewer {
         onAction: () => { if (gen === this.gen) this.goToPage(from - 1); },
         duration: 8000,
       });
-    } else if (settings.memo) {
-      // It stays on between notes: say so, with a way out.
-      toast(t('memoOnToast', { color: t('memo_' + settings.memo) }), { action: t('memoOffShort'), onAction: () => this.setMemo(''), duration: 5000 });
     }
     return added;
   }
@@ -660,7 +656,6 @@ export class Viewer {
     p.canvas = canvas;
     p.scale = scale;
     if (!p.links) { p.links = true; this.addLinks(p, page); this.addPageText(p, page); }
-    if (settings.memo) this.applyMemo(p);
     if (this.changed && this.changed.has(p.i + 1)) this.markChanged(p);
   }
 
@@ -670,8 +665,6 @@ export class Viewer {
       p.canvas.width = p.canvas.height = 0;
       p.canvas.remove();
       p.canvas = null;
-      for (const el of $$('.memo-cover', p.el)) el.remove(); // they come back from p.memo when drawn again
-      if (p.el) delete p.el.dataset.memo;
       // PDF.js keeps a page's parsed drawing commands and images until told otherwise.
       const doc = this.doc;
       if (doc) doc.getPage(p.i + 1).then((pg) => { if (this.doc === doc && !p.canvas) pg.cleanup(); }).catch(() => {});
@@ -868,7 +861,7 @@ export class Viewer {
     const ts = this.touchStart;
     this.touchStart = null;
     if (!ts || ts.moved || e.touches.length || Date.now() - ts.time > 300) return;
-    if (e.target.closest && e.target.closest('.plink, .memo-cover')) return;
+    if (e.target.closest && e.target.closest('.plink')) return;
     const now = Date.now();
     this.lastTouch = now;
     const edge = this.edgeTap(ts.x);
@@ -1608,7 +1601,7 @@ export class Viewer {
     const p = this.pages[h.page];
     if (h.box && !this.single && p) {
       // Bring the highlighted lines (not just the top of the page) into view.
-      this.scroller.scrollTo({ top: Math.max(0, p.top + h.box[1] * p.height - this.scroller.clientHeight * 0.3), behavior: 'smooth' });
+      this.scroller.scrollTo({ top: Math.max(0, p.top + h.box[1] * p.height - this.scroller.clientHeight * 0.3), behavior: scrollBehavior() });
     } else {
       this.goToPage(h.page);
     }
@@ -1656,7 +1649,7 @@ export class Viewer {
       this.applyZoom(this.zoom * Math.exp(-e.deltaY * 0.01), f.x, f.y);
     }, { passive: false });
     this.scroller.addEventListener('click', (e) => {
-      if (Date.now() - (this.lastTouch || 0) < 800 || e.target.closest('.plink, .memo-cover') || e.detail > 1) return;
+      if (Date.now() - (this.lastTouch || 0) < 800 || e.target.closest('.plink') || e.detail > 1) return;
       clearTimeout(this.tapTimer);
       const edge = this.edgeTap(e.clientX);
       if (edge) { this.flip(edge); return; }
@@ -1664,7 +1657,7 @@ export class Viewer {
     });
     this.scroller.addEventListener('dblclick', (e) => {
       clearTimeout(this.tapTimer);
-      if (e.target.closest('.plink, .memo-cover')) return;
+      if (e.target.closest('.plink')) return;
       const f = this.localPoint(e.clientX, e.clientY);
       this.animateZoom(this.zoom > 1.05 ? 1 : 2.2, f.x, f.y);
     });
@@ -1771,7 +1764,6 @@ export class Viewer {
         this.pageDark()
           ? { label: t('pageLightMenu'), icon: 'moon', onClick: () => this.setPageDark(false) }
           : { label: t('pageDarkMenu'), icon: 'moon', onClick: () => this.setPageDark(true) },
-        { label: settings.memo ? `${t('memoMenu')} · ${t('memo_' + settings.memo)}` : t('memoMenu'), icon: 'eyeOff', onClick: () => this.pickMemo() },
         ...(this.changed && this.changed.size
           ? [{ label: t('changedMenu', { n: this.changed.size }), icon: 'page', onClick: () => this.listChanged() }]
           : []),
@@ -1781,118 +1773,6 @@ export class Viewer {
         { label: t('info'), icon: 'info', onClick: () => this.showInfo() },
       ],
     });
-  }
-
-  // ------------------------------------------------------------------ memorize mode (암기 모드)
-  /** One place for memorize mode: pen colour (the current one ticked), show / cover all, off. */
-  pickMemo() {
-    const on = settings.memo;
-    actionSheet({
-      title: t('memoMenu'),
-      subtitle: t('memoPickSub'),
-      items: [
-        ...['red', 'blue', 'green'].map((c) => ({ label: `${on === c ? '✓ ' : ''}${t('memo_' + c)}`, icon: 'dot_' + c, onClick: () => this.setMemo(c) })),
-        ...(on ? [
-          { label: t('memoShowAll'), icon: 'eye', onClick: () => this.memoReveal(true) },
-          { label: t('memoHideAll'), icon: 'eyeOff', onClick: () => this.memoReveal(false) },
-          { label: t('memoOff'), icon: 'x', onClick: () => this.setMemo('') },
-        ] : []),
-      ],
-    });
-  }
-
-  async setMemo(color) {
-    saveSettings({ memo: color });
-    this.memoAllShown = false;
-    const jobs = [];
-    for (const p of this.pages) {
-      // Each time it is turned on, everything starts covered again.
-      if (p.memo) p.memo.shown = new Set();
-      for (const el of $$('.memo-cover.shown', p.el)) el.classList.remove('shown');
-      if (!color) { p.memoJob = null; if (p.el) p.el.classList.remove('memo-wait'); }
-      if (color && p.canvas) jobs.push(this.applyMemo(p).then(() => (p.memo && p.memo.color === color ? p.memo.boxes.length : 0)));
-      else if (!color) {
-        for (const el of $$('.memo-cover', p.el)) el.remove();
-        if (p.el) delete p.el.dataset.memo;
-      }
-    }
-    if (!color) return;
-    const covers = (await Promise.all(jobs)).reduce((a, b) => a + b, 0);
-    if (settings.memo !== color) return;
-    const name = t('memo_' + color);
-    // Nothing of that colour on the pages in view (maybe the "red" is really orange): say so.
-    toast(covers ? t('memoHint', { color: name }) : t('memoNone', { color: name }), { duration: 6000 });
-  }
-
-  /** Cover this page's ink of the chosen colour (found once per page and colour). */
-  async applyMemo(p) {
-    const color = settings.memo;
-    if (!color || !p.canvas || !p.el) return;
-    if (!p.memo || p.memo.color !== color) {
-      // Looked for on the page drawn at a fixed width (not the screen's copy): thin pens are
-      // found the same on a phone, a tablet or zoomed in.
-      if (p.memoJob && p.memoJob.color === color) { p.el.classList.add('memo-wait'); return; } // already looking
-      const job = { color };
-      p.memoJob = job;
-      p.el.classList.add('memo-wait'); // the answers stay hidden until they are covered
-      const doc = this.doc;
-      let boxes = [];
-      try {
-        const page = await doc.getPage(p.i + 1);
-        const base = page.getViewport({ scale: 1 });
-        const vp = page.getViewport({ scale: Math.min(INK_WIDTH / base.width, (4 * INK_WIDTH) / base.height) });
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.max(1, Math.round(vp.width));
-        canvas.height = Math.max(1, Math.round(vp.height));
-        try {
-          const ctx = canvas.getContext('2d', { alpha: false });
-          ctx.fillStyle = '#fff';
-          ctx.fillRect(0, 0, canvas.width, canvas.height);
-          await page.render({ canvasContext: ctx, viewport: vp }).promise;
-          boxes = findInk(canvas, color);
-        } finally { canvas.width = canvas.height = 0; }
-      } catch (e) { console.warn('memo', e); }
-      if (p.memoJob !== job) return; // a newer search shows the page when it is done
-      p.memoJob = null;
-      if (this.doc !== doc || settings.memo !== color) { p.el.classList.remove('memo-wait'); return; }
-      p.memo = { color, boxes, shown: new Set(this.memoAllShown ? boxes.map((_, k) => k) : []) };
-      p.el.dataset.memo = '';
-      if (!p.canvas) { p.el.classList.remove('memo-wait'); return; } // scrolled away: covered when drawn again
-    }
-    if (p.el.querySelector('.memo-cover') && p.el.dataset.memo === color) { p.el.classList.remove('memo-wait'); return; } // already there
-    for (const el of $$('.memo-cover', p.el)) el.remove();
-    p.el.dataset.memo = color;
-    const frag = document.createDocumentFragment();
-    if (!p.memo.shown) p.memo.shown = new Set(); // revealed ones stay revealed when drawn again
-    p.memo.boxes.forEach((b, k) => {
-      const el = document.createElement('span');
-      el.className = 'memo-cover ' + color + (p.memo.shown.has(k) ? ' shown' : '');
-      el.setAttribute('aria-hidden', 'true'); // the page's text is read out anyway
-      el.style.cssText = `left:${b.x * 100}%;top:${b.y * 100}%;width:${b.w * 100}%;height:${b.h * 100}%`;
-      el.dataset.k = k;
-      el.addEventListener('click', (e) => {
-        e.stopPropagation();
-        clearTimeout(this.tapTimer); // not also the bars of a tap just before
-        // The enlarged tap area of a cover can lie over the line above it: a cover the tap is
-        // really on wins.
-        const inside = (n) => { const r = n.getBoundingClientRect(); return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; };
-        const hit = inside(el) ? el : $$('.memo-cover:not(.shown)', p.el).find(inside) || el;
-        hit.classList.add('shown');
-        p.memo.shown.add(+hit.dataset.k);
-      });
-      frag.appendChild(el);
-    });
-    p.el.appendChild(frag);
-    p.el.classList.remove('memo-wait');
-  }
-
-  memoReveal(show) {
-    this.memoAllShown = show; // pages drawn later follow too
-    for (const p of this.pages) {
-      if (!p.memo) continue;
-      p.memo.shown = show ? new Set(p.memo.boxes.map((_, k) => k)) : new Set();
-    }
-    for (const el of $$('.memo-cover', this.pagesEl)) el.classList.toggle('shown', show);
   }
 
   // ------------------------------------------------------------------ changed pages

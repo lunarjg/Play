@@ -161,6 +161,7 @@ const M = {
 
   // ---- search tab
   searchPlaceholder: ['노트 및 폴더 이름 검색', 'Search notes and folders', 'ノート名・フォルダ名を検索', '搜索笔记和文件夹名称', 'Buscar notas y carpetas'],
+  searchEmptyHint: ['노트·폴더 이름으로 찾고, 저장된 노트는 본문까지 찾을 수 있어요', 'Find notes and folders by name, and saved notes by their text too', 'ノートやフォルダを名前で、保存済みのノートは本文でも探せます', '可按名称查找笔记和文件夹，已保存的笔记还能搜索正文', 'Busca notas y carpetas por nombre, y las notas guardadas también por su texto'],
   recentlyViewed: ['최근에 본 노트', 'Recently viewed', '最近見たノート', '最近查看', 'Vistas recientemente'],
   nameMatches: ['이름 일치 {n}개', '{n} name matches', '名前が一致 {n} 件', '名称匹配 {n} 项', '{n} coincidencias de nombre'],
   noNameMatch: ['이름이 일치하는 항목이 없습니다.', 'No names match.', '名前が一致する項目はありません。', '没有名称匹配的项目。', 'Ningún nombre coincide.'],
@@ -446,24 +447,12 @@ const M = {
   guideHomeTitle: ['홈 화면에 추가', 'Add to home screen', 'ホーム画面に追加', '添加到主屏幕', 'Añadir a la pantalla de inicio'],
   guideHome: ['Chrome 메뉴(⋮) → <b>홈 화면에 추가</b> (또는 <b>앱 설치</b>)를 누르면 앱처럼 전체 화면으로 열립니다.', 'Chrome menu (⋮) → <b>Add to Home screen</b> (or <b>Install app</b>) opens it full-screen like an app.', 'Chrome のメニュー(⋮) → <b>ホーム画面に追加</b>（または<b>アプリをインストール</b>）でアプリのように全画面で開けます。', 'Chrome 菜单(⋮) → <b>添加到主屏幕</b>（或<b>安装应用</b>），即可像应用一样全屏打开。', 'Menú de Chrome (⋮) → <b>Añadir a pantalla de inicio</b> (o <b>Instalar app</b>) para abrirlo a pantalla completa como una app.'],
   guideDemo: ['지금은 샘플 노트로 둘러보기', 'Look around with sample notes for now', 'まずはサンプルノートで試す', '先用示例笔记看看', 'Explorar ahora con notas de ejemplo'],
-  // ---- memorize mode, changed pages
-  memoMenu: ['암기 모드', 'Memorize mode', '暗記モード', '背诵模式', 'Modo memorización'],
-  memoPickSub: ['가릴 필기 색을 고르세요. 가린 곳을 탭하면 보여요.', 'Pick the ink color to cover. Tap a cover to see what is under it.', '隠すペンの色を選んでください。隠した所をタップすると見えます。', '选择要遮住的笔迹颜色。点按遮挡处即可显示。', 'Elige el color de tinta que quieres tapar. Toca un recuadro para ver lo que hay debajo.'],
-  memo_red: ['빨간 펜', 'Red pen', '赤ペン', '红笔', 'Bolígrafo rojo'],
-  memo_blue: ['파란 펜', 'Blue pen', '青ペン', '蓝笔', 'Bolígrafo azul'],
-  memo_green: ['초록 펜', 'Green pen', '緑ペン', '绿笔', 'Bolígrafo verde'],
-  memoHint: ['{color} 필기를 가렸어요. 가린 곳을 탭하면 보여요. 끄려면 ⋯ 메뉴에서.', '{color} ink is hidden. Tap a cover to reveal it. To turn it off, use the ⋯ menu.', '{color}の書き込みを隠しました。隠した所をタップすると見えます。オフにするには ⋯ メニューから。', '已遮住{color}笔迹。点按遮挡处即可显示。要关闭，请使用 ⋯ 菜单。', '{color}: tinta tapada. Toca un recuadro para ver lo que hay debajo. Para desactivarlo, usa el menú ⋯.'],
-  memoShowAll: ['가린 부분 모두 보기', 'Uncover all', '隠した所をすべて表示', '全部揭开', 'Destapar todo'],
-  memoHideAll: ['다시 모두 가리기', 'Cover all again', 'もう一度すべて隠す', '重新全部遮住', 'Volver a tapar todo'],
-  memoOff: ['암기 모드 끄기', 'Turn off memorize mode', '暗記モードをオフ', '关闭背诵模式', 'Desactivar modo memorización'],
+  // ---- changed pages
   changedPages: ['페이지 {n}장이 바뀌었어요 ({range}페이지)', '{n} pages changed (pages {range})', '{n} ページが変更されました（{range}ページ）', '{n} 页有修改（第 {range} 页）', '{n} páginas cambiadas (págs. {range})'],
   changedPages_one: ['페이지 1장이 바뀌었어요 ({range}페이지)', '1 page changed (page {range})', '1 ページが変更されました（{range}ページ）', '1 页有修改（第 {range} 页）', '1 página cambiada (pág. {range})'],
   changedMenu: ['바뀐 페이지 ({n})', 'Changed pages ({n})', '変更されたページ（{n}）', '有修改的页面（{n}）', 'Páginas cambiadas ({n})'],
   changedTag: ['바뀜', 'Changed', '変更', '已修改', 'Cambiada'],
   changedClear: ['바뀜 표시 지우기', 'Clear the "changed" marks', '「変更」の印を消す', '清除“已修改”标记', 'Quitar las marcas de «cambiada»'],
-  memoNone: ['보이는 페이지에서 {color} 필기를 찾지 못했어요. 다른 색을 골라 보세요.', 'No {color} ink found on the pages in view. Try another color.', '表示中のページに{color}の書き込みが見つかりませんでした。別の色を試してください。', '当前页面上没有找到{color}笔迹。请换一种颜色试试。', 'No se encontró tinta de {color} en las páginas visibles. Prueba otro color.'],
-  memoOnToast: ['암기 모드: {color} 필기를 가리는 중', 'Memorize mode: {color} ink hidden', '暗記モード：{color}を隠しています', '背诵模式：已遮住{color}笔迹', 'Modo memorización: {color} tapado'],
-  memoOffShort: ['끄기', 'Turn off', 'オフ', '关闭', 'Desactivar'],
   changedAndNew: ['새 페이지 {added}장 추가, 바뀐 페이지 {n}장 ({range}페이지)', '{added} new pages added, {n} changed (pages {range})', '新しいページ {added} 枚追加、{n} ページが変更（{range}ページ）', '新增 {added} 页，{n} 页有修改（第 {range} 页）', '{added} páginas nuevas y {n} cambiadas (págs. {range})'],
   // ---- GitHub
   ghAdd: ['GitHub 저장소 추가', 'Add a GitHub repository', 'GitHub リポジトリを追加', '添加 GitHub 仓库', 'Añadir repositorio de GitHub'],

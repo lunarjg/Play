@@ -43,12 +43,12 @@ const DEFAULT_SETTINGS = {
   bgSync: true, // Android app: check Drive for updated notes in the background
   bgNotify: true,
   lang: 'auto', // auto | ko | en | ja | zh | es
-  memo: '', // viewer: memorize mode, the pen colour covered ('' off | red | blue | green)
   ghRepos: [], // public GitHub repositories: [{owner, repo, ref, path, only}] (see github.js)
   clouds: {}, // other clouds' chosen folders (Android app): {onedrive|dropbox|mybox|webdav: [{id, name}]} (see cloud.js)
 };
 
 export const settings = Object.assign({}, DEFAULT_SETTINGS, readJSON('settings', {}));
+delete settings.memo; // memorize mode was taken out in 1.26.0: its pen colour goes with the next save
 export function saveSettings(patch = {}) {
   Object.assign(settings, patch);
   writeJSON('settings', settings);
