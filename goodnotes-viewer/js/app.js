@@ -582,7 +582,7 @@ async function sync({ manual = false } = {}) {
     // The places are kept only once the library they lead on from is stored.
     if (library.set({ sig, folders, files, syncedAt: Date.now() })) saveCursors();
     if (failed.length) {
-      status.error = t('acctFailed', { email: failed.map((x) => x.acct).join(', ') });
+      status.error = t('acctFailed', { email: joinList(failed.map((x) => x.acct)) });
       if (manual) toast(status.error);
     }
     sendWidget(); // names may have changed, notes may be gone
@@ -3091,7 +3091,7 @@ async function importFiles(fileList) {
     if (replace) replaced++;
     last = id;
   }
-  if (failed.length) toast(failed.length === 1 && !last ? failMsg : t('convFailedSome', { name: failed.join(', ') }), { duration: 6000 });
+  if (failed.length) toast(failed.length === 1 && !last ? failMsg : t('convFailedSome', { name: joinList(failed) }), { duration: 6000 });
   if (!last) { if (!failed.length) toast(oldHwp ? t('oldHwp3', { name: oldHwp }) : t('onlyPdf'), oldHwp ? { duration: 6000 } : undefined); return; }
   if (!failed.length) toast(replaced ? t('sameNameUpdated') : t('imported'));
   if (replaced && viewer.isOpen && viewer.meta && viewer.meta.id === last) reloadOpenDoc();
@@ -3581,7 +3581,7 @@ async function importShares() {
     await importFiles(files);
   } catch (e) {
     console.error(e);
-    toast(e && e.name === 'QuotaExceededError' ? t('storageFull') : t('shareFailed', { name: files.map((f) => f.name).join(', ') }));
+    toast(e && e.name === 'QuotaExceededError' ? t('storageFull') : t('shareFailed', { name: joinList(files.map((f) => f.name)) }));
   }
 }
 
