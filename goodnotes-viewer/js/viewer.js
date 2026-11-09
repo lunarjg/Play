@@ -1912,6 +1912,15 @@ function pageRanges(nums) {
     out.push(j > i ? `${nums[i]}–${nums[j]}` : `${nums[i]}`);
     i = j;
   }
-  const s = out.join(listSep());
-  return s.length > 48 ? s.slice(0, 46).replace(/,\s*[^,]*$/, '') + ' …' : s;
+  const sep = listSep();
+  const s = out.join(sep);
+  if (s.length <= 48) return s;
+  // Long: whole pages and ranges only (a cut inside "123" would show page 12)
+  let shown = '';
+  for (const part of out) {
+    const next = shown ? shown + sep + part : part;
+    if (next.length > 46) break;
+    shown = next;
+  }
+  return shown + ' …';
 }
