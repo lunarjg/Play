@@ -542,6 +542,9 @@ export class Viewer {
   goToPage(i, { instant = false } = {}) {
     if (!this.pages.length) return;
     i = clamp(i, 0, this.pages.length - 1);
+    // Where this jump is going, for a moment: the screen may change size meanwhile (the keyboard of
+    // "Go to page" closing), and the resize must keep heading there, not back to the page it left.
+    this.pendingPage = { i, until: Date.now() + 1500 };
     if (this.single) {
       const k = Math.floor(i / this.per);
       this.scroller.scrollTo({ left: k * this.layoutWidth * this.zoom, top: 0, behavior: instant ? 'instant' : scrollBehavior() });
@@ -802,6 +805,7 @@ export class Viewer {
   }
 
   onTouchStart(e) {
+    this.pendingPage = null; // the reader takes over: a resize keeps what is on screen again
     if (e.touches.length === 2 && !this.pinch) {
       const [a, b] = e.touches;
       const f = this.localPoint((a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2);
@@ -973,9 +977,11 @@ export class Viewer {
       title: t('goToPage'),
       message: `1 – ${this.pages.length}`,
       input: String(this.current + 1),
+      numeric: true, // the number keypad
       okText: t('go'),
     });
-    const n = parseInt(v, 10);
+    // Full-width digits (some keyboards type "４") count as numbers too.
+    const n = parseInt(String(v ?? '').replace(/[０-９]/g, (d) => String(d.charCodeAt(0) - 0xff10)).trim(), 10);
     if (n) this.goToPage(n - 1);
   }
 
@@ -1681,6 +1687,7 @@ export class Viewer {
       const moved = newTop - this.scrollerTop;
       this.scrollerTop = newTop;
       if (!this.pages.length || this.pinch) return;
+      const target = this.pendingPage && Date.now() < this.pendingPage.until ? this.pendingPage.i : null;
       const mode = this.modeKey();
       const heightFits = this.single || this.fitsHeight(); // layouts that depend on the screen height
       const heightChanged = this.scroller.clientHeight !== this.layoutHeight;
@@ -1688,9 +1695,10 @@ export class Viewer {
         || (heightFits && heightChanged && this.zoom <= 1.001)) {
         // One page per screen / fit to height: the pages follow the screen size (rotation, bars
         // hidden or shown). While zoomed in, a height change leaves the zoom alone.
-        this.relayoutAt(Math.max(0, this.current));
+        this.relayoutAt(Math.max(0, target ?? this.current));
         return;
       }
+      if (target != null) { this.goToPage(target, { instant: true }); return; } // a jump under way: land it
       if (this.scroller.clientWidth === this.layoutWidth) {
         // Only the height changed (menu bar hidden/shown, keyboard): keep the pages still on screen.
         if (moved) this.scroller.scrollTop += moved;
