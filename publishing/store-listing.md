@@ -482,3 +482,22 @@ Information lines across the app now read as plain, natural text.
 Las líneas de información de la app ahora se leen de forma más natural.
 </es-ES>
 ```
+
+1.27.1 업데이트:
+```
+<ko-KR>
+'페이지로 이동'에 번호를 넣어도 그 페이지로 가지 않던 문제를 고쳤습니다. 이제 숫자 키패드가 열립니다.
+</ko-KR>
+<en-US>
+Fixed "Go to page" not taking you to the page you entered. It now opens the number keypad.
+</en-US>
+<ja-JP>
+「ページへ移動」で番号を入れてもそのページに移動しない問題を修正しました。数字キーパッドが開くようになりました。
+</ja-JP>
+<zh-CN>
+修复了“跳转到页面”输入页码后不跳转的问题。现在会打开数字键盘。
+</zh-CN>
+<es-ES>
+Corregido «Ir a la página», que no llevaba a la página indicada. Ahora abre el teclado numérico.
+</es-ES>
+```
