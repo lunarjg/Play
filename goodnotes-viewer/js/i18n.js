@@ -219,7 +219,7 @@ const M = {
   savedCount_one: [null, '{n} copy, {size}', null, null, '{n} copia, {size}'],
   savedCount: ['{n}개, {size}', '{n} copies, {size}', '{n}件、{size}', '{n} 个，{size}', '{n} copias, {size}'],
   deleteAllOffline: ['오프라인 사본 모두 삭제', 'Delete all offline copies', 'オフラインコピーをすべて削除', '删除全部离线副本', 'Eliminar todas las copias sin conexión'],
-  deleteAllOfflineMsg: ['Google 드라이브의 원본은 삭제되지 않습니다. 가져온 PDF·문서도 함께 삭제됩니다.', 'Originals in Google Drive are not deleted. Imported PDFs and documents are deleted too.', 'Google ドライブの元ファイルは削除されません。追加した PDF・文書も削除されます。', '不会删除 Google 云端硬盘中的原文件。导入的 PDF 和文档也会被删除。', 'Los originales de Google Drive no se eliminan. Los PDF y documentos importados también se eliminarán.'],
+  deleteAllOfflineMsg: ['Google 드라이브의 원본은 삭제되지 않습니다. 가져온 PDF·문서도 함께 삭제됩니다. 페이지에 쓴 필기는 남습니다.', 'Originals in Google Drive are not deleted. Imported PDFs and documents are deleted too. Writing on pages stays.', 'Google ドライブの元ファイルは削除されません。追加した PDF・文書も削除されます。ページへの書き込みは残ります。', '不会删除 Google 云端硬盘中的原文件。导入的 PDF 和文档也会被删除。页面上的手写会保留。', 'Los originales de Google Drive no se eliminan. Los PDF y documentos importados también se eliminarán. Lo escrito en las páginas se conserva.'],
   thisDevice: ['이 기기', 'This device', 'この端末', '本设备', 'Este dispositivo'],
   importPdf: ['휴대폰의 PDF·문서 가져오기', 'Import a PDF or document', 'スマホの PDF・文書を追加', '从手机导入 PDF 或文档', 'Importar PDF o documentos'],
   importPdfSub: ['PDF, Word(.docx), 한글(.hwp, .hwpx) 문서를 열 수 있어요', 'Open PDF, Word (.docx) and Hangul (.hwp, .hwpx) files', 'PDF、Word（.docx）、HWP（.hwp・.hwpx）文書を開けます', '可打开 PDF、Word（.docx）和 HWP（.hwp、.hwpx）文档', 'Abre archivos PDF, Word (.docx) y Hancom Hangul (.hwp, .hwpx)'],

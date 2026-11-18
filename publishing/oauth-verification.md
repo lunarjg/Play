@@ -8,7 +8,9 @@
 | ② 범위(데이터 액세스) 인증 | 왜 `drive.readonly`가 필요한지 설명 + 시연 영상 | 수 주 |
 | ③ 보안 평가 (CASA) | Google이 메일로 요청. 인증 기관의 앱 보안 평가, **매년** 갱신 | 수 주, 유료 |
 
-인증이 끝나기 전에도 Play 비공개 테스트는 진행할 수 있습니다 (테스트 사용자 100명 한도).
+OAuth 동의 화면은 2026-11-18부터 **프로덕션(인증 전)**입니다. 누구나 "확인되지 않은 앱" 경고를 넘기면 연결할 수 있지만, **프로젝트 전체(Android + 웹 클라이언트 합산) 최대 100명**까지입니다. 웹 버전 사용자도 이 한도를 쓰므로, 인증 전에는 웹 버전을 널리 알리지 마세요(Play 테스터가 막힐 수 있음).
+
+프로젝트의 OAuth 클라이언트: Android 클라이언트(Google Play 서비스)와 **웹 애플리케이션 클라이언트**(JavaScript 원본 `https://lunarjg.github.io`, 리디렉션 URI `https://lunarjg.github.io/noteviewer/app/`). 둘 다 `drive.readonly`만 요청합니다.
 
 > **왜 `drive.file`(가벼운 심사)로 바꾸지 않나요?**
 > `drive.file`은 앱이 직접 만든 파일이나 사용자가 파일 하나하나 고른 파일만 열 수 있습니다. 폴더를 골라도 그 안의 파일 권한은 생기지 않습니다.
@@ -40,7 +42,8 @@
 - 범위: `https://www.googleapis.com/auth/drive.readonly` 한 개만 (다른 범위 추가하지 않기)
 - **범위 사용 이유** (영어로 입력):
   ```
-  Note Viewer is a read-only Android viewer for handwritten notes that note-taking apps
+  Note Viewer is a read-only viewer (an Android app, and the same app as a web version at
+  https://lunarjg.github.io/noteviewer/app/) for handwritten notes that note-taking apps
   (e.g. GoodNotes) automatically back up to Google Drive as PDFs. It also shows Word (.docx)
   and Hangul (.hwpx, .hwp) files kept in the same folders, converting them to PDF on the device.
 
@@ -66,7 +69,13 @@
   per-page fingerprint (one number per page, used to mark pages that changed since the version
   the user last opened), and
   (if the user turns on optional handwriting search) text recognized from note pages are processed
-  and stored only on the user's device (excluded from Android backup). Google user data is never
+  and stored only on the user's device (excluded from Android backup; in the web version, only in
+  that browser's storage, with a short-lived access token and no refresh token). Handwriting the
+  user adds on top of pages is stored only on the device and is never written to Drive (the app
+  needs no write scope). The project has two OAuth clients: an Android client (Google Play
+  services) and a Web application client (JavaScript origin https://lunarjg.github.io, redirect
+  URI https://lunarjg.github.io/noteviewer/app/), both requesting only drive.readonly.
+  Google user data is never
   sent to the developer or any third party, is not used for ads, and is not used to train AI/ML
   models. Handwriting search uses Google ML Kit's pre-trained on-device model from Google Play
   services; page images and recognized text never leave the phone. ML Kit may send Google its own
@@ -84,9 +93,10 @@
   6. 설정 → **필기 검색 (베타)** 켜기 → 설명 창 → 노트 안에서 손글씨 단어를 검색해 찾는 장면
   7. 추가한 계정 옆 **연결 해제** (계정 하나만 해제)
   8. 설정 → 맨 위 계정의 연결 해제 → 확인 문구(드라이브 접근 권한 해제)가 보이게 → 이어서 https://myaccount.google.com/connections 에서 노트 뷰어가 사라진 것을 보여 줌 (권한 철회)
+  9. 웹 버전(https://lunarjg.github.io/noteviewer/app/)에서 설정 → 연결 → Google 동의 화면: **주소창에 client_id가 보이게** 잠시 멈춤 → 폴더 선택 → 노트 열기
 
 ## 게시 상태 전환
-- [대상](https://console.cloud.google.com/auth/audience) → **앱 게시** (테스트 → 프로덕션) → 인증 제출 화면이 열리면 위 내용 입력 후 제출
+- ✅ 2026-11-18 완료: [대상](https://console.cloud.google.com/auth/audience) → **앱 게시** (테스트 → 프로덕션). 인증 제출은 위 내용을 준비한 뒤 같은 화면에서 진행
 - 인증이 끝날 때까지 일반 사용자는 "확인되지 않은 앱" 경고를 보고, 사용자 수 제한이 있습니다.
 
 ---
@@ -95,6 +105,8 @@
 - 범위 심사 중 Google이 메일로 **CASA(Cloud Application Security Assessment)** 를 요청합니다. 제한된 범위를 쓰는 앱은 보통 **Tier 2**입니다.
 - 메일 안내에 따라 App Defense Alliance의 인증 평가 기관 중 하나를 고르고, 기관 안내대로 앱(APK)을 제출해 검사를 받습니다. 지적 사항을 고친 뒤 기관이 Google에 확인서(LOV)를 보내면 끝납니다.
 - 비용은 기관·등급마다 다르고 **매년** 다시 받아야 합니다. 신청 전에 기관 견적을 비교하세요.
+- 웹 클라이언트가 있으므로 평가 범위에 웹 버전(lunarjg.github.io/noteviewer/app/)도 들어갈 수 있습니다(웹 스캔).
+- **lunarjg.github.io 블로그에 분석·댓글·외부 스크립트를 켜지 않기**: 웹 버전과 같은 출처라 그런 스크립트는 Drive 토큰·노트·필기를 읽을 수 있습니다. 켜야 하면 웹 버전을 별도 출처로 옮길 것.
 - 제출 자료로 [`security.md`](security.md)(공격 시험 결과와 보완 내역)를 활용할 수 있습니다. 앱에 서버가 없다는 점(Google 사용자 데이터가 기기 밖으로 나가지 않음. GitHub는 사용자가 추가한 공개 저장소를 로그인 없이 읽기만 함)을 강조하세요.
 
 ## 심사 중 자주 받는 요청

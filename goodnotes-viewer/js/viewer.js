@@ -12,7 +12,7 @@ import { t, joinList, listSep } from './i18n.js';
 import { ocrSupported, ocrOn, loadOcr, indexDoc, doneCount, findAll, boxFor } from './ocr.js';
 import { detectToc } from './toc.js';
 import { fingerprint, changedPages, alignPages, FP_TAG } from './pagediff.js';
-import { loadInk, saveInk, hasInk, pathD, strokeHits, strokeWidth, drawInk, PEN_COLORS, HL_COLORS } from './ink.js';
+import { loadInk, saveInk, journalInk, hasInk, pathD, strokeHits, strokeWidth, drawInk, PEN_COLORS, HL_COLORS } from './ink.js';
 
 const PAD = 10; // side/top padding at zoom 1 (CSS px)
 const GAP = 14; // gap between pages at zoom 1
@@ -1716,6 +1716,9 @@ export class Viewer {
       const f = this.localPoint(e.clientX, e.clientY);
       this.applyZoom(this.zoom * Math.exp(-e.deltaY * 0.01), f.x, f.y);
     }, { passive: false });
+    // Writing is saved a moment after each change; going to the background or closing saves it now.
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { this.cancelStroke(); this.flushInk(); } });
+    window.addEventListener('pagehide', () => { this.cancelStroke(); this.flushInk({ now: true }); });
     this.scroller.addEventListener('pointerdown', (e) => this.inkDown(e));
     this.scroller.addEventListener('pointermove', (e) => this.inkMove(e));
     this.scroller.addEventListener('pointerup', (e) => this.inkUp(e));
@@ -1884,7 +1887,7 @@ export class Viewer {
     this.inkPages = rec.pages;
     this.inkUndo = [];
     this.inkRedo = [];
-    this.inkSavedSig = this.inkSig();
+    this.inkRev = this.inkSavedRev = 0;
     for (const n of Object.keys(this.inkPages)) this.renderInk(+n - 1);
     this.updateInkBar();
   }
@@ -2093,6 +2096,7 @@ export class Viewer {
   }
 
   inkChanged(n) {
+    this.inkRev = (this.inkRev || 0) + 1;
     if (this.thumbCache) this.thumbCache.delete(n);
     this.updateInkBar();
     clearTimeout(this.inkTimer);
@@ -2120,31 +2124,31 @@ export class Viewer {
     if (op.n - 1 < this.first || op.n - 1 > this.last) this.goToPage(op.n - 1);
   }
 
-  /** Save now (a pending save, or when leaving the note). */
-  flushInk() {
+  /** Save now (a pending save, or when leaving the note). `now`: the page is going away. */
+  flushInk({ now = false } = {}) {
     clearTimeout(this.inkTimer);
     this.inkTimer = 0;
     const id = this.meta && this.meta.id;
-    if (!id || !this.inkPages || !this.inkDirty()) return this.inkSaving || Promise.resolve();
-    const snapshot = {};
-    for (const [n, e] of Object.entries(this.inkPages)) snapshot[n] = { v: e.v, s: e.s.slice() };
-    this.inkSavedSig = this.inkSig();
+    if (!id || !this.inkPages) return this.inkSaving || Promise.resolve();
+    const snap = () => {
+      const out = {};
+      for (const [n, e] of Object.entries(this.inkPages)) out[n] = { v: e.v, s: e.s.slice() };
+      return out;
+    };
+    // The page going away cuts off a database save under way (this one or an earlier one): keep a
+    // copy at once whenever this note's writing changed since it was opened.
+    if (now && this.inkRev > 0) journalInk(id, snap());
+    if (this.inkRev === this.inkSavedRev) return this.inkSaving || Promise.resolve();
+    const snapshot = snap();
+    this.inkSavedRev = this.inkRev;
     const prev = this.inkSaving || Promise.resolve();
     this.inkSaving = prev.catch(() => {}).then(() => saveInk(id, snapshot)).catch((err) => {
       console.warn('ink save failed', err);
-      this.inkSavedSig = null;
+      this.inkSavedRev = -1; // tried again with the next change or when leaving the note
       toast(t('inkSaveFailed'), { duration: 6000 });
     });
     return this.inkSaving;
   }
-
-  inkSig() {
-    let n = 0;
-    for (const e of Object.values(this.inkPages || {})) n = (n * 31 + e.s.length) | 0;
-    return `${this.inkUndo.length}/${this.inkRedo.length}/${n}`;
-  }
-
-  inkDirty() { return this.inkSig() !== this.inkSavedSig || !!this.inkTimer; }
 
   /** Colour, width and how fingers work: a small sheet. */
   openInkStyle() {
@@ -2209,7 +2213,7 @@ export class Viewer {
     this.inkPages = {};
     this.inkUndo = [];
     this.inkRedo = [];
-    this.inkSavedSig = this.inkSig();
+    this.inkSavedRev = this.inkRev; // (nothing left to save)
     for (const el of $$('svg.ink', this.pagesEl)) el.remove();
     if (this.thumbCache) this.thumbCache.clear();
     this.updateInkBar();
@@ -2249,7 +2253,7 @@ export class Viewer {
       for (const el of $$('svg.ink', this.pagesEl)) el.remove();
       for (const n of Object.keys(out)) this.renderInk(+n - 1);
       if (this.thumbCache) this.thumbCache.clear();
-      this.inkSavedSig = null;
+      this.inkRev = (this.inkRev || 0) + 1;
       await this.flushInk();
     } else {
       await saveInk(meta.id, out).catch(() => {});

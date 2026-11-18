@@ -1,7 +1,9 @@
 // App shell: routing, library (문서), favorites, search, settings, Drive, GitHub and other clouds' sync.
 
 import { DEFAULT_CLIENT_ID, APP_VERSION } from './config.js';
-import { inkNoteCount, clearAllInk, moveInk } from './ink.js';
+import { inkNoteCount, clearAllInk, moveInk, recoverInk } from './ink.js';
+
+recoverInk(); // writing kept when the app was closed in the middle of saving it
 import { settings, saveSettings, setSources, sourcesSig, library, ghLibrary, cloudLibrary, localFiles, docState, updateDocState, allDocStates, moveDocState, cache, idb, kv } from './store.js';
 import * as drive from './drive.js';
 import * as github from './github.js';

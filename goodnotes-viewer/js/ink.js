@@ -21,6 +21,9 @@ export function strokeWidth(tool, size, pageW) {
 
 const STORE = 'ink';
 const INDEX = 'gnv.inkIndex'; // {id: pages with handwriting}: settings show it without waiting
+// Writing not yet in the database when the page went away (a database save started then is cut
+// off): {id, pages}, written at once, moved into the database the next time the app starts.
+const PENDING = 'gnv.inkPending';
 
 function readIndex() {
   try { return JSON.parse(localStorage.getItem(INDEX) || '{}') || {}; } catch { return {}; }
@@ -39,7 +42,22 @@ export function inkNoteCount() {
   return Object.keys(readIndex()).length;
 }
 
+/** Keep a note's writing at once (the page is going away); see PENDING. */
+export function journalInk(id, pages) {
+  try { localStorage.setItem(PENDING, JSON.stringify({ id, pages })); } catch { /* full: the database save may still make it */ }
+}
+
+/** Writing kept when the page went away last time: into the database now. */
+export async function recoverInk() {
+  let j = null;
+  try { j = JSON.parse(localStorage.getItem(PENDING) || 'null'); } catch { /* unreadable: dropped below */ }
+  if (!j) return;
+  if (typeof j.id !== 'string' || !j.pages || typeof j.pages !== 'object') { try { localStorage.removeItem(PENDING); } catch { /* */ } return; }
+  try { await saveInk(j.id, j.pages); } catch { /* tried again next time */ }
+}
+
 export async function loadInk(id) {
+  await recoverInk();
   try {
     const rec = await idb.get(STORE, id);
     if (rec && rec.pages && typeof rec.pages === 'object') return rec;
@@ -61,6 +79,8 @@ export async function saveInk(id, pages) {
     delete ix[id];
   }
   writeIndex(ix);
+  // Saved: a copy kept when the page went away is older now.
+  try { const j = JSON.parse(localStorage.getItem(PENDING) || 'null'); if (j && j.id === id) localStorage.removeItem(PENDING); } catch { /* */ }
 }
 
 /** The same note under a new file id (see moveDocState): its handwriting goes with it. */
@@ -80,6 +100,7 @@ export async function moveInk(from, to) {
 }
 
 export async function clearAllInk() {
+  try { localStorage.removeItem(PENDING); } catch { /* */ }
   await idb.clear(STORE);
   writeIndex({});
 }

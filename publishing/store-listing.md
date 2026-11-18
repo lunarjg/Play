@@ -22,7 +22,7 @@
 **자세한 설명**
 ```
 태블릿에서 필기한 노트, 휴대폰에서도 보고 싶을 때가 있죠.
-노트 뷰어는 Google 드라이브에 저장된 PDF 노트를 노트북처럼 깔끔하게 보여 주는 읽기 전용 뷰어입니다.
+노트 뷰어는 Google 드라이브에 저장된 PDF 노트를 노트북처럼 깔끔하게 보여 주는 뷰어입니다.
 
 ■ 자동 동기화
 노트 앱의 PDF 자동 백업 폴더를 한 번만 연결하면, 태블릿에서 노트를 수정할 때마다 휴대폰에도 새 버전이 나타납니다.
@@ -42,6 +42,7 @@
 · 밤에는 눈부시지 않게 페이지를 어둡게
 · 엄지로 넘기는 페이지 슬라이더, 탭 한 번으로 전체화면
 · 페이지 썸네일, 책갈피, 목차(개요), 플래너 PDF의 링크 이동
+· 페이지 위에 펜·형광펜으로 필기 (이 기기에만 저장, 원본 노트는 그대로)
 · 목차가 없는 PDF도 제목·장 번호를 보고 장(章)을 자동으로 찾아 이동 (베타)
 
 ■ 필요한 페이지만 추출
@@ -96,7 +97,7 @@ Read the notes you wrote on your tablet on your phone. Google Drive PDF viewer.
 **Full description**
 ```
 Wrote notes on your tablet and want to read them on your phone?
-Note Viewer is a read-only viewer that shows the PDF notes in your Google Drive like a real notebook.
+Note Viewer shows the PDF notes in your Google Drive like a real notebook.
 
 ■ Automatic sync
 Connect your note app's PDF auto-backup folder once. Whenever you edit a note on your tablet, the new version shows up on your phone.
@@ -116,6 +117,7 @@ Even with the app closed, changed notes are detected and you get a notification;
 · Dark pages for reading at night
 · Thumb-friendly page slider, tap once for full screen
 · Page thumbnails, bookmarks, outline and working links in planner PDFs
+· Write on pages with a pen or highlighter (kept on this device; the note itself never changes)
 · Chapters detected automatically from headings in PDFs without an outline (beta)
 
 ■ Export just the pages you need
@@ -190,6 +192,7 @@ Cloud access is read-only; the app never modifies or deletes your files.
 · 夜でも眩しくないダークページ
 · ページスライダー、タップ一回で全画面
 · サムネイル、しおり、目次、プランナー PDF のリンク
+· ページにペン・蛍光ペンで書き込み（この端末にだけ保存、元のノートはそのまま）
 · 目次のない PDF でも章を自動で見つけてすぐ移動（ベータ）
 
 ■ 必要なページだけ書き出し
@@ -244,7 +247,7 @@ Cloud access is read-only; the app never modifies or deletes your files.
 **完整说明**
 ```
 在平板上手写的笔记，有时也想在手机上看看吧。
-笔记查看器是一款只读应用，像真正的笔记本一样清爽地显示保存在 Google 云端硬盘中的 PDF 笔记。
+笔记查看器像真正的笔记本一样清爽地显示保存在 Google 云端硬盘中的 PDF 笔记。
 
 ■ 自动同步
 只需连接一次笔记应用的 PDF 自动备份文件夹，每次在平板上修改笔记，手机上都会出现新版本。
@@ -264,6 +267,7 @@ Cloud access is read-only; the app never modifies or deletes your files.
 · 夜间不刺眼的深色页面
 · 页面滑块，单击即可全屏
 · 缩略图、书签、目录以及规划本 PDF 中的链接
+· 用笔和荧光笔在页面上书写（只保存在本设备上，原笔记不变）
 · 没有目录的 PDF 也能自动识别章节并跳转（测试版）
 
 ■ 只导出需要的页面
@@ -318,7 +322,7 @@ Lee en el móvil las notas que escribiste en la tableta, con tus PDF de Drive.
 **Descripción completa**
 ```
 ¿Escribiste notas a mano en la tableta y quieres leerlas en el móvil?
-Visor de notas es una app de solo lectura que muestra las notas PDF de tu Google Drive como un cuaderno de verdad.
+Visor de notas muestra las notas PDF de tu Google Drive como un cuaderno de verdad.
 
 ■ Sincronización automática
 Conecta una vez la carpeta de copias PDF de tu app de notas. Cada vez que edites una nota en la tableta, la nueva versión aparecerá en tu móvil.
@@ -338,6 +342,7 @@ Incluso con la app cerrada, detecta las notas que cambian y te avisa; con Wi‑F
 · Páginas oscuras para leer de noche
 · Barra de páginas, un toque para pantalla completa
 · Miniaturas, marcadores, índice y enlaces en agendas PDF
+· Escribe en las páginas con bolígrafo o marcador (se guarda en este dispositivo; la nota no cambia)
 · Capítulos detectados automáticamente en PDF sin índice, para ir directo (beta)
 
 ■ Exporta solo las páginas que necesitas
