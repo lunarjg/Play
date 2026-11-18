@@ -634,11 +634,13 @@ button.glist-row:active, a.glist-row:active, label.glist-row:active { background
 .inkbar .ibtn.on { background: var(--accent-tint); color: var(--accent); }
 .inkbar .ibtn:disabled { opacity: .35; }
 .inkbar .inkdone { background: var(--accent-fill); color: #fff; }
-.inkcolor i { width: 22px; height: 22px; border-radius: 50%; box-shadow: 0 0 0 1.5px rgba(128, 128, 128, .55); } /* (a ring: black shows on a dark bar too) */
+/* colours shown as ink on paper: black shows on a dark bar or sheet too */
+.inkcolor i { width: 24px; height: 24px; border-radius: 50%; background: radial-gradient(circle, var(--sw, #1d2321) 0 56%, #fff 59%); box-shadow: 0 0 0 1px rgba(128, 128, 128, .55); }
 .inkbar-sep { flex: none; width: 1px; height: 24px; background: var(--sep); }
 .swatches { display: flex; gap: 10px; flex: none; }
-.swatches button { width: 40px; height: 40px; border-radius: 50%; background: var(--sw); box-shadow: 0 0 0 1.5px rgba(128, 128, 128, .55); }
-.swatches button[aria-checked=true] { box-shadow: 0 0 0 2px var(--sheet), 0 0 0 4px var(--accent); }
+.swatches button { width: 40px; height: 40px; border-radius: 50%; background: radial-gradient(circle, var(--sw) 0 56%, #fff 59%); box-shadow: 0 0 0 1px rgba(128, 128, 128, .55); }
+.swatches button[aria-pressed=true] { box-shadow: 0 0 0 2px var(--sheet), 0 0 0 4px var(--accent); }
+.inksheet .seg button { min-height: 40px; min-width: 56px; }
 .inkclear { width: 100%; text-align: start; color: var(--danger); }
 .inkclear .xlabel { color: inherit; }
 .inkclear:disabled { opacity: .45; }
@@ -871,6 +873,7 @@ body.selecting .dock { display: none; }
   transition: opacity .2s, transform .2s;
 }
 #toast.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+#toast.show:not(:has(button)) { pointer-events: none; } /* a message alone doesn't catch taps meant for what is under it */
 #toast span { min-width: 0; overflow-wrap: anywhere; } /* a long address wraps inside the box */
 /* Narrow phones: the sync chip shows only its icon (its name stays for screen readers). */
 @media (max-width: 400px) {

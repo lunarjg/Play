@@ -11,8 +11,8 @@ import { extractPdf, pageToPng, makeZip, saveFile, safeFileName } from './export
 import { t, joinList, listSep } from './i18n.js';
 import { ocrSupported, ocrOn, loadOcr, indexDoc, doneCount, findAll, boxFor } from './ocr.js';
 import { detectToc } from './toc.js';
-import { fingerprint, changedPages, alignPages, FP_TAG } from './pagediff.js';
-import { loadInk, saveInk, journalInk, hasInk, pathD, strokeHits, strokeWidth, drawInk, PEN_COLORS, HL_COLORS } from './ink.js';
+import { fingerprint, changedPages, followPages, FP_TAG } from './pagediff.js';
+import { loadInk, saveInk, journalInk, hasInk, MAX_POINTS, pathD, strokeHits, strokeWidth, drawInk, PEN_COLORS, HL_COLORS } from './ink.js';
 
 const PAD = 10; // side/top padding at zoom 1 (CSS px)
 const GAP = 14; // gap between pages at zoom 1
@@ -23,6 +23,8 @@ const QUICK_OPEN = 60; // pages: longer documents show before every page size is
 const MAX_CANVAS_PX = 12e6; // pixel budget per page canvas (memory safety on phones)
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const PEN_NAMES = { k: 'colorBlack', b: 'colorBlue', r: 'colorRed', g: 'colorGreen' };
+const HL_NAMES = { y: 'colorYellow', g: 'colorGreen', p: 'colorPink', b: 'colorBlue' };
 
 export class Viewer {
   constructor(root, { onBack, onMenu }) {
@@ -225,6 +227,7 @@ export class Viewer {
     this.thumbCache = null;
     this.changed = null;
     this.inkPages = null;
+    this.inkLost = [];
     this.inkUndo = [];
     this.inkRedo = [];
     this.current = -1;
@@ -1822,7 +1825,7 @@ export class Viewer {
       if (!this.isOpen || e.target.matches('input') || document.querySelector('#overlay .ov')) return;
       if (this.inking) {
         const mod = e.ctrlKey || e.metaKey;
-        if (e.key === 'Escape') { this.setInking(false); e.preventDefault(); return; }
+        if (e.key === 'Escape' && this.sheet.hidden && this.searchBar.hidden) { this.setInking(false); e.preventDefault(); return; }
         if (mod && (e.key === 'z' || e.key === 'Z')) { this.inkStep(!e.shiftKey); e.preventDefault(); return; }
         if (mod && (e.key === 'y' || e.key === 'Y')) { this.inkStep(false); e.preventDefault(); return; }
       }
@@ -1885,6 +1888,7 @@ export class Viewer {
     const rec = await loadInk(meta.id);
     if (gen !== this.gen) return;
     this.inkPages = rec.pages;
+    this.inkLost = rec.lost || [];
     this.inkUndo = [];
     this.inkRedo = [];
     this.inkRev = this.inkSavedRev = 0;
@@ -1921,8 +1925,12 @@ export class Viewer {
     const p = this.pages[i];
     if (!p || !p.el) return;
     const strokes = this.inkOn(i + 1);
-    if (!strokes) { const old = p.el.querySelector('svg.ink'); if (old) old.remove(); return; }
-    this.inkSvg(p).innerHTML = strokes.map((st) => this.strokeSvg(st)).join('');
+    if (!strokes && !(this.stroke && this.stroke.p === p && this.stroke.path)) { const old = p.el.querySelector('svg.ink'); if (old) old.remove(); return; }
+    if (!strokes) { this.inkSvg(p).replaceChildren(this.stroke.path); return; }
+    const svg = this.inkSvg(p);
+    svg.innerHTML = strokes.map((st) => this.strokeSvg(st)).join('');
+    // (a stroke being drawn on this page stays in view)
+    if (this.stroke && this.stroke.p === p && this.stroke.path) svg.appendChild(this.stroke.path);
   }
 
   /** Fingers draw too, unless a stylus was seen on this device (then they move the page). */
@@ -1988,12 +1996,22 @@ export class Viewer {
       b.classList.toggle('on', on);
       b.setAttribute('aria-pressed', String(on));
     });
-    const sw = $('.inkcolor i', this.inkBar);
-    if (sw) sw.style.background = (tl.draw === 'hl' ? HL_COLORS : PEN_COLORS)[tl.c];
+    const hl = tl.draw === 'hl';
+    const sw = $('.inkcolor', this.inkBar);
+    if (sw) {
+      sw.style.setProperty('--sw', (hl ? HL_COLORS : PEN_COLORS)[tl.c]);
+      sw.setAttribute('aria-label', `${t('inkStyle')}: ${t((hl ? HL_NAMES : PEN_NAMES)[tl.c])}`);
+    }
     const u = $('[data-act="ink-undo"]', this.inkBar);
     const r = $('[data-act="ink-redo"]', this.inkBar);
+    const focused = document.activeElement;
     if (u) u.disabled = !this.inkUndo || !this.inkUndo.length;
     if (r) r.disabled = !this.inkRedo || !this.inkRedo.length;
+    // A button that just turned itself off had the focus: give it to its partner, or the tool.
+    if (focused && focused.disabled && this.inkBar.contains(focused)) {
+      const other = focused === u ? r : u;
+      (other && !other.disabled ? other : $('[data-ink].on', this.inkBar) || this.inkBar).focus({ preventScroll: true });
+    }
   }
 
   /** A point of the pointer on the stroke's page, in the page's own units. */
@@ -2020,7 +2038,9 @@ export class Viewer {
     if (!rect.width || !rect.height) return;
     const tl = this.inkTool();
     const s = { id: e.pointerId, p, finger, rect, unit: p.w / rect.width };
-    if (tl.tool === 'eraser') {
+    // A stylus's eraser end (or its side button held) erases, whatever tool is chosen.
+    const penErase = e.pointerType === 'pen' && (e.buttons & 32 || e.buttons & 2);
+    if (tl.tool === 'eraser' || penErase) {
       s.erase = [];
       this.stroke = s;
       this.eraseAt(s, this.inkPoint(s, e));
@@ -2039,10 +2059,13 @@ export class Viewer {
     if (!s || e.pointerId !== s.id) return;
     e.preventDefault();
     const evs = (e.getCoalescedEvents && e.getCoalescedEvents()) || [];
+    const r = s.p.el.getBoundingClientRect();
+    if (r.width && r.height) s.rect = r;
     for (const ev of evs.length ? evs : [e]) {
       const pt = this.inkPoint(s, ev);
       if (s.erase) { this.eraseAt(s, pt); continue; }
       const p = s.st.p;
+      if (p.length >= MAX_POINTS * 2) break; // a very long stroke stops growing
       // Points closer than half a screen pixel add nothing.
       if (Math.hypot(pt.x - p[p.length - 2], pt.y - p[p.length - 1]) < s.unit * 0.5) continue;
       p.push(pt.x, pt.y);
@@ -2060,8 +2083,11 @@ export class Viewer {
       return;
     }
     s.st.p = s.st.p.map((v) => Math.round(v * 10) / 10);
-    const e2 = this.inkPages[n] || (this.inkPages[n] = { v: this.meta && this.meta.modifiedTime, s: [] });
-    e2.v = this.meta && this.meta.modifiedTime;
+    const cur = this.meta && this.meta.modifiedTime;
+    const e2 = this.inkPages[n] || (this.inkPages[n] = { v: cur, s: [] });
+    // (writing from an older version of the note on the same page keeps that version: it may still
+    // move to another page when the newer version's pages are lined up, this stroke won't)
+    if (!e2.s.length) e2.v = cur; else if (e2.v !== cur) s.st.v = cur;
     e2.s.push(s.st);
     s.path.setAttribute('d', pathD(s.st.p));
     this.pushInkOp({ op: 'add', n, st: s.st });
@@ -2137,12 +2163,13 @@ export class Viewer {
     };
     // The page going away cuts off a database save under way (this one or an earlier one): keep a
     // copy at once whenever this note's writing changed since it was opened.
-    if (now && this.inkRev > 0) journalInk(id, snap());
+    const lost = (this.inkLost || []).slice();
+    if (now && this.inkRev > 0) journalInk(id, snap(), lost);
     if (this.inkRev === this.inkSavedRev) return this.inkSaving || Promise.resolve();
     const snapshot = snap();
     this.inkSavedRev = this.inkRev;
     const prev = this.inkSaving || Promise.resolve();
-    this.inkSaving = prev.catch(() => {}).then(() => saveInk(id, snapshot)).catch((err) => {
+    this.inkSaving = prev.catch(() => {}).then(() => saveInk(id, snapshot, lost)).catch((err) => {
       console.warn('ink save failed', err);
       this.inkSavedRev = -1; // tried again with the next change or when leaving the note
       toast(t('inkSaveFailed'), { duration: 6000 });
@@ -2155,12 +2182,15 @@ export class Viewer {
     const tl = this.inkTool();
     const hl = tl.draw === 'hl';
     const colors = hl ? HL_COLORS : PEN_COLORS;
-    const NAME = hl ? { y: 'colorYellow', g: 'colorGreen', p: 'colorPink', b: 'colorBlue' } : { k: 'colorBlack', b: 'colorBlue', r: 'colorRed', g: 'colorGreen' };
+    const NAME = hl ? HL_NAMES : PEN_NAMES;
+    // A toast over the sheet would cover (and catch taps meant for) its switch.
+    const tst = document.getElementById('toast');
+    if (tst) tst.classList.remove('show');
     const html = `
       <div class="asheet xsheet inksheet" role="dialog" aria-labelledby="inkst-t">
-        <div class="asheet-head"><b id="inkst-t">${esc(t(hl ? 'inkHighlighter' : 'inkPen'))}</b></div>
-        <div class="xrow"><span class="xlabel" id="inkst-c">${esc(t('inkColor'))}</span>
-          <div class="swatches" role="radiogroup" aria-labelledby="inkst-c">${Object.entries(colors).map(([k, v]) => `<button role="radio" data-c="${k}" aria-checked="${k === tl.c}" aria-label="${esc(t(NAME[k]))}" style="--sw:${v}"></button>`).join('')}</div>
+        <div class="asheet-head"><b id="inkst-t">${esc(t('inkStyle'))}</b><small>${esc(t(hl ? 'inkHighlighter' : 'inkPen'))}</small></div>
+        <div class="xrow"><span class="xlabel" id="inkst-c">${esc(t('inkColor'))}<small class="inkst-name"></small></span>
+          <div class="swatches" role="group" aria-labelledby="inkst-c">${Object.entries(colors).map(([k, v]) => `<button data-c="${k}" aria-pressed="${k === tl.c}" aria-label="${esc(t(NAME[k]))}" style="--sw:${v}"></button>`).join('')}</div>
         </div>
         <div class="xrow"><span class="xlabel">${esc(t('inkWidth'))}</span>
           <div class="seg" data-x="size"><button data-v="0">${esc(t('inkThin'))}</button><button data-v="1">${esc(t('inkThick'))}</button></div>
@@ -2172,7 +2202,8 @@ export class Viewer {
     const { wrap, close } = mountOverlay(html, 'ov-sheet');
     const refresh = () => {
       const cur = this.inkTool();
-      $$('.swatches button', wrap).forEach((b) => b.setAttribute('aria-checked', String(b.dataset.c === cur.c)));
+      $$('.swatches button', wrap).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.c === cur.c)));
+      wrap.querySelector('.inkst-name').textContent = t(NAME[cur.c]);
       $$('[data-x=size] button', wrap).forEach((b) => {
         const on = +b.dataset.v === cur.size;
         b.classList.toggle('on', on);
@@ -2211,6 +2242,7 @@ export class Viewer {
     this.inkTimer = 0;
     if (!this.inkPages) return;
     this.inkPages = {};
+    this.inkLost = [];
     this.inkUndo = [];
     this.inkRedo = [];
     this.inkSavedRev = this.inkRev; // (nothing left to save)
@@ -2220,33 +2252,65 @@ export class Viewer {
   }
 
   /**
-   * A newer version of the note: handwriting written on the version before moves with its page
-   * (pages put in or taken out before it). `align`: for each new page, the old page's index (or < 0).
-   * Pages whose content changed keep their writing where it was; the reader is told.
+   * A newer version of the note: handwriting written on the version before follows its page
+   * (`follow`: for each old page index, {to, changed} or null; see pagediff.followPages). Writing on
+   * an edited page goes along and the reader is told; writing on a page taken out is kept aside
+   * (not shown, deleted with all writing).
    */
-  async remapInk(meta, prevVersion, align, gen) {
+  async remapInk(meta, prevVersion, follow, gen) {
     const live = gen === this.gen && this.meta && this.meta.id === meta.id && this.inkPages;
     let pages;
-    if (live) { await this.flushInk(); if (gen !== this.gen) return; pages = this.inkPages; } else pages = (await loadInk(meta.id)).pages;
-    const from = {};
-    align.forEach((oldI, newI) => { if (oldI >= 0) from[oldI + 1] = newI + 1; });
-    const out = {};
-    const stale = [];
-    let moved = false;
+    let lost;
+    if (live) {
+      await this.flushInk();
+      if (gen !== this.gen) return;
+      pages = this.inkPages;
+      lost = this.inkLost || [];
+    } else {
+      const rec = await loadInk(meta.id);
+      pages = rec.pages;
+      lost = rec.lost;
+    }
+    const now = meta.modifiedTime;
+    const lists = {};
+    const edited = new Set();
+    const gone = {};
+    let touched = false;
     for (const [key, e] of Object.entries(pages)) {
       if (!e || !e.s || !e.s.length) continue;
-      let n = +key;
-      let v = e.v;
-      if (e.v === prevVersion) {
-        if (from[n]) { if (from[n] !== n) moved = true; n = from[n]; v = meta.modifiedTime; } else stale.push(n);
+      const n0 = +key;
+      for (const st of e.s) {
+        let n = n0;
+        let v = st.v != null ? st.v : e.v;
+        if (v === prevVersion) {
+          touched = true;
+          const f = follow[n0 - 1];
+          if (f === null) { (gone[n0] || (gone[n0] = [])).push(st); continue; }
+          if (f) { n = f.to + 1; v = now; if (f.changed) edited.add(n); }
+        }
+        (lists[n] || (lists[n] = [])).push({ st, v });
       }
-      const t2 = out[n] || (out[n] = { v, s: [] });
-      t2.s.push(...e.s);
-      if (v === meta.modifiedTime) t2.v = v;
     }
-    if (!moved && !stale.length) return;
+    if (!touched) return;
+    // Back to pages: a page's version is the current one when any of its writing is; writing of
+    // another version keeps its own.
+    const out = {};
+    for (const [n, list] of Object.entries(lists)) {
+      const pv = list.some((x) => x.v === now) ? now : list[0].v;
+      out[n] = {
+        v: pv,
+        s: list.map(({ st, v }) => {
+          const c = { ...st };
+          if (v === pv) delete c.v; else c.v = v;
+          return c;
+        }),
+      };
+    }
+    const lostOut = [...lost, ...Object.entries(gone).map(([n, st]) => ({ n: +n, v: prevVersion, s: st }))];
     if (live && (gen !== this.gen || this.inkPages !== pages)) return;
     if (live) {
+      this.cancelStroke(); // (a stroke under way would be drawn over pages that moved)
+      this.inkLost = lostOut;
       this.inkPages = out;
       this.inkUndo = [];
       this.inkRedo = [];
@@ -2256,9 +2320,14 @@ export class Viewer {
       this.inkRev = (this.inkRev || 0) + 1;
       await this.flushInk();
     } else {
-      await saveInk(meta.id, out).catch(() => {});
+      await saveInk(meta.id, out, lostOut).catch(() => {});
     }
-    if (stale.length && live) toast(t('inkPagesChanged', { range: pageRanges(stale.sort((a, b) => a - b)) }), { duration: 8000 });
+    if (!live) return;
+    const nGone = Object.keys(gone).length;
+    const msgs = [];
+    if (edited.size) msgs.push(t('inkPagesChanged', { range: pageRanges([...edited].sort((a, b) => a - b)) }));
+    if (nGone) msgs.push(t('inkPagesRemoved', { n: nGone }));
+    if (msgs.length) toast(msgs.join(' '), { duration: 9000 });
   }
 
   loadChanged(meta) {
@@ -2326,7 +2395,7 @@ export class Viewer {
     const pages = changedPages(prev.fp, fps);
     // Handwriting on the version before follows its pages.
     if (hasInk(meta.id) || (this.inkPages && gen === this.gen && Object.keys(this.inkPages).length)) {
-      this.remapInk(meta, prev.version, alignPages(prev.fp, fps), gen).catch((err) => console.warn('ink remap', err));
+      this.remapInk(meta, prev.version, followPages(prev.fp, fps), gen).catch((err) => console.warn('ink remap', err));
     }
     updateDocState(meta.id, { changed: { version: meta.modifiedTime, pages } });
     if (gen !== this.gen || !pages.length) return;
@@ -2368,11 +2437,31 @@ export class Viewer {
     for (const el of $$('.chg-tag', this.pagesEl)) el.remove();
   }
 
-  async savePdf() {
-    if (!this.blob) return;
+  async savePdf(withInk = null) {
+    if (!this.blob || !this.doc) return;
     if (this.restricted()) { toast(t('restrictedDoc'), { duration: 6000 }); return; }
+    const nums = Array.from({ length: this.doc.numPages }, (_, i) => i + 1);
+    if (withInk == null && nums.some((n) => this.inkOn(n))) {
+      // Written on: ask whether the writing goes into the saved file.
+      actionSheet({
+        title: t('savePdf'),
+        items: [
+          { label: t('savePdfWithInk'), icon: 'pen', onClick: () => this.savePdf(true) },
+          { label: t('savePdfOriginal'), icon: 'download', onClick: () => this.savePdf(false) },
+        ],
+      });
+      return;
+    }
+    const src = { blob: this.blob, doc: this.doc };
     const name = safeFileName(this.meta.name) + '.pdf';
-    const ok = await saveFile(this.blob, name);
+    let ok = false;
+    try {
+      const inkMap = withInk ? await this.inkForExport(nums, src) : null;
+      const blob = inkMap ? await extractPdf(src.blob, nums, (n) => inkMap.get(n)) : src.blob;
+      ok = await saveFile(blob, name);
+    } catch (e) {
+      console.error(e);
+    }
     toast(ok ? t('savedToDownloads', { name }) : t('saveFailed'));
   }
 }

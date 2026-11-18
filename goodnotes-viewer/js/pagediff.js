@@ -57,12 +57,8 @@ export function changedPages(before, after) {
   return out;
 }
 
-/**
- * For each of the first 1500 pages of the newer version, the index of the same page in the older
- * version; −1 when it is new or changed, −2 when it lines up with a page that couldn't be drawn
- * (either side: not known to be the same). Pages lined up by content (longest common sequence).
- */
-export function alignPages(before, after) {
+/** Pages of two versions lined up by content (longest common sequence): [[old, new, same print]]. */
+function lineUp(before, after) {
   const a = before.slice(0, 1500);
   const b = after.slice(0, 1500);
   const n = a.length;
@@ -81,11 +77,45 @@ export function alignPages(before, after) {
       L[i * W + j] = Math.max(s ? L[(i + 1) * W + j + 1] + s : 0, L[(i + 1) * W + j], L[i * W + j + 1]);
     }
   }
-  const matched = new Int32Array(m).fill(-1);
+  const pairs = []; // [old index, new index, same print]
   for (let i = 0, j = 0; i < n && j < m;) {
     const s = score(i, j);
-    // (an unknown page lined up with anything is not the same page: only equal prints count)
-    if (s && L[i * W + j] === L[(i + 1) * W + j + 1] + s) { if (s === KNOWN) matched[j] = i; else matched[j] = -2; i++; j++; } else if (L[(i + 1) * W + j] >= L[i * W + j + 1]) i++; else j++;
+    if (s && L[i * W + j] === L[(i + 1) * W + j + 1] + s) { pairs.push([i, j, s === KNOWN]); i++; j++; } else if (L[(i + 1) * W + j] >= L[i * W + j + 1]) i++; else j++;
   }
+  return pairs;
+}
+
+/**
+ * For each of the first 1500 pages of the newer version, the index of the same page in the older
+ * version; −1 when it is new or changed, −2 when it lines up with a page that couldn't be drawn
+ * (either side: not known to be the same).
+ */
+export function alignPages(before, after) {
+  const matched = new Int32Array(Math.min(after.length, 1500)).fill(-1);
+  // (an unknown page lined up with anything is not the same page: only equal prints count)
+  for (const [i, j, same] of lineUp(before, after)) matched[j] = same ? i : -2;
   return matched;
+}
+
+/**
+ * Where each page of the older version went in the newer one (for writing kept on top of pages):
+ * for each old index, {to: new index, changed: whether its content changed}, or null when the page
+ * is gone. Pages lined up by content anchor the rest; between two anchors, old and new pages that
+ * didn't line up are paired in order (edited pages), and old pages left over were taken out.
+ * Pages past the first 1500 keep their numbers.
+ */
+export function followPages(before, after) {
+  const out = new Array(before.length).fill(null);
+  const pairs = lineUp(before, after);
+  const anchors = [[-1, -1], ...pairs, [Math.min(before.length, 1500), Math.min(after.length, 1500)]];
+  for (const [i, j, same] of pairs) out[i] = { to: j, changed: !same && before[i] != null && after[j] != null };
+  for (let k = 0; k + 1 < anchors.length; k++) {
+    const [i0, j0] = anchors[k];
+    const [i1, j1] = anchors[k + 1];
+    const nOld = i1 - i0 - 1;
+    const nNew = j1 - j0 - 1;
+    for (let d = 0; d < Math.min(nOld, nNew); d++) out[i0 + 1 + d] = { to: j0 + 1 + d, changed: true };
+  }
+  for (let i = 1500; i < before.length; i++) out[i] = i < after.length ? { to: i, changed: false } : null;
+  return out;
 }
