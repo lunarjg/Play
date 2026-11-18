@@ -35,6 +35,20 @@ export async function extractPdf(srcBlob, pageNums, inkOf = null) {
   return new Blob([bytes], { type: 'application/pdf' });
 }
 
+/**
+ * The whole file with handwriting drawn onto its own pages (so its outline, form fields and
+ * details stay as they are). `inkOf(n)` as in extractPdf.
+ */
+export async function inkIntoWholePdf(srcBlob, inkOf) {
+  const lib = await loadPdfLib();
+  const doc = await lib.PDFDocument.load(await srcBlob.arrayBuffer(), { ignoreEncryption: true, updateMetadata: false });
+  doc.getPages().forEach((p, k) => {
+    const ink = inkOf(k + 1);
+    if (ink && ink.strokes.length) inkIntoPdfPage(lib, p, ink.strokes, ink.vt);
+  });
+  return new Blob([await doc.save()], { type: 'application/pdf' });
+}
+
 /** One page as a PNG (white background), with its handwriting if given. `doc`: an open PDF.js document. */
 export async function pageToPng(doc, n, strokes = null) {
   const page = await doc.getPage(n);

@@ -109,12 +109,29 @@ export function followPages(before, after) {
   const pairs = lineUp(before, after);
   const anchors = [[-1, -1], ...pairs, [Math.min(before.length, 1500), Math.min(after.length, 1500)]];
   for (const [i, j, same] of pairs) out[i] = { to: j, changed: !same && before[i] != null && after[j] != null };
+  // Pages that swapped places can't all line up in order: an old page left over whose print appears
+  // exactly once among the new pages left over (and once among the old) is that page, moved.
+  const usedNew = new Set(pairs.map(([, j]) => j));
+  const count = (arr, isFree) => {
+    const m = new Map();
+    arr.forEach((v, k) => { if (v != null && k < 1500 && isFree(k)) m.set(v, m.has(v) ? -1 : k); });
+    return m;
+  };
+  const oldLeft = count(before, (k) => !out[k]);
+  const newLeft = count(after, (k) => !usedNew.has(k));
+  for (const [v, i] of oldLeft) {
+    const j = newLeft.get(v);
+    if (i >= 0 && j != null && j >= 0) { out[i] = { to: j, changed: false }; usedNew.add(j); }
+  }
   for (let k = 0; k + 1 < anchors.length; k++) {
     const [i0, j0] = anchors[k];
     const [i1, j1] = anchors[k + 1];
-    const nOld = i1 - i0 - 1;
-    const nNew = j1 - j0 - 1;
-    for (let d = 0; d < Math.min(nOld, nNew); d++) out[i0 + 1 + d] = { to: j0 + 1 + d, changed: true };
+    // Old and new pages still left between two anchors are paired in order (edited pages).
+    const olds = [];
+    const news = [];
+    for (let i = i0 + 1; i < i1; i++) if (!out[i]) olds.push(i);
+    for (let j = j0 + 1; j < j1; j++) if (!usedNew.has(j)) news.push(j);
+    for (let d = 0; d < Math.min(olds.length, news.length); d++) out[olds[d]] = { to: news[d], changed: true };
   }
   for (let i = 1500; i < before.length; i++) out[i] = i < after.length ? { to: i, changed: false } : null;
   return out;

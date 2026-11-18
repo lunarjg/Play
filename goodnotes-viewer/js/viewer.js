@@ -7,12 +7,12 @@ import { openPdf, renderToCanvas, extractText } from './pdf.js';
 import { docState, updateDocState, kv, settings, saveSettings, idb, cache } from './store.js';
 import { $, $$, esc, scrollBehavior, toast, dialog, actionSheet, mountOverlay, fmtDate, fmtSize } from './ui.js';
 import { icon, hydrateIcons } from './icons.js';
-import { extractPdf, pageToPng, makeZip, saveFile, safeFileName } from './export.js';
+import { extractPdf, inkIntoWholePdf, pageToPng, makeZip, saveFile, safeFileName } from './export.js';
 import { t, joinList, listSep } from './i18n.js';
 import { ocrSupported, ocrOn, loadOcr, indexDoc, doneCount, findAll, boxFor } from './ocr.js';
 import { detectToc } from './toc.js';
 import { fingerprint, changedPages, followPages, FP_TAG } from './pagediff.js';
-import { loadInk, saveInk, journalInk, hasInk, MAX_POINTS, pathD, strokeHits, strokeWidth, drawInk, PEN_COLORS, HL_COLORS } from './ink.js';
+import { loadInk, saveInk, journalInk, nextToken, inkGeneration, SAVED as INK_SAVED, hasInk, MAX_POINTS, pathD, strokeHits, strokeWidth, drawInk, PEN_COLORS, HL_COLORS } from './ink.js';
 
 const PAD = 10; // side/top padding at zoom 1 (CSS px)
 const GAP = 14; // gap between pages at zoom 1
@@ -117,7 +117,7 @@ export class Viewer {
     this.pages = sizes.map((s, i) => ({ i, ...s, el: null, canvas: null, scale: 0, links: false }));
     this.maxRatio = Math.min(4, Math.max(...sizes.map((s) => s.h / s.w)));
     this.buildPages();
-    this.loadInkFor(meta, gen);
+    this.inkLoading = this.loadInkFor(meta, gen);
     this.zoom = 1;
     this.layout();
     this.loading.hidden = true;
@@ -208,7 +208,9 @@ export class Viewer {
   dropDocument() {
     clearTimeout(this.saveTimer);
     this.cancelStroke();
-    this.flushInk(); // (the same note's newer version reads it back after this save)
+    // (the same note's newer version reads it back after this save; a copy is kept at once in case
+    // the page goes away before the save finishes)
+    this.flushInk({ now: true });
     this.closeSheet();
     for (const p of this.pages) this.releasePage(p);
     this.pages = [];
@@ -1372,9 +1374,10 @@ export class Viewer {
   async exportPdf(nums, file, progress, src, inkMap = null) {
     if (!src || src.blob.restricted) throw new Error(t('restrictedDoc'));
     progress(t('exportingPdf'), null);
-    const blob = !inkMap && nums.length === src.doc.numPages && nums.every((n, i) => n === i + 1)
-      ? src.blob // every page in order, nothing written on them: the original file as it is
-      : await extractPdf(src.blob, nums, inkMap && ((n) => inkMap.get(n)));
+    const whole = nums.length === src.doc.numPages && nums.every((n, i) => n === i + 1);
+    const blob = whole && !inkMap ? src.blob // every page in order, nothing written on them: the original file as it is
+      : whole ? await inkIntoWholePdf(src.blob, (n) => inkMap.get(n)) // (keeps its outline and forms)
+        : await extractPdf(src.blob, nums, inkMap && ((n) => inkMap.get(n)));
     progress(t('exportingSave'), null);
     const name = file + '.pdf';
     if (!(await saveFile(blob, name))) throw new Error(t('saveFailed'));
@@ -1722,6 +1725,14 @@ export class Viewer {
     // Writing is saved a moment after each change; going to the background or closing saves it now.
     document.addEventListener('visibilitychange', () => { if (document.hidden) { this.cancelStroke(); this.flushInk(); } });
     window.addEventListener('pagehide', () => { this.cancelStroke(); this.flushInk({ now: true }); });
+    window.addEventListener('storage', (e) => {
+      if (e.key === 'gnv.inkGen') { this.dropInk(); return; }
+      if (e.key !== INK_SAVED || !this.meta || !this.inkPages || this.stroke) return;
+      let v = null;
+      try { v = JSON.parse(e.newValue || 'null'); } catch { /* */ }
+      // (with changes of its own not yet saved, this tab's save comes after and keeps them)
+      if (v && v.id === this.meta.id && this.inkRev === this.inkSavedRev && !this.inkTimer) this.inkLoading = this.loadInkFor(this.meta, this.gen);
+    });
     this.scroller.addEventListener('pointerdown', (e) => this.inkDown(e));
     this.scroller.addEventListener('pointermove', (e) => this.inkMove(e));
     this.scroller.addEventListener('pointerup', (e) => this.inkUp(e));
@@ -1885,9 +1896,11 @@ export class Viewer {
   /** The note's handwriting, after any save still under way (a newer version reopening the note). */
   async loadInkFor(meta, gen) {
     if (this.inkSaving) await this.inkSaving.catch(() => {});
+    const inkGen = inkGeneration();
     const rec = await loadInk(meta.id);
     if (gen !== this.gen) return;
     this.inkPages = rec.pages;
+    this.inkGen = inkGen;
     this.inkLost = rec.lost || [];
     this.inkUndo = [];
     this.inkRedo = [];
@@ -2164,15 +2177,19 @@ export class Viewer {
     // The page going away cuts off a database save under way (this one or an earlier one): keep a
     // copy at once whenever this note's writing changed since it was opened.
     const lost = (this.inkLost || []).slice();
-    if (now && this.inkRev > 0) journalInk(id, snap(), lost);
-    if (this.inkRev === this.inkSavedRev) return this.inkSaving || Promise.resolve();
+    const gen = this.inkGen;
+    if (now && this.inkRev > 0) journalInk(id, snap(), lost, nextToken(), gen);
+    if (this.inkRev === this.inkSavedRev) return this.inkSaving || Promise.resolve(true);
     const snapshot = snap();
+    const token = nextToken();
     this.inkSavedRev = this.inkRev;
     const prev = this.inkSaving || Promise.resolve();
-    this.inkSaving = prev.catch(() => {}).then(() => saveInk(id, snapshot, lost)).catch((err) => {
+    // Resolves to whether it was saved (not after "delete all writing", not on a failure).
+    this.inkSaving = prev.catch(() => {}).then(() => saveInk(id, snapshot, lost, token, gen)).catch((err) => {
       console.warn('ink save failed', err);
       this.inkSavedRev = -1; // tried again with the next change or when leaving the note
       toast(t('inkSaveFailed'), { duration: 6000 });
+      return false;
     });
     return this.inkSaving;
   }
@@ -2238,6 +2255,7 @@ export class Viewer {
   /** Every note's handwriting was deleted (Settings). */
   dropInk() {
     this.cancelStroke();
+    this.inkGen = inkGeneration();
     clearTimeout(this.inkTimer);
     this.inkTimer = 0;
     if (!this.inkPages) return;
@@ -2258,19 +2276,25 @@ export class Viewer {
    * (not shown, deleted with all writing).
    */
   async remapInk(meta, prevVersion, follow, gen) {
-    const live = gen === this.gen && this.meta && this.meta.id === meta.id && this.inkPages;
+    if (gen === this.gen && this.inkLoading) await this.inkLoading.catch(() => {});
+    let live = gen === this.gen && this.meta && this.meta.id === meta.id && this.inkPages;
     let pages;
     let lost;
     if (live) {
       await this.flushInk();
-      if (gen !== this.gen) return;
+      live = gen === this.gen && this.inkPages;
       pages = this.inkPages;
       lost = this.inkLost || [];
-    } else {
+    }
+    if (!live) {
+      // (the note isn't open, or was closed meanwhile: its saves come first in the queue)
       const rec = await loadInk(meta.id);
       pages = rec.pages;
       lost = rec.lost;
     }
+    const old = (e, st) => (st.v != null ? st.v : e.v) === prevVersion;
+    if (!Object.values(pages).some((e) => e && e.s && e.s.some((st) => old(e, st)))) return; // nothing written on it
+    if (typeof follow === 'function') follow = follow();
     const now = meta.modifiedTime;
     const lists = {};
     const edited = new Set();
@@ -2307,7 +2331,7 @@ export class Viewer {
       };
     }
     const lostOut = [...lost, ...Object.entries(gone).map(([n, st]) => ({ n: +n, v: prevVersion, s: st }))];
-    if (live && (gen !== this.gen || this.inkPages !== pages)) return;
+    if (live && (gen !== this.gen || this.inkPages !== pages)) return this.remapInk(meta, prevVersion, () => follow, -1); // closed meanwhile: on what is stored
     if (live) {
       this.cancelStroke(); // (a stroke under way would be drawn over pages that moved)
       this.inkLost = lostOut;
@@ -2320,7 +2344,8 @@ export class Viewer {
       this.inkRev = (this.inkRev || 0) + 1;
       await this.flushInk();
     } else {
-      await saveInk(meta.id, out, lostOut).catch(() => {});
+      // (the note open again meanwhile reads it after this save: loadInk waits in the same queue)
+      await saveInk(meta.id, out, lostOut, null, inkGeneration()).catch(() => {});
     }
     if (!live) return;
     const nGone = Object.keys(gone).length;
@@ -2358,7 +2383,13 @@ export class Viewer {
     try { rec = await idb.get('texts', key); } catch { /* none */ }
     if (rec && rec.tag !== FP_TAG) rec = null; // made another way: start again
     const mine = rec && rec.version === meta.modifiedTime;
-    if (mine && rec.done !== false) return; // this version is known
+    if (mine && rec.done !== false) {
+      // This version is known. Writing left on the version before (its move cut short) goes now.
+      if (rec.prev && Array.isArray(rec.prev.fp) && Array.isArray(rec.fp) && hasInk(meta.id)) {
+        this.remapInk(meta, rec.prev.version, () => followPages(rec.prev.fp, rec.fp), gen).catch((err) => console.warn('ink remap', err));
+      }
+      return;
+    }
     let prev = null;
     if (mine) prev = rec.prev || null;
     else if (rec && rec.done !== false) prev = { version: rec.version, fp: rec.fp };
@@ -2373,7 +2404,7 @@ export class Viewer {
     const n = Math.min(this.doc ? this.doc.numPages : 0, 1500);
     // Not after the note's stored data was deleted meanwhile (that would bring it back).
     const save = (done) => cache.epoch !== epoch ? Promise.resolve() : idb.put('texts', key, done
-      ? { tag: FP_TAG, version: meta.modifiedTime, fp: fps, done: true }
+      ? { tag: FP_TAG, version: meta.modifiedTime, fp: fps, done: true, prev: prev && Array.isArray(prev.fp) ? prev : null }
       : { tag: FP_TAG, version: meta.modifiedTime, fp: fps, done: false, prev }).catch(() => {});
     const t0 = performance.now();
     for (let i = fps.length; i < n; i++) {
@@ -2395,7 +2426,7 @@ export class Viewer {
     const pages = changedPages(prev.fp, fps);
     // Handwriting on the version before follows its pages.
     if (hasInk(meta.id) || (this.inkPages && gen === this.gen && Object.keys(this.inkPages).length)) {
-      this.remapInk(meta, prev.version, followPages(prev.fp, fps), gen).catch((err) => console.warn('ink remap', err));
+      this.remapInk(meta, prev.version, () => followPages(prev.fp, fps), gen).catch((err) => console.warn('ink remap', err));
     }
     updateDocState(meta.id, { changed: { version: meta.modifiedTime, pages } });
     if (gen !== this.gen || !pages.length) return;
@@ -2457,7 +2488,7 @@ export class Viewer {
     let ok = false;
     try {
       const inkMap = withInk ? await this.inkForExport(nums, src) : null;
-      const blob = inkMap ? await extractPdf(src.blob, nums, (n) => inkMap.get(n)) : src.blob;
+      const blob = inkMap ? await inkIntoWholePdf(src.blob, (n) => inkMap.get(n)) : src.blob;
       ok = await saveFile(blob, name);
     } catch (e) {
       console.error(e);

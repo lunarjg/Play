@@ -1,7 +1,7 @@
 // App shell: routing, library (문서), favorites, search, settings, Drive, GitHub and other clouds' sync.
 
 import { DEFAULT_CLIENT_ID, APP_VERSION } from './config.js';
-import { inkNoteCount, clearAllInk, moveInk, deleteInk, recoverInk } from './ink.js';
+import { inkNoteCount, clearAllInk, moveInk, deleteInk, recoverInk, hasInk } from './ink.js';
 
 dbEvents.blocked = () => toast(t('dbBlocked'), { duration: 15000 });
 dbEvents.newer = () => toast(t('dbNewer'), { action: t('reloadPage'), onAction: () => location.reload(), duration: 30000 });
@@ -1563,6 +1563,10 @@ function carryOverReplaced(oldFiles, newFiles) {
     moveDocState(o.id, n.id);
     // Its handwriting too (the note open now: the viewer saves what it holds under the new id).
     const inkLive = viewer.meta && viewer.meta.id === o.id && viewer.inkPages;
+    if (inkLive || hasInk(o.id)) {
+      // The page prints of the version before go along: a newer version moves the writing with them.
+      idb.get('texts', 'fp:' + o.id).then((fp) => fp && idb.get('texts', 'fp:' + n.id).then((have) => have || idb.put('texts', 'fp:' + n.id, fp))).catch(() => {});
+    }
     if (!inkLive) moveInk(o.id, n.id);
     if (tabs.includes(o.id)) { tabs = tabs.map((id) => (id === o.id ? n.id : id)); saveTabs(); }
     if (activeTab === o.id) activeTab = n.id;
@@ -1571,7 +1575,7 @@ function carryOverReplaced(oldFiles, newFiles) {
       viewer.docId = n.id;
       if (inkLive) {
         viewer.inkRev = (viewer.inkRev || 0) + 1;
-        viewer.flushInk().then(() => deleteInk(o.id)).catch(() => {});
+        viewer.flushInk().then((saved) => { if (saved === true) deleteInk(o.id); }).catch(() => {});
       }
     }
   }

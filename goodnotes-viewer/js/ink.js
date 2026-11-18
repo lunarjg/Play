@@ -21,22 +21,46 @@ export function strokeWidth(tool, size, pageW) {
 
 const STORE = 'ink';
 const INDEX = 'gnv.inkIndex'; // {id: pages with handwriting}: settings show it without waiting
-// Writing not yet in the database when the page went away (a database save started then is cut
-// off): {id, pages}, written at once, moved into the database the next time the app starts.
+// Writing whose database save may not finish (the page going away cuts it off):
+// {id: {pages, lost, s: session, t: token, g: generation}}, kept at once, moved into the
+// database the next time the app starts, dropped once a save at least as new has finished.
 const PENDING = 'gnv.inkPending';
+// Bumped by "delete all writing": a save made from writing read before that is dropped (another
+// tab, a save still on its way), and open notes drop what they hold (the storage event).
+const GEN = 'gnv.inkGen';
+// The last save of a note ({id, s}), so other tabs showing it read it again.
+export const SAVED = 'gnv.inkSaved';
 export const MAX_POINTS = 5000; // per stroke (a longer one stops growing)
 
-function readIndex() {
-  try { return JSON.parse(localStorage.getItem(INDEX) || '{}') || {}; } catch { return {}; }
+const SESSION = Math.random().toString(36).slice(2);
+let tokens = 0;
+/** A token for one snapshot of a note's writing: later snapshots get larger ones. */
+export const nextToken = () => ++tokens;
+
+function readJSON(key, fallback) {
+  try { return JSON.parse(localStorage.getItem(key) || 'null') || fallback; } catch { return fallback; }
 }
-function writeIndex(ix) {
-  try { localStorage.setItem(INDEX, JSON.stringify(ix)); } catch { /* full: only the count is off */ }
+function writeJSON(key, v) {
+  try { localStorage.setItem(key, JSON.stringify(v)); return true; } catch { return false; }
 }
-function dropPending(id) {
-  try {
-    const j = JSON.parse(localStorage.getItem(PENDING) || 'null');
-    if (j && (id == null || j.id === id)) localStorage.removeItem(PENDING);
-  } catch { /* */ }
+const readIndex = () => readJSON(INDEX, {});
+const writeIndex = (ix) => writeJSON(INDEX, ix);
+/** The "delete all" generation now (see GEN). */
+export const inkGeneration = () => Number(localStorage.getItem(GEN)) || 0;
+
+function readPending() {
+  const j = readJSON(PENDING, {});
+  // (one note at a time, as a first test build kept it)
+  if (typeof j.id === 'string' && j.pages) return { [j.id]: { pages: j.pages, lost: j.lost, g: inkGeneration() } };
+  return j && typeof j === 'object' ? j : {};
+}
+/** A save finished: a kept copy of this session's writing that is not newer than it goes. */
+function dropPending(id, token) {
+  const j = readPending();
+  const e = j[id];
+  if (!e || (token != null && !(e.s === SESSION && e.t <= token))) return;
+  delete j[id];
+  if (Object.keys(j).length) writeJSON(PENDING, j); else localStorage.removeItem(PENDING);
 }
 
 // One storage change at a time (a save, a move to a new file id, deleting everything), so none
@@ -102,12 +126,14 @@ export function inkNoteCount() {
   return Object.keys(readIndex()).length;
 }
 
-/** Keep a note's writing at once (the page is going away); see PENDING. */
-export function journalInk(id, pages, lost = []) {
-  try { localStorage.setItem(PENDING, JSON.stringify({ id, pages, lost })); } catch { /* full: the database save may still make it */ }
+/** Keep a snapshot of a note's writing at once (its database save may not finish); see PENDING. */
+export function journalInk(id, pages, lost, token, gen) {
+  const j = readPending();
+  j[id] = { pages, lost, s: SESSION, t: token, g: gen };
+  writeJSON(PENDING, j); // (full: the database save may still make it)
 }
 
-async function writePages(id, pages, lost = []) {
+async function writePages(id, pages, lost = [], token = null) {
   const out = {};
   for (const [n, e] of Object.entries(pages)) if (e && e.s && e.s.length) out[n] = { v: e.v, s: e.s };
   const count = Object.keys(out).length || (lost.length ? 1 : 0);
@@ -116,17 +142,22 @@ async function writePages(id, pages, lost = []) {
   const ix = readIndex(); // (read after the wait: another change may have landed meanwhile)
   if (count) ix[id] = count; else delete ix[id];
   writeIndex(ix);
-  dropPending(id); // saved: a copy kept when the page went away is older now
+  dropPending(id, token);
+  writeJSON(SAVED, { id, s: SESSION, at: Date.now() });
 }
 
-/** Writing kept when the page went away last time: into the database now. */
+/** Writing kept when the app went away last time: into the database now. */
 export function recoverInk() {
   return serial(async () => {
-    let j = null;
-    try { j = JSON.parse(localStorage.getItem(PENDING) || 'null'); } catch { /* unreadable: dropped below */ }
-    if (!j) return;
-    if (typeof j.id !== 'string' || !j.pages || typeof j.pages !== 'object') { dropPending(); return; }
-    await writePages(j.id, cleanPages(j.pages), cleanLost(j.lost));
+    const j = readPending();
+    const gen = inkGeneration();
+    for (const [id, e] of Object.entries(j)) {
+      if (e && e.s === SESSION) continue; // this run's own copies: its saves are on their way
+      if (e && e.pages && typeof e.pages === 'object' && (e.g == null || e.g === gen)) {
+        await writePages(id, cleanPages(e.pages), cleanLost(e.lost));
+      }
+      dropPending(id);
+    }
   }).catch(() => { /* tried again next time */ });
 }
 
@@ -139,9 +170,17 @@ export async function loadInk(id) {
   return { pages: {}, lost: [] };
 }
 
-/** Store a note's handwriting (pages without strokes are left out; nothing left removes it). */
-export function saveInk(id, pages, lost = []) {
-  return serial(() => writePages(id, pages, lost));
+/**
+ * Store a note's handwriting (pages without strokes are left out; nothing left removes it).
+ * `gen`: the "delete all" generation the writing was read in: older, and nothing is saved.
+ * Resolves to whether it was saved.
+ */
+export function saveInk(id, pages, lost = [], token = null, gen = null) {
+  return serial(async () => {
+    if (gen != null && gen !== inkGeneration()) return false;
+    await writePages(id, pages, lost, token);
+    return true;
+  });
 }
 
 /** Forget a note's handwriting (its writing now lives under another id). */
@@ -170,7 +209,8 @@ export function moveInk(from, to) {
 
 export function clearAllInk() {
   return serial(async () => {
-    dropPending();
+    writeJSON(GEN, inkGeneration() + 1); // first: saves of writing read before this are dropped
+    localStorage.removeItem(PENDING);
     await idb.clear(STORE);
     writeIndex({});
   });
