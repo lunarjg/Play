@@ -501,3 +501,22 @@ Fixed "Go to page" not taking you to the page you entered. It now opens the numb
 Corregido «Ir a la página», que no llevaba a la página indicada. Ahora abre el teclado numérico.
 </es-ES>
 ```
+
+1.28.0 업데이트:
+```
+<ko-KR>
+페이지 위에 펜과 형광펜으로 필기할 수 있습니다. 필기는 이 기기에만 저장되고 원본 노트는 바뀌지 않으며, 페이지를 내보낼 때 함께 넣을 수 있습니다.
+</ko-KR>
+<en-US>
+Write on pages with a pen or highlighter. Your writing stays on this device, the note itself never changes, and you can include it when exporting pages.
+</en-US>
+<ja-JP>
+ページにペンや蛍光ペンで書き込めるようになりました。書き込みはこの端末にだけ保存され、元のノートは変わりません。ページを書き出すときに含めることもできます。
+</ja-JP>
+<zh-CN>
+现在可以用笔和荧光笔在页面上书写。手写只保存在本设备上，原笔记不会改变，导出页面时可以一并包含。
+</zh-CN>
+<es-ES>
+Escribe en las páginas con bolígrafo o marcador. Lo que escribas se queda en este dispositivo, la nota no cambia y puedes incluirlo al exportar páginas.
+</es-ES>
+```

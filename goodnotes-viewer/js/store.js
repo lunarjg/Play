@@ -39,6 +39,7 @@ const DEFAULT_SETTINGS = {
   fitHeightLandscape: false, // viewer: whole page on screen when the phone is sideways
   pageDark: 'off', // viewer: off | on | auto (dark pages when the app theme is dark)
   spread: 'auto', // viewer: auto | on | off — two pages side by side on wide screens
+  inkFinger: 'auto', // handwriting: auto (fingers write until a stylus is seen) | on | off
   ocr: false, // Android app: recognize handwriting on the phone so it can be searched
   bgSync: true, // Android app: check Drive for updated notes in the background
   bgNotify: true,
@@ -152,14 +153,19 @@ let dbPromise;
 function openDB() {
   if (!dbPromise) {
     dbPromise = new Promise((resolve, reject) => {
-      const req = indexedDB.open('goodnotes-viewer', 2);
+      const req = indexedDB.open('goodnotes-viewer', 3); // 3: handwriting (ink)
       req.onupgradeneeded = () => {
         const db = req.result;
-        for (const s of ['pdfs', 'covers', 'texts', 'ocr']) {
+        for (const s of ['pdfs', 'covers', 'texts', 'ocr', 'ink']) {
           if (!db.objectStoreNames.contains(s)) db.createObjectStore(s);
         }
       };
-      req.onsuccess = () => resolve(req.result);
+      req.onsuccess = () => {
+        const db = req.result;
+        // A newer version of the app opened in another tab needs the database upgraded: let go.
+        db.onversionchange = () => { db.close(); dbPromise = null; };
+        resolve(db);
+      };
       req.onerror = () => reject(req.error);
     });
   }

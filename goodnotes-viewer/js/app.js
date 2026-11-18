@@ -1,6 +1,7 @@
 // App shell: routing, library (문서), favorites, search, settings, Drive, GitHub and other clouds' sync.
 
 import { DEFAULT_CLIENT_ID, APP_VERSION } from './config.js';
+import { inkNoteCount, clearAllInk, moveInk } from './ink.js';
 import { settings, saveSettings, setSources, sourcesSig, library, ghLibrary, cloudLibrary, localFiles, docState, updateDocState, allDocStates, moveDocState, cache, idb, kv } from './store.js';
 import * as drive from './drive.js';
 import * as github from './github.js';
@@ -1556,6 +1557,7 @@ function carryOverReplaced(oldFiles, newFiles) {
     const n = fresh.find((f) => f.parent === o.parent && f.name === o.name && !states[f.id]);
     if (!n) continue;
     moveDocState(o.id, n.id);
+    moveInk(o.id, n.id); // its handwriting too
     if (tabs.includes(o.id)) { tabs = tabs.map((id) => (id === o.id ? n.id : id)); saveTabs(); }
     if (activeTab === o.id) activeTab = n.id;
     if (viewer.meta && viewer.meta.id === o.id) { // reading it now: keep saving to the new id
@@ -2465,6 +2467,11 @@ function renderSettings() {
           <span class="glist-ic red">${icon('trash')}</span>
           <span class="glist-label">${t('deleteAllOffline')}</span>
         </button>
+        ${inkNoteCount() ? `
+        <button class="glist-row danger" data-a="clearink">
+          <span class="glist-ic red">${icon('pen')}</span>
+          <span class="glist-label">${t('inkDeleteAll')}<small>${t('inkNotesCount', { n: inkNoteCount() })}</small></span>
+        </button>` : ''}
         ${hiddenCount ? `
         <button class="glist-row" data-a="hiddenlist">
           <span class="glist-ic gray">${icon('refresh')}</span>
@@ -3323,6 +3330,16 @@ document.addEventListener('click', (e) => {
   else if (act === 'clouddisconnect' && CLOUDS[a.dataset.k]) disconnectCloud(a.dataset.k);
   else if (act === 'cloudadd' && CLOUDS[a.dataset.k]) addCloudFolder(a.dataset.k);
   else if (act === 'cloudmenu' && CLOUDS[a.dataset.k]) cloudFolderMenu(a.dataset.k, +a.dataset.i);
+  else if (act === 'clearink') {
+    dialog({ title: t('inkDeleteAll'), message: t('inkDeleteAllMsg'), okText: t('delete'), danger: true }).then(async (ok) => {
+      if (!ok) return;
+      viewer.dropInk();
+      await (viewer.inkSaving || Promise.resolve()).catch(() => {}); // a save under way must not bring it back
+      try { await clearAllInk(); } catch (e) { toast(String(e.message || e)); return; }
+      render();
+      toast(t('deleted'));
+    });
+  }
   else if (act === 'clearcache') {
     dialog({ title: t('deleteAllOffline'), message: t('deleteAllOfflineMsg'), okText: t('delete'), danger: true }).then(async (ok) => {
       if (!ok) return;

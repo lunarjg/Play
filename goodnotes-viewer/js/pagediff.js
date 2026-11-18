@@ -51,6 +51,18 @@ export async function fingerprint(doc, i, keep = false) {
  * every page after it look changed.
  */
 export function changedPages(before, after) {
+  const matched = alignPages(before, after);
+  const out = [];
+  for (let j = 0; j < matched.length; j++) if (matched[j] === -1 && after[j] != null) out.push(j + 1);
+  return out;
+}
+
+/**
+ * For each of the first 1500 pages of the newer version, the index of the same page in the older
+ * version; −1 when it is new or changed, −2 when it lines up with a page that couldn't be drawn
+ * (either side: not known to be the same). Pages lined up by content (longest common sequence).
+ */
+export function alignPages(before, after) {
   const a = before.slice(0, 1500);
   const b = after.slice(0, 1500);
   const n = a.length;
@@ -69,12 +81,11 @@ export function changedPages(before, after) {
       L[i * W + j] = Math.max(s ? L[(i + 1) * W + j + 1] + s : 0, L[(i + 1) * W + j], L[i * W + j + 1]);
     }
   }
-  const matched = new Uint8Array(m);
+  const matched = new Int32Array(m).fill(-1);
   for (let i = 0, j = 0; i < n && j < m;) {
     const s = score(i, j);
-    if (s && L[i * W + j] === L[(i + 1) * W + j + 1] + s) { matched[j] = 1; i++; j++; } else if (L[(i + 1) * W + j] >= L[i * W + j + 1]) i++; else j++;
+    // (an unknown page lined up with anything is not the same page: only equal prints count)
+    if (s && L[i * W + j] === L[(i + 1) * W + j + 1] + s) { if (s === KNOWN) matched[j] = i; else matched[j] = -2; i++; j++; } else if (L[(i + 1) * W + j] >= L[i * W + j + 1]) i++; else j++;
   }
-  const out = [];
-  for (let j = 0; j < m; j++) if (!matched[j] && b[j] != null) out.push(j + 1);
-  return out;
+  return matched;
 }
