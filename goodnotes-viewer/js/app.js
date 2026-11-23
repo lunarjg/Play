@@ -1856,6 +1856,20 @@ let selecting = false;
 const selected = new Set();
 const IS_MAC = /Mac/.test(navigator.platform || '') && !/iPhone|iPad/.test(navigator.userAgent);
 
+/** Where the selection count is said to screen readers (in place before anything is said). */
+function selStatus() {
+  let status = $('#selstatus');
+  if (!status) {
+    status = document.createElement('span');
+    status.id = 'selstatus';
+    status.className = 'sr-only';
+    status.setAttribute('role', 'status');
+    $('#app').appendChild(status);
+  }
+  return status;
+}
+selStatus();
+
 function setSelecting(on, firstId) {
   const act = document.activeElement;
   const fid = act && act.closest && act.closest('.item.doc') ? act.closest('.item.doc').dataset.id : null;
@@ -1898,15 +1912,9 @@ function renderSelbar() {
     bar.addEventListener('click', onSelbarClick);
   }
   bar.hidden = !selecting;
-  let status = $('#selstatus');
-  if (!status) {
-    status = document.createElement('span');
-    status.id = 'selstatus';
-    status.className = 'sr-only';
-    status.setAttribute('role', 'status');
-    $('#app').appendChild(status);
-  }
-  status.textContent = selecting && selected.size ? t('nSelected', { n: selected.size }) : '';
+  const status = selStatus();
+  const said = selecting ? (selected.size ? t('nSelected', { n: selected.size }) : t('selectItems')) : '';
+  if (status.textContent !== said) status.textContent = said;
   if (!selecting) return;
   const n = selected.size;
   const docsInView = $$('.item.doc', main).length;
@@ -3308,6 +3316,8 @@ let suppressClick = false;
 document.addEventListener('click', (e) => {
   if (suppressClick) { suppressClick = false; e.preventDefault(); e.stopPropagation(); }
 }, true);
+// (the long-press's own finger went down before; a new one is a new tap, never swallowed)
+document.addEventListener('pointerdown', () => { suppressClick = false; }, true);
 document.addEventListener('click', (e) => {
   // Keyboard and mouse (web, Chromebook): Shift- (or Ctrl-/⌘-) click a note to select it, as a
   // long-press does; more such clicks add or remove notes.
@@ -3464,12 +3474,13 @@ main.addEventListener('mousedown', (e) => {
 
 // Long-press an item: select it (문서 tab) or show its menu (elsewhere).
 let pressTimer = null;
-let touching = false; // a finger is (or was just) on the list
 let pressStart = null;
+let touchLongPressAt = 0; // when a touch's long-press last ran (its contextmenu may follow)
 function onLongPress(item, { touch = true } = {}) {
   // (a finger lifted after a long-press makes a click that must not reach anything; a mouse's
   // right-click or a Mac's Ctrl-click makes none, so the next click goes through)
   if (touch) {
+    touchLongPressAt = Date.now();
     suppressClick = true;
     setTimeout(() => { suppressClick = false; }, 700);
     if (navigator.vibrate) navigator.vibrate(12);
@@ -3490,7 +3501,6 @@ main.addEventListener('touchstart', (e) => {
   if (!item || e.touches.length > 1) return;
   const t = e.touches[0];
   pressStart = { x: t.clientX, y: t.clientY };
-  touching = true;
   clearTimeout(pressTimer);
   pressTimer = setTimeout(() => { pressTimer = null; onLongPress(item); }, 480);
 }, { passive: true });
@@ -3499,18 +3509,19 @@ main.addEventListener('touchmove', (e) => {
   const t = e.touches[0];
   if (Math.hypot(t.clientX - pressStart.x, t.clientY - pressStart.y) > 10) { clearTimeout(pressTimer); pressTimer = null; }
 }, { passive: true });
-['touchend', 'touchcancel'].forEach((ev) => main.addEventListener(ev, () => {
-  clearTimeout(pressTimer);
-  pressTimer = null;
-  setTimeout(() => { touching = false; }, 400); // (a contextmenu right after the finger lifts is still the touch's)
-}, { passive: true }));
+// (on the document: the touched cell may be redrawn away before the finger lifts)
+['touchend', 'touchcancel'].forEach((ev) => document.addEventListener(ev, () => { clearTimeout(pressTimer); pressTimer = null; }, { passive: true }));
 main.addEventListener('contextmenu', (e) => {
   const item = e.target.closest('.item');
   if (!item) return;
   e.preventDefault();
+  // Where it came from: a finger (the browser's own long-press) or a mouse / keyboard menu key.
+  // (a press under way with nothing said about the source: a browser that doesn't say is a touch's too)
+  const fromTouch = e.pointerType === 'touch' || !!(e.sourceCapabilities && e.sourceCapabilities.firesTouchEvents) || (!!pressTimer && !e.pointerType);
+  if (!fromTouch) { onLongPress(item, { touch: false }); return; } // right-click, a Mac's Ctrl-click, the menu key
   if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; onLongPress(item); return; } // the touch's long-press, sooner
-  if (touching || suppressClick) return; // the touch's long-press already ran
-  onLongPress(item, { touch: false }); // a mouse's right-click (or a Mac's Ctrl-click)
+  if (Date.now() - touchLongPressAt < 1500) return; // that long-press already ran
+  onLongPress(item);
 });
 
 $('#filepick').addEventListener('change', (e) => {
@@ -3767,7 +3778,10 @@ tabstrip.addEventListener('keydown', (e) => { // keyboard: Enter/Space on a tab 
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && $('#overlay .ov')) { e.preventDefault(); window.__gnvBack(); return; }
   if (e.key === 'Escape' && selecting && !viewer.isOpen) { e.preventDefault(); setSelecting(false); return; }
-  if (e.key === ' ' && selecting && e.target.matches && e.target.matches('.item.doc .thumb') && main.contains(e.target)) { e.preventDefault(); e.target.click(); }
+  if (e.key === ' ' && selecting && e.target.matches && e.target.matches('.item.doc .thumb') && main.contains(e.target)) {
+    e.preventDefault(); // (no scrolling)
+    if (!e.repeat) e.target.click(); // once per press, not again while held
+  }
 });
 
 // Reorder: long-press (touch) or drag (mouse) a tab; it follows the finger between its neighbours.
