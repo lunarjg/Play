@@ -525,3 +525,22 @@ Write on pages with a pen or highlighter. Your writing stays on this device, the
 Escribe en las páginas con bolígrafo o marcador. Lo que escribas se queda en este dispositivo, la nota no cambia y puedes incluirlo al exportar páginas.
 </es-ES>
 ```
+
+1.28.1 업데이트:
+```
+<ko-KR>
+키보드가 있으면 Shift(또는 Ctrl)를 누른 채 노트를 클릭해 바로 여러 개를 선택할 수 있습니다.
+</ko-KR>
+<en-US>
+With a keyboard, Shift-click (or Ctrl-click) notes to select several at once.
+</en-US>
+<ja-JP>
+キーボードがあれば、Shift（または Ctrl）を押しながらノートをクリックしてまとめて選択できます。
+</ja-JP>
+<zh-CN>
+使用键盘时，按住 Shift（或 Ctrl）点击笔记即可直接多选。
+</zh-CN>
+<es-ES>
+Con teclado, haz clic con Mayús (o Ctrl) en las notas para seleccionar varias a la vez.
+</es-ES>
+```

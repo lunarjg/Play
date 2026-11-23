@@ -3282,6 +3282,16 @@ document.addEventListener('click', (e) => {
   if (suppressClick) { suppressClick = false; e.preventDefault(); e.stopPropagation(); }
 }, true);
 document.addEventListener('click', (e) => {
+  // Keyboard and mouse (web, Chromebook): Shift- (or Ctrl-/⌘-) click a note to select it, as a
+  // long-press does; more such clicks add or remove notes.
+  if ((e.shiftKey || e.ctrlKey || e.metaKey) && main.contains(e.target) && currentRoute && currentRoute.tab === 'docs' && !e.target.closest('[data-menu]')) {
+    const item = e.target.closest('.item.doc');
+    if (item) {
+      e.preventDefault();
+      if (selecting) toggleSelected(item.dataset.id); else setSelecting(true, item.dataset.id);
+      return;
+    }
+  }
   if (selecting && main.contains(e.target)) {
     const item = e.target.closest('.item.doc'); // folders aren't selectable: their link opens them
     if (item) {
@@ -3413,6 +3423,11 @@ main.addEventListener('touchmove', (e) => {
     ptrEl.style.transform = 'translateY(-50px)';
   });
 }, { passive: true }));
+
+// (Shift-click would also select the text between two clicks: not on note cells.)
+main.addEventListener('mousedown', (e) => {
+  if ((e.shiftKey || e.ctrlKey || e.metaKey) && e.target.closest('.item.doc')) e.preventDefault();
+});
 
 // Long-press an item: select it (문서 tab) or show its menu (elsewhere).
 let pressTimer = null;
