@@ -1859,7 +1859,7 @@ const IS_MAC = /Mac/.test(navigator.platform || '') && !/iPhone|iPad/.test(navig
 function setSelecting(on, firstId) {
   const act = document.activeElement;
   const fid = act && act.closest && act.closest('.item.doc') ? act.closest('.item.doc').dataset.id : null;
-  const btn = act && act.closest && act.closest('[data-a="select"], [data-a="selectdone"]');
+  const btn = act && act.closest && act.closest('[data-a="select"], [data-a="selectdone"], #selbar');
   selecting = on;
   selected.clear();
   if (on && firstId) selected.add(firstId);
@@ -3321,10 +3321,10 @@ document.addEventListener('click', (e) => {
       if (selecting) toggleSelected(item.dataset.id); else setSelecting(true, item.dataset.id);
       return;
     }
-    // A folder opens here, not in a new browser window or tab.
-    const folder = e.target.closest('a.item.folder');
-    if (folder) { e.preventDefault(); location.hash = folder.getAttribute('href'); return; }
   }
+  // A folder opens here, not in a new browser window or tab (any tab of the app).
+  const modFolder = modClick && main.contains(e.target) && e.target.closest('a.item.folder');
+  if (modFolder) { e.preventDefault(); location.hash = modFolder.getAttribute('href'); return; }
   if (selecting && main.contains(e.target)) {
     const item = e.target.closest('.item.doc'); // folders aren't selectable: their link opens them
     if (item) {
@@ -3464,6 +3464,7 @@ main.addEventListener('mousedown', (e) => {
 
 // Long-press an item: select it (문서 tab) or show its menu (elsewhere).
 let pressTimer = null;
+let touching = false; // a finger is (or was just) on the list
 let pressStart = null;
 function onLongPress(item, { touch = true } = {}) {
   // (a finger lifted after a long-press makes a click that must not reach anything; a mouse's
@@ -3489,6 +3490,7 @@ main.addEventListener('touchstart', (e) => {
   if (!item || e.touches.length > 1) return;
   const t = e.touches[0];
   pressStart = { x: t.clientX, y: t.clientY };
+  touching = true;
   clearTimeout(pressTimer);
   pressTimer = setTimeout(() => { pressTimer = null; onLongPress(item); }, 480);
 }, { passive: true });
@@ -3497,12 +3499,18 @@ main.addEventListener('touchmove', (e) => {
   const t = e.touches[0];
   if (Math.hypot(t.clientX - pressStart.x, t.clientY - pressStart.y) > 10) { clearTimeout(pressTimer); pressTimer = null; }
 }, { passive: true });
-['touchend', 'touchcancel'].forEach((ev) => main.addEventListener(ev, () => { clearTimeout(pressTimer); pressTimer = null; }, { passive: true }));
+['touchend', 'touchcancel'].forEach((ev) => main.addEventListener(ev, () => {
+  clearTimeout(pressTimer);
+  pressTimer = null;
+  setTimeout(() => { touching = false; }, 400); // (a contextmenu right after the finger lifts is still the touch's)
+}, { passive: true }));
 main.addEventListener('contextmenu', (e) => {
   const item = e.target.closest('.item');
   if (!item) return;
   e.preventDefault();
-  if (!suppressClick) onLongPress(item, { touch: false }); // desktop right-click (touch long-press already handled)
+  if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; onLongPress(item); return; } // the touch's long-press, sooner
+  if (touching || suppressClick) return; // the touch's long-press already ran
+  onLongPress(item, { touch: false }); // a mouse's right-click (or a Mac's Ctrl-click)
 });
 
 $('#filepick').addEventListener('change', (e) => {
