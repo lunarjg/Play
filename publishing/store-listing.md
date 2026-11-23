@@ -529,7 +529,7 @@ Escribe en las páginas con bolígrafo o marcador. Lo que escribas se queda en e
 1.28.1 업데이트:
 ```
 <ko-KR>
-키보드가 있으면 Shift(또는 Ctrl)를 누른 채 노트를 클릭해 바로 여러 개를 선택할 수 있습니다.
+키보드가 있으면 서재에서 Shift(또는 Ctrl)를 누른 채 노트를 클릭해 바로 여러 개를 선택할 수 있습니다.
 </ko-KR>
 <en-US>
 With a keyboard, Shift-click (or Ctrl-click) notes to select several at once.

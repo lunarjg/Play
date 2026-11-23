@@ -1798,7 +1798,7 @@ function docCell(f, { showPath = false, variant = '' } = {}) {
   const pct = st.lastPage && st.pages ? Math.min(100, Math.round((st.lastPage / st.pages) * 100)) : 0;
   const meta = variant === 'resume' && st.lastPage && st.pages ? t('resumeMeta', { p: st.lastPage, n: st.pages, ago: fmtAgo(st.lastOpened) }) : (path || fmtDate(f.modifiedTime));
   return `<div class="item doc ${selected.has(f.id) ? 'sel' : ''}" data-id="${esc(f.id)}">
-    <a class="thumb" href="#/doc/${encodeURIComponent(f.id)}" data-open aria-label="${esc(f.name)}${converted(f) ? ', ' + formatTag(f.fmt) : ''}${cache.restricted(f.id) ? ', ' + esc(t('readOnlyTag')) : ''}">
+    <a class="thumb" href="#/doc/${encodeURIComponent(f.id)}" data-open${selecting && !variant ? ` role="checkbox" aria-checked="${selected.has(f.id)}"` : ''} aria-label="${esc(f.name)}${converted(f) ? ', ' + formatTag(f.fmt) : ''}${cache.restricted(f.id) ? ', ' + esc(t('readOnlyTag')) : ''}">
       <span class="selmark">${icon('check')}</span>
       <div class="cover" style="--c:${coverColor(f.name)}">
         <img alt="" decoding="async">
@@ -1847,27 +1847,45 @@ function libActions() {
   if (selecting) return `<button class="textbtn strong" data-a="selectdone">${t('done')}</button>`;
   return `
     <button class="chip syncline" data-a="sync" aria-label="${t('syncNow')}">${statusLine()}</button>
-    <button class="ibtn" data-a="select" aria-label="${t('select')}" title="${t('select')}">${icon('checkCircle')}</button>
+    <button class="ibtn" data-a="select" aria-label="${t('select')}" title="${t('selectTip')}">${icon('checkCircle')}</button>
     <button class="ibtn" data-a="viewmenu" aria-label="${t('viewOptions')}">${icon('more')}</button>`;
 }
 
 // ---------------------------------------------------------------------- selection mode (선택)
 let selecting = false;
 const selected = new Set();
+const IS_MAC = /Mac/.test(navigator.platform || '') && !/iPhone|iPad/.test(navigator.userAgent);
 
 function setSelecting(on, firstId) {
+  const act = document.activeElement;
+  const fid = act && act.closest && act.closest('.item.doc') ? act.closest('.item.doc').dataset.id : null;
+  const btn = act && act.closest && act.closest('[data-a="select"], [data-a="selectdone"]');
   selecting = on;
   selected.clear();
   if (on && firstId) selected.add(firstId);
   document.body.classList.toggle('selecting', on);
   render({ keepScroll: true });
   renderSelbar();
+  // Keyboard users stay where they were: on the note, or on the button that replaced the one used.
+  const back = fid ? main.querySelector(`.item.doc[data-id="${CSS.escape(fid)}"] .thumb`)
+    : btn ? main.querySelector(on ? '[data-a="selectdone"]' : '[data-a="select"]') : null;
+  if (back) back.focus({ preventScroll: true });
 }
 
 function toggleSelected(id) {
   if (selected.has(id)) selected.delete(id); else selected.add(id);
-  $$('.item.doc', main).forEach((el) => el.classList.toggle('sel', selected.has(el.dataset.id)));
+  markSelected();
   renderSelbar();
+}
+
+/** The cells show (and tell screen readers) whether they are selected. */
+function markSelected() {
+  $$('.item.doc', main).forEach((el) => {
+    const on = selected.has(el.dataset.id);
+    el.classList.toggle('sel', on);
+    const a = el.querySelector('.thumb');
+    if (a && selecting) a.setAttribute('aria-checked', String(on));
+  });
 }
 
 function renderSelbar() {
@@ -1880,6 +1898,15 @@ function renderSelbar() {
     bar.addEventListener('click', onSelbarClick);
   }
   bar.hidden = !selecting;
+  let status = $('#selstatus');
+  if (!status) {
+    status = document.createElement('span');
+    status.id = 'selstatus';
+    status.className = 'sr-only';
+    status.setAttribute('role', 'status');
+    $('#app').appendChild(status);
+  }
+  status.textContent = selecting && selected.size ? t('nSelected', { n: selected.size }) : '';
   if (!selecting) return;
   const n = selected.size;
   const docsInView = $$('.item.doc', main).length;
@@ -1901,7 +1928,7 @@ function onSelbarClick(e) {
     const all = selected.size === ids.length;
     selected.clear();
     if (!all) ids.forEach((id) => selected.add(id));
-    $$('.item.doc', main).forEach((el) => el.classList.toggle('sel', !all));
+    markSelected();
     renderSelbar();
   } else if (act === 'fav') {
     const files = allFiles();
@@ -3284,13 +3311,19 @@ document.addEventListener('click', (e) => {
 document.addEventListener('click', (e) => {
   // Keyboard and mouse (web, Chromebook): Shift- (or Ctrl-/⌘-) click a note to select it, as a
   // long-press does; more such clicks add or remove notes.
-  if ((e.shiftKey || e.ctrlKey || e.metaKey) && main.contains(e.target) && currentRoute && currentRoute.tab === 'docs' && !e.target.closest('[data-menu]')) {
+  const modClick = e.shiftKey || e.metaKey || (e.ctrlKey && !IS_MAC);
+  if (modClick && main.contains(e.target) && currentRoute && currentRoute.tab === 'docs' && !e.target.closest('[data-menu]')) {
     const item = e.target.closest('.item.doc');
-    if (item) {
+    // (the shelves at the top — continue reading, updated, favourites — hide while selecting:
+    // a note clicked there opens as usual)
+    if (item && !item.closest('[data-variant]')) {
       e.preventDefault();
       if (selecting) toggleSelected(item.dataset.id); else setSelecting(true, item.dataset.id);
       return;
     }
+    // A folder opens here, not in a new browser window or tab.
+    const folder = e.target.closest('a.item.folder');
+    if (folder) { e.preventDefault(); location.hash = folder.getAttribute('href'); return; }
   }
   if (selecting && main.contains(e.target)) {
     const item = e.target.closest('.item.doc'); // folders aren't selectable: their link opens them
@@ -3432,16 +3465,21 @@ main.addEventListener('mousedown', (e) => {
 // Long-press an item: select it (문서 tab) or show its menu (elsewhere).
 let pressTimer = null;
 let pressStart = null;
-function onLongPress(item) {
-  suppressClick = true;
-  setTimeout(() => { suppressClick = false; }, 700);
-  if (navigator.vibrate) navigator.vibrate(12);
+function onLongPress(item, { touch = true } = {}) {
+  // (a finger lifted after a long-press makes a click that must not reach anything; a mouse's
+  // right-click or a Mac's Ctrl-click makes none, so the next click goes through)
+  if (touch) {
+    suppressClick = true;
+    setTimeout(() => { suppressClick = false; }, 700);
+    if (navigator.vibrate) navigator.vibrate(12);
+  }
   if (item.dataset.fid) {
     if (!selecting) folderMenu(item.dataset.fid);
     return;
   }
   const id = item.dataset.id;
   if (item.closest('[data-variant="resume"]') && !selecting) resumeMenu(id);
+  else if (item.closest('[data-variant]')) itemMenu(id);
   else if (currentRoute.tab === 'docs') {
     if (selecting) toggleSelected(id); else setSelecting(true, id);
   } else itemMenu(id);
@@ -3464,7 +3502,7 @@ main.addEventListener('contextmenu', (e) => {
   const item = e.target.closest('.item');
   if (!item) return;
   e.preventDefault();
-  if (!suppressClick) onLongPress(item); // desktop right-click (touch long-press already handled)
+  if (!suppressClick) onLongPress(item, { touch: false }); // desktop right-click (touch long-press already handled)
 });
 
 $('#filepick').addEventListener('change', (e) => {
@@ -3719,7 +3757,9 @@ tabstrip.addEventListener('keydown', (e) => { // keyboard: Enter/Space on a tab 
 });
 // Escape closes the top dialog/sheet (the viewer handles its own keys when nothing is on top).
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && $('#overlay .ov')) { e.preventDefault(); window.__gnvBack(); }
+  if (e.key === 'Escape' && $('#overlay .ov')) { e.preventDefault(); window.__gnvBack(); return; }
+  if (e.key === 'Escape' && selecting && !viewer.isOpen) { e.preventDefault(); setSelecting(false); return; }
+  if (e.key === ' ' && selecting && e.target.matches && e.target.matches('.item.doc .thumb') && main.contains(e.target)) { e.preventDefault(); e.target.click(); }
 });
 
 // Reorder: long-press (touch) or drag (mouse) a tab; it follows the finger between its neighbours.
