@@ -1696,6 +1696,17 @@ function render({ keepScroll = false } = {}) {
   hydrateIcons(main);
   renderTabs();
   if (keepScroll) main.scrollTop = top;
+  if (selecting && r.tab === 'docs') pruneSelection();
+}
+
+/** Notes no longer shown here (moved or removed by a sync) leave the selection and its range. */
+function pruneSelection() {
+  const shown = new Set(selectableIds());
+  let gone = false;
+  for (const id of [...selected]) if (!shown.has(id)) { selected.delete(id); gone = true; }
+  if (rangeBase) for (const id of [...rangeBase]) if (!shown.has(id)) rangeBase.delete(id);
+  if (selAnchor != null && !shown.has(selAnchor)) { selAnchor = null; rangeBase = null; }
+  if (gone) { markSelected(); renderSelbar(); }
 }
 
 // ====================================================================== library screens
@@ -1913,13 +1924,25 @@ function selectRange(id) {
   const ids = selectableIds();
   const a = selAnchor == null ? -1 : ids.indexOf(selAnchor);
   const b = ids.indexOf(id);
-  if (a < 0 || b < 0) { toggleSelected(id); return; } // no anchor in view: this one starts it
+  if (b < 0) return;
+  if (a < 0) { // no anchor in view (after "select all", say): this note starts the range, selected
+    selected.add(id);
+    selAnchor = id;
+    rangeBase = null;
+    markSelected();
+    renderSelbar();
+    return;
+  }
   if (!rangeBase) rangeBase = new Set(selected);
   selected.clear();
   rangeBase.forEach((x) => selected.add(x));
   for (let k = Math.min(a, b); k <= Math.max(a, b); k++) selected.add(ids[k]);
   markSelected();
   renderSelbar();
+  // Said in full: a new range can change which notes are selected without changing how many.
+  const nameOf = (x) => { const el = main.querySelector(`.item.doc[data-id="${CSS.escape(x)}"] .name span`); return el ? el.textContent : ''; };
+  const [from, to] = a <= b ? [ids[a], ids[b]] : [ids[b], ids[a]];
+  selStatus().textContent = t('selRange', { a: nameOf(from), b: nameOf(to), n: selected.size });
 }
 
 /** The cells show (and tell screen readers) whether they are selected. */

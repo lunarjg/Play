@@ -25,6 +25,7 @@ const M = {
   done: ['완료', 'Done', '完了', '完成', 'Listo'],
   select: ['선택', 'Select', '選択', '选择', 'Seleccionar'],
   selectTip: ['선택 ({mod} 클릭으로 하나씩, Shift 클릭으로 사이의 노트까지 한 번에)', 'Select ({mod}-click for one note at a time, Shift-click for every note in between)', '選択（{mod} クリックで 1 件ずつ、Shift クリックで間のノートもまとめて）', '选择（按住 {mod} 点击逐个选择，按住 Shift 点击连同中间的笔记一起选择）', 'Seleccionar ({mod}+clic para elegir notas de una en una; Mayús+clic para elegir también las intermedias)'],
+  selRange: ['‘{a}’부터 ‘{b}’까지 선택, 모두 {n}개', 'Selected “{a}” to “{b}”, {n} in all', '「{a}」から「{b}」まで選択、合計 {n} 件', '已选择“{a}”到“{b}”，共 {n} 个', 'Seleccionado de «{a}» a «{b}», {n} en total'],
   delete: ['삭제', 'Delete', '削除', '删除', 'Eliminar'],
   restore: ['복구', 'Restore', '復元', '恢复', 'Restaurar'],
   copy: ['복사', 'Copy', 'コピー', '复制', 'Copiar'],
