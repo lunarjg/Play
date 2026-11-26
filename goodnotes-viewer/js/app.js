@@ -1673,6 +1673,8 @@ function onRoute() {
   const same = currentRoute && routeKey(currentRoute) === routeKey(r);
   if (selecting && !same) {
     selected.clear();
+    selAnchor = null; // (a Shift-click range starts over in the new place)
+    rangeBase = null;
     // Opening a folder while selecting keeps selection mode on (select notes inside it).
     if (r.tab !== 'docs') { selecting = false; document.body.classList.remove('selecting'); }
     renderSelbar();
