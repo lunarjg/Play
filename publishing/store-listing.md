@@ -557,10 +557,10 @@ In the library, Ctrl-click selects notes one at a time, and Shift-click selects 
 本棚で Ctrl を押しながらクリックすると 1 件ずつ、Shift を押しながらクリックすると前に選んだノートとの間のノートをまとめて選択します。
 </ja-JP>
 <zh-CN>
-在书库中按住 Ctrl 点击可逐个选择笔记，按住 Shift 点击可选中与上一个所选笔记之间的所有笔记。
+在书架中按住 Ctrl 点击可逐个选择笔记，按住 Shift 点击可选中从上一个所选笔记到所点笔记之间的所有笔记。
 </zh-CN>
 <es-ES>
-En la biblioteca, Ctrl+clic selecciona notas de una en una y Mayús+clic selecciona todas las notas entre la elegida antes y la que pulses.
+En la biblioteca, Ctrl+clic selecciona notas de una en una y Mayús+clic selecciona todas las notas entre la elegida antes y aquella en la que hagas clic.
 </es-ES>
 ```
 
@@ -576,9 +576,9 @@ With a keyboard, Ctrl-click notes in the library to select them one at a time, o
 キーボードがあれば、本棚で Ctrl を押しながらノートをクリックすると 1 件ずつ、Shift を押しながらクリックすると前に選んだノートからクリックしたノートまでまとめて選択できます。
 </ja-JP>
 <zh-CN>
-使用键盘时，在书库中按住 Ctrl 点击笔记可逐个选择，按住 Shift 点击可一次选中从上一个所选笔记到所点笔记的全部笔记。
+使用键盘时，在书架中按住 Ctrl 点击笔记可逐个选择，按住 Shift 点击可一次选中从上一个所选笔记到所点笔记的全部笔记。
 </zh-CN>
 <es-ES>
-Con teclado, en la biblioteca, Ctrl+clic selecciona notas de una en una y Mayús+clic selecciona todas las notas desde la elegida antes hasta la que pulses.
+Con teclado, en la biblioteca, Ctrl+clic selecciona notas de una en una y Mayús+clic selecciona todas las notas desde la elegida antes hasta aquella en la que hagas clic.
 </es-ES>
 ```

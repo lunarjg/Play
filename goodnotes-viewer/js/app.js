@@ -1847,7 +1847,7 @@ function libActions() {
   if (selecting) return `<button class="textbtn strong" data-a="selectdone">${t('done')}</button>`;
   return `
     <button class="chip syncline" data-a="sync" aria-label="${t('syncNow')}">${statusLine()}</button>
-    <button class="ibtn" data-a="select" aria-label="${t('select')}" title="${t('selectTip')}">${icon('checkCircle')}</button>
+    <button class="ibtn" data-a="select" aria-label="${t('select')}" title="${t('selectTip', { mod: IS_MAC ? '⌘' : 'Ctrl' })}">${icon('checkCircle')}</button>
     <button class="ibtn" data-a="viewmenu" aria-label="${t('viewOptions')}">${icon('more')}</button>`;
 }
 
@@ -3813,7 +3813,8 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && selecting && !viewer.isOpen) { e.preventDefault(); setSelecting(false); return; }
   if (e.key === ' ' && selecting && e.target.matches && e.target.matches('.item.doc .thumb') && main.contains(e.target)) {
     e.preventDefault(); // (no scrolling)
-    if (!e.repeat) e.target.click(); // once per press, not again while held
+    // once per press, not again while held; with Shift, a whole run as Shift+Enter does
+    if (!e.repeat) { if (e.shiftKey) selectRange(e.target.closest('.item.doc').dataset.id); else e.target.click(); }
   }
 });
 
