@@ -24,7 +24,7 @@ const M = {
   close: ['닫기', 'Close', '閉じる', '关闭', 'Cerrar'],
   done: ['완료', 'Done', '完了', '完成', 'Listo'],
   select: ['선택', 'Select', '選択', '选择', 'Seleccionar'],
-  selectTip: ['선택 (Shift 또는 Ctrl을 누른 채 노트를 클릭해도 됩니다)', 'Select (or Shift-click or Ctrl-click notes)', '選択（Shift または Ctrl を押しながらノートをクリックしても選べます）', '选择（也可按住 Shift 或 Ctrl 点击笔记）', 'Seleccionar (o haz clic con Mayús o Ctrl en las notas)'],
+  selectTip: ['선택 (Ctrl 클릭으로 하나씩, Shift 클릭으로 사이의 노트까지 한 번에)', 'Select (Ctrl-click for one note at a time, Shift-click for every note in between)', '選択（Ctrl クリックで 1 件ずつ、Shift クリックで間のノートもまとめて）', '选择（按住 Ctrl 点击逐个选择，按住 Shift 点击连同中间的笔记一起选择）', 'Seleccionar (Ctrl+clic para una nota cada vez, Mayús+clic para todas las que hay entre medias)'],
   delete: ['삭제', 'Delete', '削除', '删除', 'Eliminar'],
   restore: ['복구', 'Restore', '復元', '恢复', 'Restaurar'],
   copy: ['복사', 'Copy', 'コピー', '复制', 'Copiar'],

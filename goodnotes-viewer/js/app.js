@@ -1854,6 +1854,11 @@ function libActions() {
 // ---------------------------------------------------------------------- selection mode (선택)
 let selecting = false;
 const selected = new Set();
+// Shift-click selects every note from the anchor (the note last picked on its own) to the one
+// clicked; rangeBase is what was selected before that run of Shift-clicks (they replace each
+// other's range, as in a file manager).
+let selAnchor = null;
+let rangeBase = null;
 const IS_MAC = /Mac/.test(navigator.platform || '') && !/iPhone|iPad/.test(navigator.userAgent);
 
 /** Where the selection count is said to screen readers (in place before anything is said). */
@@ -1877,6 +1882,8 @@ function setSelecting(on, firstId) {
   selecting = on;
   selected.clear();
   if (on && firstId) selected.add(firstId);
+  selAnchor = on && firstId ? firstId : null;
+  rangeBase = null;
   document.body.classList.toggle('selecting', on);
   render({ keepScroll: true });
   renderSelbar();
@@ -1888,6 +1895,27 @@ function setSelecting(on, firstId) {
 
 function toggleSelected(id) {
   if (selected.has(id)) selected.delete(id); else selected.add(id);
+  selAnchor = id;
+  rangeBase = null;
+  markSelected();
+  renderSelbar();
+}
+
+/** The notes that can be selected here, in the order shown (not the shelves at the top). */
+function selectableIds() {
+  return $$('.item.doc', main).filter((el) => !el.closest('[data-variant]')).map((el) => el.dataset.id);
+}
+
+/** Shift-click: every note from the anchor to this one. */
+function selectRange(id) {
+  const ids = selectableIds();
+  const a = selAnchor == null ? -1 : ids.indexOf(selAnchor);
+  const b = ids.indexOf(id);
+  if (a < 0 || b < 0) { toggleSelected(id); return; } // no anchor in view: this one starts it
+  if (!rangeBase) rangeBase = new Set(selected);
+  selected.clear();
+  rangeBase.forEach((x) => selected.add(x));
+  for (let k = Math.min(a, b); k <= Math.max(a, b); k++) selected.add(ids[k]);
   markSelected();
   renderSelbar();
 }
@@ -1936,6 +1964,8 @@ function onSelbarClick(e) {
     const all = selected.size === ids.length;
     selected.clear();
     if (!all) ids.forEach((id) => selected.add(id));
+    selAnchor = null;
+    rangeBase = null;
     markSelected();
     renderSelbar();
   } else if (act === 'fav') {
@@ -3320,7 +3350,7 @@ document.addEventListener('click', (e) => {
 document.addEventListener('pointerdown', () => { suppressClick = false; }, true);
 document.addEventListener('click', (e) => {
   // Keyboard and mouse (web, Chromebook): Shift- (or Ctrl-/⌘-) click a note to select it, as a
-  // long-press does; more such clicks add or remove notes.
+  // long-press does. Then Ctrl/⌘-click adds or removes one note, Shift-click a whole run of them.
   const modClick = e.shiftKey || e.metaKey || (e.ctrlKey && !IS_MAC);
   if (modClick && main.contains(e.target) && currentRoute && currentRoute.tab === 'docs' && !e.target.closest('[data-menu]')) {
     const item = e.target.closest('.item.doc');
@@ -3328,7 +3358,10 @@ document.addEventListener('click', (e) => {
     // a note clicked there opens as usual)
     if (item && !item.closest('[data-variant]')) {
       e.preventDefault();
-      if (selecting) toggleSelected(item.dataset.id); else setSelecting(true, item.dataset.id);
+      // Shift: everything from the note picked before to this one; Ctrl/⌘: this one on its own.
+      if (!selecting) setSelecting(true, item.dataset.id);
+      else if (e.shiftKey) selectRange(item.dataset.id);
+      else toggleSelected(item.dataset.id);
       return;
     }
   }
