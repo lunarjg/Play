@@ -3817,6 +3817,10 @@ document.addEventListener('keydown', (e) => {
     e.preventDefault(); // (no scrolling)
     // once per press, not again while held; with Shift, a whole run as Shift+Enter does
     if (!e.repeat) { if (e.shiftKey) selectRange(e.target.closest('.item.doc').dataset.id); else e.target.click(); }
+  } else if (e.key === ' ' && e.shiftKey && !selecting && !e.repeat && currentRoute && currentRoute.tab === 'docs' && e.target.matches
+    && e.target.matches('.item.doc .thumb') && main.contains(e.target) && !e.target.closest('[data-variant]')) {
+    e.preventDefault(); // Shift+Space starts selecting, as Shift+Enter and Shift-click do
+    setSelecting(true, e.target.closest('.item.doc').dataset.id);
   }
 });
 
