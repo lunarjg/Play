@@ -548,18 +548,37 @@ Con teclado, haz clic con Mayús (o Ctrl) en las notas para seleccionar varias a
 1.28.2 업데이트:
 ```
 <ko-KR>
-서재에서 Ctrl을 누른 채 클릭하면 노트를 하나씩, Shift를 누른 채 클릭하면 앞서 고른 노트부터 사이의 노트까지 한 번에 선택합니다.
+서재에서 Ctrl을 누른 채 클릭하면 노트를 하나씩, Shift를 누른 채 클릭하면 앞서 고른 노트부터 클릭한 노트까지 한 번에 선택합니다.
 </ko-KR>
 <en-US>
 In the library, Ctrl-click selects notes one at a time, and Shift-click selects every note between the one picked before and the one you click.
 </en-US>
 <ja-JP>
-ライブラリで Ctrl を押しながらクリックすると 1 件ずつ、Shift を押しながらクリックすると前に選んだノートとの間のノートをまとめて選択します。
+本棚で Ctrl を押しながらクリックすると 1 件ずつ、Shift を押しながらクリックすると前に選んだノートとの間のノートをまとめて選択します。
 </ja-JP>
 <zh-CN>
 在书库中按住 Ctrl 点击可逐个选择笔记，按住 Shift 点击可选中与上一个所选笔记之间的所有笔记。
 </zh-CN>
 <es-ES>
 En la biblioteca, Ctrl+clic selecciona notas de una en una y Mayús+clic selecciona todas las notas entre la elegida antes y la que pulses.
+</es-ES>
+```
+
+1.28.1을 올리지 않고 1.28.2를 올릴 때(합친 노트):
+```
+<ko-KR>
+키보드가 있으면 서재에서 Ctrl을 누른 채 노트를 클릭해 하나씩, Shift를 누른 채 클릭해 앞서 고른 노트부터 클릭한 노트까지 한 번에 선택할 수 있습니다.
+</ko-KR>
+<en-US>
+With a keyboard, Ctrl-click notes in the library to select them one at a time, or Shift-click to select every note from the one picked before to the one you click.
+</en-US>
+<ja-JP>
+キーボードがあれば、本棚で Ctrl を押しながらノートをクリックすると 1 件ずつ、Shift を押しながらクリックすると前に選んだノートからクリックしたノートまでまとめて選択できます。
+</ja-JP>
+<zh-CN>
+使用键盘时，在书库中按住 Ctrl 点击笔记可逐个选择，按住 Shift 点击可一次选中从上一个所选笔记到所点笔记的全部笔记。
+</zh-CN>
+<es-ES>
+Con teclado, en la biblioteca, Ctrl+clic selecciona notas de una en una y Mayús+clic selecciona todas las notas desde la elegida antes hasta la que pulses.
 </es-ES>
 ```
