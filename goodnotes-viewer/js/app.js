@@ -1657,7 +1657,7 @@ function onRoute() {
   const r = parseRoute();
   if (homeAfterBack) {
     homeAfterBack = false;
-    if (!r.doc && !(r.tab === 'docs' && r.folder === ROOT)) { go('#/docs', { replace: true }); return; }
+    if (r.doc || !(r.tab === 'docs' && r.folder === ROOT)) { go('#/docs', { replace: true }); return; }
   }
   activeTab = r.doc || null;
   if (r.preview) {
@@ -3859,14 +3859,17 @@ async function addPreview() {
       toast(e && e.name === 'QuotaExceededError' ? t('storageFull') : t('shareFailed', { name: p.name }), { duration: 6000 });
       return;
     }
-    if (!stored || preview !== p) return; // dismissed (same name), or another file opened meanwhile
+    if (!stored) return; // dismissed (same name)
     updateDocState(stored.id, { lastPage: page });
+    if (preview !== p) { // another file opened meanwhile: it stays; this one is in the library
+      toast(stored.replaced ? t('sameNameUpdated') : t('addedToLibrary'), { action: t('open'), onAction: () => openFromApp(stored.id) });
+      return;
+    }
     preview = null;
     // (keyboard and screen reader users stay in the note: the button they used goes away)
     if (viewer.root.contains(document.activeElement)) setTimeout(() => { const m = $('.vbar [data-act="menu"]', viewer.root); if (m && viewer.isOpen) m.focus({ preventScroll: true }); }, 800);
     toast(stored.replaced ? t('sameNameUpdated') : t('addedToLibrary'));
-    if (stored.replaced && viewer.isOpen && viewer.meta && viewer.meta.id === stored.id) reloadOpenDoc();
-    else go(`#/doc/${encodeURIComponent(stored.id)}`, { replace: true });
+    go(`#/doc/${encodeURIComponent(stored.id)}`, { replace: true });
   } finally {
     adding = false;
   }

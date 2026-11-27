@@ -133,7 +133,14 @@ export class Viewer {
     this.pages = sizes.map((s, i) => ({ i, ...s, el: null, canvas: null, scale: 0, links: false }));
     this.maxRatio = Math.min(4, Math.max(...sizes.map((s) => s.h / s.w)));
     this.buildPages();
-    if (meta.preview) { this.inkPages = {}; this.inkLost = []; this.inkLoading = null; } // (nothing kept for a preview)
+    if (meta.preview) { // (nothing kept for a preview: no writing, nothing to save)
+      this.inkPages = null;
+      this.inkLost = [];
+      this.inkLoading = null;
+      this.inkRev = this.inkSavedRev = 0;
+      this.inkUndo = [];
+      this.inkRedo = [];
+    }
     else this.inkLoading = this.loadInkFor(meta, gen);
     this.zoom = 1;
     this.layout();
@@ -2195,6 +2202,7 @@ export class Viewer {
   flushInk({ now = false } = {}) {
     clearTimeout(this.inkTimer);
     this.inkTimer = 0;
+    if (this.meta && this.meta.preview) return this.inkSaving || Promise.resolve(true);
     const id = this.meta && this.meta.id;
     if (!id || !this.inkPages) return this.inkSaving || Promise.resolve();
     const snap = () => {
@@ -2206,14 +2214,16 @@ export class Viewer {
     // copy at once whenever this note's writing changed since it was opened.
     const lost = (this.inkLost || []).slice();
     const gen = this.inkGen;
-    if (now && this.inkRev > 0) journalInk(id, snap(), lost, nextToken(), gen);
+    // (nothing changed since the last finished save, and none under way: nothing to keep)
+    if (now && this.inkRev > 0 && (this.inkRev !== this.inkSavedRev || this.inkInFlight > 0)) journalInk(id, snap(), lost, nextToken(), gen);
     if (this.inkRev === this.inkSavedRev) return this.inkSaving || Promise.resolve(true);
     const snapshot = snap();
     const token = nextToken();
     this.inkSavedRev = this.inkRev;
     const prev = this.inkSaving || Promise.resolve();
     // Resolves to whether it was saved (not after "delete all writing", not on a failure).
-    this.inkSaving = prev.catch(() => {}).then(() => saveInk(id, snapshot, lost, token, gen)).catch((err) => {
+    this.inkInFlight = (this.inkInFlight || 0) + 1;
+    this.inkSaving = prev.catch(() => {}).then(() => saveInk(id, snapshot, lost, token, gen)).finally(() => { this.inkInFlight--; }).catch((err) => {
       console.warn('ink save failed', err);
       this.inkSavedRev = -1; // tried again with the next change or when leaving the note
       toast(t('inkSaveFailed'), { duration: 6000 });
