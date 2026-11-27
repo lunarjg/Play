@@ -658,6 +658,7 @@ button.glist-row:active, a.glist-row:active, label.glist-row:active { background
   border-radius: 999px; background: var(--accent-fill); color: #fff; font-size: 15px; font-weight: 600;
 }
 .vpreview-add .ic { width: 18px; height: 18px; }
+.vpreview-add:disabled { opacity: .55; }
 .viewer.bars-hidden .vpreview { transform: translateY(calc(100% + 110px)); opacity: 0; pointer-events: none; }
 .vpreview { transition: transform .2s ease, opacity .2s; }
 .viewer.previewing .vdock [data-act="ink"] { display: none; }

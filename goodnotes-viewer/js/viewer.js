@@ -89,6 +89,7 @@ export class Viewer {
     this.root.classList.toggle('previewing', !!meta.preview);
     if (this.previewBar) {
       this.previewBar.hidden = !meta.preview;
+      this.setPreviewReady(false); // (adding waits until the file has opened)
       const say = $('.vpreview-text', this.previewBar);
       if (meta.preview && say) { // (said again after the loading messages, so screen readers hear it)
         say.textContent = '';
@@ -213,6 +214,12 @@ export class Viewer {
     const added = await this.open(meta, blob, { page });
     this.scroller.scrollTop = scrollFrac * this.sizer.offsetHeight;
     return added;
+  }
+
+  /** The previewed file has opened: it can be added. */
+  setPreviewReady(on) {
+    const b = this.previewBar && $('.vpreview-add', this.previewBar);
+    if (b) b.disabled = !on;
   }
 
   close() {

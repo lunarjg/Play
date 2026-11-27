@@ -3188,13 +3188,14 @@ async function prepareDoc(file) {
 }
 
 /** Keep a prepared document in the library (this phone's notes). The note's id, or null if dismissed. */
-async function storeDoc({ pdf, name, fmt }) {
+async function storeDoc({ pdf, name, fmt }, { stillWanted = () => true } = {}) {
   let modifiedTime = new Date(pdf.lastModified || Date.now()).toISOString();
   // The same note again (e.g. a report re-exported after editing): offer to update it in place,
   // which keeps its reading position, bookmarks and tab.
   const same = Object.values(localFiles.get()).find((x) => x.name.toLowerCase() === name.toLowerCase());
   const choice = same ? await askSameName(same.name) : 'keep';
   if (choice === 'skip') return null; // dismissed: import nothing (not a silent duplicate)
+  if (!stillWanted()) return null; // (a preview that failed to open while the question was up)
   const replace = choice === 'replace';
   const id = replace ? same.id : 'local:' + Math.random().toString(36).slice(2, 10);
   if (replace && modifiedTime <= same.modifiedTime) modifiedTime = new Date().toISOString(); // still a newer version
@@ -3203,7 +3204,13 @@ async function storeDoc({ pdf, name, fmt }) {
   const all = localFiles.get();
   all[id] = { id, name: replace ? same.name : name, modifiedTime, size: pdf.size };
   if (fmt) all[id].fmt = fmt; else delete all[id].fmt;
-  localFiles.set(all);
+  if (!localFiles.set(all)) {
+    // The library list couldn't be written (storage full): no half-added note left behind.
+    if (!replace) await cache.remove(id).catch(() => {});
+    const err = new Error('storage full');
+    err.name = 'QuotaExceededError';
+    throw err;
+  }
   return { id, replaced: replace };
 }
 
@@ -3265,9 +3272,9 @@ function askSameName(name) {
 // ====================================================================== viewer glue
 const viewer = new Viewer($('#viewer'), {
   onBack: () => closeViewer(),
-  onAddPreview: () => addPreview(),
+  onAddPreview: () => addPreview(viewer.meta && viewer.meta.id),
   onMenu: (meta) => {
-    if (meta.preview) return [{ label: t('addToLibrary'), icon: 'plus', onClick: () => addPreview() }];
+    if (meta.preview) return [{ label: t('addToLibrary'), icon: 'plus', onClick: () => addPreview(meta.id) }];
     const st = docState(meta.id);
     const items = [
       { label: st.fav ? t('removeFav') : t('addFav'), icon: st.fav ? 'star' : 'starFill', onClick: () => toggleFav(meta.id) },
@@ -3759,7 +3766,7 @@ async function importShares() {
   let shares = [];
   try { shares = JSON.parse(NATIVE.takeShares()); } catch { return; }
   const files = [];
-  let opened = null; // the file opened with Note Viewer ("Open with"), the last one if several
+  const opened = []; // files opened with Note Viewer ("Open with"): the last readable one is shown
   for (const sh of shares) {
     try {
       const res = await fetch(sh.url);
@@ -3767,20 +3774,22 @@ async function importShares() {
       const blob = await res.blob();
       // (the type the other app gave, if any; importFiles looks at the bytes as well)
       const file = new File([blob], sh.name, { type: typeof sh.type === 'string' ? sh.type : '', lastModified: Date.now() });
-      if (sh.view === true) opened = file; else files.push(file);
+      if (sh.view === true) opened.push(file); else files.push(file);
     } catch (e) {
       toast(t('shareFailed', { name: sh.name }));
     }
     NATIVE.doneShare(sh.index);
   }
   // Shared to the app: added now. Opened with Note Viewer: read first, added only if asked.
-  if (opened) {
+  if (opened.length) {
     if (files.length) await importSharedFiles(files, { open: false });
-    try {
-      await openPreview(opened);
-    } catch (e) {
-      console.error(e);
-      toast(e && e.convert ? e.message : t('shareFailed', { name: opened.name }), { duration: 6000 });
+    for (let k = opened.length - 1; k >= 0; k--) { // (an unreadable one: the one opened before it)
+      try {
+        if (await openPreview(opened[k], { quiet: k > 0 })) break;
+      } catch (e) {
+        console.error(e);
+        if (k === 0) toast(e && e.convert ? e.message : t('shareFailed', { name: opened[k].name }), { duration: 6000 });
+      }
     }
     return;
   }
@@ -3799,12 +3808,13 @@ async function importSharedFiles(files, { open = true } = {}) {
 
 // ====================================================================== preview (a file opened from another app)
 
-async function openPreview(file) {
+/** Whether the file could be read (and is shown, or offered when the reader went elsewhere). */
+async function openPreview(file, { quiet = false } = {}) {
   const startedAt = location.hash;
   const doc = await prepareDoc(file);
   if (!doc || doc.oldHwp != null) {
-    toast(doc ? t('oldHwp3', { name: doc.oldHwp }) : t('onlyPdf'), { duration: 6000 });
-    return;
+    if (!quiet) toast(doc ? t('oldHwp3', { name: doc.oldHwp }) : t('onlyPdf'), { duration: 6000 });
+    return false;
   }
   const meta = {
     id: 'preview:' + Math.random().toString(36).slice(2, 10),
@@ -3825,10 +3835,11 @@ async function openPreview(file) {
   // A long conversion: the reader went on elsewhere meanwhile; offer it rather than pulling them away.
   if (doc.fmt && location.hash !== startedAt) {
     toast(t('previewReady', { name: doc.name }), { action: t('open'), onAction: show, duration: 10000 });
-    return;
+    return true;
   }
   if (doc.fmt) toast(t('previewConverted'), { duration: 3000 });
   show();
+  return true;
 }
 
 async function showPreview() {
@@ -3837,23 +3848,27 @@ async function showPreview() {
   viewer.prepare(p.meta);
   try {
     await viewer.open(p.meta, p.pdf);
+    if (viewer.meta && viewer.meta.id === p.meta.id && viewer.doc) { p.ready = true; viewer.setPreviewReady(true); }
   } catch (e) {
     console.error(e);
+    p.failed = true; // (a same-name question still up for it adds nothing)
     if (preview === p) { preview = null; toast(t('shareFailed', { name: p.name }), { duration: 6000 }); closeViewer(); }
   }
 }
 
 /** "Add to Note Viewer": the previewed file joins the library and opens there, on the same page. */
 let adding = false;
-async function addPreview() {
+async function addPreview(id) {
   const p = preview;
-  if (!p || adding) return;
+  // (only the preview the button or menu belongs to, once it has opened: a stale menu or a file
+  // still loading — or one that can't be read — adds nothing)
+  if (!p || adding || p.meta.id !== id || !p.ready || p.failed) return;
   adding = true;
   try {
     const page = viewer.meta && viewer.meta.id === p.meta.id && viewer.current >= 0 ? viewer.current + 1 : 1;
     let stored;
     try {
-      stored = await storeDoc(p);
+      stored = await storeDoc(p, { stillWanted: () => p.ready && !p.failed });
     } catch (e) {
       console.error(e);
       toast(e && e.name === 'QuotaExceededError' ? t('storageFull') : t('shareFailed', { name: p.name }), { duration: 6000 });
