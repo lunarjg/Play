@@ -27,10 +27,12 @@ const PEN_NAMES = { k: 'colorBlack', b: 'colorBlue', r: 'colorRed', g: 'colorGre
 const HL_NAMES = { y: 'colorYellow', g: 'colorGreen', p: 'colorPink', b: 'colorBlue' };
 
 export class Viewer {
-  constructor(root, { onBack, onMenu }) {
+  constructor(root, { onBack, onMenu, onAddPreview }) {
     this.root = root;
     this.onBack = onBack;
     this.onMenu = onMenu;
+    this.onAddPreview = onAddPreview;
+    this.previewBar = $('.vpreview', root);
     this.scroller = $('.scroller', root);
     this.sizer = $('.sizer', root);
     this.pagesEl = $('.pages', root);
@@ -79,6 +81,9 @@ export class Viewer {
     this.cover(true);
     $('.vtitle-text', this.root).textContent = meta.name;
     this.subtitle.textContent = '';
+    // A file opened from another app, not in the library yet: offer to add it.
+    this.root.classList.toggle('previewing', !!meta.preview);
+    if (this.previewBar) this.previewBar.hidden = !meta.preview;
     this.applyPageColor();
     this.updateBookmarkButton();
     this.showLoading(t('loading'));
@@ -117,7 +122,8 @@ export class Viewer {
     this.pages = sizes.map((s, i) => ({ i, ...s, el: null, canvas: null, scale: 0, links: false }));
     this.maxRatio = Math.min(4, Math.max(...sizes.map((s) => s.h / s.w)));
     this.buildPages();
-    this.inkLoading = this.loadInkFor(meta, gen);
+    if (meta.preview) { this.inkPages = {}; this.inkLost = []; this.inkLoading = null; } // (nothing kept for a preview)
+    else this.inkLoading = this.loadInkFor(meta, gen);
     this.zoom = 1;
     this.layout();
     this.loading.hidden = true;
@@ -132,6 +138,7 @@ export class Viewer {
     this.update();
     this.updateScrub();
     if (quick) this.measurePages(doc, gen, sizeOf);
+    if (meta.preview) return 0; // a file opened from another app: nothing about it is stored
     this.loadChanged(meta);
     this.diffPages(meta, gen);
     // A newer version with more pages than last time: offer to jump to the new ones.
@@ -192,6 +199,8 @@ export class Viewer {
 
   close() {
     this.setInking(false);
+    this.root.classList.remove('previewing');
+    if (this.previewBar) this.previewBar.hidden = true;
     this.gen++;
     if (this.barsHidden) this.setBarsHidden(false);
     this.closeSearch();
@@ -278,6 +287,7 @@ export class Viewer {
 
   saveState() {
     // Only for the document actually on screen (not while a different note is still loading).
+    if (this.meta && this.meta.preview) return;
     if (this.meta && this.doc && this.docId === this.meta.id && this.current >= 0) {
       updateDocState(this.meta.id, { lastPage: this.current + 1 });
     }
@@ -991,6 +1001,7 @@ export class Viewer {
   }
 
   toggleBookmark() {
+    if (this.meta && this.meta.preview) { toast(t('previewAddFirst')); return; }
     if (!this.meta || this.current < 0) return;
     const n = this.current + 1;
     const bms = new Set(docState(this.meta.id).bookmarks || []);
@@ -1490,7 +1501,7 @@ export class Viewer {
         console.warn('auto contents', e);
         return []; // shown as "none found", not remembered: a passing failure tries again
       }
-      if (items) idb.put('texts', key, { version, items }).catch(() => {});
+      if (items && !meta.preview) idb.put('texts', key, { version, items }).catch(() => {});
       return items;
     })().then((items) => {
       if (this.autoTocJob === job) this.autoTocJob = null;
@@ -1618,6 +1629,7 @@ export class Viewer {
 
   /** Recognize the pages not read yet, refreshing the results as pages come in. */
   startOcr() {
+    if (this.meta && this.meta.preview) return; // (read once it is in the library)
     if (this.ocrRunning || !this.doc || !this.meta || doneCount(this.ocr) >= this.pages.length) return;
     if (this.restricted()) return; // (its text isn't read out, by hand or otherwise)
     const gen = this.gen;
@@ -1816,6 +1828,7 @@ export class Viewer {
       else if (act === 'search-prev') this.gotoHit(this.hitIndex - 1);
       else if (act === 'ocr-enable') this.enableOcr();
       else if (act === 'ink') this.setInking(true);
+      else if (act === 'preview-add') { if (this.onAddPreview) this.onAddPreview(); }
       else if (act === 'ink-done') this.setInking(false);
       else if (act === 'ink-undo') this.inkStep(true);
       else if (act === 'ink-redo') this.inkStep(false);
@@ -1978,6 +1991,7 @@ export class Viewer {
   }
 
   setInking(on) {
+    if (on && this.meta && this.meta.preview) { toast(t('previewAddFirst')); return; }
     on = !!on && !!this.doc;
     if (on === !!this.inking) return;
     this.cancelStroke();

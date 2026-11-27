@@ -100,6 +100,9 @@ public class MainActivity extends ComponentActivity {
     private String pendingAccountCallback;
     private ValueCallback<Uri[]> fileCallback;
     private final List<Uri> sharedUris = new ArrayList<>();
+    // Same index as sharedUris: true for a file opened with "Open with" (read first, added only
+    // when asked), false for one shared to the app (added). Guarded by sharedUris.
+    private final List<Boolean> sharedViews = new ArrayList<>();
     private int insetTopCss;
     private int insetBottomCss;
     private ConnectivityManager.NetworkCallback netCallback;
@@ -656,8 +659,10 @@ public class MainActivity extends ComponentActivity {
         }
         uris.removeIf(u -> !isSafeSharedUri(u));
         if (uris.isEmpty()) return false;
+        boolean view = Intent.ACTION_VIEW.equals(action);
         synchronized (sharedUris) {
             sharedUris.addAll(uris);
+            for (int k = 0; k < uris.size(); k++) sharedViews.add(view);
         }
         return true;
     }
@@ -1051,8 +1056,10 @@ public class MainActivity extends ComponentActivity {
             // Copy the list, then ask the other apps for names without holding the lock: a slow
             // provider must not block a new share arriving on the main thread.
             List<Uri> uris;
+            List<Boolean> views;
             synchronized (sharedUris) {
                 uris = new ArrayList<>(sharedUris);
+                views = new ArrayList<>(sharedViews);
             }
             for (int i = 0; i < uris.size(); i++) {
                 Uri u = uris.get(i);
@@ -1069,6 +1076,7 @@ public class MainActivity extends ComponentActivity {
                     }
                     if (type != null) o.put("type", type); // (the page checks the file's bytes too)
                     o.put("url", ORIGIN + "/shared/" + i);
+                    o.put("view", i < views.size() && Boolean.TRUE.equals(views.get(i))); // "Open with": read first
                     arr.put(o);
                 } catch (Exception ignored) {
                     // skip
