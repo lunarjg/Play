@@ -56,7 +56,7 @@
 · 즐겨찾기, 여러 노트 선택과 삭제, 삭제한 항목 복구
 · 노트 이름 검색, PDF 본문 텍스트 검색
 · 손글씨까지 찾는 필기 검색 (베타, 휴대폰 안에서 인식)
-· 다른 앱에서 공유한 PDF 바로 열기 (같은 이름이면 새 버전으로 바꾸기)
+· 다른 앱에서 공유한 PDF는 바로 서재에 (같은 이름이면 새 버전으로 바꾸기), '노트 뷰어로 열기'로 연 파일은 먼저 미리 보기
 · Word(.docx)·한글(.hwp·.hwpx) 문서도 휴대폰 안에서 PDF로 바꿔 보기 (검색·책갈피 그대로, 글꼴·줄 나눔은 조금 다를 수 있음, 배포용 문서는 읽기만)
 · 노트 폴더 여러 개, 여러 Google 계정 함께 보기
 · GitHub 공개 저장소와 최신 릴리스의 PDF도 로그인 없이 서재에 (바뀌면 새 버전으로)
@@ -131,7 +131,7 @@ Downloaded notes open without a connection.
 · Favorites, multi-select, delete and restore
 · Search note names and PDF text
 · Handwriting search (beta, recognized on your phone)
-· Open PDFs shared from other apps (same name? update it to the new version)
+· Open PDFs shared from other apps (same name? update it to the new version); files opened with Note Viewer show as a preview first
 · Word (.docx) and Hancom Hangul (.hwp, .hwpx) documents too, turned into PDFs on your phone (search and bookmarks work as usual; fonts and line breaks may differ slightly; distribution documents are read-only)
 · Several notes folders and Google accounts together
 · PDFs from public GitHub repositories and their latest release, no sign-in (new versions appear automatically)
@@ -206,7 +206,7 @@ Cloud access is read-only; the app never modifies or deletes your files.
 · お気に入り、複数選択と削除、削除した項目の復元
 · ノート名の検索、PDF 本文テキストの検索
 · 手書きも探せる手書き検索（ベータ、端末内で認識）
-· 他のアプリから共有された PDF をそのまま開く（同じ名前なら新しい版に置き換え）
+· 他のアプリから共有された PDF をそのまま開く（同じ名前なら新しい版に置き換え）。「ノートビューアで開く」で開いたファイルはまずプレビュー
 · Word（.docx）・HWP（.hwp・.hwpx）文書もスマホ内で PDF に変換して表示（検索・しおりもそのまま。フォントや改行は少し異なる場合あり、配布用文書は閲覧のみ）
 · 複数のノートフォルダ・複数の Google アカウントをまとめて表示
 · 公開 GitHub リポジトリと最新リリースの PDF もログインなしで本棚に（更新されると新しい版に）
@@ -281,7 +281,7 @@ Cloud access is read-only; the app never modifies or deletes your files.
 · 收藏、多选与删除、恢复已删除项目
 · 搜索笔记名称和 PDF 正文文本
 · 手写搜索（测试版，在手机上识别）
-· 直接打开从其他应用分享的 PDF（同名时可替换为新版本）
+· 直接打开从其他应用分享的 PDF（同名时可替换为新版本）；用笔记查看器打开的文件先预览
 · Word（.docx）和 HWP（.hwp、.hwpx）文档也能在手机上转换为 PDF 查看（搜索、书签照常使用，字体和换行可能略有不同；分发用文档仅可阅读）
 · 同时显示多个笔记文件夹和多个 Google 账号
 · 公开 GitHub 仓库及其最新发行版中的 PDF 也能免登录加入书架（更新后自动换成新版本）
@@ -356,7 +356,7 @@ Las notas descargadas se abren sin internet.
 · Favoritos, selección múltiple, eliminar y restaurar
 · Busca por nombre de nota y en el texto de los PDF
 · Búsqueda en la escritura a mano (beta, reconocida en tu móvil)
-· Abre PDF compartidos desde otras apps (si tiene el mismo nombre, se actualiza)
+· Abre PDF compartidos desde otras apps (si tiene el mismo nombre, se actualiza); los que abras con Visor de notas se ven antes en vista previa
 · También documentos de Word (.docx) y Hancom Hangul (.hwp, .hwpx), convertidos en PDF en tu móvil (búsqueda y marcadores como siempre; las fuentes y los saltos de línea pueden variar un poco; los documentos de distribución, solo lectura)
 · Varias carpetas de notas y cuentas de Google a la vez
 · PDF de repositorios públicos de GitHub y de su última versión publicada, sin iniciar sesión (las versiones nuevas llegan solas)
