@@ -3207,7 +3207,7 @@ async function storeDoc({ pdf, name, fmt }) {
   return { id, replaced: replace };
 }
 
-async function importFiles(fileList) {
+async function importFiles(fileList, { open = true } = {}) {
   let last = null;
   let replaced = 0;
   const failed = [];
@@ -3237,6 +3237,7 @@ async function importFiles(fileList) {
   if (!last) { if (!failed.length) toast(oldHwp ? t('oldHwp3', { name: oldHwp }) : t('onlyPdf'), oldHwp ? { duration: 6000 } : undefined); return; }
   if (!failed.length) toast(replaced ? t('sameNameUpdated') : t('imported'));
   if (replaced && viewer.isOpen && viewer.meta && viewer.meta.id === last) reloadOpenDoc();
+  else if (!open) return; // (a file opened with Note Viewer comes next, as a preview)
   else if (location.hash !== startedAt) {
     // The user went on elsewhere while a document was being converted: don't pull them away.
     if (!failed.length) toast(t('imported'), { action: t('open'), onAction: () => openFromApp(last) });
@@ -3758,31 +3759,38 @@ async function importShares() {
   let shares = [];
   try { shares = JSON.parse(NATIVE.takeShares()); } catch { return; }
   const files = [];
+  let opened = null; // the file opened with Note Viewer ("Open with"), the last one if several
   for (const sh of shares) {
     try {
       const res = await fetch(sh.url);
       if (!res.ok) throw new Error(res.status);
       const blob = await res.blob();
       // (the type the other app gave, if any; importFiles looks at the bytes as well)
-      files.push(new File([blob], sh.name, { type: typeof sh.type === 'string' ? sh.type : '', lastModified: Date.now() }));
+      const file = new File([blob], sh.name, { type: typeof sh.type === 'string' ? sh.type : '', lastModified: Date.now() });
+      if (sh.view === true) opened = file; else files.push(file);
     } catch (e) {
       toast(t('shareFailed', { name: sh.name }));
     }
     NATIVE.doneShare(sh.index);
   }
-  if (!files.length) return;
-  // One file opened with "Open with" (not a share): read it first; it is added only if asked.
-  if (files.length === 1 && shares.length === 1 && shares[0].view === true) {
+  // Shared to the app: added now. Opened with Note Viewer: read first, added only if asked.
+  if (opened) {
+    if (files.length) await importSharedFiles(files, { open: false });
     try {
-      await openPreview(files[0]);
+      await openPreview(opened);
     } catch (e) {
       console.error(e);
-      toast(e && e.convert ? e.message : t('shareFailed', { name: files[0].name }), { duration: 6000 });
+      toast(e && e.convert ? e.message : t('shareFailed', { name: opened.name }), { duration: 6000 });
     }
     return;
   }
+  if (!files.length) return;
+  await importSharedFiles(files);
+}
+
+async function importSharedFiles(files, { open = true } = {}) {
   try {
-    await importFiles(files);
+    await importFiles(files, { open });
   } catch (e) {
     console.error(e);
     toast(e && e.name === 'QuotaExceededError' ? t('storageFull') : t('shareFailed', { name: joinList(files.map((f) => f.name)) }));
@@ -3792,6 +3800,7 @@ async function importShares() {
 // ====================================================================== preview (a file opened from another app)
 
 async function openPreview(file) {
+  const startedAt = location.hash;
   const doc = await prepareDoc(file);
   if (!doc || doc.oldHwp != null) {
     toast(doc ? t('oldHwp3', { name: doc.oldHwp }) : t('onlyPdf'), { duration: 6000 });
@@ -3805,10 +3814,21 @@ async function openPreview(file) {
     preview: true,
   };
   if (doc.fmt) meta.fmt = doc.fmt;
-  preview = { ...doc, meta };
+  const entry = { ...doc, meta };
+  // (set only when shown: leaving for another screen in between clears `preview`)
+  const show = () => {
+    preview = entry;
+    if (parseRoute().preview) showPreview(); // (in place of the file shown before)
+    else if (viewer.isOpen) go('#/preview', { replace: true }); // in place of the open note, like a tab
+    else { openedFromApp = true; go('#/preview'); } // a step from the library: Back returns to it
+  };
+  // A long conversion: the reader went on elsewhere meanwhile; offer it rather than pulling them away.
+  if (doc.fmt && location.hash !== startedAt) {
+    toast(t('previewReady', { name: doc.name }), { action: t('open'), onAction: show, duration: 10000 });
+    return;
+  }
   if (doc.fmt) toast(t('previewConverted'), { duration: 3000 });
-  // (already on the preview of another file: show this one in its place)
-  if (parseRoute().preview) showPreview(); else go('#/preview');
+  show();
 }
 
 async function showPreview() {
@@ -3842,6 +3862,8 @@ async function addPreview() {
     if (!stored || preview !== p) return; // dismissed (same name), or another file opened meanwhile
     updateDocState(stored.id, { lastPage: page });
     preview = null;
+    // (keyboard and screen reader users stay in the note: the button they used goes away)
+    if (viewer.root.contains(document.activeElement)) setTimeout(() => { const m = $('.vbar [data-act="menu"]', viewer.root); if (m && viewer.isOpen) m.focus({ preventScroll: true }); }, 800);
     toast(stored.replaced ? t('sameNameUpdated') : t('addedToLibrary'));
     if (stored.replaced && viewer.isOpen && viewer.meta && viewer.meta.id === stored.id) reloadOpenDoc();
     else go(`#/doc/${encodeURIComponent(stored.id)}`, { replace: true });
@@ -3878,7 +3900,7 @@ function renderTabs() {
   document.body.classList.toggle('has-tabs', shown.length > 0);
   tabstrip.hidden = !shown.length;
   if (!shown.length) { tabstrip.innerHTML = ''; return; }
-  const inLibrary = !activeTab;
+  const inLibrary = !activeTab && !parseRoute().preview;
   tabstrip.innerHTML = `
     <button class="tab-home ${inLibrary ? 'on' : ''}" data-tab-home aria-label="${t('home')}">${icon('home')}</button>
     <div class="tabs-scroll" role="tablist">${shown.map(([id, f]) => `

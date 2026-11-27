@@ -586,13 +586,13 @@ Con teclado, en la biblioteca, Ctrl+clic selecciona notas de una en una y Mayús
 1.29.0 업데이트:
 ```
 <ko-KR>
-다른 앱에서 PDF·문서를 노트 뷰어로 열면 바로 서재에 넣지 않고 먼저 미리 봅니다. 계속 두고 볼 파일은 아래의 '노트 뷰어에 추가'를 누르세요.
+다른 앱에서 PDF나 문서를 노트 뷰어로 열면 서재에 바로 넣지 않고 미리 보기로 엽니다. 계속 둘 파일은 화면 아래의 ‘노트 뷰어에 추가’를 누르세요.
 </ko-KR>
 <en-US>
-A PDF or document opened in Note Viewer from another app now opens as a preview instead of going straight into your library. Tap "Add to Note Viewer" to keep it.
+PDFs and documents you open in Note Viewer from another app now open as a preview instead of going straight into your library. Tap “Add to Note Viewer” to keep one.
 </en-US>
 <ja-JP>
-ほかのアプリから PDF や文書をノートビューアで開くと、すぐ本棚に入れずにまずプレビューします。残しておくファイルは下の「ノートビューアに追加」を押してください。
+ほかのアプリから PDF や文書をノートビューアで開くと、すぐ本棚に入れずにまずプレビューで表示します。残しておくファイルは画面下の「ノートビューアに追加」を押してください。
 </ja-JP>
 <zh-CN>
 从其他应用用笔记查看器打开 PDF 或文档时，不再直接加入书架，而是先预览。要保留文件，请点按下方的“添加到笔记查看器”。

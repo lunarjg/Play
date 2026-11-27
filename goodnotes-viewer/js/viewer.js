@@ -33,6 +33,10 @@ export class Viewer {
     this.onMenu = onMenu;
     this.onAddPreview = onAddPreview;
     this.previewBar = $('.vpreview', root);
+    // (its height, for the toast to keep clear of it)
+    if (this.previewBar && window.ResizeObserver) {
+      new ResizeObserver(() => document.documentElement.style.setProperty('--vpreview-h', this.previewBar.offsetHeight + 'px')).observe(this.previewBar);
+    }
     this.scroller = $('.scroller', root);
     this.sizer = $('.sizer', root);
     this.pagesEl = $('.pages', root);
@@ -83,7 +87,14 @@ export class Viewer {
     this.subtitle.textContent = '';
     // A file opened from another app, not in the library yet: offer to add it.
     this.root.classList.toggle('previewing', !!meta.preview);
-    if (this.previewBar) this.previewBar.hidden = !meta.preview;
+    if (this.previewBar) {
+      this.previewBar.hidden = !meta.preview;
+      const say = $('.vpreview-text', this.previewBar);
+      if (meta.preview && say) { // (said again after the loading messages, so screen readers hear it)
+        say.textContent = '';
+        setTimeout(() => { if (this.meta === meta) say.textContent = t('previewNote'); }, 400);
+      }
+    }
     this.applyPageColor();
     this.updateBookmarkButton();
     this.showLoading(t('loading'));
@@ -1051,7 +1062,7 @@ export class Viewer {
 
   /** The bars, the pages and the page slider under the sheet: out of reach for Tab while it is open. */
   underSheet(on) {
-    for (const el of $$('.vbar, .scroller, .vdock', this.root)) el.inert = on;
+    for (const el of $$('.vbar, .scroller, .vdock, .vpreview', this.root)) el.inert = on;
   }
 
   closeSheet() {
@@ -1079,7 +1090,7 @@ export class Viewer {
     const all = this.pages.map((p) => p.i + 1);
     const nums = tab === 'bookmarks' ? (docState(this.meta.id).bookmarks || []).filter((n) => n <= this.pages.length) : all;
     if (!nums.length) {
-      body.innerHTML = `<div class="empty small"><span data-icon="bookmark"></span><b>${t('noBookmarksTitle')}</b><p>${t('noBookmarksText')}</p></div>`;
+      body.innerHTML = `<div class="empty small"><span data-icon="bookmark"></span><b>${t('noBookmarksTitle')}</b><p>${t(this.meta && this.meta.preview ? 'previewAddFirst' : 'noBookmarksText')}</p></div>`;
       hydrateIcons(body);
       return;
     }
@@ -1609,13 +1620,14 @@ export class Viewer {
       return;
     }
     const n = this.pages.length;
-    const done = doneCount(this.ocr);
+    const done = this.meta && this.meta.preview ? n : doneCount(this.ocr); // (a preview's handwriting isn't read)
     let status = '';
     if (ocrOn() && done < n && this.ocrError) status = `<div class="sr-ocr" role="status">${esc(t('ocrFailed'))}</div>`;
     else if (ocrOn() && done < n) status = `<div class="sr-ocr" role="status"><div class="spinner sm"></div>${esc(this.ocrWaiting ? t('ocrPreparing') : t('ocrProgress', { i: done, n }))}</div>`;
     else if (!ocrOn() && ocrSupported()) status = `<button class="sr-ocr on" data-act="ocr-enable">${icon('pen')}<span>${esc(t('ocrEnable'))}</span></button>`;
+    if (this.meta && this.meta.preview) status = ocrSupported() ? `<div class="sr-ocr">${esc(t('previewOcrLater'))}</div>` : '';
     if (!hits.length) {
-      this.searchResults.innerHTML = `<div class="sr-empty">${t('noResults', { q: esc(q) })}${ocrOn() ? '' : `<small>${t('handwritingNote')}</small>`}</div>${status}`;
+      this.searchResults.innerHTML = `<div class="sr-empty">${t('noResults', { q: esc(q) })}${ocrOn() || (this.meta && this.meta.preview) ? '' : `<small>${t('handwritingNote')}</small>`}</div>${status}`;
       return;
     }
     const line = (s) => esc(s.replace(/\s+/g, ' '));
@@ -1869,13 +1881,15 @@ export class Viewer {
   openMenu() {
     if (!this.meta) return;
     const extra = this.onMenu ? this.onMenu(this.meta) : [];
+    const pv = !!this.meta.preview;
     actionSheet({
       title: this.meta.name,
       subtitle: joinList([this.pages.length ? t('menuSubtitle', { n: this.pages.length, cur: this.current + 1 }) : '', this.restricted() && t('restrictedInfo')]),
       items: [
+        ...(pv ? extra : []), // (a preview: "Add to Note Viewer" first)
         { label: t('goToPageMenu'), icon: 'page', onClick: () => this.askPage() },
         { label: t('showPageList'), icon: 'grid', onClick: () => this.openSheet('thumbs') },
-        { label: t('inkMode'), icon: 'pen', onClick: () => this.setInking(true) },
+        ...(pv ? [] : [{ label: t('inkMode'), icon: 'pen', onClick: () => this.setInking(true) }]),
         this.single
           ? { label: t('scrollView'), icon: 'docs', onClick: () => this.setMode('scroll') }
           : { label: t('singlePageView'), icon: 'page', onClick: () => this.setMode('single') },
@@ -1896,7 +1910,7 @@ export class Viewer {
           ? [{ label: t('changedMenu', { n: this.changed.size }), icon: 'page', onClick: () => this.listChanged() }]
           : []),
         { label: t('resetZoom'), icon: 'zoomFit', disabled: this.zoom === 1, onClick: () => this.resetZoom() },
-        ...extra,
+        ...(pv ? [] : extra),
         { label: t('savePdf'), icon: 'download', disabled: !this.blob, onClick: () => this.savePdf() },
         { label: t('info'), icon: 'info', onClick: () => this.showInfo() },
       ],
