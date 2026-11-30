@@ -1017,6 +1017,7 @@ async function syncCloud(k, { manual = false, force = false } = {}) {
   const acc = mod.account();
   const chosen = cloudFolders(k);
   if (!acc || !chosen.length) return;
+  if (!(await cloudOwnerReady(k))) { if (manual) toast(t('cloudSwitchFailed'), { duration: 7000 }); return; }
   if (acc.reauth) {
     if (manual) toast(reauthText(k), { action: t('reconnect'), onAction: () => connectCloud(k, { reauth: true }), duration: 8000 });
     renderStatus();
@@ -1278,6 +1279,18 @@ function cloudAccountChanged(k, before) {
   render({ keepScroll: true });
   return work;
 }
+/**
+ * The connected account's notes may show: the writing of the account before was set aside (see
+ * cloudAccountChanged). Tried again here when that failed; false while it still can't be done.
+ */
+async function cloudOwnerReady(k) {
+  const a = CLOUDS[k].account();
+  if (!a) return true;
+  const tag = ownerTag(accountKey(k, a));
+  if (cloudOwners()[k] === tag) return true;
+  await cloudAccountChanged(k, null);
+  return cloudOwners()[k] === tag;
+}
 // Signed in after the app was restarted (Android closed it while the browser was open).
 async function cloudSignedInLater(k) {
   await cloudAccountChanged(k, null);
@@ -1304,8 +1317,9 @@ async function disconnectCloud(k) {
   render({ keepScroll: true });
 }
 
-function addCloudFolder(k) {
+async function addCloudFolder(k) {
   if (!requirePro('clouds')) return;
+  if (!(await cloudOwnerReady(k))) { toast(t('cloudSwitchFailed'), { duration: 7000 }); return; }
   const mod = CLOUDS[k];
   if (cloudFolders(k).length >= MAX_CLOUD_FOLDERS) { toast(t('cloudTooMany', { n: MAX_CLOUD_FOLDERS, name: mod.label() })); return; }
   const suggestions = mod.findNoteFolders().catch(() => []);

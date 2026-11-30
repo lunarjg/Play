@@ -428,6 +428,7 @@ const M = {
   cloudKeptMsg: ["이 휴대폰에 예전에 연결했던 {name} 계정의 노트에 쓴 필기와 읽기 기록이 남아 있어요. 지금 연결한 계정({email})의 것인가요? 아니면 따로 보관해 둡니다.", "This phone still has writing and reading history from notes of a {name} account connected before. Is it from the account you just connected ({email})? If not, it is kept aside.", "このスマホには、以前接続した {name} アカウントのノートの書き込みと閲覧履歴が残っています。今接続したアカウント（{email}）のものですか？違う場合は別に保管します。", "此手机上还保留着之前连接的 {name} 账号笔记中的书写内容和阅读记录。它们属于刚连接的账号（{email}）吗？如果不是，将另行保留。", "Este teléfono aún tiene escritura e historial de lectura de notas de una cuenta de {name} conectada antes. ¿Es de la cuenta que acabas de conectar ({email})? Si no, se guarda aparte."],
   cloudKeptYes: ["이 계정의 것", "It’s from this account", "このアカウントのもの", "属于此账号", "Es de esta cuenta"],
   cloudKeptNo: ["아니요", "No", "いいえ", "不是", "No"],
+  cloudSwitchFailed: ["이전 계정의 필기를 옮기지 못해 아직 이 계정의 노트를 보여 줄 수 없어요. 잠시 후 다시 해 보세요.", "Couldn’t set aside the earlier account’s writing, so this account’s notes can’t show yet. Try again in a moment.", "以前のアカウントの書き込みを移せなかったため、このアカウントのノートはまだ表示できません。しばらくしてからもう一度お試しください。", "无法移开之前账号的书写内容，暂时无法显示此账号的笔记。请稍后再试。", "No se pudo apartar lo escrito de la cuenta anterior, así que aún no se pueden mostrar las notas de esta cuenta. Inténtalo de nuevo en un momento."],
   inkPen: ['펜', 'Pen', 'ペン', '笔', 'Bolígrafo'],
   inkHighlighter: ['형광펜', 'Highlighter', '蛍光ペン', '荧光笔', 'Resaltador'],
   inkEraser: ['지우개', 'Eraser', '消しゴム', '橡皮擦', 'Borrador'],

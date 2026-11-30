@@ -216,7 +216,15 @@ export function moveInk(from, to) {
     const pages = cleanPages(b && b.pages);
     for (const [n, e] of Object.entries(cleanPages(a.pages))) {
       const t2 = pages[n] || (pages[n] = { v: e.v, s: [] });
-      for (const st of e.s) t2.s.push(st.v == null && e.v !== t2.v && e.v != null ? { ...st, v: e.v } : st);
+      // (a move tried again after the source couldn't be deleted adds no stroke twice)
+      const have = new Set(t2.s.map((st) => JSON.stringify(st.v == null ? { ...st, v: t2.v } : st)));
+      for (const st of e.s) {
+        const moved = st.v == null && e.v !== t2.v && e.v != null ? { ...st, v: e.v } : st;
+        const key = JSON.stringify(moved.v == null ? { ...moved, v: t2.v } : moved);
+        if (have.has(key)) continue;
+        have.add(key);
+        t2.s.push(moved);
+      }
     }
     await writePages(to, pages, [...cleanLost(b && b.lost), ...cleanLost(a.lost)]);
     await writePages(from, {});
