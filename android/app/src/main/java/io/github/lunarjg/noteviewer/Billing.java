@@ -54,6 +54,8 @@ final class Billing implements PurchasesUpdatedListener {
     private final List<Runnable> waiting = new ArrayList<>();
     private final List<Runnable> failed = new ArrayList<>();
     private boolean ended;
+    /** Bumped by each purchase update: a query started before it may hold an older answer. */
+    private int updates;
 
     Billing(Context ctx, String licenseKey, Listener listener) {
         this.ctx = ctx.getApplicationContext();
@@ -105,6 +107,7 @@ final class Billing implements PurchasesUpdatedListener {
 
     void end() {
         ended = true;
+        main.removeCallbacksAndMessages(null); // (acknowledgements waiting to try again: the next start does)
         waiting.clear();
         failed.clear();
         try { client.endConnection(); } catch (Exception ignored) { /* already closed */ }
@@ -170,18 +173,24 @@ final class Billing implements PurchasesUpdatedListener {
     }
 
     private void queryOwned(boolean manual) {
+        final int at = updates;
         QueryPurchasesParams params = QueryPurchasesParams.newBuilder()
                 .setProductType(BillingClient.ProductType.INAPP).build();
         client.queryPurchasesAsync(params, (result, purchases) -> main.post(() -> {
+            if (ended) return;
             if (result.getResponseCode() != BillingClient.BillingResponseCode.OK) {
                 if (manual) listener.changed("error");
                 return; // keep what was known
             }
+            // A purchase arrived while this was asked: this answer may predate it. Ask again.
+            if (at != updates) { connect(() -> queryOwned(manual), () -> { if (manual) listener.changed("error"); }); return; }
             boolean before = sp.getBoolean("owned", false);
+            boolean pendingBefore = sp.getBoolean("pending", false);
             apply(purchases, false);
             boolean owned = sp.getBoolean("owned", false);
-            if (manual) listener.changed(owned ? "restored" : sp.getBoolean("pending", false) ? "pending" : "notOwned");
-            else if (owned != before) listener.changed("");
+            boolean pending = sp.getBoolean("pending", false);
+            if (manual) listener.changed(owned ? "restored" : pending ? "pending" : "notOwned");
+            else if (owned != before || pending != pendingBefore) listener.changed("");
         }));
     }
 
@@ -190,6 +199,7 @@ final class Billing implements PurchasesUpdatedListener {
         main.post(() -> {
             int code = result.getResponseCode();
             if (code == BillingClient.BillingResponseCode.OK && purchases != null) {
+                updates++;
                 apply(purchases, true);
             } else if (code == BillingClient.BillingResponseCode.USER_CANCELED) {
                 listener.changed("canceled");
@@ -226,11 +236,25 @@ final class Billing implements PurchasesUpdatedListener {
         if (update) listener.changed(owned ? (wasOwned ? "" : "bought") : pending ? "pending" : "error");
     }
 
-    /** Google Play wants each purchase acknowledged within three days, or it is refunded. */
+    /**
+     * Google Play wants each purchase acknowledged within three days, or it is refunded. A failure
+     * is tried again here (after 10 s, 1 min, 5 min) and at every query (each time the app comes
+     * to the front, the purchase is still unacknowledged until Google Play has it).
+     */
     private void acknowledge(Purchase p) {
-        AcknowledgePurchaseParams params = AcknowledgePurchaseParams.newBuilder()
-                .setPurchaseToken(p.getPurchaseToken()).build();
-        client.acknowledgePurchase(params, r -> { /* tried again at the next query if it failed */ });
+        acknowledge(p.getPurchaseToken(), 0);
+    }
+
+    private static final long[] ACK_RETRY_MS = {10_000, 60_000, 300_000};
+
+    private void acknowledge(String token, int attempt) {
+        if (ended) return;
+        AcknowledgePurchaseParams params = AcknowledgePurchaseParams.newBuilder().setPurchaseToken(token).build();
+        client.acknowledgePurchase(params, r -> main.post(() -> {
+            int code = r.getResponseCode();
+            if (ended || code == BillingClient.BillingResponseCode.OK || attempt >= ACK_RETRY_MS.length) return;
+            main.postDelayed(() -> connect(() -> acknowledge(token, attempt + 1), () -> { }), ACK_RETRY_MS[attempt]);
+        }));
     }
 
     /** Signed by Google Play with this app's license key (Play Console → Monetization setup). */

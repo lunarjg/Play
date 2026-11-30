@@ -322,6 +322,9 @@ async function getPdf(f, onProgress, signal) {
     if (!res.ok) throw new Error(t('errSampleLoad'));
     return res.blob();
   }
+  // Word and Hangul notes from a cloud or GitHub need Pro, also when a converted copy is kept (the
+  // same rule whether or not it still is). Ones imported into the library are PDFs on the phone.
+  if (remote(f) && converted(f) && !isPro()) throw proError('docs');
   if (f.source === 'local') {
     const b = await cache.getPdf(f.id);
     if (!b) throw new Error(t('errLocalMissing'));
