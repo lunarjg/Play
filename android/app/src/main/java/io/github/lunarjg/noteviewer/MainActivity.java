@@ -175,13 +175,19 @@ public class MainActivity extends ComponentActivity {
                 Uri[] result = null;
                 Intent data = res.getData();
                 if (res.getResultCode() == RESULT_OK && data != null) {
+                    // Only content:// files of another app (as for shared files): the WebView doesn't
+                    // check what a picker returns, and this app's own files must not come back in.
+                    java.util.List<Uri> ok = new java.util.ArrayList<>();
                     ClipData clip = data.getClipData();
                     if (clip != null && clip.getItemCount() > 0) {
-                        result = new Uri[clip.getItemCount()];
-                        for (int i = 0; i < clip.getItemCount(); i++) result[i] = clip.getItemAt(i).getUri();
-                    } else if (data.getData() != null) {
-                        result = new Uri[] {data.getData()};
+                        for (int i = 0; i < clip.getItemCount(); i++) {
+                            Uri u = clip.getItemAt(i).getUri();
+                            if (isSafeSharedUri(u)) ok.add(u);
+                        }
+                    } else if (isSafeSharedUri(data.getData())) {
+                        ok.add(data.getData());
                     }
+                    if (!ok.isEmpty()) result = ok.toArray(new Uri[0]);
                 }
                 fileCallback.onReceiveValue(result);
                 fileCallback = null;

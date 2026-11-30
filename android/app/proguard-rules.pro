@@ -7,3 +7,8 @@
 -keep class io.github.lunarjg.noteviewer.SyncWorker {
     public <init>(android.content.Context, androidx.work.WorkerParameters);
 }
+
+# WorkManager also creates the Pro purchase check by reflection.
+-keep class io.github.lunarjg.noteviewer.BillingWorker {
+    public <init>(android.content.Context, androidx.work.WorkerParameters);
+}

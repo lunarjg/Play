@@ -56,6 +56,10 @@ final class Billing implements PurchasesUpdatedListener {
     private boolean ended;
     /** Bumped by each purchase update: a query started before it may hold an older answer. */
     private int updates;
+    /** The newest ownership question (an older answer arriving after a newer question is dropped). */
+    private int querySeq;
+    /** "Restore purchase" asked: the newest answer says how it went. */
+    private boolean manualWaiting;
 
     Billing(Context ctx, String licenseKey, Listener listener) {
         this.ctx = ctx.getApplicationContext();
@@ -85,13 +89,14 @@ final class Billing implements PurchasesUpdatedListener {
     void refresh(boolean manual) {
         connect(() -> {
             queryOwned(manual);
-            queryDetails(null);
+            queryDetails(null, true);
         }, () -> { if (manual) listener.changed("error"); });
     }
 
     /** Google Play's purchase screen for Pro. */
     void buy(Activity activity) {
         if (sp.getBoolean("owned", false)) { listener.changed("restored"); return; }
+        // (the product as Google Play has it now: a price or purchase option changed since is used)
         connect(() -> queryDetails(() -> {
             if (details == null || activity.isFinishing() || activity.isDestroyed()) { listener.changed("error"); return; }
             BillingFlowParams params = BillingFlowParams.newBuilder()
@@ -102,7 +107,7 @@ final class Billing implements PurchasesUpdatedListener {
             int code = r.getResponseCode();
             if (code == BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED) queryOwned(true);
             else if (code != BillingClient.BillingResponseCode.OK) listener.changed("error");
-        }), () -> listener.changed("error"));
+        }, true), () -> listener.changed("error"));
     }
 
     void end() {
@@ -147,8 +152,8 @@ final class Billing implements PurchasesUpdatedListener {
         });
     }
 
-    private void queryDetails(Runnable then) {
-        if (details != null) { if (then != null) then.run(); return; }
+    private void queryDetails(Runnable then, boolean fresh) {
+        if (details != null && !fresh) { if (then != null) then.run(); return; }
         QueryProductDetailsParams params = QueryProductDetailsParams.newBuilder()
                 .setProductList(Collections.singletonList(QueryProductDetailsParams.Product.newBuilder()
                         .setProductId(PRODUCT)
@@ -173,30 +178,39 @@ final class Billing implements PurchasesUpdatedListener {
     }
 
     private void queryOwned(boolean manual) {
+        if (manual) manualWaiting = true;
+        final int seq = ++querySeq;
         final int at = updates;
         QueryPurchasesParams params = QueryPurchasesParams.newBuilder()
                 .setProductType(BillingClient.ProductType.INAPP).build();
         client.queryPurchasesAsync(params, (result, purchases) -> main.post(() -> {
-            if (ended) return;
+            if (ended || seq != querySeq) return; // (a newer question answers, for a "restore" too)
             if (result.getResponseCode() != BillingClient.BillingResponseCode.OK) {
-                if (manual) listener.changed("error");
+                manualDone("error");
                 return; // keep what was known
             }
             // A purchase arrived while this was asked: this answer may predate it. Ask again.
-            if (at != updates) { connect(() -> queryOwned(manual), () -> { if (manual) listener.changed("error"); }); return; }
+            if (at != updates) { connect(() -> queryOwned(false), () -> manualDone("error")); return; }
             boolean before = sp.getBoolean("owned", false);
             boolean pendingBefore = sp.getBoolean("pending", false);
             apply(purchases, false);
             boolean owned = sp.getBoolean("owned", false);
             boolean pending = sp.getBoolean("pending", false);
-            if (manual) listener.changed(owned ? "restored" : pending ? "pending" : "notOwned");
+            if (manualWaiting) manualDone(owned ? "restored" : pending ? "pending" : "notOwned");
             else if (owned != before || pending != pendingBefore) listener.changed("");
         }));
+    }
+
+    private void manualDone(String event) {
+        if (!manualWaiting) return;
+        manualWaiting = false;
+        listener.changed(event);
     }
 
     @Override
     public void onPurchasesUpdated(BillingResult result, List<Purchase> purchases) {
         main.post(() -> {
+            if (ended) return;
             int code = result.getResponseCode();
             if (code == BillingClient.BillingResponseCode.OK && purchases != null) {
                 updates++;
@@ -220,14 +234,18 @@ final class Billing implements PurchasesUpdatedListener {
         boolean pending = false;
         boolean about = false; // the list says something about Pro
         for (Purchase p : purchases == null ? Collections.<Purchase>emptyList() : purchases) {
-            if (!p.getProducts().contains(PRODUCT) || !verified(p)) continue;
+            if (!p.getProducts().contains(PRODUCT) || !verified(licenseKey, p)) continue;
             about = true;
             int s = p.getPurchaseState();
             if (s == Purchase.PurchaseState.PURCHASED) {
                 owned = true;
-                if (!p.isAcknowledged()) acknowledge(p);
+                if (!p.isAcknowledged()) {
+                    acknowledge(p);
+                    BillingWorker.schedule(ctx, 15); // (also if the app closes before that works)
+                }
             } else if (s == Purchase.PurchaseState.PENDING) {
                 pending = true;
+                BillingWorker.schedule(ctx, 60); // (completed while the app is closed: acknowledged then)
             }
         }
         boolean wasOwned = sp.getBoolean("owned", false);
@@ -264,11 +282,11 @@ final class Billing implements PurchasesUpdatedListener {
     }
 
     /** Signed by Google Play with this app's license key (Play Console → Monetization setup). */
-    private boolean verified(Purchase p) {
-        if (licenseKey.isEmpty()) return true; // (no key in this build: the Billing Library's answer is taken)
+    static boolean verified(String licenseKey, Purchase p) {
+        if (licenseKey == null || licenseKey.trim().isEmpty()) return true; // (no key in this build: the Billing Library's answer is taken)
         try {
             PublicKey key = KeyFactory.getInstance("RSA")
-                    .generatePublic(new X509EncodedKeySpec(Base64.decode(licenseKey, Base64.DEFAULT)));
+                    .generatePublic(new X509EncodedKeySpec(Base64.decode(licenseKey.trim(), Base64.DEFAULT)));
             Signature sig = Signature.getInstance("SHA1withRSA");
             sig.initVerify(key);
             sig.update(p.getOriginalJson().getBytes("UTF-8"));

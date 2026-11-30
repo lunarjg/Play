@@ -1,6 +1,6 @@
 # 스토어 등록정보 (Play Console → 성장 → 스토어 등록정보)
 
-> 👤 **OneDrive·Dropbox 문구**(기능 줄의 해당 이름, 개인정보 문단의 OneDrive, 상표 줄의 OneDrive와 Dropbox — Microsoft와 Word는 항상 남김)는 `ms_client_id`·`dropbox_app_key`를 넣은 빌드를 올릴 때만 씁니다. 네이버 MYBOX와 WebDAV는 등록 없이 항상 켜져 있으니 그대로 둡니다. 비어 있으면 앱에 OneDrive가 보이지 않으므로 그때는 OneDrive 부분을 빼고 올리세요(오해 소지 메타데이터 정책).
+> 👤 **OneDrive·Dropbox는 지금 빌드에 없습니다**(`ms_client_id`·`dropbox_app_key`가 비어 있어 앱에 보이지 않음). 그래서 아래 본문에서 뺐습니다(오해 소지 메타데이터 정책). 키를 넣은 빌드를 올릴 때 기능 줄(‘Microsoft OneDrive의 노트 폴더도 연결 (읽기 전용) (Pro)’ 등)과 MYBOX 줄의 Dropbox, 상표 줄의 OneDrive·Dropbox를 다시 넣으세요. 네이버 MYBOX와 WebDAV는 항상 켜져 있습니다.
 
 글자 수 제한: 제목 30자, 간단한 설명 80자, 자세한 설명 4000자. 기본 언어는 **한국어(ko-KR)**, 나머지는 "번역 추가"로 넣습니다.
 그래픽은 [`assets/`](assets/)에 있습니다 (아래 "그래픽" 참고).
@@ -60,8 +60,7 @@
 · Word(.docx)·한글(.hwp·.hwpx) 문서도 휴대폰 안에서 PDF로 바꿔 보기 (검색·책갈피 그대로, 글꼴·줄 나눔은 조금 다를 수 있음, 배포용 문서는 읽기만) (Pro)
 · 노트 폴더 여러 개, 여러 Google 계정 함께 보기 (Pro)
 · GitHub 공개 저장소와 최신 릴리스의 PDF도 로그인 없이 서재에 (바뀌면 새 버전으로) (Pro)
-· Microsoft OneDrive의 노트 폴더도 연결 (읽기 전용) (Pro)
-· 네이버 MYBOX, Dropbox, WebDAV(Nextcloud·Synology·pCloud 등)도 연결 (읽기 전용) (Pro)
+· 네이버 MYBOX, WebDAV(Nextcloud·Synology·pCloud 등)도 연결 (읽기 전용) (Pro)
 · 폴더 하나 대신 드라이브 전체도 선택 가능, 서재를 출처별로 골라 보기 (Google 드라이브·MYBOX·GitHub 등)
 · 한국어, English, 日本語, 简体中文, Español
 
@@ -76,8 +75,7 @@ Google 드라이브 노트 폴더 하나와 PDF는 필기·검색·책갈피까�
 ※ GoodNotes는 Goodnotes Limited의 상표이며, 노트 뷰어는 Goodnotes Limited와 제휴 관계가 없습니다.
 ※ Google 드라이브는 Google LLC의 상표입니다.
 ※ GitHub는 GitHub, Inc.의 상표이며, 노트 뷰어는 GitHub와 제휴 관계가 없습니다.
-※ Microsoft, OneDrive, Word는 Microsoft Corporation의 상표이며, 노트 뷰어는 Microsoft와 제휴 관계가 없습니다.
-※ Dropbox는 Dropbox, Inc.의 상표이며, 노트 뷰어는 Dropbox와 제휴 관계가 없습니다.
+※ Microsoft, Word는 Microsoft Corporation의 상표이며, 노트 뷰어는 Microsoft와 제휴 관계가 없습니다.
 ※ NAVER와 MYBOX는 NAVER Corp.의 상표이며, 노트 뷰어는 NAVER와 제휴 관계가 없습니다.
 ※ 한컴오피스 한글(Hangul)은 ㈜한글과컴퓨터의 상표이며, 노트 뷰어는 한글과컴퓨터와 제휴 관계가 없습니다.
 ※ 본 제품은 한컴의 HWP 문서 파일(.hwp) 공개 문서를 참고하여 개발하였습니다.
@@ -138,8 +136,7 @@ Downloaded notes open without a connection.
 · Word (.docx) and Hancom Hangul (.hwp, .hwpx) documents too, turned into PDFs on your phone (search and bookmarks work as usual; fonts and line breaks may differ slightly; distribution documents are read-only) (Pro)
 · Several notes folders and Google accounts together (Pro)
 · PDFs from public GitHub repositories and their latest release, no sign-in (new versions appear automatically) (Pro)
-· Connect notes folders on Microsoft OneDrive too (read only) (Pro)
-· NAVER MYBOX, Dropbox and WebDAV (Nextcloud, Synology, pCloud…) too (read only) (Pro)
+· NAVER MYBOX and WebDAV (Nextcloud, Synology, pCloud…) too (read only) (Pro)
 · Choose a whole drive instead of one folder, and filter the library by source (Google Drive, MYBOX, GitHub…)
 · 한국어, English, 日本語, 简体中文, Español
 
@@ -154,8 +151,7 @@ Cloud access is read-only; the app never modifies or deletes your files.
 ※ GoodNotes is a trademark of Goodnotes Limited. Note Viewer is not affiliated with Goodnotes Limited.
 ※ Google Drive is a trademark of Google LLC.
 ※ GitHub is a trademark of GitHub, Inc. Note Viewer is not affiliated with GitHub.
-※ Microsoft, OneDrive and Word are trademarks of Microsoft Corporation. Note Viewer is not affiliated with Microsoft.
-※ Dropbox is a trademark of Dropbox, Inc. Note Viewer is not affiliated with Dropbox.
+※ Microsoft and Word are trademarks of Microsoft Corporation. Note Viewer is not affiliated with Microsoft.
 ※ NAVER and MYBOX are trademarks of NAVER Corp. Note Viewer is not affiliated with NAVER.
 ※ Hancom Office Hangul is a trademark of Hancom Inc. Note Viewer is not affiliated with Hancom.
 ※ 본 제품은 한컴의 HWP 문서 파일(.hwp) 공개 문서를 참고하여 개발하였습니다. (This product was developed with reference to Hancom's published HWP document file (.hwp) documents.)
@@ -216,8 +212,7 @@ Cloud access is read-only; the app never modifies or deletes your files.
 · Word（.docx）・HWP（.hwp・.hwpx）文書もスマホ内で PDF に変換して表示（検索・しおりもそのまま。フォントや改行は少し異なる場合あり、配布用文書は閲覧のみ）（Pro）
 · 複数のノートフォルダ・複数の Google アカウントをまとめて表示（Pro）
 · 公開 GitHub リポジトリと最新リリースの PDF もログインなしで本棚に（更新されると新しい版に）（Pro）
-· Microsoft OneDrive のノートフォルダも接続（読み取り専用）（Pro）
-· NAVER MYBOX、Dropbox、WebDAV（Nextcloud・Synology・pCloud など）も接続（読み取り専用）（Pro）
+· NAVER MYBOX、WebDAV（Nextcloud・Synology・pCloud など）も接続（読み取り専用）（Pro）
 · フォルダの代わりにドライブ全体も選択可能、本棚を保存先ごとに表示（Google ドライブ・MYBOX・GitHub など）
 · 한국어, English, 日本語, 简体中文, Español
 
@@ -232,8 +227,7 @@ Google ドライブのノートフォルダ 1 つと PDF は、書き込み・�
 ※ GoodNotes は Goodnotes Limited の商標です。ノートビューアは Goodnotes Limited と提携していません。
 ※ Google ドライブは Google LLC の商標です。
 ※ GitHub は GitHub, Inc. の商標です。ノートビューアは GitHub と提携していません。
-※ Microsoft、OneDrive、Word は Microsoft Corporation の商標です。ノートビューアは Microsoft と提携していません。
-※ Dropbox は Dropbox, Inc. の商標です。ノートビューアは Dropbox と提携していません。
+※ Microsoft、Word は Microsoft Corporation の商標です。ノートビューアは Microsoft と提携していません。
 ※ NAVER と MYBOX は NAVER Corp. の商標です。ノートビューアは NAVER と提携していません。
 ※ Hancom Office Hangul（ハングル）は Hancom Inc. の商標です。ノートビューアは Hancom と提携していません。
 ※ 본 제품은 한컴의 HWP 문서 파일(.hwp) 공개 문서를 참고하여 개발하였습니다.（本製品は Hancom が公開した HWP 文書ファイル（.hwp）の仕様書を参考に開発しました。）
@@ -294,8 +288,7 @@ Google ドライブのノートフォルダ 1 つと PDF は、書き込み・�
 · Word（.docx）和 HWP（.hwp、.hwpx）文档也能在手机上转换为 PDF 查看（搜索、书签照常使用，字体和换行可能略有不同；分发用文档仅可阅读）（Pro）
 · 同时显示多个笔记文件夹和多个 Google 账号（Pro）
 · 公开 GitHub 仓库及其最新发行版中的 PDF 也能免登录加入书架（更新后自动换成新版本）（Pro）
-· 也可连接 Microsoft OneDrive 上的笔记文件夹（只读）（Pro）
-· 也可连接 NAVER MYBOX、Dropbox 和 WebDAV（Nextcloud、Synology、pCloud 等）（只读）（Pro）
+· 也可连接 NAVER MYBOX 和 WebDAV（Nextcloud、Synology、pCloud 等）（只读）（Pro）
 · 可选择整个云盘而不只是一个文件夹，并按来源筛选书库（Google 云端硬盘、MYBOX、GitHub 等）
 · 한국어, English, 日本語, 简体中文, Español
 
@@ -310,8 +303,7 @@ Google ドライブのノートフォルダ 1 つと PDF は、書き込み・�
 ※ GoodNotes 是 Goodnotes Limited 的商标，笔记查看器与 Goodnotes Limited 无任何关联。
 ※ Google 云端硬盘是 Google LLC 的商标。
 ※ GitHub 是 GitHub, Inc. 的商标。笔记查看器与 GitHub 无关联。
-※ Microsoft、OneDrive 和 Word 是 Microsoft Corporation 的商标。笔记查看器与 Microsoft 无关联。
-※ Dropbox 是 Dropbox, Inc. 的商标。笔记查看器与 Dropbox 无关联。
+※ Microsoft 和 Word 是 Microsoft Corporation 的商标。笔记查看器与 Microsoft 无关联。
 ※ NAVER 和 MYBOX 是 NAVER Corp. 的商标。笔记查看器与 NAVER 无关联。
 ※ Hancom Office Hangul 是 Hancom Inc. 的商标。笔记查看器与 Hancom 无关联。
 ※ 본 제품은 한컴의 HWP 문서 파일(.hwp) 공개 문서를 참고하여 개발하였습니다.（本产品参考 Hancom 公开的 HWP 文档文件（.hwp）规范开发。）
@@ -372,8 +364,7 @@ Las notas descargadas se abren sin internet.
 · También documentos de Word (.docx) y Hancom Hangul (.hwp, .hwpx), convertidos en PDF en tu móvil (búsqueda y marcadores como siempre; las fuentes y los saltos de línea pueden variar un poco; los documentos de distribución, solo lectura) (Pro)
 · Varias carpetas de notas y cuentas de Google a la vez (Pro)
 · PDF de repositorios públicos de GitHub y de su última versión, sin iniciar sesión (Pro)
-· Conecta también carpetas de notas de Microsoft OneDrive (solo lectura) (Pro)
-· También NAVER MYBOX, Dropbox y WebDAV (Nextcloud, Synology, pCloud…) (solo lectura) (Pro)
+· También NAVER MYBOX y WebDAV (Nextcloud, Synology, pCloud…) (solo lectura) (Pro)
 · Elige una unidad entera en lugar de una carpeta y filtra la biblioteca por origen (Google Drive, MYBOX, GitHub…)
 · 한국어, English, 日本語, 简体中文, Español
 
@@ -388,8 +379,7 @@ El acceso a la nube es de solo lectura: la app nunca modifica ni borra tus archi
 ※ GoodNotes es una marca de Goodnotes Limited. Visor de notas no está afiliado a Goodnotes Limited.
 ※ Google Drive es una marca de Google LLC.
 ※ GitHub es una marca de GitHub, Inc. Visor de notas no está afiliado a GitHub.
-※ Microsoft, OneDrive y Word son marcas de Microsoft Corporation. Visor de notas no está afiliado a Microsoft.
-※ Dropbox es una marca de Dropbox, Inc. Visor de notas no está afiliado a Dropbox.
+※ Microsoft y Word son marcas de Microsoft Corporation. Visor de notas no está afiliado a Microsoft.
 ※ NAVER y MYBOX son marcas de NAVER Corp. Visor de notas no está afiliado a NAVER.
 ※ Hancom Office Hangul es una marca de Hancom Inc. Visor de notas no está afiliado a Hancom.
 ※ 본 제품은 한컴의 HWP 문서 파일(.hwp) 공개 문서를 참고하여 개발하였습니다. (Este producto se desarrolló consultando la documentación pública de Hancom sobre el formato de archivo HWP (.hwp).)
@@ -671,5 +661,24 @@ Introducing Note Viewer Pro. One Google Drive notes folder and PDFs stay free, h
 </zh-CN>
 <es-ES>
 Llega Visor de notas Pro. Una carpeta de notas de Google Drive y los PDF siguen siendo gratis, con escritura y búsqueda. Word y Hangul, más carpetas y cuentas de Google, otras nubes y GitHub llegan con una compra única de Pro. Los PDF de las carpetas, nubes y repositorios ya conectados siguen sincronizándose.
+</es-ES>
+```
+
+1.30.1 업데이트 (1.30.0과 함께 처음 올릴 때는 1.30.0 노트를 쓰세요):
+```
+<ko-KR>
+필기가 지워지거나 다른 노트로 옮겨질 수 있던 문제를 고쳤습니다. 두 창에서 같은 노트에 동시에 쓸 수 없게 하고, Pro 구매 확인을 더 안정적으로 처리합니다.
+</ko-KR>
+<en-US>
+Fixed cases where writing on pages could be lost or move to another note. One window writes on a note at a time, and Pro purchases are confirmed more reliably.
+</en-US>
+<ja-JP>
+書き込みが消えたり別のノートに移ったりすることがある問題を修正しました。同じノートに2つのウィンドウで同時に書き込めないようにし、Pro の購入確認をより確実にしました。
+</ja-JP>
+<zh-CN>
+修复了书写内容可能丢失或移到其他笔记的问题。同一笔记不能在两个窗口中同时书写，Pro 购买确认更可靠。
+</zh-CN>
+<es-ES>
+Corregidos casos en que lo escrito en las páginas podía perderse o pasar a otra nota. Solo una ventana escribe en una nota a la vez, y las compras de Pro se confirman de forma más fiable.
 </es-ES>
 ```

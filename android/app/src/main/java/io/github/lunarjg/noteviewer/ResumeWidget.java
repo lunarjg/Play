@@ -30,8 +30,12 @@ import java.util.regex.Pattern;
  */
 public class ResumeWidget extends AppWidgetProvider {
     static final String ACTION_OPEN_NOTE = "io.github.lunarjg.noteviewer.OPEN_NOTE";
-    /** Note ids are Drive file ids, "local:…" or "demo:…". */
-    static final Pattern NOTE_ID = Pattern.compile("[A-Za-z0-9_:.\\-]{1,200}");
+    /**
+     * Note ids as the app makes them: Drive file ids, "local:…", "demo:…", and those of other clouds
+     * (a WebDAV path, with slashes, spaces and any letters). No control characters; the id only goes
+     * back to the app (JSON-encoded) to find that note.
+     */
+    static final Pattern NOTE_ID = Pattern.compile("[^\\p{Cntrl}]{1,1000}");
     private static final int MAX_COVER = 2 * 1024 * 1024;
     private static final int MAX_JSON = 4 * 1024 * 1024;
     private static final int[] ROWS = {R.id.row0, R.id.row1, R.id.row2};
@@ -79,6 +83,9 @@ public class ResumeWidget extends AppWidgetProvider {
                         .put("pages", Math.max(0, it.optInt("pages", 0))));
             }
             cover = o.optString("cover", "");
+            // The cover is the first note's: not when that note was left out above.
+            String coverId = o.optString("coverId", "");
+            if (!coverId.isEmpty() && (clean.length() == 0 || !coverId.equals(clean.getJSONObject(0).optString("id")))) cover = "";
             // Texts in the app's own language (it can differ from the phone's).
             prefs(ctx).edit()
                     .putString("title", clip(o.optString("title", ""), 40))

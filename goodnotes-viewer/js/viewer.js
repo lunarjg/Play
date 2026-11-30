@@ -134,6 +134,7 @@ export class Viewer {
     this.pages = sizes.map((s, i) => ({ i, ...s, el: null, canvas: null, scale: 0, links: false }));
     this.maxRatio = Math.min(4, Math.max(...sizes.map((s) => s.h / s.w)));
     this.buildPages();
+    this.inkReadFailed = false;
     if (meta.preview) { // (nothing kept for a preview: no writing, nothing to save)
       this.inkPages = null;
       this.inkLost = [];
@@ -1935,11 +1936,24 @@ export class Viewer {
   /** Pages marked as changed in this version (found when it was first opened). */
   // ------------------------------------------------------------------ handwriting (kept on this device)
   /** The note's handwriting, after any save still under way (a newer version reopening the note). */
-  async loadInkFor(meta, gen) {
+  async loadInkFor(meta, gen, attempt = 0) {
     if (this.inkSaving) await this.inkSaving.catch(() => {});
     const inkGen = inkGeneration();
-    const rec = await loadInk(meta.id);
+    let rec;
+    try {
+      rec = await loadInk(meta.id);
+    } catch (e) {
+      // Not read: no writing on it (a save would start from nothing and replace what is stored).
+      // Tried again a few times; until then the pen says why it does nothing.
+      console.warn('handwriting not read', e && e.name);
+      if (gen !== this.gen) return;
+      this.inkPages = null;
+      this.inkReadFailed = true;
+      if (attempt < 3) setTimeout(() => { if (gen === this.gen && !this.inkPages) this.inkLoading = this.loadInkFor(meta, gen, attempt + 1); }, 2000 * (attempt + 1));
+      return;
+    }
     if (gen !== this.gen) return;
+    this.inkReadFailed = false;
     this.inkPages = rec.pages;
     this.inkGen = inkGen;
     this.inkLost = rec.lost || [];
@@ -2022,6 +2036,19 @@ export class Viewer {
     if (on && this.meta && this.meta.preview) { toast(t('previewAddFirst')); return; }
     on = !!on && !!this.doc;
     if (on === !!this.inking) return;
+    // One window writes on a note at a time (each saves the whole note: two would undo each other).
+    if (on && navigator.locks && !(this.inkLock && this.inkLock.id === this.meta.id)) {
+      const meta = this.meta;
+      const gen = this.gen;
+      this.takeInkLock(meta.id).then(async (got) => {
+        if (gen !== this.gen || this.meta !== meta) { if (got) this.releaseInkLock(); return; }
+        if (!got) { toast(t('inkOtherWindow'), { duration: 6000 }); return; }
+        // (what another window saved last, before writing on it here)
+        if (this.inkRev === this.inkSavedRev && !this.inkTimer) { this.inkLoading = this.loadInkFor(meta, gen); await this.inkLoading; }
+        if (gen === this.gen && this.meta === meta) this.setInking(true); else this.releaseInkLock();
+      });
+      return;
+    }
     this.cancelStroke();
     this.inking = on;
     this.root.classList.toggle('inking', on);
@@ -2037,10 +2064,32 @@ export class Viewer {
       const b = $('[data-ink].on', this.inkBar) || $('[data-ink]', this.inkBar);
       if (b && document.activeElement && this.root.contains(document.activeElement)) b.focus({ preventScroll: true });
     } else {
-      this.flushInk();
+      const lock = this.inkLock;
+      this.inkLock = null;
+      // (held until what was written here is saved, then another window may write)
+      Promise.resolve(this.flushInk()).catch(() => {}).finally(() => { if (lock && lock.release) lock.release(); });
       const pen = $('.vdock [data-act="ink"]', this.root);
       if (pen && this.inkBar.contains(document.activeElement)) pen.focus({ preventScroll: true });
     }
+  }
+
+  /** Resolves true when this window may write on the note (or the browser has no locks). */
+  takeInkLock(id) {
+    return new Promise((resolve) => {
+      navigator.locks.request('gnv-ink:' + id, { ifAvailable: true }, (lock) => {
+        if (!lock) { resolve(false); return null; }
+        const held = { id, release: null };
+        this.inkLock = held;
+        resolve(true);
+        return new Promise((r) => { held.release = r; });
+      }).catch(() => resolve(true));
+    });
+  }
+
+  releaseInkLock() {
+    const lock = this.inkLock;
+    this.inkLock = null;
+    if (lock && lock.release) lock.release();
   }
 
   updateInkBar() {
@@ -2079,6 +2128,10 @@ export class Viewer {
   }
 
   inkDown(e) {
+    if (this.inking && !this.inkPages && this.inkReadFailed && !this.pinch) {
+      if (!this.inkFailToastAt || Date.now() - this.inkFailToastAt > 4000) { this.inkFailToastAt = Date.now(); toast(t('inkReadFailed'), { duration: 5000 }); }
+      return;
+    }
     if (!this.inking || !this.inkPages || this.pinch || this.stroke) return;
     if (e.pointerType === 'pen') this.notePen();
     const finger = e.pointerType === 'touch';

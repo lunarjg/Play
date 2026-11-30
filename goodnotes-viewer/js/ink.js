@@ -121,6 +121,11 @@ export function hasInk(id) {
   return !!readIndex()[id];
 }
 
+/** Ids of the notes with handwriting on this device. */
+export function inkIds() {
+  return Object.keys(readIndex());
+}
+
 /** Notes with handwriting on this device. */
 export function inkNoteCount() {
   return Object.keys(readIndex()).length;
@@ -161,12 +166,14 @@ export function recoverInk() {
   }).catch(() => { /* tried again next time */ });
 }
 
+/**
+ * A note's handwriting. A failed read throws (it is not "no writing": a save from an empty start
+ * would replace what is stored), so the caller doesn't let it be written on until a read works.
+ */
 export async function loadInk(id) {
   await recoverInk();
-  try {
-    const rec = await serial(() => idb.get(STORE, id));
-    if (rec && rec.pages) return { pages: cleanPages(rec.pages), lost: cleanLost(rec.lost) };
-  } catch { /* none */ }
+  const rec = await serial(() => idb.get(STORE, id));
+  if (rec && rec.pages) return { pages: cleanPages(rec.pages), lost: cleanLost(rec.lost) };
   return { pages: {}, lost: [] };
 }
 

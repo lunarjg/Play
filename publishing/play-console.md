@@ -42,19 +42,19 @@
     드라이브 동기화는 설정 → 연결 → 위 Google 계정 선택 → 'GoodNotes' 폴더를 고르면 됩니다.
     The app opens with a 'Sample notes' folder that shows every viewing feature without signing in.
     To test Drive sync: Settings → Connect → choose the Google account above → pick the 'GoodNotes' folder.
-    Pro 기능 시험: GitHub, 다른 클라우드, 노트 폴더 추가, Word·한글 문서는 인앱 구매 '노트 뷰어 Pro' 기능입니다. 아래 프로모션 코드를 Play 스토어 → 프로필 → 결제 및 정기 결제 → 코드 사용에 넣고 앱으로 돌아오면 무료로 켜집니다: <프로모션 코드>
-    Pro features: GitHub, other clouds, more folders and Word/Hangul files are 'Note Viewer Pro' (in-app purchase). Redeem this promo code in the Play Store (Profile → Payments & subscriptions → Redeem code), then return to the app: <promo code>
+    Pro 기능 시험: GitHub, 다른 클라우드, 노트 폴더 추가, Word·한글 문서는 인앱 구매 '노트 뷰어 Pro' 기능입니다. 아래 프로모션 코드 중 아직 쓰지 않은 하나를 Play 스토어 → 프로필 → 결제 및 정기 결제 → 코드 사용에 넣고 앱으로 돌아오면 무료로 켜집니다(코드마다 한 번만 쓸 수 있어 여러 개를 드립니다): <코드1> <코드2> <코드3> <코드4> <코드5>
+    Pro features: GitHub, other clouds, more folders and Word/Hangul files are 'Note Viewer Pro' (in-app purchase). Redeem one unused promo code below in the Play Store (Profile → Payments & subscriptions → Redeem code), then return to the app. Each code works once, so there are several: <code1> <code2> <code3> <code4> <code5>
     GitHub(로그인 없음, Pro): 설정 → GitHub → 'GitHub 저장소 추가' → github.com/lunarjg/noteviewer-samples 붙여 넣기.
     GitHub (no sign-in): Settings → GitHub → 'Add a GitHub repository' → paste github.com/lunarjg/noteviewer-samples.
     ```
-  - 👤 **프로모션 코드**: 심사자는 자기 기기의 Play 계정으로 결제하므로(앱에서 고른 Google 계정이 아님) 라이선스 테스터로는 부족합니다. Play로 수익 창출 → 프로모션 → **프로모션 코드**에서 `pro`용 코드를 만들어 위 `<프로모션 코드>` 자리에 넣으세요. 앱은 다시 열릴 때 Google Play에 물어 코드로 받은 Pro를 켭니다.
+  - 👤 **프로모션 코드**: 심사자는 자기 기기의 Play 계정으로 결제하므로(앱에서 고른 Google 계정이 아님) 라이선스 테스터로는 부족합니다. Play로 수익 창출 → 프로모션 → **프로모션 코드**에서 `pro`용 코드를 **5개 이상** 만들어 위 자리에 넣으세요. 일회성 상품 코드는 **한 번만** 쓸 수 있어, 심사자가 여러 명이거나 다시 심사할 때 남은 코드가 필요합니다. 심사가 끝날 때마다 쓴 코드를 빼고 새 코드로 채우세요. 앱은 다시 열릴 때 Google Play에 물어 코드로 받은 Pro를 켭니다.
   - 👤 **OneDrive** (`ms_client_id`를 넣은 빌드를 올릴 때만; 비어 있으면 앱에 OneDrive가 보이지 않으니 이 항목도 넣지 마세요): 앱 액세스 권한에 안내를 **하나 더** 추가하세요.
     - 이름 `OneDrive 연결`, 사용자 이름/비밀번호 = 심사용 Microsoft 계정
     - 안내: `설정 → 다른 클라우드 연결 → Microsoft OneDrive → 이 Microsoft 계정으로 로그인 → 'GoodNotes' 폴더 선택 / Settings → Connect another cloud → Microsoft OneDrive → sign in with this Microsoft account → choose the 'GoodNotes' folder.`
     - 계정 준비: 새 Microsoft 계정(outlook.com)을 만들어 OneDrive에 `GoodNotes` 폴더와 예시 PDF 몇 개를 올립니다. 새 계정은 기본이 '암호 없음'이므로 account.microsoft.com → 보안 → 고급 보안 옵션에서 **암호를 추가**하고, 2단계 인증과 '암호 없는 계정'을 끄고, 패스키·Authenticator를 제거한 뒤, 다른 기기·브라우저에서 암호만으로 로그인되는지 확인하세요.
     - 앱의 Microsoft 등록 방법은 [`onedrive-setup.md`](onedrive-setup.md).
   - 👤 **Dropbox** (`dropbox_app_key`를 넣은 빌드만): 같은 방식으로 안내를 하나 더(이름 `Dropbox 연결`, 심사용 Dropbox 계정, 2단계 인증 끔). 등록 방법은 [`cloud-setup.md`](cloud-setup.md).
-  - **네이버 MYBOX·WebDAV**는 등록 없이 항상 보입니다. 심사자가 시험할 수 있게 하려면(선택):
+  - **네이버 MYBOX·WebDAV**는 등록 없이 항상 보이는 Pro 기능입니다. 심사자가 시험할 수 있게 **둘 다 심사 자격 정보를 넣으세요(필수로 취급)**:
     - MYBOX: 심사용 네이버 계정의 MYBOX에서 개인 액세스 토큰(180일)을 만들어, 안내에 `설정 → 다른 클라우드 연결 → 네이버 MYBOX → 아래 토큰 붙여 넣기 → 'GoodNotes' 폴더` 와 토큰을 적습니다.
     - WebDAV: 무료 Koofr(https://app.koofr.net/dav/Koofr/) 같은 서비스에 심사용 계정과 앱 비밀번호를 만들어 주소·사용자 이름·앱 비밀번호를 적습니다.
     - 가능하면 **WebDAV(Koofr) 심사 계정은 꼭 넣으세요**. 항상 보이는 기능이라 심사자가 시험하지 못하면 거절될 수 있습니다. MYBOX는 심사용 네이버 계정에서 만든 토큰(최대 180일 — 갱신 알림을 걸어 두세요)을 넣으면 됩니다(실제 계정의 아이디·비밀번호 공유는 MYBOX 약관상 피하세요).
@@ -114,7 +114,7 @@
 1. Play Console → 테스트 및 출시 → **앱 무결성** → 앱 서명 → **앱 서명 키 인증서 SHA-1** 복사
 2. Google Cloud → [클라이언트](https://console.cloud.google.com/auth/clients) → 클라이언트 만들기 → **Android**
    - 패키지 이름 `io.github.lunarjg.noteviewer`, SHA-1 = 위 값
-3. **업로드 키 SHA-1** `19:22:1C:D8:41:D8:76:81:85:79:F8:4D:A9:89:D4:E0:0E:8F:10:E9`도 등록 (개인용 APK와 내부 앱 공유가 이 키를 씀) — README 2번의 키 교체 작업에서 이미 했다면 생략
+3. **업로드 키 SHA-1** `19:22:1C:D8:41:D8:76:81:85:79:F8:4D:A9:89:D4:E0:0E:8F:10:E9`도 등록 (개인용 APK가 이 키를 씀). **내부 앱 공유**를 쓰면 Play가 별도 테스트 인증서로 다시 서명하므로, 앱 무결성 → **내부 앱 공유** 탭의 인증서 SHA-1도 Android 클라이언트로 등록하세요 — README 2번의 키 교체 작업에서 이미 했다면 생략
 4. 예전 개발용 키(`BA:0D:3D:…`) 클라이언트는 새 APK에서 로그인 확인 후 삭제
 
 ### ②-1 노트 뷰어 Pro 인앱 상품 (1.30.0부터) 👤
@@ -128,9 +128,9 @@
    - 이름: `노트 뷰어 Pro` / 설명: `Word·한글 문서, 노트 폴더·Google 계정 여러 개, 다른 클라우드와 GitHub` (언어별 번역 추가)
    - **구매 옵션** 하나(구매/Buy, 이전 버전과 호환되는 기본 옵션)에 가격 **₩4,900** (다른 나라 가격은 자동 환산 → 필요하면 조정). 앱은 이 기본 구매 옵션의 가격을 보여 주고 그것으로 결제합니다.
    - **활성화**
-4. **라이선스 테스트**: 설정 → 라이선스 테스트 → 본인 Gmail 추가(휴대폰 Play 스토어에 로그인된 계정). 이 계정은 Play에서 받은 앱으로 결제 화면을 실제 청구 없이 시험할 수 있습니다(‘테스트 카드, 항상 승인’). 개인용 APK(직접 설치)에서는 결제 화면이 열리지 않습니다.
+4. **라이선스 테스트**: 설정 → 라이선스 테스트 → 본인 Gmail 추가(휴대폰 Play 스토어에 로그인된 계정). Play 테스트 트랙에서 설치하는 것이 가장 확실하며, 직접 설치한 APK도 같은 패키지 이름·버전 코드로 Play에 올라가 있고 그 휴대폰의 Play 계정이 라이선스 테스터이면 결제를 시험할 수 있습니다([라이선스 테스트](https://developer.android.com/google/play/billing/test)). 이 계정은 Play에서 받은 앱으로 결제 화면을 실제 청구 없이 시험할 수 있습니다(‘테스트 카드, 항상 승인’). 개인용 APK(직접 설치)에서는 결제 화면이 열리지 않습니다.
 5. (선택, 권장) 수익 창출 설정 → **라이선스** → base64 공개 키를 복사해 개발자에게 전달 → `android/app/build.gradle`의 `play_license_key`에 넣으면 구매 서명을 기기에서 확인합니다. 공개 키라 비밀이 아닙니다.
-6. 환불: Play Console 주문 관리에서 환불하면 앱이 다음에 열릴 때 Pro가 꺼집니다.
+6. 환불: Play Console 주문 관리에서 **환불하면서 권한도 회수**(‘구매 권한 회수’ 선택)해야 Pro가 꺼집니다. 환불만 하고 권한을 유지하면 Pro는 그대로입니다. 앱은 다음에 열려 Google Play 보유 조회에 성공할 때 반영합니다.
 
 ### ③ 비공개 테스트 (개인 계정 필수 조건)
 - 비공개 테스트 트랙 만들기 → 같은 AAB → 테스터 **12명 이상**이 참여 신청하고 **14일 연속** 유지
@@ -138,7 +138,7 @@
 
 ### ④ 프로덕션 액세스 신청 → 정식 출시
 - 14일 뒤 대시보드에서 **프로덕션 액세스 신청** (테스트 경험에 대한 질문에 답변)
-- ⚠️ **프로덕션 출시는 Google 드라이브 권한 인증(5번)과 CASA가 끝난 뒤에** 하세요. 인증 전에는 연결할 때마다 ‘확인되지 않은 앱’ 경고가 뜨고 전체 사용자가 100명으로 묶여서, 공개하면 101번째 사용자부터 연결이 막힙니다.
+- ⚠️ **프로덕션 출시는 Google 드라이브 권한 인증(5번)이 끝난 뒤에** 하세요(Google이 보안 평가(CASA)를 요청하면 그것까지). 인증 전에는 연결할 때마다 ‘확인되지 않은 앱’ 경고가 뜨고 전체 사용자가 100명으로 묶여서, 공개하면 101번째 사용자부터 연결이 막힙니다.
 - 승인 후 프로덕션 트랙에 출시 → 심사(보통 수일)
 
 ---
@@ -149,7 +149,7 @@
 | 선택 | 누가 쓸 수 있나 | 해야 할 일 |
 |---|---|---|
 | A. 인증 없이 프로덕션(현재) | 처음 연결한 사람 기준 최대 100명, ‘확인되지 않은 앱’ 경고 | 없음 |
-| B. 인증 + 보안 평가(CASA) | 누구나 | OAuth 인증 신청(시연 영상, 범위 설명은 `data-safety.md` 아래) + **매년** 외부 보안 평가 |
+| B. 인증 (+ Google이 요청하면 보안 평가 CASA) | 누구나 | OAuth 인증 신청(시연 영상, 범위 설명은 `data-safety.md` 아래). CASA 대상·등급·주기는 Google의 심사 통지대로 |
 | C. `drive.file` + 파일 선택기로 변경 | 누구나 | 심사 가벼움. 대신 앱 구조 변경(폴더 자동 감지·백그라운드 동기화 방식 재설계) |
 
 비공개 테스트(③)까지는 A로 충분합니다. 프로덕션(④)을 누구나 쓰게 열려면 B 또는 C가 필요합니다.

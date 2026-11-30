@@ -1,7 +1,7 @@
 // App shell: routing, library (문서), favorites, search, settings, Drive, GitHub and other clouds' sync.
 
 import { DEFAULT_CLIENT_ID, APP_VERSION } from './config.js';
-import { inkNoteCount, clearAllInk, moveInk, deleteInk, recoverInk, hasInk } from './ink.js';
+import { inkNoteCount, clearAllInk, moveInk, deleteInk, recoverInk, hasInk, inkIds } from './ink.js';
 
 dbEvents.blocked = () => toast(t('dbBlocked'), { duration: 15000 });
 dbEvents.newer = () => toast(t('dbNewer'), { action: t('reloadPage'), onAction: () => location.reload(), duration: 30000 });
@@ -377,7 +377,7 @@ async function cachePdf(f, blob) {
     }
     return true;
   } catch (e) {
-    console.warn('offline copy not saved', f.name, e);
+    console.warn('offline copy not saved', e && e.name);
     if (!storageFullWarned && e && e.name === 'QuotaExceededError') {
       storageFullWarned = true;
       toast(t('storageFull'), { duration: 5000 });
@@ -433,7 +433,7 @@ async function pumpCovers() {
         coverURLs.delete(f.id);
         refreshCells(f.id);
       } catch (e) {
-        console.warn('cover failed', f.name, e);
+        console.warn('cover failed', e && e.name);
       }
     }
   } finally {
@@ -510,7 +510,7 @@ async function prefetch() {
         queueCover(f);
         refreshCells(f.id);
       } catch (e) {
-        console.warn('prefetch failed', f.name, e);
+        console.warn('prefetch failed', e && (e.name || e.message));
         if (e instanceof drive.AuthError) driveFailed = true;
         if (e instanceof AuthError && cloudOf(f)) cloudFailed.add(f.source);
       }
@@ -1182,16 +1182,58 @@ async function connectCloud(k, { reauth = false } = {}) {
   else syncCloud(k, { force: true });
 }
 
+/**
+ * Writing and reading state kept for a cloud's notes belong to the account they were made with: a
+ * note id (a WebDAV path, say) can mean another file on another server. Set aside under the
+ * account's tag when another account connects, and back when that account connects again.
+ */
+const ownerTag = (key) => {
+  let h = 5381;
+  for (const ch of key.toLowerCase()) h = ((h * 33) ^ ch.charCodeAt(0)) >>> 0;
+  return h.toString(36);
+};
+function moveCloudNotes(fromPre, toPre) {
+  for (const id of new Set([...inkIds(), ...Object.keys(allDocStates())])) {
+    if (!id.startsWith(fromPre)) continue;
+    const to = toPre + id.slice(fromPre.length);
+    moveDocState(id, to);
+    if (hasInk(id)) moveInk(id, to);
+  }
+}
+const cloudOwners = () => { const o = kv.get('cloudOwners', {}); return o && typeof o === 'object' ? o : {}; };
+function setCloudOwner(k, key) {
+  const o = cloudOwners();
+  o[k] = key;
+  kv.set('cloudOwners', o);
+}
+/** Once: whose the kept notes of each cloud are (unknown when no account is connected now). */
+function noteCloudOwners() {
+  const o = cloudOwners();
+  for (const k of CLOUD_KEYS) {
+    if (o[k]) continue;
+    const a = CLOUDS[k].account();
+    const pre = CLOUDS[k].PREFIX + ':';
+    if (a) setCloudOwner(k, accountKey(k, a));
+    else if ([...inkIds(), ...Object.keys(allDocStates())].some((id) => id.startsWith(pre))) setCloudOwner(k, '?');
+  }
+}
+
+try { noteCloudOwners(); } catch (e) { console.warn('cloud owners', e && e.name); }
+
 /** After a sign-in: another account's folders (and notes) don't belong to this one. */
 function cloudAccountChanged(k, before) {
   const now = CLOUDS[k].account();
   const lib = cloudLibrary.get(k);
-  const was = (before && accountKey(k, before)) || lib.acct;
+  const was = (before && accountKey(k, before)) || lib.acct || cloudOwners()[k] || '';
   if (now && was && was.toLowerCase() !== accountKey(k, now).toLowerCase()) {
     setCloudFolders(k, []);
     cloudLibrary.clear(k);
     sweepGone((id) => isCloudFile(k, id));
+    const p = CLOUDS[k].PREFIX;
+    moveCloudNotes(p + ':', p + '~' + ownerTag(was) + ':'); // (the other account's, kept aside)
+    moveCloudNotes(p + '~' + ownerTag(accountKey(k, now)) + ':', p + ':'); // this account's, from before
   }
+  if (now) setCloudOwner(k, accountKey(k, now));
   status.cloudError[k] = '';
   pushBackgroundConfig();
   render({ keepScroll: true });
@@ -1392,7 +1434,7 @@ async function applyChanges(sources, prev, tokens) {
       next[acct] = await applyAccount(acct, sources, single, folders, files, tokens[acct]);
     } catch (e) {
       if (e instanceof drive.CursorError || !acct) throw e; // the main account: as a full read would
-      console.warn('changes of', acct, e);
+      console.warn('changes failed', e && (e.name || e.message));
       failed.push(...sources.filter((x) => (x.acct || '') === acct));
       // Undo what was half applied: this account stays as the last library had it.
       for (const map of [folders, files]) for (const [id, x] of Object.entries(map)) if ((x.acct || '') === acct) delete map[id];
@@ -1528,7 +1570,7 @@ async function listSources(sources, prev) {
       Object.assign(files, tree.files);
     } catch (e) {
       if (!src.acct) throw e; // the main account: reconnect banner / error as before
-      console.warn('folder of', src.acct, e);
+      console.warn('folder failed', e && (e.name || e.message));
       failed.push(src);
       // Keep what was seen last time, also when other folders were added or removed meanwhile
       // (then its top level moves: the library's top with one folder, its own folder with several).
@@ -1562,12 +1604,18 @@ async function listSources(sources, prev) {
  */
 function carryOverReplaced(oldFiles, newFiles) {
   const states = allDocStates();
-  const fresh = Object.values(newFiles).filter((f) => !states[f.id]); // also seen last time next to the old one
+  // Only files that appeared now (not one that sat next to the old one, like a Word file of the same
+  // name), of the same kind, account and folder; and only when exactly one fits.
+  const fresh = Object.values(newFiles).filter((f) => !oldFiles[f.id] && !states[f.id]);
   if (!fresh.length) return;
+  const taken = new Set();
   for (const o of Object.values(oldFiles)) {
     if (newFiles[o.id] || !states[o.id]) continue;
-    const n = fresh.find((f) => f.parent === o.parent && f.name === o.name && !states[f.id]);
-    if (!n) continue;
+    const fits = fresh.filter((f) => !taken.has(f.id) && f.parent === o.parent && f.name === o.name
+      && (f.fmt || 'pdf') === (o.fmt || 'pdf') && (f.acct || '') === (o.acct || '') && f.source === o.source);
+    if (fits.length !== 1) continue; // none, or not clear which: its writing stays where it is
+    const n = fits[0];
+    taken.add(n.id);
     moveDocState(o.id, n.id);
     // Its handwriting too (the note open now: the viewer saves what it holds under the new id).
     const inkLive = viewer.meta && viewer.meta.id === o.id && viewer.inkPages;
@@ -2364,7 +2412,8 @@ function fullTextHTML(res) {
 
 /** Notes whose saved copy is up to date (a stale PDF would be indexed under the new version's time). */
 function searchableFiles() {
-  return Object.values(allFiles()).filter((f) => !remote(f) || cache.isFresh(f)); // not an old copy
+  return Object.values(allFiles()).filter((f) => (!remote(f) || cache.isFresh(f)) // not an old copy
+    && !(remote(f) && converted(f) && !isPro())); // (a cloud's Word or Hangul note needs Pro, its text too)
 }
 
 async function fileBlob(f) {
@@ -2410,7 +2459,7 @@ async function runFullText() {
         if (hits.length) results.push({ id: f.id, name: f.name, page, ...hits[0] });
       });
     } catch (e) {
-      console.warn('text search failed', f.name, e);
+      console.warn('text search failed', e && e.name);
     }
     if (searchQuery.trim() !== q) return; // query changed meanwhile
   }
@@ -2479,7 +2528,7 @@ async function runOcrAll() {
           doc.destroy();
         }
       } catch (e) {
-        if (!stopped()) { console.warn('handwriting recognition failed', f.name, e); toast(t('ocrFailed')); }
+        if (!stopped()) { console.warn('handwriting recognition failed', e && e.name); toast(t('ocrFailed')); }
         break;
       }
     }
@@ -3221,6 +3270,8 @@ async function storeDoc({ pdf, name, fmt }, { stillWanted = () => true } = {}) {
   const replace = choice === 'replace';
   const id = replace ? same.id : 'local:' + Math.random().toString(36).slice(2, 10);
   if (replace && modifiedTime <= same.modifiedTime) modifiedTime = new Date().toISOString(); // still a newer version
+  // (replacing: the file before is put back if the library list can't be written)
+  const before = replace ? await cache.getPdf(id).catch(() => null) : null;
   await cache.putPdf(id, pdf, modifiedTime);
   // Re-read right before writing so concurrent imports don't overwrite each other.
   const all = localFiles.get();
@@ -3229,6 +3280,7 @@ async function storeDoc({ pdf, name, fmt }, { stillWanted = () => true } = {}) {
   if (!localFiles.set(all)) {
     // The library list couldn't be written (storage full): no half-added note left behind.
     if (!replace) await cache.remove(id).catch(() => {});
+    else if (before) await cache.putPdf(id, before, same.modifiedTime).catch(() => {});
     const err = new Error('storage full');
     err.name = 'QuotaExceededError';
     throw err;
@@ -3747,7 +3799,8 @@ async function sendWidget() {
   const coverKey = first ? first.id + '|' + (first.modifiedTime || '') : '';
   const key = JSON.stringify(items) + coverKey + currentLang();
   if (key === widgetSent) return;
-  const send = (cover) => { NATIVE.setWidget(JSON.stringify({ items, cover, title: t('continueReading'), empty: t('widgetEmpty') })); };
+  // (coverId: the note the cover belongs to; the widget shows it only on that note's row)
+  const send = (cover) => { NATIVE.setWidget(JSON.stringify({ items, cover, coverId: first ? first.id : '', title: t('continueReading'), empty: t('widgetEmpty') })); };
   if (!first || widgetCover.key === coverKey) {
     widgetSent = key;
     send(first ? widgetCover.b64 : '');
@@ -3820,7 +3873,7 @@ async function importShares() {
       try {
         if (await openPreview(opened[k], { quiet: k > 0 })) break;
       } catch (e) {
-        if (e && e.pro) { if (k === 0) openPro('docs'); continue; }
+        if (e && e.pro) { if (k === 0) { openPro('docs'); proWaitFile = opened[k]; } continue; }
         console.error(e);
         if (k === 0) toast(e && e.convert ? e.message : t('shareFailed', { name: opened[k].name }), { duration: 6000 });
       }
@@ -3853,6 +3906,7 @@ function requirePro(what) {
 const proTag = () => (isPro() ? '' : ` <span class="pro-tag">Pro</span>`);
 
 let proPage = null; // {el, close} while the Pro page is open
+let proWaitFile = null; // a Word or Hangul file opened with Note Viewer that waits for Pro
 
 /** The Pro page: what it adds, the price and the purchase (Android app), or where to get it (web). */
 function openPro(why = '') {
@@ -3874,7 +3928,7 @@ function openPro(why = '') {
       <p class="sr-only" role="status" data-pro-status></p>
       ${proSold() ? `<p class="muted small">${t('proPlayNote')}</p>` : ''}
     </div>`;
-  const page = modalPage({ title: t('proTitle'), body, onClose: () => { if (proPage === page) proPage = null; } });
+  const page = modalPage({ title: t('proTitle'), body, onClose: () => { if (proPage === page) proPage = null; if (!isPro()) proWaitFile = null; } });
   proPage = page;
   page.pending = proState().pending; // (a change while it is open is announced in its status line)
   // (why it opened is read with the page's name, not only seen)
@@ -3916,7 +3970,11 @@ function drawProActions() {
 let hadPro = isPro();
 onProChange((st, event) => {
   const gotPro = st.owned && !hadPro; // (also a pending payment finished while the app was away: event "")
+  const lostPro = !st.owned && hadPro; // (refunded)
   hadPro = st.owned;
+  // A cloud's Word or Hangul note open now: shown again through the Pro rule.
+  const open = viewer.meta;
+  if (lostPro && open && !open.preview && viewer.isOpen && remote(open) && converted(open)) { viewer.meta = null; openDoc(open.id); }
   if (gotPro && !event) event = 'bought';
   const msg = { bought: 'proBought', pending: 'proPending', restored: 'proRestored', notOwned: 'proNotOwned', error: 'proError' }[event];
   if (msg && !(event === 'pending' && proPage)) toast(t(msg), { duration: 5000 }); // (the open page says pending itself)
@@ -3925,6 +3983,8 @@ onProChange((st, event) => {
     // A Word or Hangul note that waited for Pro: open it now.
     const m = viewer.meta;
     if (isPro() && m && !m.preview && viewer.isOpen && $('[data-pro-open]', viewer.root)) { viewer.meta = null; openDoc(m.id); }
+    // The file opened with Note Viewer that asked for Pro: shown now.
+    if (isPro() && proWaitFile) { const f = proWaitFile; proWaitFile = null; openPreview(f).catch((e) => { console.warn('preview', e && e.name); toast(t('shareFailed', { name: f.name }), { duration: 6000 }); }); }
   } else drawProActions();
   // Settings and the rows that say "Pro" (the price arrives, a purchase, a refund)
   if (currentRoute && currentRoute.tab === 'settings') {
@@ -4351,16 +4411,26 @@ async function doImportBackground() {
     if (currentRoute && !currentRoute.doc) render({ keepScroll: true });
   }
   for (const u of fresh) {
+    let blob = null;
     try {
       if (u.url && !cache.isFresh(u)) {
         const res = await fetch(u.url);
         if (!res.ok) throw new Error(res.status);
-        await cache.putPdf(u.id, await res.blob(), u.modifiedTime);
-        const f = snapshot().files[u.id];
-        if (f) { queueCover(f); refreshCells(u.id); }
+        blob = await res.blob();
       }
     } catch (e) {
-      console.warn('background file', u.name, e); // the note downloads normally when opened
+      console.warn('background file not read', e && e.message); // the note downloads normally when opened
+    }
+    if (blob) {
+      try {
+        await cache.putPdf(u.id, blob, u.modifiedTime);
+        const f = snapshot().files[u.id];
+        if (f) { queueCover(f); refreshCells(u.id); }
+      } catch (e) {
+        // Not kept (storage full, say): the downloaded file stays for the next start.
+        console.warn('background file not kept', e && e.name);
+        continue;
+      }
     }
     NATIVE.doneBackgroundUpdate(u.id, u.modifiedTime || '');
   }
