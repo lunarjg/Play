@@ -216,13 +216,15 @@ export function moveInk(from, to) {
     const pages = cleanPages(b && b.pages);
     for (const [n, e] of Object.entries(cleanPages(a.pages))) {
       const t2 = pages[n] || (pages[n] = { v: e.v, s: [] });
-      // (a move tried again after the source couldn't be deleted adds no stroke twice)
-      const have = new Set(t2.s.map((st) => JSON.stringify(st.v == null ? { ...st, v: t2.v } : st)));
+      // (a move tried again after the source couldn't be deleted adds no stroke twice: each stroke
+      // already there stands for one moved one; two equal strokes of the note itself both stay)
+      const key = (st) => JSON.stringify(st.v == null ? { ...st, v: t2.v } : st);
+      const have = new Map();
+      for (const st of t2.s) have.set(key(st), (have.get(key(st)) || 0) + 1);
       for (const st of e.s) {
         const moved = st.v == null && e.v !== t2.v && e.v != null ? { ...st, v: e.v } : st;
-        const key = JSON.stringify(moved.v == null ? { ...moved, v: t2.v } : moved);
-        if (have.has(key)) continue;
-        have.add(key);
+        const n = have.get(key(moved)) || 0;
+        if (n > 0) { have.set(key(moved), n - 1); continue; }
         t2.s.push(moved);
       }
     }

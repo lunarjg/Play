@@ -1206,18 +1206,33 @@ function moveCloudNotes(fromPre, toPre) {
 }
 const cloudNotesKept = (pre) => [...inkIds(), ...Object.keys(allDocStates())].some((id) => id.startsWith(pre));
 const cloudOwners = () => { const o = kv.get('cloudOwners', {}); return o && typeof o === 'object' ? o : {}; };
-/** Writing of an unknown account the user said is this account's ('?' kept aside → back), until moved. */
-function setCloudClaim(k, tag) {
-  const c = kv.get('cloudClaims', {}) || {};
-  if (tag) c[k] = tag; else delete c[k];
-  kv.set('cloudClaims', c);
+/**
+ * Notes set aside that belong to the connected account and still have to come back ({cloud: {owner,
+ * from: [tags]}}): its own from before ('~tag'), or an unknown account's the user said is its ('~?').
+ * Kept until all of it has moved, so a failure is resumed, never redone from the start.
+ */
+const cloudBacklog = () => { const b = kv.get('cloudBacklog', {}); return b && typeof b === 'object' ? b : {}; };
+function addCloudBacklog(k, owner, from) {
+  const b = cloudBacklog();
+  const e = b[k] && b[k].owner === owner ? b[k] : { owner, from: [] };
+  if (!e.from.includes(from)) e.from.push(from);
+  b[k] = e;
+  kv.set('cloudBacklog', b);
 }
 async function finishCloudClaim(k) {
-  const tag = (kv.get('cloudClaims', {}) || {})[k];
-  // (only while that account is the one connected: never into another account's notes)
-  if (!tag || cloudOwners()[k] !== tag || !CLOUDS[k].account()) return;
+  const b = cloudBacklog();
+  const e = b[k];
+  if (!e) return true;
+  // (only while that account is the one connected: never into another account's notes; another
+  // account's leftovers wait in its own place and don't hold this one up)
+  if (cloudOwners()[k] !== e.owner || !CLOUDS[k].account()) return true;
   const p = CLOUDS[k].PREFIX;
-  if (await moveCloudNotes(p + '~?:', p + ':')) setCloudClaim(k, '');
+  const left = [];
+  for (const from of e.from) if (!(await moveCloudNotes(p + '~' + from + ':', p + ':'))) left.push(from);
+  const now = cloudBacklog();
+  if (left.length) now[k] = { owner: e.owner, from: left }; else delete now[k];
+  kv.set('cloudBacklog', now);
+  return !left.length;
 }
 function setCloudOwner(k, key) {
   const o = cloudOwners();
@@ -1261,13 +1276,15 @@ function cloudAccountChanged(k, before) {
     cloudOwnerWork = cloudOwnerWork.then(async () => {
       // (the other account's must be out first: this one's is not mixed into what is left of it)
       if (!(await moveCloudNotes(p + ':', p + '~' + was + ':'))) return;
-      if (!(await moveCloudNotes(p + '~' + nowTag + ':', p + ':'))) return;
+      // From here the notes are this account's: what is left to bring back is noted first, so a
+      // failure goes on from there (never sets this account's notes aside as the other's).
       setCloudOwner(k, nowTag);
+      addCloudBacklog(k, nowTag, nowTag);
       if (was === '?' && cloudNotesKept(p + '~?:')) {
         const mine = await dialog({ title: t('cloudKeptTitle'), message: t('cloudKeptMsg', { name: CLOUDS[k].label(), email }), okText: t('cloudKeptYes'), cancelText: t('cloudKeptNo') });
-        if (mine) setCloudClaim(k, nowTag); // (kept until all of it has moved: tried again at each start)
-        await finishCloudClaim(k);
+        if (mine) addCloudBacklog(k, nowTag, '?');
       }
+      await finishCloudClaim(k);
     }).catch(() => {}).finally(() => render({ keepScroll: true }));
     work = cloudOwnerWork;
   } else if (now) {
@@ -1287,9 +1304,9 @@ async function cloudOwnerReady(k) {
   const a = CLOUDS[k].account();
   if (!a) return true;
   const tag = ownerTag(accountKey(k, a));
-  if (cloudOwners()[k] === tag) return true;
-  await cloudAccountChanged(k, null);
-  return cloudOwners()[k] === tag;
+  if (cloudOwners()[k] !== tag) await cloudAccountChanged(k, null);
+  if (cloudOwners()[k] !== tag) return false;
+  return finishCloudClaim(k); // (its own notes still to come back first)
 }
 // Signed in after the app was restarted (Android closed it while the browser was open).
 async function cloudSignedInLater(k) {
