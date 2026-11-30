@@ -2573,7 +2573,7 @@ function renderSettings() {
         <label class="glist-row">
           <span class="glist-ic blue">${icon('wifi')}</span>
           <span class="glist-label">${t('wifiOnlyDownload')}</span>
-          <input type="checkbox" class="switch" data-set="wifiOnly" ${settings.wifiOnly ? 'checked' : ''}>
+          <input type="checkbox" class="switch" data-set="wifiOnly" ${settings.wifiOnly || settings.syncWifiOnly ? 'checked' : ''} ${settings.syncWifiOnly ? 'disabled' : ''}>
         </label>
         <div class="glist-row">
           <span class="glist-ic gray">${icon('hdd')}</span>
@@ -2621,7 +2621,7 @@ function renderSettings() {
         <div class="glist-row">
           <span class="glist-ic indigo">${icon('moon')}</span>
           <span class="glist-label">${t('theme')}</span>
-          <div class="seg small" data-seg="theme">
+          <div class="seg small" data-seg="theme" role="group" aria-label="${t('theme')}">
             <button data-v="system" class="${theme === 'system' ? 'on' : ''}">${t('themeAuto')}</button>
             <button data-v="light" class="${theme === 'light' ? 'on' : ''}">${t('themeLight')}</button>
             <button data-v="dark" class="${theme === 'dark' ? 'on' : ''}">${t('themeDark')}</button>
@@ -2630,7 +2630,7 @@ function renderSettings() {
         <div class="glist-row">
           <span class="glist-ic teal">${icon('page')}</span>
           <span class="glist-label">${t('readingMode')}</span>
-          <div class="seg small" data-seg="readMode">
+          <div class="seg small" data-seg="readMode" role="group" aria-label="${t('readingMode')}">
             <button data-v="scroll" class="${settings.readMode !== 'single' ? 'on' : ''}">${t('modeScroll')}</button>
             <button data-v="single" class="${settings.readMode === 'single' ? 'on' : ''}">${t('modeSingle')}</button>
           </div>
@@ -2643,16 +2643,16 @@ function renderSettings() {
         <div class="glist-row stack">
           <span class="glist-ic teal">${icon('spread')}</span>
           <span class="glist-label">${t('spreadSetting')}<small>${t('spreadSettingSub')}</small></span>
-          <div class="seg small" data-seg="spread">
+          <div class="seg small" data-seg="spread" role="group" aria-label="${t('spreadSetting')}">
             <button data-v="auto" class="${(settings.spread || 'auto') === 'auto' ? 'on' : ''}">${t('themeAuto')}</button>
             <button data-v="on" class="${settings.spread === 'on' ? 'on' : ''}">${t('optOn')}</button>
             <button data-v="off" class="${settings.spread === 'off' ? 'on' : ''}">${t('optOff')}</button>
           </div>
         </div>
         <div class="glist-row stack">
-          <span class="glist-ic indigo">${icon('moon')}</span>
+          <span class="glist-ic indigo">${icon('contrast')}</span>
           <span class="glist-label">${t('pageColor')}</span>
-          <div class="seg small" data-seg="pageDark">
+          <div class="seg small" data-seg="pageDark" role="group" aria-label="${t('pageColor')}">
             <button data-v="off" class="${settings.pageDark !== 'on' && settings.pageDark !== 'auto' ? 'on' : ''}">${t('pageColorOrig')}</button>
             <button data-v="on" class="${settings.pageDark === 'on' ? 'on' : ''}">${t('pageColorDark')}</button>
             <button data-v="auto" class="${settings.pageDark === 'auto' ? 'on' : ''}">${t('pageColorAuto')}</button>
@@ -2661,7 +2661,7 @@ function renderSettings() {
         <div class="glist-row">
           <span class="glist-ic teal">${icon('grid')}</span>
           <span class="glist-label">${t('docView')}</span>
-          <div class="seg small" data-seg="view">
+          <div class="seg small" data-seg="view" role="group" aria-label="${t('docView')}">
             <button data-v="grid" class="${settings.view === 'grid' ? 'on' : ''}">${t('viewGrid')}</button>
             <button data-v="list" class="${settings.view === 'list' ? 'on' : ''}">${t('viewList')}</button>
           </div>
@@ -2728,6 +2728,7 @@ function renderSettings() {
       } else if (key === 'bgNotify') {
         if (inp.checked) askNotifications({ manual: true });
       } else if (key === 'syncWifiOnly') {
+        render({ keepScroll: true }); // Wi-Fi-only sync also keeps downloads on Wi-Fi: show it on that switch
         if (!inp.checked) sync();
       } else if ((key === 'autoDownload' || key === 'wifiOnly') && inp.checked) prefetch();
     };

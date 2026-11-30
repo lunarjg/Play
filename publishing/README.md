@@ -35,9 +35,9 @@ Google 드라이브에 백업된 PDF 노트를 휴대폰에서 보기 좋게 보
 - [x] 업로드 키 생성 (`noteviewer-upload.jks`, RSA 4096) — 파일과 비밀번호는 따로 전달됨. **비밀번호 관리자 등에 함께 보관**하세요.
   - SHA-1 `19:22:1C:D8:41:D8:76:81:85:79:F8:4D:A9:89:D4:E0:0E:8F:10:E9`
   - 새로 만들고 싶으면 내 컴퓨터에서 `publishing/make-upload-key.sh`를 실행하면 됩니다.
-- [ ] GitHub **Settings → Secrets and variables → Actions**에 4개 등록: `UPLOAD_KEYSTORE_BASE64`, `UPLOAD_KEYSTORE_PASSWORD`, `UPLOAD_KEY_ALIAS`, `UPLOAD_KEY_PASSWORD`
+- [x] GitHub **Settings → Secrets and variables → Actions**에 4개 등록: `UPLOAD_KEYSTORE_BASE64`, `UPLOAD_KEYSTORE_PASSWORD`, `UPLOAD_KEY_ALIAS`, `UPLOAD_KEY_PASSWORD`
   - 등록 전에는 Actions 빌드가 "Add the UPLOAD_… secrets" 오류로 멈춥니다 (키 없이 서명된 APK가 나가지 않도록).
-- [ ] 등록 후 Actions를 다시 실행(또는 push)하면 `NoteViewer-apk`와 **`NoteViewer-play-bundle` (AAB)**이 만들어집니다. AAB를 Play Console에 올립니다.
+- [x] push하면 Actions가 서명한 `NoteViewer.apk`와 **`NoteViewer.aab`**를 저장소의 **`apk` 브랜치**에 올립니다(Actions 아티팩트는 3일만 보관, 없을 수도 있음). Play Console에는 `apk` 브랜치의 `NoteViewer.aab`를 올립니다.
 - 새 버전을 올릴 때마다 `android/app/build.gradle`의 `versionCode`를 1씩 올리세요.
 
 > **키 교체에 따른 일회성 작업 (예전 개발용 키는 1.10.3에서 폐기):**
@@ -62,11 +62,11 @@ Google 드라이브에 백업된 PDF 노트를 휴대폰에서 보기 좋게 보
 
 | 방법 | 가능한 사용자 | 비용·시간 |
 |---|---|---|
-| A. 테스트 상태 유지 | 직접 등록한 테스트 사용자 최대 100명 | 없음. 7일마다 다시 연결 필요 |
+| A. 인증 없이 프로덕션(2026-11-18부터 현재 상태) | 처음 연결한 사람 기준 최대 100명. 연결할 때 ‘확인되지 않은 앱’ 경고 | 없음 |
 | B. 앱 인증 + 보안 평가(CASA) | 제한 없음 | 인증 심사(수 주) + **매년** 외부 보안 평가 비용 |
 | C. `drive.file` 권한 + 파일 선택기로 구조 변경 | 제한 없음 | 심사 가벼움. 대신 코드 변경 필요, 자동 동기화 방식 재설계 |
 
-- 비공개 테스트(1번의 12명·14일)는 **A**로 충분합니다. 테스터 Gmail을 [대상 → 테스트 사용자](https://console.cloud.google.com/auth/audience)에도 추가하세요.
+- 비공개 테스트(1번의 12명·14일)는 **A**로 충분합니다. 테스트 사용자 등록은 필요 없고, 테스터에게 연결할 때 ‘확인되지 않은 앱’ 경고에서 ‘고급 → 노트 뷰어(으)로 이동’을 누르라고 알려 주세요.
 - **정식 출시는 B로 진행합니다** → [`oauth-verification.md`](oauth-verification.md).
   C는 조사 결과 맞지 않습니다: `drive.file`은 앱이 직접 만들었거나 사용자가 파일 하나하나 고른 파일만 열 수 있어서, 노트 앱이 새로 백업한 노트를 자동으로 찾는 이 앱의 핵심 기능이 동작하지 않습니다 (폴더를 골라도 그 안의 파일 권한은 생기지 않음).
 

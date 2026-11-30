@@ -188,7 +188,7 @@ const M = {
   wifiOnlyDownload: ['Wi‑Fi에서만 자동 다운로드', 'Auto-download on Wi‑Fi only', 'Wi‑Fi 接続時のみ自動ダウンロード', '仅在 Wi‑Fi 下自动下载', 'Descarga automática solo con Wi‑Fi'],
   bgSync: ['백그라운드 동기화', 'Background sync', 'バックグラウンド同期', '后台同步', 'Sincronización en segundo plano'],
   bgSyncSub: ['앱을 닫아 두어도 약 15분마다 바뀐 노트를 확인합니다 (드라이브 노트는 미리 받아 둠)', 'Checks for updated notes about every 15 min, even with the app closed (Drive notes are fetched ahead)', 'アプリを閉じていても約15分ごとに更新を確認します（ドライブのノートは先に受け取ります）', '即使关闭应用，也会约每 15 分钟检查更新（云端硬盘笔记会预先下载）', 'Busca notas actualizadas cada 15 min aprox., aunque la app esté cerrada (las de Drive se descargan antes)'],
-  bgNotify: ['업데이트 알림', 'Update notifications', '更新の通知', '更新通知', 'Avisos de actualización'],
+  bgNotify: ['노트 업데이트 알림', 'Note update notifications', 'ノート更新の通知', '笔记更新通知', 'Avisos de notas actualizadas'],
   bgNotifTitle: ['노트 {n}개가 업데이트됐어요', 'Notes updated: {n}', 'ノートが{n}件更新されました', '{n} 个笔记已更新', 'Notas actualizadas: {n}'],
   bgChannel: ['노트 업데이트', 'Note updates', 'ノートの更新', '笔记更新', 'Actualizaciones de notas'],
   bgNotifRationale: ['노트가 바뀌면 알림으로 알려 드릴까요? 다음 화면에서 알림을 허용하면 됩니다. 설정에서 언제든 끌 수 있어요.', 'Get a notification when a note changes? Allow notifications on the next screen. You can turn this off anytime in Settings.', 'ノートが更新されたら通知しますか？次の画面で通知を許可してください。設定からいつでもオフにできます。', '笔记有更新时要通知你吗？请在下一个画面允许通知。可随时在设置中关闭。', '¿Quieres un aviso cuando cambie una nota? Permite las notificaciones en la siguiente pantalla. Puedes desactivarlo en Ajustes.'],

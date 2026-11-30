@@ -10,8 +10,8 @@
 | Play 개발자 계정 | [play.google.com/console/signup](https://play.google.com/console/signup) → 개인 → 25달러 결제 → 신분증 인증 | 인증에 며칠 걸릴 수 있음 |
 | 공개 연락처 이메일 | ✅ `jgbusiness0123@gmail.com` | 개인정보처리방침·홈페이지에 반영됨 |
 | 개인정보처리방침 공개 URL | ✅ https://lunarjg.github.io/noteviewer/privacy.html (홈페이지 https://lunarjg.github.io/noteviewer/) | Play·Google Cloud 둘 다 사용 |
-| 업로드 키 | ✅ 생성됨 → 전달받은 `GitHub-Secrets-노트뷰어.txt`대로 4개 값을 GitHub **Settings → Secrets → Actions**에 등록 👤 | 이후 push 하면 Actions가 AAB(`NoteViewer-play-bundle`)를 만듦 |
-| 심사용 Google 계정 | 새 Gmail 하나 → 드라이브에 `GoodNotes` 폴더 + 샘플 PDF 몇 개 → Google Cloud **대상 → 테스트 사용자**에 추가 | 심사자가 드라이브 연결을 시험할 때 사용 |
+| 업로드 키 | ✅ 생성됨 → 전달받은 `GitHub-Secrets-노트뷰어.txt`대로 4개 값을 GitHub **Settings → Secrets → Actions**에 등록 👤 | ✅ 등록됨. push 하면 Actions가 `apk` 브랜치에 `NoteViewer.aab`를 올림 |
+| 심사용 Google 계정 | 새 Gmail 하나 → 드라이브에 `GoodNotes` 폴더 + 샘플 PDF 몇 개 (인증 전에는 연결할 때 ‘확인되지 않은 앱’ 경고가 뜸) | 심사자가 드라이브 연결을 시험할 때 사용 |
 | 테스터 12명 | 지인 Gmail 12개 이상 | 개인 계정의 신규 앱은 비공개 테스트 14일이 필수 |
 
 ---
@@ -56,7 +56,7 @@
     - WebDAV: 무료 Koofr(https://app.koofr.net/dav/Koofr/) 같은 서비스에 심사용 계정과 앱 비밀번호를 만들어 주소·사용자 이름·앱 비밀번호를 적습니다.
     - 가능하면 **WebDAV(Koofr) 심사 계정은 꼭 넣으세요**. 항상 보이는 기능이라 심사자가 시험하지 못하면 거절될 수 있습니다. MYBOX는 심사용 네이버 계정에서 만든 토큰(최대 180일 — 갱신 알림을 걸어 두세요)을 넣으면 됩니다(실제 계정의 아이디·비밀번호 공유는 MYBOX 약관상 피하세요).
   - ✅ GitHub 예시 저장소 `lunarjg/noteviewer-samples`(공개, PDF 3개) 준비됨. 👤 선택: 저장소의 Releases에서 릴리스를 하나 만들고 PDF(예: `vocabulary.pdf`)를 첨부하면 심사자가 릴리스 기능까지 볼 수 있습니다.
-  - 심사 계정은 2단계 인증을 끄고, Google Cloud 테스트 사용자에 꼭 추가해 두세요 (안 하면 심사자에게 "Access blocked"가 뜸).
+  - 심사 계정은 2단계 인증을 끄세요. 드라이브 권한 인증 전이면 심사 안내에 ‘확인되지 않은 앱’ 경고에서 ‘고급 → 노트 뷰어(으)로 이동’을 누르라고 적어 두세요.
 
 ### 광고
 - **아니요, 앱에 광고가 없습니다**
@@ -103,7 +103,7 @@
 ### ① 내부 테스트 (바로 가능)
 1. 테스트 및 출시 → 테스트 → **내부 테스트** → 새 버전 만들기
 2. **Play 앱 서명**: "Google에서 생성한 앱 서명 키 사용"
-3. App bundle: GitHub Actions 실행 결과의 `NoteViewer-play-bundle` → `NoteViewer.aab` 업로드
+3. App bundle: 저장소 `apk` 브랜치의 `NoteViewer.aab` 업로드 (커밋 메시지 ‘NoteViewer APK from …’로 어느 커밋의 빌드인지 확인)
 4. 출시 노트: `store-listing.md` 맨 아래
 5. 테스터 이메일 목록 만들기 → 저장 → 검토 및 출시
 
@@ -116,11 +116,11 @@
 
 ### ③ 비공개 테스트 (개인 계정 필수 조건)
 - 비공개 테스트 트랙 만들기 → 같은 AAB → 테스터 **12명 이상**이 참여 신청하고 **14일 연속** 유지
-- 테스터 Gmail은 Google Cloud **테스트 사용자**에도 추가 (드라이브 권한이 아직 "테스트" 상태이기 때문)
+- 드라이브 권한은 프로덕션(인증 전) 상태라 테스트 사용자 등록은 필요 없음. 테스터는 연결할 때 ‘확인되지 않은 앱’ 경고를 넘기면 됨 (인증 전에는 전체 최대 100명)
 
 ### ④ 프로덕션 액세스 신청 → 정식 출시
 - 14일 뒤 대시보드에서 **프로덕션 액세스 신청** (테스트 경험에 대한 질문에 답변)
-- ⚠️ **프로덕션 출시는 Google 드라이브 권한 인증(5번)과 CASA가 끝난 뒤에** 하세요. 인증 전에는 테스트 사용자 외의 사람이 연결할 때 "Access blocked"가 떠서, Play 심사에서 "기능이 동작하지 않음"으로 거절될 수 있습니다.
+- ⚠️ **프로덕션 출시는 Google 드라이브 권한 인증(5번)과 CASA가 끝난 뒤에** 하세요. 인증 전에는 연결할 때마다 ‘확인되지 않은 앱’ 경고가 뜨고 전체 사용자가 100명으로 묶여서, 공개하면 101번째 사용자부터 연결이 막힙니다.
 - 승인 후 프로덕션 트랙에 출시 → 심사(보통 수일)
 
 ---
@@ -130,7 +130,7 @@
 앱은 `drive.readonly`(Google이 **제한된 범위**로 분류)를 씁니다.
 | 선택 | 누가 쓸 수 있나 | 해야 할 일 |
 |---|---|---|
-| A. 테스트 상태 유지 | Google Cloud에 직접 추가한 최대 100명 | 없음. 단, 7일마다 다시 연결 필요 |
+| A. 인증 없이 프로덕션(현재) | 처음 연결한 사람 기준 최대 100명, ‘확인되지 않은 앱’ 경고 | 없음 |
 | B. 인증 + 보안 평가(CASA) | 누구나 | OAuth 인증 신청(시연 영상, 범위 설명은 `data-safety.md` 아래) + **매년** 외부 보안 평가 |
 | C. `drive.file` + 파일 선택기로 변경 | 누구나 | 심사 가벼움. 대신 앱 구조 변경(폴더 자동 감지·백그라운드 동기화 방식 재설계) |
 

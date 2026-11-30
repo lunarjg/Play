@@ -605,7 +605,7 @@ Un PDF o documento abierto en Visor de notas desde otra app se muestra primero c
 1.29.1 업데이트:
 ```
 <ko-KR>
-설정 화면을 간결하게 다듬었습니다. 이름만 봐도 알 수 있는 항목의 설명을 줄였습니다.
+설정 화면을 간결하게 다듬었습니다. 이름만 봐도 알 수 있는 항목의 설명을 뺐습니다.
 </ko-KR>
 <en-US>
 A tidier Settings screen: self-explanatory options no longer carry a description.
