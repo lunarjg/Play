@@ -2038,14 +2038,23 @@ export class Viewer {
     if (on === !!this.inking) return;
     // One window writes on a note at a time (each saves the whole note: two would undo each other).
     if (on && navigator.locks && !(this.inkLock && this.inkLock.id === this.meta.id)) {
+      if (this.inkLockAsking) return; // (a second tap while the first one asks)
       const meta = this.meta;
       const gen = this.gen;
-      this.takeInkLock(meta.id).then(async (got) => {
-        if (gen !== this.gen || this.meta !== meta) { if (got) this.releaseInkLock(); return; }
-        if (!got) { toast(t('inkOtherWindow'), { duration: 6000 }); return; }
-        // (what another window saved last, before writing on it here)
-        if (this.inkRev === this.inkSavedRev && !this.inkTimer) { this.inkLoading = this.loadInkFor(meta, gen); await this.inkLoading; }
-        if (gen === this.gen && this.meta === meta) this.setInking(true); else this.releaseInkLock();
+      this.inkLockAsking = true;
+      this.takeInkLock(meta.id).then(async (held) => {
+        // (only this request's own lock is let go here, never one taken later for another note)
+        const drop = () => { if (held && held.release) held.release(); if (this.inkLock === held) this.inkLock = null; };
+        try {
+          if (gen !== this.gen || this.meta !== meta) { drop(); return; }
+          if (!held) { toast(t('inkOtherWindow'), { duration: 6000 }); return; }
+          // (what another window saved last, before writing on it here)
+          if (this.inkRev === this.inkSavedRev && !this.inkTimer) { this.inkLoading = this.loadInkFor(meta, gen); await this.inkLoading; }
+          if (gen !== this.gen || this.meta !== meta || this.inkLock !== held) { drop(); return; }
+        } finally {
+          this.inkLockAsking = false;
+        }
+        this.setInking(true);
       });
       return;
     }
@@ -2073,16 +2082,23 @@ export class Viewer {
     }
   }
 
-  /** Resolves true when this window may write on the note (or the browser has no locks). */
+  /**
+   * Resolves to the lock this window now holds for the note ({id, release}), or null when another
+   * window has it. When the browser refuses locks (site storage blocked), writing goes on as before.
+   */
   takeInkLock(id) {
     return new Promise((resolve) => {
       navigator.locks.request('gnv-ink:' + id, { ifAvailable: true }, (lock) => {
-        if (!lock) { resolve(false); return null; }
+        if (!lock) { resolve(null); return null; }
         const held = { id, release: null };
         this.inkLock = held;
-        resolve(true);
+        resolve(held);
         return new Promise((r) => { held.release = r; });
-      }).catch(() => resolve(true));
+      }).catch(() => {
+        const held = { id, release: null }; // (no real lock: a stand-in, so it isn't asked for again)
+        this.inkLock = held;
+        resolve(held);
+      });
     });
   }
 

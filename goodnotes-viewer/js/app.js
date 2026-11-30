@@ -1226,7 +1226,9 @@ function cloudAccountChanged(k, before) {
   const lib = cloudLibrary.get(k);
   // (accounts compared by tag: only the tag is kept after a disconnect, not the name or address)
   const wasKey = (before && accountKey(k, before)) || lib.acct || '';
-  const was = wasKey ? ownerTag(wasKey) : cloudOwners()[k] || '';
+  // ('?': kept from before 1.30.1 with no account known; the first account that connects claims it)
+  const known = cloudOwners()[k];
+  const was = wasKey ? ownerTag(wasKey) : known && known !== '?' ? known : '';
   const nowTag = now ? ownerTag(accountKey(k, now)) : '';
   if (now && was && was !== nowTag) {
     setCloudFolders(k, []);
@@ -1607,9 +1609,10 @@ async function listSources(sources, prev) {
  */
 function carryOverReplaced(oldFiles, newFiles) {
   const states = allDocStates();
-  // Only files that appeared now (not one that sat next to the old one, like a Word file of the same
-  // name), of the same kind, account and folder; and only when exactly one fits.
-  const fresh = Object.values(newFiles).filter((f) => !oldFiles[f.id] && !states[f.id]);
+  // Only a file of the same kind (not a Word file of the same name next to it), account and folder,
+  // that has no state of its own; and only when exactly one fits.
+  // (a file seen last time too counts: an upload and the old file's delete may land in two syncs)
+  const fresh = Object.values(newFiles).filter((f) => !states[f.id]);
   if (!fresh.length) return;
   const taken = new Set();
   for (const o of Object.values(oldFiles)) {
@@ -3977,7 +3980,10 @@ onProChange((st, event) => {
   hadPro = st.owned;
   // A cloud's Word or Hangul note open now: shown again through the Pro rule.
   const open = viewer.meta;
-  if (lostPro && open && !open.preview && viewer.isOpen && remote(open) && converted(open)) { viewer.meta = null; openDoc(open.id); }
+  if (lostPro && open && !open.preview && viewer.isOpen && remote(open) && converted(open)) {
+    // (what was just written on it is saved first)
+    Promise.resolve(viewer.flushInk({ now: true })).catch(() => {}).finally(() => { if (viewer.meta === open) { viewer.meta = null; openDoc(open.id); } });
+  }
   if (gotPro && !event) event = 'bought';
   const msg = { bought: 'proBought', pending: 'proPending', restored: 'proRestored', notOwned: 'proNotOwned', error: 'proError' }[event];
   if (msg && !(event === 'pending' && proPage)) toast(t(msg), { duration: 5000 }); // (the open page says pending itself)
