@@ -1176,7 +1176,7 @@ async function connectCloud(k, { reauth = false } = {}) {
     return;
   }
   if (k === 'webdav') lastDav = { url: '', user: '' };
-  cloudAccountChanged(k, before);
+  await cloudAccountChanged(k, before); // (another account's writing set aside before its notes show)
   toast(r.email ? t('cloudConnected', { name: mod.label(), email: r.email }) : t('cloudConnectedPlain', { name: mod.label() }));
   if (!cloudFolders(k).length) addCloudFolder(k);
   else syncCloud(k, { force: true });
@@ -1205,6 +1205,19 @@ function moveCloudNotes(fromPre, toPre) {
 }
 const cloudNotesKept = (pre) => [...inkIds(), ...Object.keys(allDocStates())].some((id) => id.startsWith(pre));
 const cloudOwners = () => { const o = kv.get('cloudOwners', {}); return o && typeof o === 'object' ? o : {}; };
+/** Writing of an unknown account the user said is this account's ('?' kept aside → back), until moved. */
+function setCloudClaim(k, tag) {
+  const c = kv.get('cloudClaims', {}) || {};
+  if (tag) c[k] = tag; else delete c[k];
+  kv.set('cloudClaims', c);
+}
+async function finishCloudClaim(k) {
+  const tag = (kv.get('cloudClaims', {}) || {})[k];
+  // (only while that account is the one connected: never into another account's notes)
+  if (!tag || cloudOwners()[k] !== tag || !CLOUDS[k].account()) return;
+  const p = CLOUDS[k].PREFIX;
+  if (await moveCloudNotes(p + '~?:', p + ':')) setCloudClaim(k, '');
+}
 function setCloudOwner(k, key) {
   const o = cloudOwners();
   o[k] = key;
@@ -1222,7 +1235,7 @@ function noteCloudOwners() {
   }
 }
 
-try { noteCloudOwners(); } catch (e) { console.warn('cloud owners', e && e.name); }
+try { noteCloudOwners(); CLOUD_KEYS.forEach((k) => finishCloudClaim(k).catch(() => {})); } catch (e) { console.warn('cloud owners', e && e.name); }
 
 /** After a sign-in: another account's folders (and notes) don't belong to this one. */
 let cloudOwnerWork = Promise.resolve(); // (one account change at a time)
@@ -1234,6 +1247,7 @@ function cloudAccountChanged(k, before) {
   const known = cloudOwners()[k] || '';
   const was = wasKey ? ownerTag(wasKey) : known;
   const nowTag = now ? ownerTag(accountKey(k, now)) : '';
+  let work = Promise.resolve();
   if (now && was && was !== nowTag) {
     setCloudFolders(k, []);
     cloudLibrary.clear(k);
@@ -1244,23 +1258,29 @@ function cloudAccountChanged(k, before) {
     // new owner is noted only once that is done (a failed move is tried again at the next sign-in).
     // '?': kept from before 1.30.1 with no account known: asked, not given to whoever connects.
     cloudOwnerWork = cloudOwnerWork.then(async () => {
-      const aside = await moveCloudNotes(p + ':', p + '~' + was + ':');
-      const back = await moveCloudNotes(p + '~' + nowTag + ':', p + ':');
+      // (the other account's must be out first: this one's is not mixed into what is left of it)
+      if (!(await moveCloudNotes(p + ':', p + '~' + was + ':'))) return;
+      if (!(await moveCloudNotes(p + '~' + nowTag + ':', p + ':'))) return;
+      setCloudOwner(k, nowTag);
       if (was === '?' && cloudNotesKept(p + '~?:')) {
         const mine = await dialog({ title: t('cloudKeptTitle'), message: t('cloudKeptMsg', { name: CLOUDS[k].label(), email }), okText: t('cloudKeptYes'), cancelText: t('cloudKeptNo') });
-        if (mine) await moveCloudNotes(p + '~?:', p + ':');
+        if (mine) setCloudClaim(k, nowTag); // (kept until all of it has moved: tried again at each start)
+        await finishCloudClaim(k);
       }
-      if (aside && back) setCloudOwner(k, nowTag);
-      render({ keepScroll: true });
-    }).catch(() => {});
-  } else if (now) setCloudOwner(k, nowTag);
+    }).catch(() => {}).finally(() => render({ keepScroll: true }));
+    work = cloudOwnerWork;
+  } else if (now) {
+    setCloudOwner(k, nowTag);
+    finishCloudClaim(k).catch(() => {});
+  }
   status.cloudError[k] = '';
   pushBackgroundConfig();
   render({ keepScroll: true });
+  return work;
 }
 // Signed in after the app was restarted (Android closed it while the browser was open).
-function cloudSignedInLater(k) {
-  cloudAccountChanged(k, null);
+async function cloudSignedInLater(k) {
+  await cloudAccountChanged(k, null);
   const a = CLOUDS[k].account();
   if (!a) return;
   toast(a.email ? t('cloudConnected', { name: CLOUDS[k].label(), email: a.email }) : t('cloudConnectedPlain', { name: CLOUDS[k].label() }));
@@ -1650,7 +1670,10 @@ function carryOverReplaced(oldFiles, newFiles) {
     }
     if (inkLive) {
       if (viewer.inking) viewer.setInking(false);
-      Promise.resolve(viewer.flushInk()).then((saved) => { if (saved !== false) moveInk(o.id, n.id); }).catch(() => {});
+      Promise.resolve(viewer.flushInk()).then((saved) => (saved !== false ? moveInk(o.id, n.id) : false)).then((moved) => {
+        // Not moved: what the viewer holds is saved again in full under the new id.
+        if (moved === false && viewer.meta && viewer.meta.id === n.id) { viewer.inkSavedRev = -1; viewer.flushInk(); }
+      }).catch(() => {});
     } else moveInk(o.id, n.id);
     if (tabs.includes(o.id)) { tabs = tabs.map((id) => (id === o.id ? n.id : id)); saveTabs(); }
     if (activeTab === o.id) activeTab = n.id;
