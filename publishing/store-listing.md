@@ -620,3 +620,22 @@ A tidier Settings screen: self-explanatory options no longer carry a description
 Ajustes más limpios: las opciones que se entienden solas ya no llevan descripción.
 </es-ES>
 ```
+
+1.29.2 업데이트 (1.29.1을 건너뛰고 올릴 때는 이 노트만):
+```
+<ko-KR>
+설정 화면을 간결하게 다듬었습니다. ‘Wi‑Fi에서만 동기화’를 켜면 앱을 닫아 두었을 때도 Wi‑Fi에서만 노트를 확인하고 받습니다.
+</ko-KR>
+<en-US>
+A tidier Settings screen. With “Sync on Wi‑Fi only” on, notes are checked and downloaded only on Wi‑Fi, even with the app closed.
+</en-US>
+<ja-JP>
+設定画面をすっきりさせました。「Wi‑Fi 接続時のみ同期」をオンにすると、アプリを閉じているときも Wi‑Fi でのみノートを確認・ダウンロードします。
+</ja-JP>
+<zh-CN>
+设置界面更简洁。开启“仅在 Wi‑Fi 下同步”后，即使关闭应用，也只在 Wi‑Fi 下检查和下载笔记。
+</zh-CN>
+<es-ES>
+Ajustes más limpios. Con «Sincronizar solo con Wi‑Fi», las notas se comprueban y descargan solo con Wi‑Fi, aunque la app esté cerrada.
+</es-ES>
+```
