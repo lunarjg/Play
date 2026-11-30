@@ -42,12 +42,12 @@
     드라이브 동기화는 설정 → 연결 → 위 Google 계정 선택 → 'GoodNotes' 폴더를 고르면 됩니다.
     The app opens with a 'Sample notes' folder that shows every viewing feature without signing in.
     To test Drive sync: Settings → Connect → choose the Google account above → pick the 'GoodNotes' folder.
-    GitHub(로그인 없음): 설정 → GitHub → 'GitHub 저장소 추가' → github.com/lunarjg/noteviewer-samples 붙여 넣기.
+    Pro 기능 시험: GitHub, 다른 클라우드, 노트 폴더 추가, Word·한글 문서는 인앱 구매 '노트 뷰어 Pro' 기능입니다. 아래 프로모션 코드를 Play 스토어 → 프로필 → 결제 및 정기 결제 → 코드 사용에 넣고 앱으로 돌아오면 무료로 켜집니다: <프로모션 코드>
+    Pro features: GitHub, other clouds, more folders and Word/Hangul files are 'Note Viewer Pro' (in-app purchase). Redeem this promo code in the Play Store (Profile → Payments & subscriptions → Redeem code), then return to the app: <promo code>
+    GitHub(로그인 없음, Pro): 설정 → GitHub → 'GitHub 저장소 추가' → github.com/lunarjg/noteviewer-samples 붙여 넣기.
     GitHub (no sign-in): Settings → GitHub → 'Add a GitHub repository' → paste github.com/lunarjg/noteviewer-samples.
-    GitHub, 다른 클라우드, 노트 폴더 추가, Word·한글 문서는 인앱 구매 '노트 뷰어 Pro' 기능입니다. 위 심사용 계정은 라이선스 테스터라서 설정 → 노트 뷰어 Pro → 구매에서 실제 청구 없이 켤 수 있습니다.
-    GitHub, other clouds, more folders and Word/Hangul files are 'Note Viewer Pro' (in-app purchase) features. The review account above is a license tester: Settings → Note Viewer Pro → Buy turns it on without a real charge.
     ```
-  - 👤 위 심사용 Google 계정을 **설정 → 라이선스 테스트** 목록에 꼭 넣으세요(②-1의 4번).
+  - 👤 **프로모션 코드**: 심사자는 자기 기기의 Play 계정으로 결제하므로(앱에서 고른 Google 계정이 아님) 라이선스 테스터로는 부족합니다. Play로 수익 창출 → 프로모션 → **프로모션 코드**에서 `pro`용 코드를 만들어 위 `<프로모션 코드>` 자리에 넣으세요. 앱은 다시 열릴 때 Google Play에 물어 코드로 받은 Pro를 켭니다.
   - 👤 **OneDrive** (`ms_client_id`를 넣은 빌드를 올릴 때만; 비어 있으면 앱에 OneDrive가 보이지 않으니 이 항목도 넣지 마세요): 앱 액세스 권한에 안내를 **하나 더** 추가하세요.
     - 이름 `OneDrive 연결`, 사용자 이름/비밀번호 = 심사용 Microsoft 계정
     - 안내: `설정 → 다른 클라우드 연결 → Microsoft OneDrive → 이 Microsoft 계정으로 로그인 → 'GoodNotes' 폴더 선택 / Settings → Connect another cloud → Microsoft OneDrive → sign in with this Microsoft account → choose the 'GoodNotes' folder.`
@@ -67,7 +67,7 @@
 ### 콘텐츠 등급 (IARC 설문)
 - 이메일: 연락처 이메일 / 카테고리: **유틸리티, 생산성, 커뮤니케이션 또는 기타**
 - 폭력·성적 콘텐츠·언어·약물·도박 등 **모든 질문 "아니요"**
-- 사용자 간 상호작용 / 콘텐츠 공유: **아니요**, 사용자 위치 공유: **아니요**, 디지털 상품 구매: **아니요**
+- 사용자 간 상호작용 / 콘텐츠 공유: **아니요**, 사용자 위치 공유: **아니요**, 디지털 상품 구매: **예** (1.30.0부터 인앱 구매 ‘노트 뷰어 Pro’. 이미 답했다면 설문을 다시 제출)
 - 예상 결과: 전체이용가 (IARC 3+)
 
 ### 타겟층 및 콘텐츠
@@ -119,14 +119,16 @@
 
 ### ②-1 노트 뷰어 Pro 인앱 상품 (1.30.0부터) 👤
 앱은 Google Play의 일회성 상품 **`pro`** 하나를 팝니다(구독 아님). 상품 ID는 앱 코드(`Billing.java`의 `PRODUCT`)와 같아야 합니다.
-1. **결제 프로필(판매자 계정)**: 설정 → 결제 프로필 → 만들기. 한국 판매자는 사업자 정보(사업자등록번호·통신판매업 신고번호 등)를 묻는 경우가 있으니 화면 안내대로 입력하세요. 결제 프로필이 없으면 상품을 만들 수 없습니다.
+1. **결제 프로필(판매자 계정)**: 설정 → 결제 프로필 → 만들기·인증. 결제 프로필이 없으면 상품을 만들 수 없습니다.
+   - 한국 개발자가 유료 앱·인앱 상품을 팔면 **설정 → 개발자 계정 → 계정 세부정보**에 한국 판매자 정보를 넣습니다([도움말](https://support.google.com/googleplay/android-developer/answer/6223646)). 개인 계정은 연락처 전화번호, 사업자 계정은 사업자등록번호·통신판매업 신고번호·신고 기관 — 한국 사용자에게 앱 설명 아래에 표시됩니다. 통신판매업 신고 의무(소규모 면제 여부)는 직접 확인하세요.
+   - 수익 창출 앱은 스토어 등록정보에 **개발자 주소**가 표시되고, EU에서는 디지털 서비스법(DSA) ‘판매자(trader)’로 연락처가 공개될 수 있습니다(개인 계정이면 공개될 정보를 미리 확인).
 2. 결제 권한(`com.android.vending.BILLING`, Billing Library가 넣음)이 들어간 **1.30.0 이상 AAB를 한 번 업로드**해야 상품 메뉴가 열립니다(내부 테스트로 충분).
-3. 수익 창출 → 제품 → **인앱 상품** → 상품 만들기
+3. Play로 수익 창출 → 제품 → **일회성 제품** → 일회성 제품 만들기
    - 제품 ID: `pro` (나중에 바꿀 수 없음)
    - 이름: `노트 뷰어 Pro` / 설명: `Word·한글 문서, 노트 폴더·Google 계정 여러 개, 다른 클라우드와 GitHub` (언어별 번역 추가)
-   - 가격: **₩4,900** (다른 나라 가격은 자동 환산 → 필요하면 조정)
+   - **구매 옵션** 하나(구매/Buy, 이전 버전과 호환되는 기본 옵션)에 가격 **₩4,900** (다른 나라 가격은 자동 환산 → 필요하면 조정). 앱은 이 기본 구매 옵션의 가격을 보여 주고 그것으로 결제합니다.
    - **활성화**
-4. **라이선스 테스트**: 설정 → 라이선스 테스트 → 테스터 Gmail 추가(본인 포함). 이 계정은 Play에서 받은 앱으로 결제 화면을 실제 청구 없이 시험할 수 있습니다(‘테스트 카드, 항상 승인’). 개인용 APK(직접 설치)에서는 결제 화면이 열리지 않습니다.
+4. **라이선스 테스트**: 설정 → 라이선스 테스트 → 본인 Gmail 추가(휴대폰 Play 스토어에 로그인된 계정). 이 계정은 Play에서 받은 앱으로 결제 화면을 실제 청구 없이 시험할 수 있습니다(‘테스트 카드, 항상 승인’). 개인용 APK(직접 설치)에서는 결제 화면이 열리지 않습니다.
 5. (선택, 권장) 수익 창출 설정 → **라이선스** → base64 공개 키를 복사해 개발자에게 전달 → `android/app/build.gradle`의 `play_license_key`에 넣으면 구매 서명을 기기에서 확인합니다. 공개 키라 비밀이 아닙니다.
 6. 환불: Play Console 주문 관리에서 환불하면 앱이 다음에 열릴 때 Pro가 꺼집니다.
 

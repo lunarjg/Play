@@ -46,6 +46,9 @@ OAuth 동의 화면은 2026-11-18부터 **프로덕션(인증 전)**입니다. �
   https://lunarjg.github.io/noteviewer/app/) for handwritten notes that note-taking apps
   (e.g. GoodNotes) automatically back up to Google Drive as PDFs. It also shows Word (.docx)
   and Hangul (.hwpx, .hwp) files kept in the same folders, converting them to PDF on the device.
+  (In the Android app a one-time Google Play purchase, "Note Viewer Pro", adds Word/Hangul files and
+  more folders and Google accounts; without it, and in the web version, the app shows the PDFs of
+  one folder. Drive access and its use are the same either way.)
 
   The user picks one or more backup folders once (the app suggests likely folders by looking at the names
   and locations of folders and recently changed PDFs), or, if they want, all of My Drive. The app then lists that folder and its
@@ -89,7 +92,7 @@ OAuth 동의 화면은 2026-11-18부터 **프로덕션(인증 전)**입니다. �
   2. Google 계정 선택 → **동의 화면**: 앱 이름 "노트 뷰어"와 "Google Drive 파일 보기" 권한이 보이게 잠시 멈춤
   3. 노트 폴더 선택 → 노트 목록이 나타남 → 노트 열기, 페이지 넘기기
   4. (태블릿/웹에서 드라이브 폴더에 PDF 하나를 새로 올림) → 앱에서 아래로 당겨 동기화 → 새 노트가 나타남 = `drive.readonly`가 필요한 이유
-  5. 설정 → **노트 폴더 추가 → 다른 Google 계정 추가…** → 계정 선택 화면 → 그 계정의 **동의 화면** → 폴더 선택 → 서재에 두 폴더가 보임
+  5. (녹화하는 휴대폰은 Pro를 켠 상태: 라이선스 테스터 계정으로 구매) 설정 → **노트 폴더 추가 → 다른 Google 계정 추가…** → 계정 선택 화면 → 그 계정의 **동의 화면** → 폴더 선택 → 서재에 두 폴더가 보임
   6. 설정 → **필기 검색 (베타)** 켜기 → 설명 창 → 노트 안에서 손글씨 단어를 검색해 찾는 장면
   7. 추가한 계정 옆 **연결 해제** (계정 하나만 해제)
   8. 설정 → 맨 위 계정의 연결 해제 → 확인 문구(드라이브 접근 권한 해제)가 보이게 → 이어서 https://myaccount.google.com/connections 에서 노트 뷰어가 사라진 것을 보여 줌 (권한 철회)

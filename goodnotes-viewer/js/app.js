@@ -1285,7 +1285,7 @@ const addableClouds = () => CLOUD_KEYS.filter((k) => CLOUDS[k].available() && !C
 
 function addCloud() {
   const ks = addableClouds();
-  if (!ks.length) return;
+  if (!ks.length || !requirePro('clouds')) return;
   if (ks.length === 1) { connectCloud(ks[0]); return; }
   actionSheet({
     title: t('cloudAddTitle'),
@@ -3155,6 +3155,7 @@ function toggleFav(id) {
 }
 
 async function downloadOne(f) {
+  if (remote(f) && converted(f) && !requirePro('docs')) return;
   if (!canFetch(f)) { toast(f.source === 'github' ? t('noInternet') : cloudOf(f) ? (navigator.onLine ? reauthText(f.source) : t('noInternet')) : t('reconnectDrive')); return; }
   toast(t('downloadingName', { name: f.name }));
   try {
@@ -3869,11 +3870,14 @@ function openPro(why = '') {
         ${item('branch', 'GitHub', t('proGithubSub'))}
       </ul>
       <p class="muted small">${t('proFree')}</p>
-      <div class="pro-actions" aria-live="polite"></div>
+      <div class="pro-actions"></div>
       ${proSold() ? `<p class="muted small">${t('proPlayNote')}</p>` : ''}
     </div>`;
   const page = modalPage({ title: t('proTitle'), body, onClose: () => { if (proPage === page) proPage = null; } });
   proPage = page;
+  // (why it opened is read with the page's name, not only seen)
+  const whyEl = $('.pro-why', page.el);
+  if (whyEl) { whyEl.id = 'prowhy'; $('.mpage', page.wrap).setAttribute('aria-describedby', 'prowhy'); }
   drawProActions();
 }
 
@@ -3881,6 +3885,7 @@ function drawProActions() {
   const box = proPage && $('.pro-actions', proPage.el);
   if (!box) return;
   const st = proState();
+  const hadFocus = box.contains(document.activeElement); // (kept in the page when redrawn)
   if (isPro()) {
     box.innerHTML = `<p class="pro-owned">${icon('checkCircle')}<span>${t('proThanks')}</span></p>`;
   } else if (!proSold()) {
@@ -3894,19 +3899,31 @@ function drawProActions() {
     if (buy) buy.onclick = () => { if (!navigator.onLine) { toast(t('noInternet')); return; } buyPro(); };
     $('[data-pro=restore]', box).onclick = () => { if (!navigator.onLine) { toast(t('noInternet')); return; } toast(t('proChecking')); restorePro(); };
   }
+  if (hadFocus) {
+    const to = $('[data-pro=restore]', box) || $('[data-pro=buy]', box);
+    if (to) to.focus({ preventScroll: true }); else { box.tabIndex = -1; box.focus({ preventScroll: true }); }
+  }
 }
 
+let hadPro = isPro();
 onProChange((st, event) => {
+  const gotPro = st.owned && !hadPro; // (also a pending payment finished while the app was away: event "")
+  hadPro = st.owned;
+  if (gotPro && !event) event = 'bought';
   const msg = { bought: 'proBought', pending: 'proPending', restored: 'proRestored', notOwned: 'proNotOwned', error: 'proError' }[event];
-  if (msg) toast(t(msg), { duration: 5000 });
-  if (event === 'bought' || event === 'restored') {
+  if (msg && !(event === 'pending' && proPage)) toast(t(msg), { duration: 5000 }); // (the open page says pending itself)
+  if (st.owned && (gotPro || event === 'bought' || event === 'restored')) {
     if (proPage) { proPage.close(); proPage = null; }
     // A Word or Hangul note that waited for Pro: open it now.
     const m = viewer.meta;
     if (isPro() && m && !m.preview && viewer.isOpen && $('[data-pro-open]', viewer.root)) { viewer.meta = null; openDoc(m.id); }
   } else drawProActions();
   // Settings and the rows that say "Pro" (the price arrives, a purchase, a refund)
-  if (currentRoute && currentRoute.tab === 'settings') render({ keepScroll: true });
+  if (currentRoute && currentRoute.tab === 'settings') {
+    render({ keepScroll: true });
+    // (the row that opened the page was redrawn: focus goes to the Pro row, not nowhere)
+    setTimeout(() => { if (!proPage && document.activeElement === document.body) { const r = $('[data-a=pro]'); if (r) r.focus({ preventScroll: true }); } }, 320);
+  }
 });
 
 // ====================================================================== preview (a file opened from another app)

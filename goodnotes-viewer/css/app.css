@@ -828,6 +828,7 @@ body:has(.viewer.previewing:not(.bars-hidden)) #toast { bottom: calc(92px + var(
   height: 58px; padding: 0 8px; box-shadow: 0 1px 0 var(--sep);
 }
 .mpage-head b { font-size: 16px; font-weight: 600; }
+.mpage-head .textbtn { min-height: 40px; }
 .mpage-head > :last-child { justify-self: end; }
 .mpage-head > :first-child { justify-self: start; }
 .mpage-body { flex: 1; overflow-y: auto; padding-bottom: calc(30px + var(--sab)); }

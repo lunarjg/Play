@@ -658,18 +658,18 @@ Ajustes más limpios. Con «Sincronizar solo con Wi‑Fi», las notas se comprue
 1.30.0 업데이트:
 ```
 <ko-KR>
-노트 뷰어 Pro가 생겼습니다. Google 드라이브 노트 폴더 하나와 PDF는 필기·검색까지 계속 무료이고, Word·한글 문서, 노트 폴더·Google 계정 여러 개, 다른 클라우드와 GitHub는 Pro를 한 번 구매하면 쓸 수 있습니다. 이미 연결해 둔 폴더·클라우드·저장소는 그대로 동기화됩니다.
+노트 뷰어 Pro가 생겼습니다. Google 드라이브 노트 폴더 하나와 PDF는 필기·검색까지 계속 무료이고, Word·한글 문서, 노트 폴더·Google 계정 여러 개, 다른 클라우드와 GitHub는 Pro를 한 번 구매하면 쓸 수 있습니다. 이미 연결해 둔 폴더·클라우드·저장소의 PDF는 그대로 동기화됩니다.
 </ko-KR>
 <en-US>
-Introducing Note Viewer Pro. One Google Drive notes folder and PDFs stay free, handwriting and search included. Word and Hangul files, more folders and Google accounts, other clouds and GitHub come with a one-time Pro purchase. Folders, clouds and repositories you already connected keep syncing.
+Introducing Note Viewer Pro. One Google Drive notes folder and PDFs stay free, handwriting and search included. Word and Hangul files, more folders and Google accounts, other clouds and GitHub come with a one-time Pro purchase. PDFs in folders, clouds and repositories you already connected keep syncing.
 </en-US>
 <ja-JP>
-ノートビューア Pro が登場しました。Google ドライブのノートフォルダ 1 つと PDF は、書き込みや検索も含めて引き続き無料です。Word・HWP 文書、複数のノートフォルダと Google アカウント、他のクラウドと GitHub は Pro の買い切り購入で使えます。接続済みのフォルダ・クラウド・リポジトリはそのまま同期されます。
+ノートビューア Pro が登場しました。Google ドライブのノートフォルダ 1 つと PDF は、書き込みや検索も含めて引き続き無料です。Word・HWP 文書、複数のノートフォルダと Google アカウント、他のクラウドと GitHub は Pro の買い切り購入で使えます。接続済みのフォルダ・クラウド・リポジトリの PDF はそのまま同期されます。
 </ja-JP>
 <zh-CN>
-笔记查看器 Pro 上线。一个 Google 云端硬盘笔记文件夹和 PDF 继续免费，包括手写和搜索。Word 和 HWP 文档、多个笔记文件夹和 Google 账号、其他云盘和 GitHub 需一次性购买 Pro。已连接的文件夹、云盘和仓库会照常同步。
+笔记查看器 Pro 上线。一个 Google 云端硬盘笔记文件夹和 PDF 继续免费，包括手写和搜索。Word 和 HWP 文档、多个笔记文件夹和 Google 账号、其他云盘和 GitHub 需一次性购买 Pro。已连接的文件夹、云盘和仓库中的 PDF 会照常同步。
 </zh-CN>
 <es-ES>
-Llega Visor de notas Pro. Una carpeta de notas de Google Drive y los PDF siguen siendo gratis, con escritura y búsqueda. Word y Hangul, más carpetas y cuentas de Google, otras nubes y GitHub llegan con una compra única de Pro. Las carpetas, nubes y repositorios ya conectados siguen sincronizándose.
+Llega Visor de notas Pro. Una carpeta de notas de Google Drive y los PDF siguen siendo gratis, con escritura y búsqueda. Word y Hangul, más carpetas y cuentas de Google, otras nubes y GitHub llegan con una compra única de Pro. Los PDF de las carpetas, nubes y repositorios ya conectados siguen sincronizándose.
 </es-ES>
 ```
