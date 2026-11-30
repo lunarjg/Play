@@ -156,6 +156,7 @@ final class Billing implements PurchasesUpdatedListener {
 
     private void queryDetails(Runnable then, boolean fresh) {
         if (details != null && !fresh) { if (then != null) then.run(); return; }
+        if (fresh) details = null; // (not found now: no purchase with what was found before)
         QueryProductDetailsParams params = QueryProductDetailsParams.newBuilder()
                 .setProductList(Collections.singletonList(QueryProductDetailsParams.Product.newBuilder()
                         .setProductId(PRODUCT)

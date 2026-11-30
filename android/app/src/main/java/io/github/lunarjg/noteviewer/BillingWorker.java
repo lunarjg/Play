@@ -41,7 +41,10 @@ public class BillingWorker extends Worker {
         super(context, params);
     }
 
-    /** Check in about `minutes` (one check at a time: an earlier one waiting stays). */
+    /**
+     * Check in about `minutes`. One check at a time; a new request replaces one waiting or running
+     * (so a purchase seen now is never left to a check that already looked and found nothing).
+     */
     static void schedule(Context ctx, long minutes) {
         try {
             OneTimeWorkRequest req = new OneTimeWorkRequest.Builder(BillingWorker.class)
@@ -49,7 +52,7 @@ public class BillingWorker extends Worker {
                     .setConstraints(new Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
                     .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 10, TimeUnit.MINUTES)
                     .build();
-            WorkManager.getInstance(ctx.getApplicationContext()).enqueueUniqueWork(NAME, ExistingWorkPolicy.KEEP, req);
+            WorkManager.getInstance(ctx.getApplicationContext()).enqueueUniqueWork(NAME, ExistingWorkPolicy.REPLACE, req);
         } catch (Exception ignored) {
             // the app's own checks at each start still do it
         }
@@ -109,8 +112,13 @@ public class BillingWorker extends Worker {
                 });
                 if (!acked.await(60, TimeUnit.SECONDS) || !done.get()) unacknowledged = true;
             }
-            SharedPreferences sp = ctx.getSharedPreferences("billing", Context.MODE_PRIVATE);
-            sp.edit().putBoolean("owned", owned).putBoolean("pending", pending && !owned).apply();
+            // Only good news is stored here (a completed purchase): what isn't owned (a refund) is
+            // the app's own check at its next start, which knows what it told the page.
+            if (owned) {
+                SharedPreferences sp = ctx.getSharedPreferences("billing", Context.MODE_PRIVATE);
+                sp.edit().putBoolean("owned", true).putBoolean("pending", false).apply();
+            }
+            if (isStopped()) return Result.retry();
             return unacknowledged || (pending && !owned) ? Result.retry() : Result.success();
         } catch (InterruptedException e) {
             return Result.retry();

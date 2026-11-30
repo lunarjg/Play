@@ -1,7 +1,7 @@
 // App shell: routing, library (문서), favorites, search, settings, Drive, GitHub and other clouds' sync.
 
 import { DEFAULT_CLIENT_ID, APP_VERSION } from './config.js';
-import { inkNoteCount, clearAllInk, moveInk, deleteInk, recoverInk, hasInk, inkIds } from './ink.js';
+import { inkNoteCount, clearAllInk, moveInk, recoverInk, hasInk, inkIds } from './ink.js';
 
 dbEvents.blocked = () => toast(t('dbBlocked'), { duration: 15000 });
 dbEvents.newer = () => toast(t('dbNewer'), { action: t('reloadPage'), onAction: () => location.reload(), duration: 30000 });
@@ -1192,14 +1192,18 @@ const ownerTag = (key) => {
   for (const ch of key.toLowerCase()) h = ((h * 33) ^ ch.charCodeAt(0)) >>> 0;
   return h.toString(36);
 };
+/** Resolves true when all of it moved (writing that couldn't be moved stays where it was). */
 function moveCloudNotes(fromPre, toPre) {
+  const moves = [];
   for (const id of new Set([...inkIds(), ...Object.keys(allDocStates())])) {
     if (!id.startsWith(fromPre)) continue;
     const to = toPre + id.slice(fromPre.length);
     moveDocState(id, to);
-    if (hasInk(id)) moveInk(id, to);
+    if (hasInk(id)) moves.push(moveInk(id, to));
   }
+  return Promise.all(moves).then((r) => r.every((ok) => ok !== false));
 }
+const cloudNotesKept = (pre) => [...inkIds(), ...Object.keys(allDocStates())].some((id) => id.startsWith(pre));
 const cloudOwners = () => { const o = kv.get('cloudOwners', {}); return o && typeof o === 'object' ? o : {}; };
 function setCloudOwner(k, key) {
   const o = cloudOwners();
@@ -1221,24 +1225,35 @@ function noteCloudOwners() {
 try { noteCloudOwners(); } catch (e) { console.warn('cloud owners', e && e.name); }
 
 /** After a sign-in: another account's folders (and notes) don't belong to this one. */
+let cloudOwnerWork = Promise.resolve(); // (one account change at a time)
 function cloudAccountChanged(k, before) {
   const now = CLOUDS[k].account();
   const lib = cloudLibrary.get(k);
   // (accounts compared by tag: only the tag is kept after a disconnect, not the name or address)
   const wasKey = (before && accountKey(k, before)) || lib.acct || '';
-  // ('?': kept from before 1.30.1 with no account known; the first account that connects claims it)
-  const known = cloudOwners()[k];
-  const was = wasKey ? ownerTag(wasKey) : known && known !== '?' ? known : '';
+  const known = cloudOwners()[k] || '';
+  const was = wasKey ? ownerTag(wasKey) : known;
   const nowTag = now ? ownerTag(accountKey(k, now)) : '';
   if (now && was && was !== nowTag) {
     setCloudFolders(k, []);
     cloudLibrary.clear(k);
     sweepGone((id) => isCloudFile(k, id));
     const p = CLOUDS[k].PREFIX;
-    moveCloudNotes(p + ':', p + '~' + was + ':'); // (the other account's, kept aside)
-    moveCloudNotes(p + '~' + nowTag + ':', p + ':'); // this account's, from before
-  }
-  if (now) setCloudOwner(k, nowTag);
+    const email = now.email || now.name || '';
+    // The other account's writing and reading state set aside, this account's from before back. The
+    // new owner is noted only once that is done (a failed move is tried again at the next sign-in).
+    // '?': kept from before 1.30.1 with no account known: asked, not given to whoever connects.
+    cloudOwnerWork = cloudOwnerWork.then(async () => {
+      const aside = await moveCloudNotes(p + ':', p + '~' + was + ':');
+      const back = await moveCloudNotes(p + '~' + nowTag + ':', p + ':');
+      if (was === '?' && cloudNotesKept(p + '~?:')) {
+        const mine = await dialog({ title: t('cloudKeptTitle'), message: t('cloudKeptMsg', { name: CLOUDS[k].label(), email }), okText: t('cloudKeptYes'), cancelText: t('cloudKeptNo') });
+        if (mine) await moveCloudNotes(p + '~?:', p + ':');
+      }
+      if (aside && back) setCloudOwner(k, nowTag);
+      render({ keepScroll: true });
+    }).catch(() => {});
+  } else if (now) setCloudOwner(k, nowTag);
   status.cloudError[k] = '';
   pushBackgroundConfig();
   render({ keepScroll: true });
@@ -1610,35 +1625,38 @@ async function listSources(sources, prev) {
 function carryOverReplaced(oldFiles, newFiles) {
   const states = allDocStates();
   // Only a file of the same kind (not a Word file of the same name next to it), account and folder,
-  // that has no state of its own; and only when exactly one fits.
-  // (a file seen last time too counts: an upload and the old file's delete may land in two syncs)
+  // with no state of its own, that looks like the replacement: new in this sync, or (the upload and
+  // the old file's delete landing in two syncs) newer than the old one and uploaded in the last two
+  // days — not a duplicate that sat next to it all along. And only when exactly one fits each way.
   const fresh = Object.values(newFiles).filter((f) => !states[f.id]);
   if (!fresh.length) return;
-  const taken = new Set();
-  for (const o of Object.values(oldFiles)) {
-    if (newFiles[o.id] || !states[o.id]) continue;
-    const fits = fresh.filter((f) => !taken.has(f.id) && f.parent === o.parent && f.name === o.name
-      && (f.fmt || 'pdf') === (o.fmt || 'pdf') && (f.acct || '') === (o.acct || '') && f.source === o.source);
+  const same = (a, b) => a.parent === b.parent && a.name === b.name && (a.fmt || 'pdf') === (b.fmt || 'pdf')
+    && (a.acct || '') === (b.acct || '') && a.source === b.source;
+  const gone = Object.values(oldFiles).filter((o) => !newFiles[o.id] && states[o.id]);
+  const recent = (f, o) => !oldFiles[f.id]
+    || (String(f.modifiedTime) > String(o.modifiedTime) && Date.now() - Date.parse(f.modifiedTime) < 2 * 86400_000);
+  for (const o of gone) {
+    const fits = fresh.filter((f) => same(f, o) && recent(f, o));
     if (fits.length !== 1) continue; // none, or not clear which: its writing stays where it is
     const n = fits[0];
-    taken.add(n.id);
+    if (gone.filter((x) => same(x, n)).length !== 1) continue; // two notes gone for one new file: unclear
     moveDocState(o.id, n.id);
-    // Its handwriting too (the note open now: the viewer saves what it holds under the new id).
+    // Its handwriting too. The note open now: writing stops (its lock is for the old id), what it
+    // holds is saved under the old id, then everything moves; writing goes on under the new id.
     const inkLive = viewer.meta && viewer.meta.id === o.id && viewer.inkPages;
     if (inkLive || hasInk(o.id)) {
       // The page prints of the version before go along: a newer version moves the writing with them.
       idb.get('texts', 'fp:' + o.id).then((fp) => fp && idb.get('texts', 'fp:' + n.id).then((have) => have || idb.put('texts', 'fp:' + n.id, fp))).catch(() => {});
     }
-    if (!inkLive) moveInk(o.id, n.id);
+    if (inkLive) {
+      if (viewer.inking) viewer.setInking(false);
+      Promise.resolve(viewer.flushInk()).then((saved) => { if (saved !== false) moveInk(o.id, n.id); }).catch(() => {});
+    } else moveInk(o.id, n.id);
     if (tabs.includes(o.id)) { tabs = tabs.map((id) => (id === o.id ? n.id : id)); saveTabs(); }
     if (activeTab === o.id) activeTab = n.id;
-    if (viewer.meta && viewer.meta.id === o.id) { // reading it now: keep saving to the new id
+    if (viewer.meta && viewer.meta.id === o.id) { // reading it now: later saves go to the new id
       viewer.meta = { ...viewer.meta, id: n.id };
       viewer.docId = n.id;
-      if (inkLive) {
-        viewer.inkRev = (viewer.inkRev || 0) + 1;
-        viewer.flushInk().then((saved) => { if (saved === true) deleteInk(o.id); }).catch(() => {});
-      }
     }
   }
 }
@@ -3981,8 +3999,15 @@ onProChange((st, event) => {
   // A cloud's Word or Hangul note open now: shown again through the Pro rule.
   const open = viewer.meta;
   if (lostPro && open && !open.preview && viewer.isOpen && remote(open) && converted(open)) {
-    // (what was just written on it is saved first)
-    Promise.resolve(viewer.flushInk({ now: true })).catch(() => {}).finally(() => { if (viewer.meta === open) { viewer.meta = null; openDoc(open.id); } });
+    // (writing stops first, and all of it is saved before the note closes)
+    viewer.setInking(false);
+    (async () => {
+      try {
+        await viewer.flushInk({ now: true });
+        if (viewer.meta === open && viewer.inkRev !== viewer.inkSavedRev) await viewer.flushInk({ now: true });
+      } catch { /* the journal keeps a copy */ }
+      if (viewer.meta === open) { viewer.meta = null; openDoc(open.id); }
+    })();
   }
   if (gotPro && !event) event = 'bought';
   const msg = { bought: 'proBought', pending: 'proPending', restored: 'proRestored', notOwned: 'proNotOwned', error: 'proError' }[event];

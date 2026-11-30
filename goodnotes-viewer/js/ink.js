@@ -54,11 +54,14 @@ function readPending() {
   if (typeof j.id === 'string' && j.pages) return { [j.id]: { pages: j.pages, lost: j.lost, g: inkGeneration() } };
   return j && typeof j === 'object' ? j : {};
 }
-/** A save finished: a kept copy of this session's writing that is not newer than it goes. */
+/**
+ * A save finished: a kept copy of this session's writing that is not newer than it goes, and a copy
+ * another run left that couldn't be put back (this save started from it: see loadInk).
+ */
 function dropPending(id, token) {
   const j = readPending();
   const e = j[id];
-  if (!e || (token != null && !(e.s === SESSION && e.t <= token))) return;
+  if (!e || (token != null && e.s === SESSION && !(e.t <= token))) return;
   delete j[id];
   if (Object.keys(j).length) writeJSON(PENDING, j); else localStorage.removeItem(PENDING);
 }
@@ -172,6 +175,12 @@ export function recoverInk() {
  */
 export async function loadInk(id) {
   await recoverInk();
+  // A copy kept when the app went away that couldn't be put back (storage refused it): it is newer
+  // than what is stored, so it is what the note shows (the next save writes it and replaces the copy).
+  const e = readPending()[id];
+  if (e && e.s !== SESSION && e.pages && typeof e.pages === 'object' && (e.g == null || e.g === inkGeneration())) {
+    return { pages: cleanPages(e.pages), lost: cleanLost(e.lost) };
+  }
   const rec = await serial(() => idb.get(STORE, id));
   if (rec && rec.pages) return { pages: cleanPages(rec.pages), lost: cleanLost(rec.lost) };
   return { pages: {}, lost: [] };
@@ -211,7 +220,7 @@ export function moveInk(from, to) {
     }
     await writePages(to, pages, [...cleanLost(b && b.lost), ...cleanLost(a.lost)]);
     await writePages(from, {});
-  }).catch(() => { /* stays where it was */ });
+  }).then(() => true, () => false); // (false: it stays where it was)
 }
 
 export function clearAllInk() {
