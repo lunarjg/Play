@@ -3871,10 +3871,12 @@ function openPro(why = '') {
       </ul>
       <p class="muted small">${t('proFree')}</p>
       <div class="pro-actions"></div>
+      <p class="sr-only" role="status" data-pro-status></p>
       ${proSold() ? `<p class="muted small">${t('proPlayNote')}</p>` : ''}
     </div>`;
   const page = modalPage({ title: t('proTitle'), body, onClose: () => { if (proPage === page) proPage = null; } });
   proPage = page;
+  page.pending = proState().pending; // (a change while it is open is announced in its status line)
   // (why it opened is read with the page's name, not only seen)
   const whyEl = $('.pro-why', page.el);
   if (whyEl) { whyEl.id = 'prowhy'; $('.mpage', page.wrap).setAttribute('aria-describedby', 'prowhy'); }
@@ -3886,6 +3888,12 @@ function drawProActions() {
   if (!box) return;
   const st = proState();
   const hadFocus = box.contains(document.activeElement); // (kept in the page when redrawn)
+  // Payment pending began or ended while the page is open: said once (the page's own status line).
+  if (!!st.pending !== !!proPage.pending) {
+    proPage.pending = st.pending;
+    const status = $('[data-pro-status]', proPage.el);
+    if (status && !isPro()) status.textContent = st.pending ? t('proPending') : t('proPendingOver');
+  }
   if (isPro()) {
     box.innerHTML = `<p class="pro-owned">${icon('checkCircle')}<span>${t('proThanks')}</span></p>`;
   } else if (!proSold()) {

@@ -244,6 +244,7 @@ const M = {
   proThanks: ["Pro를 쓰고 있어요. 감사합니다!", "You have Pro. Thank you!", "Pro をご利用中です。ありがとうございます！", "你已开通 Pro，谢谢支持！", "Tienes Pro. ¡Gracias!"],
   proAppOnly: ["Pro는 Android 앱 ‘노트 뷰어’에서 구매해 쓸 수 있어요. 웹 버전에는 무료 기능만 있어요.", "Pro is available in the Note Viewer Android app. The web version has the free features only.", "Pro は Android アプリ「ノートビューア」で購入できます。ウェブ版は無料の機能のみです。", "Pro 可在 Android 应用“笔记查看器”中购买。网页版仅提供免费功能。", "Pro está disponible en la app de Android Visor de notas. La versión web solo tiene las funciones gratuitas."],
   proPending: ["결제가 아직 끝나지 않았어요. 끝나면 Pro가 켜져요.", "The payment isn’t complete yet. Pro turns on once it is.", "支払いがまだ完了していません。完了すると Pro が有効になります。", "付款尚未完成，完成后将开通 Pro。", "El pago aún no se ha completado. Pro se activará cuando termine."],
+  proPendingOver: ["결제 대기가 끝났어요. 다시 구매할 수 있어요.", "The pending payment ended. You can buy again.", "支払い待ちが終了しました。もう一度購入できます。", "待付款已结束，可以重新购买。", "El pago pendiente terminó. Puedes volver a comprar."],
   proBuyPrice: ["{price}에 구매", "Buy for {price}", "{price}で購入", "以 {price} 购买", "Comprar por {price}"],
   proBuy: ["구매하기", "Buy", "購入する", "购买", "Comprar"],
   proRestore: ["구매 복원", "Restore purchase", "購入を復元", "恢复购买", "Restaurar compra"],

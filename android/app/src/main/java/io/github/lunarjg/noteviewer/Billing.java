@@ -251,10 +251,16 @@ final class Billing implements PurchasesUpdatedListener {
         if (ended) return;
         AcknowledgePurchaseParams params = AcknowledgePurchaseParams.newBuilder().setPurchaseToken(token).build();
         client.acknowledgePurchase(params, r -> main.post(() -> {
-            int code = r.getResponseCode();
-            if (ended || code == BillingClient.BillingResponseCode.OK || attempt >= ACK_RETRY_MS.length) return;
-            main.postDelayed(() -> connect(() -> acknowledge(token, attempt + 1), () -> { }), ACK_RETRY_MS[attempt]);
+            if (ended || r.getResponseCode() == BillingClient.BillingResponseCode.OK) return;
+            retryAcknowledge(token, attempt);
         }));
+    }
+
+    /** The next try after a failed one, whether the acknowledgement or the connection for it failed. */
+    private void retryAcknowledge(String token, int attempt) {
+        if (ended || attempt >= ACK_RETRY_MS.length) return;
+        main.postDelayed(() -> connect(() -> acknowledge(token, attempt + 1), () -> retryAcknowledge(token, attempt + 1)),
+                ACK_RETRY_MS[attempt]);
     }
 
     /** Signed by Google Play with this app's license key (Play Console → Monetization setup). */
