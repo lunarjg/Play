@@ -1212,10 +1212,16 @@ const cloudOwners = () => { const o = kv.get('cloudOwners', {}); return o && typ
  * is its ('~?'). Kept until all of it has moved, so a failure is resumed, never redone from the
  * start, and drained only while that account is the one connected.
  */
-const cloudBacklog = () => { const b = kv.get('cloudBacklog', {}); return b && typeof b === 'object' ? b : {}; };
+const cloudBacklog = () => {
+  const b = kv.get('cloudBacklog', {});
+  if (!b || typeof b !== 'object') return {};
+  // (a test build's {owner, from} form: read as {owner: from})
+  for (const [k, v] of Object.entries(b)) if (v && typeof v.owner === 'string' && Array.isArray(v.from)) b[k] = { [v.owner]: v.from };
+  return b;
+};
 function addCloudBacklog(k, owner, from) {
   const b = cloudBacklog();
-  const per = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && !b[k].owner ? b[k] : {};
+  const per = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) ? b[k] : {};
   const list = Array.isArray(per[owner]) ? per[owner] : [];
   if (!list.includes(from)) list.push(from);
   per[owner] = list;
