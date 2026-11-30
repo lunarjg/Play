@@ -1213,7 +1213,7 @@ function noteCloudOwners() {
     if (o[k]) continue;
     const a = CLOUDS[k].account();
     const pre = CLOUDS[k].PREFIX + ':';
-    if (a) setCloudOwner(k, accountKey(k, a));
+    if (a) setCloudOwner(k, ownerTag(accountKey(k, a)));
     else if ([...inkIds(), ...Object.keys(allDocStates())].some((id) => id.startsWith(pre))) setCloudOwner(k, '?');
   }
 }
@@ -1224,16 +1224,19 @@ try { noteCloudOwners(); } catch (e) { console.warn('cloud owners', e && e.name)
 function cloudAccountChanged(k, before) {
   const now = CLOUDS[k].account();
   const lib = cloudLibrary.get(k);
-  const was = (before && accountKey(k, before)) || lib.acct || cloudOwners()[k] || '';
-  if (now && was && was.toLowerCase() !== accountKey(k, now).toLowerCase()) {
+  // (accounts compared by tag: only the tag is kept after a disconnect, not the name or address)
+  const wasKey = (before && accountKey(k, before)) || lib.acct || '';
+  const was = wasKey ? ownerTag(wasKey) : cloudOwners()[k] || '';
+  const nowTag = now ? ownerTag(accountKey(k, now)) : '';
+  if (now && was && was !== nowTag) {
     setCloudFolders(k, []);
     cloudLibrary.clear(k);
     sweepGone((id) => isCloudFile(k, id));
     const p = CLOUDS[k].PREFIX;
-    moveCloudNotes(p + ':', p + '~' + ownerTag(was) + ':'); // (the other account's, kept aside)
-    moveCloudNotes(p + '~' + ownerTag(accountKey(k, now)) + ':', p + ':'); // this account's, from before
+    moveCloudNotes(p + ':', p + '~' + was + ':'); // (the other account's, kept aside)
+    moveCloudNotes(p + '~' + nowTag + ':', p + ':'); // this account's, from before
   }
-  if (now) setCloudOwner(k, accountKey(k, now));
+  if (now) setCloudOwner(k, nowTag);
   status.cloudError[k] = '';
   pushBackgroundConfig();
   render({ keepScroll: true });

@@ -667,18 +667,18 @@ Llega Visor de notas Pro. Una carpeta de notas de Google Drive y los PDF siguen 
 1.30.1 업데이트 (1.30.0과 함께 처음 올릴 때는 1.30.0 노트를 쓰세요):
 ```
 <ko-KR>
-필기가 지워지거나 다른 노트로 옮겨질 수 있던 문제를 고쳤습니다. 두 창에서 같은 노트에 동시에 쓸 수 없게 하고, Pro 구매 확인을 더 안정적으로 처리합니다.
+필기가 지워지거나 다른 노트로 옮겨질 수 있던 문제를 고치고, Pro 구매 확인을 더 안정적으로 처리합니다.
 </ko-KR>
 <en-US>
-Fixed cases where writing on pages could be lost or move to another note. One window writes on a note at a time, and Pro purchases are confirmed more reliably.
+Fixed cases where writing on pages could be lost or move to another note, and Pro purchases are confirmed more reliably.
 </en-US>
 <ja-JP>
-書き込みが消えたり別のノートに移ったりすることがある問題を修正しました。同じノートに2つのウィンドウで同時に書き込めないようにし、Pro の購入確認をより確実にしました。
+書き込みが消えたり別のノートに移ったりすることがある問題を修正し、Pro の購入確認をより確実にしました。
 </ja-JP>
 <zh-CN>
-修复了书写内容可能丢失或移到其他笔记的问题。同一笔记不能在两个窗口中同时书写，Pro 购买确认更可靠。
+修复了书写内容可能丢失或移到其他笔记的问题，Pro 购买确认更可靠。
 </zh-CN>
 <es-ES>
-Corregidos casos en que lo escrito en las páginas podía perderse o pasar a otra nota. Solo una ventana escribe en una nota a la vez, y las compras de Pro se confirman de forma más fiable.
+Corregidos casos en que lo escrito en las páginas podía perderse o pasar a otra nota, y las compras de Pro se confirman de forma más fiable.
 </es-ES>
 ```

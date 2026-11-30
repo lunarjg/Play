@@ -66,7 +66,7 @@ OAuth 동의 화면은 2026-11-18부터 **프로덕션(인증 전)**입니다. �
   would have to re-select every notebook after every backup. drive.metadata.readonly cannot
   download the file content.
 
-  Data handling: users may also connect other clouds (OneDrive, Dropbox, NAVER MYBOX, WebDAV); Google user data is never sent to them. The app has no server. PDFs and Word/Hangul documents (converted to PDF on the device, never
+  Data handling: users may also connect other clouds (NAVER MYBOX, WebDAV); Google user data is never sent to them. The app has no server. PDFs and Word/Hangul documents (converted to PDF on the device, never
   uploaded), folder names, the account email and name, a
   chapter list the app derives on the device from a PDF's text (for PDFs without bookmarks), a
   per-page fingerprint (one number per page, used to mark pages that changed since the version
