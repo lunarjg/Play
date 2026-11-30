@@ -2550,7 +2550,7 @@ function renderSettings() {
       <div class="glist">
         <label class="glist-row">
           <span class="glist-ic green">${icon('sync')}</span>
-          <span class="glist-label">${t('wifiOnlySync')}<small>${t('wifiOnlySyncSub')}</small></span>
+          <span class="glist-label">${t('wifiOnlySync')}</span>
           <input type="checkbox" class="switch" data-set="syncWifiOnly" ${settings.syncWifiOnly ? 'checked' : ''}>
         </label>
         ${NATIVE && NATIVE.setBackgroundSync ? `
@@ -2562,12 +2562,12 @@ function renderSettings() {
         ${settings.bgSync ? `
         <label class="glist-row">
           <span class="glist-ic red">${icon('bell')}</span>
-          <span class="glist-label">${t('bgNotify')}<small>${t('bgNotifySub')}</small></span>
+          <span class="glist-label">${t('bgNotify')}</span>
           <input type="checkbox" class="switch" data-set="bgNotify" ${settings.bgNotify ? 'checked' : ''}>
         </label>` : ''}` : ''}
         <label class="glist-row">
           <span class="glist-ic orange">${icon('download')}</span>
-          <span class="glist-label">${t('autoDownload')}<small>${t('autoDownloadSub')}</small></span>
+          <span class="glist-label">${t('autoDownload')}</span>
           <input type="checkbox" class="switch" data-set="autoDownload" ${settings.autoDownload ? 'checked' : ''}>
         </label>
         <label class="glist-row">
@@ -2592,7 +2592,7 @@ function renderSettings() {
         ${hiddenCount ? `
         <button class="glist-row" data-a="hiddenlist">
           <span class="glist-ic gray">${icon('refresh')}</span>
-          <span class="glist-label">${t('deletedItems')}<small>${t('deletedItemsSub')}</small></span>
+          <span class="glist-label">${t('deletedItems')}</span>
           <span class="glist-value">${t('countN', { n: hiddenCount })}</span>${icon('chevronRight', 'chev')}
         </button>` : ''}
       </div>
@@ -2637,7 +2637,7 @@ function renderSettings() {
         </div>
         <label class="glist-row">
           <span class="glist-ic teal">${icon('zoomFit')}</span>
-          <span class="glist-label">${t('fitHeightLandscape')}<small>${t('fitHeightLandscapeSub')}</small></span>
+          <span class="glist-label">${t('fitHeightLandscape')}</span>
           <input type="checkbox" class="switch" data-set="fitHeightLandscape" ${settings.fitHeightLandscape ? 'checked' : ''}>
         </label>
         <div class="glist-row stack">
@@ -2651,7 +2651,7 @@ function renderSettings() {
         </div>
         <div class="glist-row stack">
           <span class="glist-ic indigo">${icon('moon')}</span>
-          <span class="glist-label">${t('pageColor')}<small>${t('pageColorSub')}</small></span>
+          <span class="glist-label">${t('pageColor')}</span>
           <div class="seg small" data-seg="pageDark">
             <button data-v="off" class="${settings.pageDark !== 'on' && settings.pageDark !== 'auto' ? 'on' : ''}">${t('pageColorOrig')}</button>
             <button data-v="on" class="${settings.pageDark === 'on' ? 'on' : ''}">${t('pageColorDark')}</button>

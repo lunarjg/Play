@@ -601,3 +601,22 @@ PDFs and documents you open in Note Viewer from another app now open as a previe
 Un PDF o documento abierto en Visor de notas desde otra app se muestra primero como vista previa, sin añadirse a la biblioteca. Toca «Añadir a Visor de notas» para conservarlo.
 </es-ES>
 ```
+
+1.29.1 업데이트:
+```
+<ko-KR>
+설정 화면을 간결하게 다듬었습니다. 이름만 봐도 알 수 있는 항목의 설명을 줄였습니다.
+</ko-KR>
+<en-US>
+A tidier Settings screen: self-explanatory options no longer carry a description.
+</en-US>
+<ja-JP>
+設定画面をすっきりさせました。名前で分かる項目の説明を省きました。
+</ja-JP>
+<zh-CN>
+设置界面更简洁：一看就懂的选项不再附带说明。
+</zh-CN>
+<es-ES>
+Ajustes más limpios: las opciones que se entienden solas ya no llevan descripción.
+</es-ES>
+```
