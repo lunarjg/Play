@@ -70,6 +70,8 @@ final class Billing implements PurchasesUpdatedListener {
                 .setListener(this)
                 .enablePendingPurchases(PendingPurchasesParams.newBuilder().enableOneTimeProducts().build())
                 .build();
+        sentOwned = sp.getBoolean("owned", false); // (what the page reads when it starts)
+        sentPending = sp.getBoolean("pending", false);
     }
 
     /** {"owned", "pending", "price"} as last known ("price" "" until Google Play answered). */
@@ -90,15 +92,15 @@ final class Billing implements PurchasesUpdatedListener {
         connect(() -> {
             queryOwned(manual);
             queryDetails(null, true);
-        }, () -> { if (manual) listener.changed("error"); });
+        }, () -> { if (manual) tell("error"); });
     }
 
     /** Google Play's purchase screen for Pro. */
     void buy(Activity activity) {
-        if (sp.getBoolean("owned", false)) { listener.changed("restored"); return; }
+        if (sp.getBoolean("owned", false)) { tell("restored"); return; }
         // (the product as Google Play has it now: a price or purchase option changed since is used)
         connect(() -> queryDetails(() -> {
-            if (details == null || activity.isFinishing() || activity.isDestroyed()) { listener.changed("error"); return; }
+            if (details == null || activity.isFinishing() || activity.isDestroyed()) { tell("error"); return; }
             BillingFlowParams params = BillingFlowParams.newBuilder()
                     .setProductDetailsParamsList(Collections.singletonList(
                             BillingFlowParams.ProductDetailsParams.newBuilder().setProductDetails(details).build()))
@@ -106,8 +108,8 @@ final class Billing implements PurchasesUpdatedListener {
             BillingResult r = client.launchBillingFlow(activity, params);
             int code = r.getResponseCode();
             if (code == BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED) queryOwned(true);
-            else if (code != BillingClient.BillingResponseCode.OK) listener.changed("error");
-        }, true), () -> listener.changed("error"));
+            else if (code != BillingClient.BillingResponseCode.OK) tell("error");
+        }, true), () -> tell("error"));
     }
 
     void end() {
@@ -169,7 +171,7 @@ final class Billing implements PurchasesUpdatedListener {
                     String price = offer == null ? "" : offer.getFormattedPrice();
                     if (!price.equals(sp.getString("price", ""))) {
                         sp.edit().putString("price", price).apply();
-                        listener.changed("");
+                        tell("");
                     }
                 }
             }
@@ -191,20 +193,28 @@ final class Billing implements PurchasesUpdatedListener {
             }
             // A purchase arrived while this was asked: this answer may predate it. Ask again.
             if (at != updates) { connect(() -> queryOwned(false), () -> manualDone("error")); return; }
-            boolean before = sp.getBoolean("owned", false);
-            boolean pendingBefore = sp.getBoolean("pending", false);
             apply(purchases, false);
             boolean owned = sp.getBoolean("owned", false);
             boolean pending = sp.getBoolean("pending", false);
             if (manualWaiting) manualDone(owned ? "restored" : pending ? "pending" : "notOwned");
-            else if (owned != before || pending != pendingBefore) listener.changed("");
+            else if (owned != sentOwned || pending != sentPending) tell(""); // (also what BillingWorker wrote meanwhile)
         }));
+    }
+
+    /** What the page was last told (BillingWorker can change the stored state without telling it). */
+    private boolean sentOwned;
+    private boolean sentPending;
+
+    private void tell(String event) {
+        sentOwned = sp.getBoolean("owned", false);
+        sentPending = sp.getBoolean("pending", false);
+        listener.changed(event);
     }
 
     private void manualDone(String event) {
         if (!manualWaiting) return;
         manualWaiting = false;
-        listener.changed(event);
+        tell(event);
     }
 
     @Override
@@ -216,11 +226,11 @@ final class Billing implements PurchasesUpdatedListener {
                 updates++;
                 apply(purchases, true);
             } else if (code == BillingClient.BillingResponseCode.USER_CANCELED) {
-                listener.changed("canceled");
+                tell("canceled");
             } else if (code == BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED) {
-                connect(() -> queryOwned(true), () -> listener.changed("error"));
+                connect(() -> queryOwned(true), () -> tell("error"));
             } else {
-                listener.changed("error");
+                tell("error");
             }
         });
     }
@@ -251,7 +261,7 @@ final class Billing implements PurchasesUpdatedListener {
         boolean wasOwned = sp.getBoolean("owned", false);
         if (update && (!about || (wasOwned && !owned))) return; // (an update about something else)
         sp.edit().putBoolean("owned", owned).putBoolean("pending", pending && !owned).apply();
-        if (update) listener.changed(owned ? (wasOwned ? "" : "bought") : pending ? "pending" : "error");
+        if (update) tell(owned ? (wasOwned ? "" : "bought") : pending ? "pending" : "error");
     }
 
     /**
