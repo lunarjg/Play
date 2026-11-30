@@ -103,7 +103,7 @@
 ### ① 내부 테스트 (바로 가능)
 1. 테스트 및 출시 → 테스트 → **내부 테스트** → 새 버전 만들기
 2. **Play 앱 서명**: "Google에서 생성한 앱 서명 키 사용"
-3. App bundle: 저장소 `apk` 브랜치의 `NoteViewer.aab` 업로드 (커밋 메시지 ‘NoteViewer APK from …’로 어느 커밋의 빌드인지 확인)
+3. App bundle: 저장소 `apk` 브랜치의 `NoteViewer.aab` 업로드 (올리기 전에 커밋 메시지 ‘NoteViewer APK from <커밋>’이 출시할 커밋과 같은지 확인: `main`·개발 브랜치의 push만 이 브랜치를 바꿈)
 4. 출시 노트: `store-listing.md` 맨 아래
 5. 테스터 이메일 목록 만들기 → 저장 → 검토 및 출시
 

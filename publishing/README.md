@@ -37,7 +37,7 @@ Google 드라이브에 백업된 PDF 노트를 휴대폰에서 보기 좋게 보
   - 새로 만들고 싶으면 내 컴퓨터에서 `publishing/make-upload-key.sh`를 실행하면 됩니다.
 - [x] GitHub **Settings → Secrets and variables → Actions**에 4개 등록: `UPLOAD_KEYSTORE_BASE64`, `UPLOAD_KEYSTORE_PASSWORD`, `UPLOAD_KEY_ALIAS`, `UPLOAD_KEY_PASSWORD`
   - 등록 전에는 Actions 빌드가 "Add the UPLOAD_… secrets" 오류로 멈춥니다 (키 없이 서명된 APK가 나가지 않도록).
-- [x] push하면 Actions가 서명한 `NoteViewer.apk`와 **`NoteViewer.aab`**를 저장소의 **`apk` 브랜치**에 올립니다(Actions 아티팩트는 3일만 보관, 없을 수도 있음). Play Console에는 `apk` 브랜치의 `NoteViewer.aab`를 올립니다.
+- [x] `main` 또는 개발 브랜치(`ccr-ff5c327f-uj60to`)에 `android/`·`goodnotes-viewer/`·워크플로 변경을 push하면 Actions가 서명한 `NoteViewer.apk`와 **`NoteViewer.aab`**를 저장소의 **`apk` 브랜치**에 올립니다(다른 브랜치는 빌드만 하고 올리지 않음, Actions 아티팩트는 3일만 보관). Play Console에 올리기 전에 `apk` 브랜치의 커밋 메시지 ‘NoteViewer APK from <커밋>’이 출시할 커밋과 같은지, 앱 버전(`versionCode`)이 맞는지 확인하세요.
 - 새 버전을 올릴 때마다 `android/app/build.gradle`의 `versionCode`를 1씩 올리세요.
 
 > **키 교체에 따른 일회성 작업 (예전 개발용 키는 1.10.3에서 폐기):**

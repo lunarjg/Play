@@ -11,6 +11,8 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.os.Build;
 import android.text.TextUtils;
 
@@ -305,6 +307,9 @@ public class SyncWorker extends Worker {
         Context ctx = getApplicationContext();
         SharedPreferences sp = prefs(ctx);
         if (!sp.getBoolean("enabled", false)) return Result.success();
+        // "Wi-Fi only" means Wi-Fi (or Ethernet), as in the app: an unmetered mobile network
+        // satisfies the UNMETERED constraint but is not Wi-Fi. Try again at the next run.
+        if (sp.getBoolean("scheduledWifiOnly", false) && !onWifi(ctx)) return Result.success();
         // One consistent snapshot of the page's settings and their version (configure writes
         // them together under the same lock); results are kept only if the version still holds.
         JSONArray accounts;
@@ -358,7 +363,7 @@ public class SyncWorker extends Worker {
             return Result.success();
         }
         boolean download = sp.getBoolean("download", true)
-                && !(sp.getBoolean("downloadWifiOnly", true) && isMetered(ctx));
+                && !(sp.getBoolean("downloadWifiOnly", true) && !onWifi(ctx));
         List<String> names = new ArrayList<>();
         int[] downloads = {0};
         boolean retry = false;
@@ -714,9 +719,15 @@ public class SyncWorker extends Worker {
         }
     }
 
-    private static boolean isMetered(Context ctx) {
+    /** On Wi-Fi or Ethernet, the same test the app uses (MainActivity.isWifi) for "Wi-Fi only". */
+    private static boolean onWifi(Context ctx) {
         ConnectivityManager cm = ctx.getSystemService(ConnectivityManager.class);
-        return cm == null || cm.isActiveNetworkMetered();
+        if (cm == null) return false;
+        Network n = cm.getActiveNetwork();
+        if (n == null) return false;
+        NetworkCapabilities c = cm.getNetworkCapabilities(n);
+        return c != null && (c.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
+                || c.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET));
     }
 
     private static String enc(String s) {
