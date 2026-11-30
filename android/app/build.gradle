@@ -14,14 +14,17 @@ android {
         applicationId 'io.github.lunarjg.noteviewer'
         minSdk 29
         targetSdk 36
-        versionCode 47
-        versionName '1.29.2'
+        versionCode 48
+        versionName '1.30.0'
         // OneDrive: the Application (client) ID of the app registered with Microsoft (see
         // publishing/onedrive-setup.md). Not a secret. Empty: OneDrive stays hidden in the app.
         resValue 'string', 'ms_client_id', ''
         // Dropbox: the App key of the app registered with Dropbox (publishing/cloud-setup.md). Not a
         // secret. Empty: Dropbox stays hidden in the app.
         resValue 'string', 'dropbox_app_key', ''
+        // Google Play: this app's license key (Play Console → Monetization setup → Licensing), used to
+        // check that Pro purchases are signed by Google Play. Public, not a secret. Empty: not checked.
+        resValue 'string', 'play_license_key', ''
     }
 
     signingConfigs {
@@ -72,6 +75,8 @@ dependencies {
     implementation 'com.google.android.gms:play-services-auth:21.3.0'
     // Periodic background check for updated notes (SyncWorker).
     implementation 'androidx.work:work-runtime:2.9.1'
+    // Note Viewer Pro: a one-time Google Play in-app purchase (Billing.java).
+    implementation 'com.android.billingclient:billing:8.3.0'
     // WebDAV (PROPFIND, which HttpURLConnection can't send).
     implementation 'com.squareup.okhttp3:okhttp:4.12.0'
     // Handwriting search: on-device text recognition (Korean + Latin) provided by Google Play services.

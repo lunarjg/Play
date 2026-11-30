@@ -1,0 +1,250 @@
+package io.github.lunarjg.noteviewer;
+
+import android.app.Activity;
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.os.Handler;
+import android.os.Looper;
+import android.util.Base64;
+
+import com.android.billingclient.api.AcknowledgePurchaseParams;
+import com.android.billingclient.api.BillingClient;
+import com.android.billingclient.api.BillingClientStateListener;
+import com.android.billingclient.api.BillingFlowParams;
+import com.android.billingclient.api.BillingResult;
+import com.android.billingclient.api.PendingPurchasesParams;
+import com.android.billingclient.api.ProductDetails;
+import com.android.billingclient.api.Purchase;
+import com.android.billingclient.api.PurchasesUpdatedListener;
+import com.android.billingclient.api.QueryProductDetailsParams;
+import com.android.billingclient.api.QueryPurchasesParams;
+
+import org.json.JSONObject;
+
+import java.security.KeyFactory;
+import java.security.PublicKey;
+import java.security.Signature;
+import java.security.spec.X509EncodedKeySpec;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+/**
+ * Note Viewer Pro: one Google Play in-app product ("pro"), bought once. The last state Google Play
+ * reported is kept on the phone, so the app knows it offline and at once when it starts. Nothing
+ * about the purchase leaves the phone: Google Play handles the payment. Everything here runs on
+ * the main thread (the Billing Library calls back there; the bridge posts to it).
+ */
+final class Billing implements PurchasesUpdatedListener {
+    static final String PRODUCT = "pro";
+
+    interface Listener {
+        /** The state changed; event: "", "bought", "pending", "canceled", "restored", "notOwned" or "error". */
+        void changed(String event);
+    }
+
+    private final Context ctx;
+    private final SharedPreferences sp;
+    private final Listener listener;
+    private final String licenseKey;
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final BillingClient client;
+    private ProductDetails details;
+    private boolean connecting;
+    private final List<Runnable> waiting = new ArrayList<>();
+    private final List<Runnable> failed = new ArrayList<>();
+    private boolean ended;
+
+    Billing(Context ctx, String licenseKey, Listener listener) {
+        this.ctx = ctx.getApplicationContext();
+        this.sp = this.ctx.getSharedPreferences("billing", Context.MODE_PRIVATE);
+        this.listener = listener;
+        this.licenseKey = licenseKey == null ? "" : licenseKey.trim();
+        client = BillingClient.newBuilder(this.ctx)
+                .setListener(this)
+                .enablePendingPurchases(PendingPurchasesParams.newBuilder().enableOneTimeProducts().build())
+                .build();
+    }
+
+    /** {"owned", "pending", "price"} as last known ("price" "" until Google Play answered). */
+    String state() {
+        JSONObject o = new JSONObject();
+        try {
+            o.put("owned", sp.getBoolean("owned", false));
+            o.put("pending", sp.getBoolean("pending", false));
+            o.put("price", sp.getString("price", ""));
+        } catch (Exception ignored) {
+            // never
+        }
+        return o.toString();
+    }
+
+    /** Ask Google Play what is owned (and the price). manual: say so even when nothing changed. */
+    void refresh(boolean manual) {
+        connect(() -> {
+            queryOwned(manual);
+            queryDetails(null);
+        }, () -> { if (manual) listener.changed("error"); });
+    }
+
+    /** Google Play's purchase screen for Pro. */
+    void buy(Activity activity) {
+        if (sp.getBoolean("owned", false)) { listener.changed("restored"); return; }
+        connect(() -> queryDetails(() -> {
+            if (details == null || activity.isFinishing() || activity.isDestroyed()) { listener.changed("error"); return; }
+            BillingFlowParams params = BillingFlowParams.newBuilder()
+                    .setProductDetailsParamsList(Collections.singletonList(
+                            BillingFlowParams.ProductDetailsParams.newBuilder().setProductDetails(details).build()))
+                    .build();
+            BillingResult r = client.launchBillingFlow(activity, params);
+            int code = r.getResponseCode();
+            if (code == BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED) queryOwned(true);
+            else if (code != BillingClient.BillingResponseCode.OK) listener.changed("error");
+        }), () -> listener.changed("error"));
+    }
+
+    void end() {
+        ended = true;
+        waiting.clear();
+        failed.clear();
+        try { client.endConnection(); } catch (Exception ignored) { /* already closed */ }
+    }
+
+    private void connect(Runnable then, Runnable orElse) {
+        if (ended) return;
+        if (client.isReady()) { then.run(); return; }
+        waiting.add(then);
+        failed.add(orElse);
+        if (connecting) return;
+        connecting = true;
+        client.startConnection(new BillingClientStateListener() {
+            @Override
+            public void onBillingSetupFinished(BillingResult result) {
+                main.post(() -> {
+                    connecting = false;
+                    boolean ok = result.getResponseCode() == BillingClient.BillingResponseCode.OK;
+                    List<Runnable> run = new ArrayList<>(ok ? waiting : failed);
+                    waiting.clear();
+                    failed.clear();
+                    if (!ended) for (Runnable r : run) r.run();
+                });
+            }
+
+            @Override
+            public void onBillingServiceDisconnected() {
+                // The next call connects again.
+                main.post(() -> {
+                    connecting = false;
+                    List<Runnable> run = new ArrayList<>(failed);
+                    waiting.clear();
+                    failed.clear();
+                    if (!ended) for (Runnable r : run) r.run();
+                });
+            }
+        });
+    }
+
+    private void queryDetails(Runnable then) {
+        if (details != null) { if (then != null) then.run(); return; }
+        QueryProductDetailsParams params = QueryProductDetailsParams.newBuilder()
+                .setProductList(Collections.singletonList(QueryProductDetailsParams.Product.newBuilder()
+                        .setProductId(PRODUCT)
+                        .setProductType(BillingClient.ProductType.INAPP)
+                        .build()))
+                .build();
+        client.queryProductDetailsAsync(params, (result, found) -> main.post(() -> {
+            if (result.getResponseCode() == BillingClient.BillingResponseCode.OK && found != null) {
+                for (ProductDetails d : found.getProductDetailsList()) {
+                    if (!PRODUCT.equals(d.getProductId())) continue;
+                    details = d;
+                    ProductDetails.OneTimePurchaseOfferDetails offer = d.getOneTimePurchaseOfferDetails();
+                    String price = offer == null ? "" : offer.getFormattedPrice();
+                    if (!price.equals(sp.getString("price", ""))) {
+                        sp.edit().putString("price", price).apply();
+                        listener.changed("");
+                    }
+                }
+            }
+            if (then != null) then.run();
+        }));
+    }
+
+    private void queryOwned(boolean manual) {
+        QueryPurchasesParams params = QueryPurchasesParams.newBuilder()
+                .setProductType(BillingClient.ProductType.INAPP).build();
+        client.queryPurchasesAsync(params, (result, purchases) -> main.post(() -> {
+            if (result.getResponseCode() != BillingClient.BillingResponseCode.OK) {
+                if (manual) listener.changed("error");
+                return; // keep what was known
+            }
+            boolean before = sp.getBoolean("owned", false);
+            apply(purchases, false);
+            boolean owned = sp.getBoolean("owned", false);
+            if (manual) listener.changed(owned ? "restored" : sp.getBoolean("pending", false) ? "pending" : "notOwned");
+            else if (owned != before) listener.changed("");
+        }));
+    }
+
+    @Override
+    public void onPurchasesUpdated(BillingResult result, List<Purchase> purchases) {
+        main.post(() -> {
+            int code = result.getResponseCode();
+            if (code == BillingClient.BillingResponseCode.OK && purchases != null) {
+                apply(purchases, true);
+            } else if (code == BillingClient.BillingResponseCode.USER_CANCELED) {
+                listener.changed("canceled");
+            } else if (code == BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED) {
+                connect(() -> queryOwned(true), () -> listener.changed("error"));
+            } else {
+                listener.changed("error");
+            }
+        });
+    }
+
+    /**
+     * What Google Play says is owned. update false: the list holds every purchase (a query), so Pro
+     * not in it is not owned (refunded); true: only these purchases changed (a purchase just made).
+     */
+    private void apply(List<Purchase> purchases, boolean update) {
+        boolean owned = false;
+        boolean pending = false;
+        boolean about = false; // the list says something about Pro
+        for (Purchase p : purchases == null ? Collections.<Purchase>emptyList() : purchases) {
+            if (!p.getProducts().contains(PRODUCT) || !verified(p)) continue;
+            about = true;
+            int s = p.getPurchaseState();
+            if (s == Purchase.PurchaseState.PURCHASED) {
+                owned = true;
+                if (!p.isAcknowledged()) acknowledge(p);
+            } else if (s == Purchase.PurchaseState.PENDING) {
+                pending = true;
+            }
+        }
+        boolean wasOwned = sp.getBoolean("owned", false);
+        if (update && (!about || (wasOwned && !owned))) return; // (an update about something else)
+        sp.edit().putBoolean("owned", owned).putBoolean("pending", pending && !owned).apply();
+        if (update) listener.changed(owned ? (wasOwned ? "" : "bought") : pending ? "pending" : "error");
+    }
+
+    /** Google Play wants each purchase acknowledged within three days, or it is refunded. */
+    private void acknowledge(Purchase p) {
+        AcknowledgePurchaseParams params = AcknowledgePurchaseParams.newBuilder()
+                .setPurchaseToken(p.getPurchaseToken()).build();
+        client.acknowledgePurchase(params, r -> { /* tried again at the next query if it failed */ });
+    }
+
+    /** Signed by Google Play with this app's license key (Play Console → Monetization setup). */
+    private boolean verified(Purchase p) {
+        if (licenseKey.isEmpty()) return true; // (no key in this build: the Billing Library's answer is taken)
+        try {
+            PublicKey key = KeyFactory.getInstance("RSA")
+                    .generatePublic(new X509EncodedKeySpec(Base64.decode(licenseKey, Base64.DEFAULT)));
+            Signature sig = Signature.getInstance("SHA1withRSA");
+            sig.initVerify(key);
+            sig.update(p.getOriginalJson().getBytes("UTF-8"));
+            return sig.verify(Base64.decode(p.getSignature(), Base64.DEFAULT));
+        } catch (Exception e) {
+            return false;
+        }
+    }
+}

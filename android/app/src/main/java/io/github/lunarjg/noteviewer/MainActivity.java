@@ -110,6 +110,8 @@ public class MainActivity extends ComponentActivity {
     private final Map<String, PendingFile> pendingFiles = new ConcurrentHashMap<>();
     /** Handwriting search (Bridge.ocr). */
     private final Handwriting handwriting = new Handwriting();
+    /** Note Viewer Pro (Google Play purchase); made in onCreate before the page loads. */
+    private volatile Billing billing;
     /** A note to open, from a tap on the home screen widget: {"id","page"} (Bridge.takeOpenNote). */
     private volatile String pendingOpen;
 
@@ -207,6 +209,7 @@ public class MainActivity extends ComponentActivity {
         s.setTextZoom(Math.round(Math.max(1f, Math.min(1.3f, getResources().getConfiguration().fontScale)) * 100));
         s.setSupportMultipleWindows(false);
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        billing = new Billing(this, getString(R.string.play_license_key), this::proChanged);
         web.addJavascriptInterface(new Bridge(), "GNVNative");
         OneDrive.listener = odListener;
         Cloud.listener = cloudListener;
@@ -377,6 +380,8 @@ public class MainActivity extends ComponentActivity {
         onScreen = true;
         OneDrive.appResumed(); // back from the browser without signing in: tell the page
         Cloud.appResumed();
+        // A purchase finished meanwhile (a pending payment, a promo code redeemed in Play) or refunded.
+        if (billing != null) billing.refresh(false);
     }
 
     @Override
@@ -408,6 +413,7 @@ public class MainActivity extends ComponentActivity {
         }
         pendingFiles.clear();
         handwriting.close();
+        if (billing != null) billing.end();
         if (netCallback != null) {
             ConnectivityManager cm = getSystemService(ConnectivityManager.class);
             if (cm != null) cm.unregisterNetworkCallback(netCallback);
@@ -879,6 +885,14 @@ public class MainActivity extends ComponentActivity {
         runOnUiThread(() -> { if (web != null) web.evaluateJavascript(js, null); });
     }
 
+    /** Pro's state changed (event: see Billing.Listener); the page reads it again. */
+    private void proChanged(String event) {
+        Billing b = billing;
+        if (b == null) return;
+        String js = "window.__gnvPro && window.__gnvPro(" + JSONObject.quote(b.state()) + "," + JSONObject.quote(event) + ")";
+        runOnUiThread(() -> { if (web != null && !webGone && !isDestroyed()) web.evaluateJavascript(js, null); });
+    }
+
     private static JSONObject errorJson(String error) {
         JSONObject o = new JSONObject();
         try { o.put("error", error); } catch (Exception ignored) { /* never */ }
@@ -886,6 +900,25 @@ public class MainActivity extends ComponentActivity {
     }
 
     private class Bridge {
+        /** Note Viewer Pro as last known: {"owned","pending","price"}. */
+        @JavascriptInterface
+        public String proState() {
+            Billing b = billing;
+            return b == null ? "{}" : b.state();
+        }
+
+        /** Google Play's purchase screen for Pro; the outcome arrives via window.__gnvPro. */
+        @JavascriptInterface
+        public void buyPro() {
+            runOnUiThread(() -> { if (billing != null && !isFinishing() && !isDestroyed()) billing.buy(MainActivity.this); });
+        }
+
+        /** Ask Google Play again what is owned ("restore purchase"); the answer arrives via window.__gnvPro. */
+        @JavascriptInterface
+        public void refreshPro() {
+            runOnUiThread(() -> { if (billing != null) billing.refresh(true); });
+        }
+
         /** account: e-mail of the account to authorize, or "" for Play services' choice. */
         @JavascriptInterface
         public void authorize(boolean interactive, String callbackId, String account) {

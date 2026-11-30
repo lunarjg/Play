@@ -57,13 +57,16 @@
 · 노트 이름 검색, PDF 본문 텍스트 검색
 · 손글씨까지 찾는 필기 검색 (베타, 휴대폰 안에서 인식)
 · 다른 앱에서 공유한 PDF는 바로 서재에 (같은 이름이면 새 버전으로 바꾸기), '노트 뷰어로 열기'로 연 파일은 먼저 미리 보기
-· Word(.docx)·한글(.hwp·.hwpx) 문서도 휴대폰 안에서 PDF로 바꿔 보기 (검색·책갈피 그대로, 글꼴·줄 나눔은 조금 다를 수 있음, 배포용 문서는 읽기만)
-· 노트 폴더 여러 개, 여러 Google 계정 함께 보기
-· GitHub 공개 저장소와 최신 릴리스의 PDF도 로그인 없이 서재에 (바뀌면 새 버전으로)
-· Microsoft OneDrive의 노트 폴더도 연결 (읽기 전용)
-· 네이버 MYBOX, Dropbox, WebDAV(Nextcloud·Synology·pCloud 등)도 연결 (읽기 전용)
+· Word(.docx)·한글(.hwp·.hwpx) 문서도 휴대폰 안에서 PDF로 바꿔 보기 (검색·책갈피 그대로, 글꼴·줄 나눔은 조금 다를 수 있음, 배포용 문서는 읽기만) (Pro)
+· 노트 폴더 여러 개, 여러 Google 계정 함께 보기 (Pro)
+· GitHub 공개 저장소와 최신 릴리스의 PDF도 로그인 없이 서재에 (바뀌면 새 버전으로) (Pro)
+· Microsoft OneDrive의 노트 폴더도 연결 (읽기 전용) (Pro)
+· 네이버 MYBOX, Dropbox, WebDAV(Nextcloud·Synology·pCloud 등)도 연결 (읽기 전용) (Pro)
 · 폴더 하나 대신 드라이브 전체도 선택 가능, 서재를 출처별로 골라 보기 (Google 드라이브·MYBOX·GitHub 등)
 · 한국어, English, 日本語, 简体中文, Español
+
+■ 노트 뷰어 Pro (인앱 구매, 한 번만)
+Google 드라이브 노트 폴더 하나와 PDF는 필기·검색·책갈피까지 모두 무료입니다. (Pro)를 붙인 기능은 Pro를 한 번 구매하면 계속 쓸 수 있습니다.
 
 ■ 개인정보를 지킵니다
 노트는 Google 드라이브 등 연결한 클라우드와 내 휴대폰에만 있습니다. 개발자 서버가 없고, 광고와 추적도 없습니다.
@@ -132,13 +135,16 @@ Downloaded notes open without a connection.
 · Search note names and PDF text
 · Handwriting search (beta, recognized on your phone)
 · Open PDFs shared from other apps (same name? update it to the new version); files opened with Note Viewer show as a preview first
-· Word (.docx) and Hancom Hangul (.hwp, .hwpx) documents too, turned into PDFs on your phone (search and bookmarks work as usual; fonts and line breaks may differ slightly; distribution documents are read-only)
-· Several notes folders and Google accounts together
-· PDFs from public GitHub repositories and their latest release, no sign-in (new versions appear automatically)
-· Connect notes folders on Microsoft OneDrive too (read only)
-· NAVER MYBOX, Dropbox and WebDAV (Nextcloud, Synology, pCloud…) too (read only)
+· Word (.docx) and Hancom Hangul (.hwp, .hwpx) documents too, turned into PDFs on your phone (search and bookmarks work as usual; fonts and line breaks may differ slightly; distribution documents are read-only) (Pro)
+· Several notes folders and Google accounts together (Pro)
+· PDFs from public GitHub repositories and their latest release, no sign-in (new versions appear automatically) (Pro)
+· Connect notes folders on Microsoft OneDrive too (read only) (Pro)
+· NAVER MYBOX, Dropbox and WebDAV (Nextcloud, Synology, pCloud…) too (read only) (Pro)
 · Choose a whole drive instead of one folder, and filter the library by source (Google Drive, MYBOX, GitHub…)
 · 한국어, English, 日本語, 简体中文, Español
+
+■ Note Viewer Pro (one-time in-app purchase)
+One Google Drive notes folder and PDFs are free, with handwriting, search and bookmarks. Features marked (Pro) are yours with a single Pro purchase.
 
 ■ Private by design
 Your notes stay in the clouds you connect, such as Google Drive, and on your phone. No developer servers, no ads, no tracking.
@@ -207,13 +213,16 @@ Cloud access is read-only; the app never modifies or deletes your files.
 · ノート名の検索、PDF 本文テキストの検索
 · 手書きも探せる手書き検索（ベータ、端末内で認識）
 · 他のアプリから共有された PDF をそのまま開く（同じ名前なら新しい版に置き換え）。「ノートビューアで開く」で開いたファイルはまずプレビュー
-· Word（.docx）・HWP（.hwp・.hwpx）文書もスマホ内で PDF に変換して表示（検索・しおりもそのまま。フォントや改行は少し異なる場合あり、配布用文書は閲覧のみ）
-· 複数のノートフォルダ・複数の Google アカウントをまとめて表示
-· 公開 GitHub リポジトリと最新リリースの PDF もログインなしで本棚に（更新されると新しい版に）
-· Microsoft OneDrive のノートフォルダも接続（読み取り専用）
-· NAVER MYBOX、Dropbox、WebDAV（Nextcloud・Synology・pCloud など）も接続（読み取り専用）
+· Word（.docx）・HWP（.hwp・.hwpx）文書もスマホ内で PDF に変換して表示（検索・しおりもそのまま。フォントや改行は少し異なる場合あり、配布用文書は閲覧のみ）（Pro）
+· 複数のノートフォルダ・複数の Google アカウントをまとめて表示（Pro）
+· 公開 GitHub リポジトリと最新リリースの PDF もログインなしで本棚に（更新されると新しい版に）（Pro）
+· Microsoft OneDrive のノートフォルダも接続（読み取り専用）（Pro）
+· NAVER MYBOX、Dropbox、WebDAV（Nextcloud・Synology・pCloud など）も接続（読み取り専用）（Pro）
 · フォルダの代わりにドライブ全体も選択可能、本棚を保存先ごとに表示（Google ドライブ・MYBOX・GitHub など）
 · 한국어, English, 日本語, 简体中文, Español
+
+■ ノートビューア Pro（アプリ内課金・買い切り）
+Google ドライブのノートフォルダ 1 つと PDF は、書き込み・検索・しおりまですべて無料です。（Pro）の機能は Pro を一度購入するとずっと使えます。
 
 ■ プライバシー
 ノートは Google ドライブなど接続したクラウドとスマホの中だけにあります。開発者のサーバー、広告、トラッキングはありません。
@@ -282,13 +291,16 @@ Cloud access is read-only; the app never modifies or deletes your files.
 · 搜索笔记名称和 PDF 正文文本
 · 手写搜索（测试版，在手机上识别）
 · 直接打开从其他应用分享的 PDF（同名时可替换为新版本）；用笔记查看器打开的文件先预览
-· Word（.docx）和 HWP（.hwp、.hwpx）文档也能在手机上转换为 PDF 查看（搜索、书签照常使用，字体和换行可能略有不同；分发用文档仅可阅读）
-· 同时显示多个笔记文件夹和多个 Google 账号
-· 公开 GitHub 仓库及其最新发行版中的 PDF 也能免登录加入书架（更新后自动换成新版本）
-· 也可连接 Microsoft OneDrive 上的笔记文件夹（只读）
-· 也可连接 NAVER MYBOX、Dropbox 和 WebDAV（Nextcloud、Synology、pCloud 等）（只读）
+· Word（.docx）和 HWP（.hwp、.hwpx）文档也能在手机上转换为 PDF 查看（搜索、书签照常使用，字体和换行可能略有不同；分发用文档仅可阅读）（Pro）
+· 同时显示多个笔记文件夹和多个 Google 账号（Pro）
+· 公开 GitHub 仓库及其最新发行版中的 PDF 也能免登录加入书架（更新后自动换成新版本）（Pro）
+· 也可连接 Microsoft OneDrive 上的笔记文件夹（只读）（Pro）
+· 也可连接 NAVER MYBOX、Dropbox 和 WebDAV（Nextcloud、Synology、pCloud 等）（只读）（Pro）
 · 可选择整个云盘而不只是一个文件夹，并按来源筛选书库（Google 云端硬盘、MYBOX、GitHub 等）
 · 한국어, English, 日本語, 简体中文, Español
+
+■ 笔记查看器 Pro（应用内一次性购买）
+一个 Google 云端硬盘笔记文件夹和 PDF 完全免费，包括手写、搜索和书签。标有（Pro）的功能只需购买一次 Pro 即可长期使用。
 
 ■ 保护隐私
 笔记只保存在您连接的云盘（如 Google 云端硬盘）和手机中。没有开发者服务器，没有广告和跟踪。
@@ -326,7 +338,7 @@ Visor de notas muestra las notas PDF de tu Google Drive como un cuaderno de verd
 
 ■ Sincronización automática
 Conecta una vez la carpeta de copias PDF de tu app de notas. Cada vez que edites una nota en la tableta, la nueva versión aparecerá en tu móvil.
-Incluso con la app cerrada, detecta las notas que cambian y te avisa; con Wi‑Fi las descarga por adelantado. Puedes sincronizar solo con Wi‑Fi.
+Incluso con la app cerrada, detecta las notas que cambian y te avisa; con Wi‑Fi las descarga antes. Puedes sincronizar solo con Wi‑Fi.
 
 ■ Sigue donde lo dejaste
 · "Seguir leyendo" en la biblioteca de la app abre tu última página
@@ -357,13 +369,16 @@ Las notas descargadas se abren sin internet.
 · Busca por nombre de nota y en el texto de los PDF
 · Búsqueda en la escritura a mano (beta, reconocida en tu móvil)
 · Abre PDF compartidos desde otras apps (si tiene el mismo nombre, se actualiza); los que abras con Visor de notas se ven antes en vista previa
-· También documentos de Word (.docx) y Hancom Hangul (.hwp, .hwpx), convertidos en PDF en tu móvil (búsqueda y marcadores como siempre; las fuentes y los saltos de línea pueden variar un poco; los documentos de distribución, solo lectura)
-· Varias carpetas de notas y cuentas de Google a la vez
-· PDF de repositorios públicos de GitHub y de su última versión publicada, sin iniciar sesión (las versiones nuevas llegan solas)
-· Conecta también carpetas de notas de Microsoft OneDrive (solo lectura)
-· También NAVER MYBOX, Dropbox y WebDAV (Nextcloud, Synology, pCloud…) (solo lectura)
+· También documentos de Word (.docx) y Hancom Hangul (.hwp, .hwpx), convertidos en PDF en tu móvil (búsqueda y marcadores como siempre; las fuentes y los saltos de línea pueden variar un poco; los documentos de distribución, solo lectura) (Pro)
+· Varias carpetas de notas y cuentas de Google a la vez (Pro)
+· PDF de repositorios públicos de GitHub y de su última versión, sin iniciar sesión (Pro)
+· Conecta también carpetas de notas de Microsoft OneDrive (solo lectura) (Pro)
+· También NAVER MYBOX, Dropbox y WebDAV (Nextcloud, Synology, pCloud…) (solo lectura) (Pro)
 · Elige una unidad entera en lugar de una carpeta y filtra la biblioteca por origen (Google Drive, MYBOX, GitHub…)
 · 한국어, English, 日本語, 简体中文, Español
+
+■ Visor de notas Pro (compra única)
+Una carpeta de Google Drive y los PDF son gratis, con todo lo demás. Lo marcado (Pro) se activa con una sola compra.
 
 ■ Privacidad
 Tus notas solo están en las nubes que conectes, como Google Drive, y en tu móvil. Sin servidores del desarrollador, sin anuncios ni seguimiento.
@@ -637,5 +652,24 @@ A tidier Settings screen. With “Sync on Wi‑Fi only” on, notes are checked 
 </zh-CN>
 <es-ES>
 Ajustes más limpios. Con «Sincronizar solo con Wi‑Fi», las notas se comprueban y descargan solo con Wi‑Fi, aunque la app esté cerrada.
+</es-ES>
+```
+
+1.30.0 업데이트:
+```
+<ko-KR>
+노트 뷰어 Pro가 생겼습니다. Google 드라이브 노트 폴더 하나와 PDF는 필기·검색까지 계속 무료이고, Word·한글 문서, 노트 폴더·Google 계정 여러 개, 다른 클라우드와 GitHub는 Pro를 한 번 구매하면 쓸 수 있습니다. 이미 연결해 둔 폴더·클라우드·저장소는 그대로 동기화됩니다.
+</ko-KR>
+<en-US>
+Introducing Note Viewer Pro. One Google Drive notes folder and PDFs stay free, handwriting and search included. Word and Hangul files, more folders and Google accounts, other clouds and GitHub come with a one-time Pro purchase. Folders, clouds and repositories you already connected keep syncing.
+</en-US>
+<ja-JP>
+ノートビューア Pro が登場しました。Google ドライブのノートフォルダ 1 つと PDF は、書き込みや検索も含めて引き続き無料です。Word・HWP 文書、複数のノートフォルダと Google アカウント、他のクラウドと GitHub は Pro の買い切り購入で使えます。接続済みのフォルダ・クラウド・リポジトリはそのまま同期されます。
+</ja-JP>
+<zh-CN>
+笔记查看器 Pro 上线。一个 Google 云端硬盘笔记文件夹和 PDF 继续免费，包括手写和搜索。Word 和 HWP 文档、多个笔记文件夹和 Google 账号、其他云盘和 GitHub 需一次性购买 Pro。已连接的文件夹、云盘和仓库会照常同步。
+</zh-CN>
+<es-ES>
+Llega Visor de notas Pro. Una carpeta de notas de Google Drive y los PDF siguen siendo gratis, con escritura y búsqueda. Word y Hangul, más carpetas y cuentas de Google, otras nubes y GitHub llegan con una compra única de Pro. Las carpetas, nubes y repositorios ya conectados siguen sincronizándose.
 </es-ES>
 ```

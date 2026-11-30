@@ -44,7 +44,10 @@
     To test Drive sync: Settings → Connect → choose the Google account above → pick the 'GoodNotes' folder.
     GitHub(로그인 없음): 설정 → GitHub → 'GitHub 저장소 추가' → github.com/lunarjg/noteviewer-samples 붙여 넣기.
     GitHub (no sign-in): Settings → GitHub → 'Add a GitHub repository' → paste github.com/lunarjg/noteviewer-samples.
+    GitHub, 다른 클라우드, 노트 폴더 추가, Word·한글 문서는 인앱 구매 '노트 뷰어 Pro' 기능입니다. 위 심사용 계정은 라이선스 테스터라서 설정 → 노트 뷰어 Pro → 구매에서 실제 청구 없이 켤 수 있습니다.
+    GitHub, other clouds, more folders and Word/Hangul files are 'Note Viewer Pro' (in-app purchase) features. The review account above is a license tester: Settings → Note Viewer Pro → Buy turns it on without a real charge.
     ```
+  - 👤 위 심사용 Google 계정을 **설정 → 라이선스 테스트** 목록에 꼭 넣으세요(②-1의 4번).
   - 👤 **OneDrive** (`ms_client_id`를 넣은 빌드를 올릴 때만; 비어 있으면 앱에 OneDrive가 보이지 않으니 이 항목도 넣지 마세요): 앱 액세스 권한에 안내를 **하나 더** 추가하세요.
     - 이름 `OneDrive 연결`, 사용자 이름/비밀번호 = 심사용 Microsoft 계정
     - 안내: `설정 → 다른 클라우드 연결 → Microsoft OneDrive → 이 Microsoft 계정으로 로그인 → 'GoodNotes' 폴더 선택 / Settings → Connect another cloud → Microsoft OneDrive → sign in with this Microsoft account → choose the 'GoodNotes' folder.`
@@ -113,6 +116,19 @@
    - 패키지 이름 `io.github.lunarjg.noteviewer`, SHA-1 = 위 값
 3. **업로드 키 SHA-1** `19:22:1C:D8:41:D8:76:81:85:79:F8:4D:A9:89:D4:E0:0E:8F:10:E9`도 등록 (개인용 APK와 내부 앱 공유가 이 키를 씀) — README 2번의 키 교체 작업에서 이미 했다면 생략
 4. 예전 개발용 키(`BA:0D:3D:…`) 클라이언트는 새 APK에서 로그인 확인 후 삭제
+
+### ②-1 노트 뷰어 Pro 인앱 상품 (1.30.0부터) 👤
+앱은 Google Play의 일회성 상품 **`pro`** 하나를 팝니다(구독 아님). 상품 ID는 앱 코드(`Billing.java`의 `PRODUCT`)와 같아야 합니다.
+1. **결제 프로필(판매자 계정)**: 설정 → 결제 프로필 → 만들기. 한국 판매자는 사업자 정보(사업자등록번호·통신판매업 신고번호 등)를 묻는 경우가 있으니 화면 안내대로 입력하세요. 결제 프로필이 없으면 상품을 만들 수 없습니다.
+2. 결제 권한(`com.android.vending.BILLING`, Billing Library가 넣음)이 들어간 **1.30.0 이상 AAB를 한 번 업로드**해야 상품 메뉴가 열립니다(내부 테스트로 충분).
+3. 수익 창출 → 제품 → **인앱 상품** → 상품 만들기
+   - 제품 ID: `pro` (나중에 바꿀 수 없음)
+   - 이름: `노트 뷰어 Pro` / 설명: `Word·한글 문서, 노트 폴더·Google 계정 여러 개, 다른 클라우드와 GitHub` (언어별 번역 추가)
+   - 가격: **₩4,900** (다른 나라 가격은 자동 환산 → 필요하면 조정)
+   - **활성화**
+4. **라이선스 테스트**: 설정 → 라이선스 테스트 → 테스터 Gmail 추가(본인 포함). 이 계정은 Play에서 받은 앱으로 결제 화면을 실제 청구 없이 시험할 수 있습니다(‘테스트 카드, 항상 승인’). 개인용 APK(직접 설치)에서는 결제 화면이 열리지 않습니다.
+5. (선택, 권장) 수익 창출 설정 → **라이선스** → base64 공개 키를 복사해 개발자에게 전달 → `android/app/build.gradle`의 `play_license_key`에 넣으면 구매 서명을 기기에서 확인합니다. 공개 키라 비밀이 아닙니다.
+6. 환불: Play Console 주문 관리에서 환불하면 앱이 다음에 열릴 때 Pro가 꺼집니다.
 
 ### ③ 비공개 테스트 (개인 계정 필수 조건)
 - 비공개 테스트 트랙 만들기 → 같은 AAB → 테스터 **12명 이상**이 참여 신청하고 **14일 연속** 유지
