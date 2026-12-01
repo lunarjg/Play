@@ -398,26 +398,26 @@ El acceso a la nube es de solo lectura: la app nunca modifica ni borra tus archi
 - 스크린샷은 실제 앱 화면이며, 노트 내용은 모두 예시용으로 만든 샘플입니다 (실제 사용자 데이터 없음).
 
 ## 출시 노트 (이번 버전의 새로운 기능)
-첫 업로드에는 아래 첫 블록을, 업데이트로 올릴 때는 그 버전의 블록을 씁니다(1.24.0을 올리지 않고 1.25.0을 올리면 두 블록을 합쳐서).
+**1.0.0 (첫 정식 출시)** 에는 아래 첫 블록을 씁니다. 그 아래 0.x 블록들은 정식 출시 전 개발 버전의 기록이라 Play에 올리지 않습니다(예전 문서·커밋의 1.x.y = 지금의 0.x.y). 1.0.0 이후 업데이트부터 그 버전의 블록을 새로 씁니다.
 ```
 <ko-KR>
-첫 출시입니다. Google 드라이브의 PDF 노트를 휴대폰에서 노트북처럼 읽어 보세요.
+첫 출시입니다. 태블릿 노트 앱이 Google 드라이브에 백업한 PDF 노트를 휴대폰에서 노트북처럼 읽어 보세요. 바뀐 노트 자동 동기화, 이어 읽기, 페이지 위 필기, 검색, 암호 걸린 PDF 열기까지 무료입니다. Word·한글 문서, 노트 폴더·계정 여러 개, 다른 클라우드와 GitHub는 노트 뷰어 Pro(한 번 구매)로 쓸 수 있습니다.
 </ko-KR>
 <en-US>
-First release. Read the PDF notes in your Google Drive on your phone, like a notebook.
+First release. Read the PDF notes your tablet note app backs up to Google Drive on your phone, like a notebook. Automatic sync, continue reading, writing on pages, search and password-protected PDFs are free. Word and Hangul files, more folders and accounts, other clouds and GitHub come with Note Viewer Pro (one-time purchase).
 </en-US>
 <ja-JP>
-初リリースです。Google ドライブの PDF ノートをスマホでノートのように読めます。
+初リリースです。タブレットのノートアプリが Google ドライブにバックアップした PDF ノートを、スマホでノートのように読めます。自動同期、続きから読む、ページへの書き込み、検索、パスワード付き PDF は無料です。Word・HWP 文書、複数のフォルダとアカウント、他のクラウドと GitHub はノートビューア Pro（買い切り）で使えます。
 </ja-JP>
 <zh-CN>
-首次发布。在手机上像笔记本一样阅读 Google 云端硬盘中的 PDF 笔记。
+首次发布。在手机上像笔记本一样阅读平板笔记应用备份到 Google 云端硬盘的 PDF 笔记。自动同步、继续阅读、在页面上书写、搜索和受密码保护的 PDF 均免费。Word 和 HWP 文档、多个文件夹和账号、其他云盘和 GitHub 可通过笔记查看器 Pro（一次性购买）使用。
 </zh-CN>
 <es-ES>
-Primera versión. Lee en tu móvil las notas PDF de Google Drive, como un cuaderno.
+Primera versión. Lee en tu móvil, como un cuaderno, las notas PDF que tu app de notas de la tableta guarda en Google Drive. Sincronización automática, seguir leyendo, escribir en las páginas, búsqueda y PDF con contraseña son gratis. Word y Hangul, más carpetas y cuentas, otras nubes y GitHub llegan con Visor de notas Pro (compra única).
 </es-ES>
 ```
 
-1.24.0 업데이트:
+0.24.0 업데이트:
 ```
 <ko-KR>
 네이버 MYBOX에서 폴더를 고를 수 없던 문제를 고쳤습니다. 폴더 옆 '선택'으로 바로 고르거나 드라이브 전체를 고를 수 있고, 서재를 출처별(전체·Google 드라이브·MYBOX·GitHub)로 볼 수 있습니다.
@@ -436,7 +436,7 @@ Corregida la elección de carpetas en NAVER MYBOX. Elige una carpeta desde la li
 </es-ES>
 ```
 
-1.25.0 업데이트:
+0.25.0 업데이트:
 ```
 <ko-KR>
 아이콘이 새 청록색으로 바뀌었습니다. 글자 굵기·크기와 간격, 모서리를 정리해 화면이 더 차분해졌습니다.
@@ -455,7 +455,7 @@ Nuevo icono verde azulado y un aspecto más sereno: tamaños y grosores de letra
 </es-ES>
 ```
 
-1.26.0 업데이트:
+0.26.0 업데이트:
 ```
 <ko-KR>
 경고 버튼과 작은 글씨를 더 읽기 쉽게 했고, 휴대폰의 애니메이션 줄이기(삭제) 설정과 키보드 사용을 지원합니다. 암기 모드는 뺐습니다.
@@ -474,7 +474,7 @@ Botones de aviso y textos pequeños más legibles; la app respeta el ajuste del 
 </es-ES>
 ```
 
-1.27.0 업데이트:
+0.27.0 업데이트:
 ```
 <ko-KR>
 화면 곳곳의 정보 줄을 더 자연스러운 문장으로 다듬었습니다.
@@ -493,7 +493,7 @@ Las líneas de información de la app ahora se leen de forma más natural.
 </es-ES>
 ```
 
-1.27.1 업데이트:
+0.27.1 업데이트:
 ```
 <ko-KR>
 '페이지로 이동'에 번호를 넣어도 그 페이지로 가지 않던 문제를 고쳤습니다. 이제 숫자 키패드가 열립니다.
@@ -512,7 +512,7 @@ Corregido «Ir a la página», que no llevaba a la página indicada. Ahora abre 
 </es-ES>
 ```
 
-1.28.0 업데이트:
+0.28.0 업데이트:
 ```
 <ko-KR>
 페이지 위에 펜과 형광펜으로 필기할 수 있습니다. 필기는 이 기기에만 저장되고 원본 노트는 바뀌지 않으며, 페이지를 내보낼 때 함께 넣을 수 있습니다.
@@ -531,7 +531,7 @@ Escribe en las páginas con bolígrafo o marcador. Lo que escribas se queda en e
 </es-ES>
 ```
 
-1.28.1 업데이트:
+0.28.1 업데이트:
 ```
 <ko-KR>
 키보드가 있으면 서재에서 Shift(또는 Ctrl)를 누른 채 노트를 클릭해 바로 여러 개를 선택할 수 있습니다.
@@ -550,7 +550,7 @@ Con teclado, haz clic con Mayús (o Ctrl) en las notas para seleccionar varias a
 </es-ES>
 ```
 
-1.28.2 업데이트:
+0.28.2 업데이트:
 ```
 <ko-KR>
 서재에서 Ctrl을 누른 채 클릭하면 노트를 하나씩, Shift를 누른 채 클릭하면 앞서 고른 노트부터 클릭한 노트까지 한 번에 선택합니다.
@@ -569,7 +569,7 @@ En la biblioteca, Ctrl+clic selecciona notas de una en una y Mayús+clic selecci
 </es-ES>
 ```
 
-1.28.1을 올리지 않고 1.28.2를 올릴 때(합친 노트):
+0.28.1을 올리지 않고 0.28.2를 올릴 때(합친 노트):
 ```
 <ko-KR>
 키보드가 있으면 서재에서 Ctrl을 누른 채 노트를 클릭해 하나씩, Shift를 누른 채 클릭해 앞서 고른 노트부터 클릭한 노트까지 한 번에 선택할 수 있습니다.
@@ -588,7 +588,7 @@ Con teclado, en la biblioteca, Ctrl+clic selecciona notas de una en una y Mayús
 </es-ES>
 ```
 
-1.29.0 업데이트:
+0.29.0 업데이트:
 ```
 <ko-KR>
 다른 앱에서 PDF나 문서를 노트 뷰어로 열면 서재에 바로 넣지 않고 미리 보기로 엽니다. 계속 둘 파일은 화면 아래의 ‘노트 뷰어에 추가’를 누르세요.
@@ -607,7 +607,7 @@ Un PDF o documento abierto en Visor de notas desde otra app se muestra primero c
 </es-ES>
 ```
 
-1.29.1 업데이트:
+0.29.1 업데이트:
 ```
 <ko-KR>
 설정 화면을 간결하게 다듬었습니다. 이름만 봐도 알 수 있는 항목의 설명을 뺐습니다.
@@ -626,7 +626,7 @@ Ajustes más limpios: las opciones que se entienden solas ya no llevan descripci
 </es-ES>
 ```
 
-1.29.2 업데이트 (1.29.1을 건너뛰고 올릴 때는 이 노트만):
+0.29.2 업데이트 (0.29.1을 건너뛰고 올릴 때는 이 노트만):
 ```
 <ko-KR>
 설정 화면을 간결하게 다듬었습니다. ‘Wi‑Fi에서만 동기화’를 켜면 앱을 닫아 두었을 때도 Wi‑Fi에서만 노트를 확인하고 받습니다.
@@ -645,7 +645,7 @@ Ajustes más limpios. Con «Sincronizar solo con Wi‑Fi», las notas se comprue
 </es-ES>
 ```
 
-1.30.0 업데이트:
+0.30.0 업데이트:
 ```
 <ko-KR>
 노트 뷰어 Pro가 생겼습니다. Google 드라이브 노트 폴더 하나와 PDF는 필기·검색까지 계속 무료이고, Word·한글 문서, 노트 폴더·Google 계정 여러 개, 다른 클라우드와 GitHub는 Pro를 한 번 구매하면 쓸 수 있습니다. 이미 연결해 둔 폴더·클라우드·저장소의 PDF는 그대로 동기화됩니다.
@@ -664,7 +664,7 @@ Llega Visor de notas Pro. Una carpeta de notas de Google Drive y los PDF siguen 
 </es-ES>
 ```
 
-1.30.1 업데이트 (1.30.0과 함께 처음 올릴 때는 1.30.0 노트를 쓰세요):
+0.30.1 업데이트 (0.30.0과 함께 처음 올릴 때는 0.30.0 노트를 쓰세요):
 ```
 <ko-KR>
 필기가 지워지거나 다른 노트로 옮겨질 수 있던 문제를 고치고, Pro 구매 확인을 더 안정적으로 처리합니다.
@@ -683,7 +683,7 @@ Corregidos casos en que lo escrito en las páginas podía perderse o pasar a otr
 </es-ES>
 ```
 
-1.31.0 업데이트:
+0.31.0 업데이트:
 ```
 <ko-KR>
 암호가 걸린 PDF도 암호를 입력해 볼 수 있습니다. 암호는 저장하지 않으며, 이런 PDF는 표지와 검색용 텍스트를 만들지 않습니다.
