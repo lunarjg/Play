@@ -7,7 +7,7 @@ import { openPdf, renderToCanvas, extractText, isPdfLocked, pdfPasswordWrong, pd
 import { docState, updateDocState, kv, settings, saveSettings, idb, cache } from './store.js';
 import { $, $$, esc, scrollBehavior, toast, dialog, formDialog, actionSheet, mountOverlay, fmtDate, fmtSize } from './ui.js';
 import { icon, hydrateIcons } from './icons.js';
-import { extractPdf, inkIntoWholePdf, pageToPng, makeZip, saveFile, safeFileName } from './export.js';
+import { extractPdf, inkIntoWholePdf, imagesPdf, pageToPng, makeZip, saveFile, safeFileName } from './export.js';
 import { t, joinList, listSep } from './i18n.js';
 import { ocrSupported, ocrOn, loadOcr, indexDoc, doneCount, findAll, boxFor } from './ocr.js';
 import { detectToc } from './toc.js';
@@ -1304,6 +1304,7 @@ export class Viewer {
    */
   async openLocked(meta, blob, gen) {
     let password = pdfPassword(meta.id);
+    let typed = false; // (a remembered password that no longer works isn't "wrong": a new version)
     let wrong = false;
     for (;;) {
       try {
@@ -1316,7 +1317,7 @@ export class Viewer {
       } catch (e) {
         if (!isPdfLocked(e)) throw e;
         if (gen !== this.gen) return null;
-        if (password != null) { rememberPdfPassword(meta.id, null); wrong = pdfPasswordWrong(e); }
+        if (password != null) { rememberPdfPassword(meta.id, null); wrong = typed && pdfPasswordWrong(e); }
         this.loading.hidden = true;
         const v = await formDialog({
           title: t('pdfPasswordTitle'),
@@ -1331,6 +1332,7 @@ export class Viewer {
           throw err;
         }
         password = v.pw;
+        typed = true;
         this.showLoading(t('preparingPages'));
       }
     }
@@ -1456,11 +1458,17 @@ export class Viewer {
     if (!src || src.blob.restricted) throw new Error(t('restrictedDoc'));
     progress(t('exportingPdf'), null);
     const whole = nums.length === src.doc.numPages && nums.every((n, i) => n === i + 1);
-    // (a locked PDF can only be saved as it is: its pages can't be taken out or written into)
-    if (src.blob.locked && !(whole && !inkMap)) throw new Error(t('pdfLockedExport'));
-    const blob = whole && !inkMap ? src.blob // every page in order, nothing written on them: the original file as it is
-      : whole ? await inkIntoWholePdf(src.blob, (n) => inkMap.get(n)) // (keeps its outline and forms)
-        : await extractPdf(src.blob, nums, inkMap && ((n) => inkMap.get(n)));
+    const strokesOf = (n) => (inkMap && inkMap.get(n) ? inkMap.get(n).strokes : null);
+    let blob;
+    try {
+      blob = whole && !inkMap ? src.blob // every page in order, nothing written on them: the original file as it is
+        : whole ? await inkIntoWholePdf(src.blob, (n) => inkMap.get(n)) // (keeps its outline and forms)
+          : await extractPdf(src.blob, nums, inkMap && ((n) => inkMap.get(n)));
+    } catch (e) {
+      // An encrypted PDF (a password, or only print/copy limits): its pages are drawn instead.
+      if (!e || !e.encrypted) throw e;
+      blob = await imagesPdf(src.doc, nums, strokesOf);
+    }
     progress(t('exportingSave'), null);
     const name = file + '.pdf';
     if (!(await saveFile(blob, name))) throw new Error(t('saveFailed'));
@@ -2645,12 +2653,19 @@ export class Viewer {
       return;
     }
     const src = { blob: this.blob, doc: this.doc };
-    if (withInk && src.blob.locked) { toast(t('pdfLockedExport'), { duration: 6000 }); return; }
     const name = safeFileName(this.meta.name) + '.pdf';
     let ok = false;
     try {
       const inkMap = withInk ? await this.inkForExport(nums, src) : null;
-      const blob = inkMap ? await inkIntoWholePdf(src.blob, (n) => inkMap.get(n)) : src.blob;
+      let blob = src.blob;
+      if (inkMap) {
+        try {
+          blob = await inkIntoWholePdf(src.blob, (n) => inkMap.get(n));
+        } catch (e) {
+          if (!e || !e.encrypted) throw e;
+          blob = await imagesPdf(src.doc, nums, (n) => (inkMap.get(n) ? inkMap.get(n).strokes : null)); // (see exportPdf)
+        }
+      }
       ok = await saveFile(blob, name);
     } catch (e) {
       console.error(e);

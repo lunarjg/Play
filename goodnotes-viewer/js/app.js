@@ -2512,7 +2512,8 @@ function fullTextHTML(res) {
 /** Notes whose saved copy is up to date (a stale PDF would be indexed under the new version's time). */
 function searchableFiles() {
   return Object.values(allFiles()).filter((f) => (!remote(f) || cache.isFresh(f)) // not an old copy
-    && !(remote(f) && converted(f) && !isPro())); // (a cloud's Word or Hangul note needs Pro, its text too)
+    && !(remote(f) && converted(f) && !isPro()) // (a cloud's Word or Hangul note needs Pro, its text too)
+    && !lockedPdf(f)); // (a PDF with a password: its text isn't read or kept)
 }
 
 async function fileBlob(f) {
