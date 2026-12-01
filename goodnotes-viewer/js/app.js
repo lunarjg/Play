@@ -3530,7 +3530,9 @@ async function openDoc(id, page) {
       loading.innerHTML = `
       <div class="empty">${icon('lock')}<b>${t('pdfLockedTitle')}</b><p>${esc(t('pdfLockedInfo'))}</p>
       <button class="pill-btn" data-unlock>${t('pdfPasswordEnter')}</button></div>`;
-      $('[data-unlock]', loading).onclick = () => { viewer.meta = null; openDoc(id, page); };
+      const unlock = $('[data-unlock]', loading);
+      unlock.onclick = () => { viewer.meta = null; openDoc(id, page); };
+      unlock.focus({ preventScroll: true }); // (where the dialog was: not lost to the page)
       return;
     }
     if (e && e.pro) {
@@ -4159,7 +4161,7 @@ async function showPreview() {
   } catch (e) {
     console.error(e);
     p.failed = true; // (a same-name question still up for it adds nothing)
-    if (preview === p) { preview = null; toast(e && e.locked ? t('pdfLockedInfo') : t('shareFailed', { name: p.name }), { duration: 6000 }); closeViewer(); }
+    if (preview === p) { preview = null; toast(e && e.locked ? t('pdfNotOpened', { name: p.name }) : t('shareFailed', { name: p.name }), { duration: 6000 }); closeViewer(); }
   }
 }
 

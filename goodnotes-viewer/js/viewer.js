@@ -1326,7 +1326,8 @@ export class Viewer {
           okText: t('open'),
         });
         if (gen !== this.gen) return null;
-        if (!v || !v.pw) {
+        if (v && !v.pw) { wrong = false; continue; } // (Open with nothing typed: asked again)
+        if (!v) {
           const err = new Error(t('pdfLockedInfo'));
           err.locked = true;
           throw err;
@@ -1468,11 +1469,12 @@ export class Viewer {
       // An encrypted PDF (a password, or only print/copy limits): its pages are drawn instead.
       if (!e || !e.encrypted) throw e;
       blob = await imagesPdf(src.doc, nums, strokesOf);
+      blob.drawn = true;
     }
     progress(t('exportingSave'), null);
     const name = file + '.pdf';
     if (!(await saveFile(blob, name))) throw new Error(t('saveFailed'));
-    return t('savedToDownloads', { name });
+    return t(blob.drawn ? 'savedImagePdf' : 'savedToDownloads', { name });
   }
 
   async exportImages(nums, file, zip, progress, isCancelled, src, inkMap = null) {
@@ -2655,6 +2657,7 @@ export class Viewer {
     const src = { blob: this.blob, doc: this.doc };
     const name = safeFileName(this.meta.name) + '.pdf';
     let ok = false;
+    let drawn = false;
     try {
       const inkMap = withInk ? await this.inkForExport(nums, src) : null;
       let blob = src.blob;
@@ -2664,13 +2667,14 @@ export class Viewer {
         } catch (e) {
           if (!e || !e.encrypted) throw e;
           blob = await imagesPdf(src.doc, nums, (n) => (inkMap.get(n) ? inkMap.get(n).strokes : null)); // (see exportPdf)
+          drawn = true;
         }
       }
       ok = await saveFile(blob, name);
     } catch (e) {
       console.error(e);
     }
-    toast(ok ? t('savedToDownloads', { name }) : t('saveFailed'));
+    toast(ok ? t(drawn ? 'savedImagePdf' : 'savedToDownloads', { name }) : t('saveFailed'), drawn ? { duration: 6000 } : undefined);
   }
 }
 
