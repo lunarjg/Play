@@ -3,9 +3,9 @@
 // page thumbnails / bookmarks / outline sheet, in-document search (with handwriting on Android),
 // working PDF links.
 
-import { openPdf, renderToCanvas, extractText } from './pdf.js';
+import { openPdf, renderToCanvas, extractText, isPdfLocked, pdfPasswordWrong, pdfPassword, rememberPdfPassword } from './pdf.js';
 import { docState, updateDocState, kv, settings, saveSettings, idb, cache } from './store.js';
-import { $, $$, esc, scrollBehavior, toast, dialog, actionSheet, mountOverlay, fmtDate, fmtSize } from './ui.js';
+import { $, $$, esc, scrollBehavior, toast, dialog, formDialog, actionSheet, mountOverlay, fmtDate, fmtSize } from './ui.js';
 import { icon, hydrateIcons } from './icons.js';
 import { extractPdf, inkIntoWholePdf, pageToPng, makeZip, saveFile, safeFileName } from './export.js';
 import { t, joinList, listSep } from './i18n.js';
@@ -107,7 +107,8 @@ export class Viewer {
     this.meta = meta;
     const gen = ++this.gen;
     this.showLoading(t('preparingPages'));
-    const doc = await openPdf(blob);
+    const doc = await this.openLocked(meta, blob, gen);
+    if (!doc) return;
     if (gen !== this.gen) { doc.destroy(); return; }
     this.doc = doc;
     this.relayoutPending = false;
@@ -1297,6 +1298,49 @@ export class Viewer {
   }
 
   /** Export sheet: PDF or images (optionally one ZIP), with an editable file name. */
+  /**
+   * The PDF, asking for its open password when it has one (remembered while the app is open, never
+   * stored). Null when another note was opened meanwhile; a refused password throws (e.locked).
+   */
+  async openLocked(meta, blob, gen) {
+    let password = pdfPassword(meta.id);
+    let wrong = false;
+    for (;;) {
+      try {
+        const doc = await openPdf(blob, { password });
+        if (password != null) {
+          rememberPdfPassword(meta.id, password);
+          blob.locked = true; // (its pages aren't kept in readable form: see locked())
+        }
+        return doc;
+      } catch (e) {
+        if (!isPdfLocked(e)) throw e;
+        if (gen !== this.gen) return null;
+        if (password != null) { rememberPdfPassword(meta.id, null); wrong = pdfPasswordWrong(e); }
+        this.loading.hidden = true;
+        const v = await formDialog({
+          title: t('pdfPasswordTitle'),
+          message: wrong ? t('pdfPasswordWrong') : t('pdfPasswordMsg', { name: meta.name || '' }),
+          fields: [{ name: 'pw', label: t('pdfPasswordLabel'), type: 'password', autocomplete: 'off' }],
+          okText: t('open'),
+        });
+        if (gen !== this.gen) return null;
+        if (!v || !v.pw) {
+          const err = new Error(t('pdfLockedInfo'));
+          err.locked = true;
+          throw err;
+        }
+        password = v.pw;
+        this.showLoading(t('preparingPages'));
+      }
+    }
+  }
+
+  /** Opened with a password: nothing readable of it is kept (contents, search text, chapters). */
+  locked() {
+    return !!(this.blob && this.blob.locked);
+  }
+
   /** A distribution document's copy: kept to reading (its author chose: no copying or printing). */
   restricted() {
     // (the copy being shown says so itself: the index may still describe an older version)
@@ -1412,6 +1456,8 @@ export class Viewer {
     if (!src || src.blob.restricted) throw new Error(t('restrictedDoc'));
     progress(t('exportingPdf'), null);
     const whole = nums.length === src.doc.numPages && nums.every((n, i) => n === i + 1);
+    // (a locked PDF can only be saved as it is: its pages can't be taken out or written into)
+    if (src.blob.locked && !(whole && !inkMap)) throw new Error(t('pdfLockedExport'));
     const blob = whole && !inkMap ? src.blob // every page in order, nothing written on them: the original file as it is
       : whole ? await inkIntoWholePdf(src.blob, (n) => inkMap.get(n)) // (keeps its outline and forms)
         : await extractPdf(src.blob, nums, inkMap && ((n) => inkMap.get(n)));
@@ -1527,7 +1573,7 @@ export class Viewer {
         console.warn('auto contents', e);
         return []; // shown as "none found", not remembered: a passing failure tries again
       }
-      if (items && !meta.preview) idb.put('texts', key, { version, items }).catch(() => {});
+      if (items && !meta.preview && !this.locked()) idb.put('texts', key, { version, items }).catch(() => {});
       return items;
     })().then((items) => {
       if (this.autoTocJob === job) this.autoTocJob = null;
@@ -1659,6 +1705,7 @@ export class Viewer {
     if (this.meta && this.meta.preview) return; // (read once it is in the library)
     if (this.ocrRunning || !this.doc || !this.meta || doneCount(this.ocr) >= this.pages.length) return;
     if (this.restricted()) return; // (its text isn't read out, by hand or otherwise)
+    if (this.locked()) return; // (what handwriting search reads is kept: not for a locked PDF)
     const gen = this.gen;
     const meta = this.meta;
     this.ocrRunning = true;
@@ -2598,6 +2645,7 @@ export class Viewer {
       return;
     }
     const src = { blob: this.blob, doc: this.doc };
+    if (withInk && src.blob.locked) { toast(t('pdfLockedExport'), { duration: 6000 }); return; }
     const name = safeFileName(this.meta.name) + '.pdf';
     let ok = false;
     try {

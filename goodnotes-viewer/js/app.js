@@ -15,7 +15,7 @@ import * as dropbox from './dropbox.js';
 import * as mybox from './mybox.js';
 import * as webdav from './webdav.js';
 import { AuthError, NetworkError, NotFoundError, BusyError, MAX_FOLDERS as MAX_CLOUD_FOLDERS, newBudget } from './cloud.js';
-import { makeCover, openPdf, extractText } from './pdf.js';
+import { makeCover, openPdf, extractText, isPdfLocked, pdfPassword, rememberPdfPassword } from './pdf.js';
 import { Viewer } from './viewer.js';
 import { icon, hydrateIcons, LOGO } from './icons.js';
 import { $, $$, esc, scrollBehavior, toast, actionSheet, dialog, formDialog, modalPage, fmtDate, fmtAgo, fmtSize, coverColor } from './ui.js';
@@ -426,6 +426,7 @@ async function pumpCovers() {
         if (f.source === 'demo') blob = await (await fetch(f.url)).blob();
         else if (f.source === 'local' || cache.isFresh(f)) blob = await cache.getPdf(f.id);
         if (!blob) continue;
+        if (lockedPdf(f)) continue; // (no cover from a locked PDF: it would show its first page)
         const { blob: jpeg, pages } = await makeCover(blob);
         await idb.put('covers', f.id, { blob: jpeg, modifiedTime: f.modifiedTime, pages });
         const old = coverURLs.get(f.id);
@@ -433,12 +434,21 @@ async function pumpCovers() {
         coverURLs.delete(f.id);
         refreshCells(f.id);
       } catch (e) {
-        console.warn('cover failed', e && e.name);
+        if (isPdfLocked(e)) { markLockedPdf(f); refreshCells(f.id); } else console.warn('cover failed', e && e.name);
       }
     }
   } finally {
     coverBusy = false;
   }
+}
+
+/** PDFs found to need an open password ({id: version}): shown with a "Password" tag, no cover. */
+const lockedPdf = (f) => (kv.get('lockedPdfs', {}) || {})[f.id] === f.modifiedTime;
+function markLockedPdf(f) {
+  const m = kv.get('lockedPdfs', {}) || {};
+  if (m[f.id] === f.modifiedTime) return;
+  m[f.id] = f.modifiedTime;
+  kv.set('lockedPdfs', m);
 }
 
 async function fillCover(cell, f) {
@@ -1965,11 +1975,12 @@ function docCell(f, { showPath = false, variant = '' } = {}) {
   const pct = st.lastPage && st.pages ? Math.min(100, Math.round((st.lastPage / st.pages) * 100)) : 0;
   const meta = variant === 'resume' && st.lastPage && st.pages ? t('resumeMeta', { p: st.lastPage, n: st.pages, ago: fmtAgo(st.lastOpened) }) : (path || fmtDate(f.modifiedTime));
   return `<div class="item doc ${selected.has(f.id) ? 'sel' : ''}" data-id="${esc(f.id)}">
-    <a class="thumb" href="#/doc/${encodeURIComponent(f.id)}" data-open${selecting && !variant ? ` role="checkbox" aria-checked="${selected.has(f.id)}"` : ''} aria-label="${esc(f.name)}${converted(f) ? ', ' + formatTag(f.fmt) : ''}${cache.restricted(f.id) ? ', ' + esc(t('readOnlyTag')) : ''}">
+    <a class="thumb" href="#/doc/${encodeURIComponent(f.id)}" data-open${selecting && !variant ? ` role="checkbox" aria-checked="${selected.has(f.id)}"` : ''} aria-label="${esc(f.name)}${converted(f) ? ', ' + formatTag(f.fmt) : ''}${cache.restricted(f.id) ? ', ' + esc(t('readOnlyTag')) : ''}${lockedPdf(f) ? ', ' + esc(t('lockedTag')) : ''}">
       <span class="selmark">${icon('check')}</span>
       <div class="cover" style="--c:${coverColor(f.name)}">
         <img alt="" decoding="async">
         <div class="cover-ph"></div>
+        ${lockedPdf(f) ? `<span class="coverlock" aria-hidden="true">${icon('lock')}</span>` : ''}
       </div>
       ${b.updated ? `<span class="newtag">${t('newTag')}</span>` : ''}
       ${b.notCached ? `<span class="badge cloud" title="${t('notDownloaded')}">${icon('cloud')}</span>` : ''}
@@ -1977,7 +1988,7 @@ function docCell(f, { showPath = false, variant = '' } = {}) {
       ${converted(f) ? `<span class="fmtbadge" aria-hidden="true">${formatTag(f.fmt)}</span>` : ''}
     </a>
     <div class="name">${b.updated ? `<i class="newdot" title="${t('updated')}"></i>` : ''}<span>${esc(f.name)}</span><button class="menubtn" data-menu="${esc(f.id)}" aria-label="${t('more')}">${icon('chevronDown')}</button></div>
-    <div class="meta">${converted(f) ? `<span class="fmttag">${formatTag(f.fmt)}</span> ` : ''}${cache.restricted(f.id) ? `<span class="fmttag">${esc(t('readOnlyTag'))}</span> ` : ''}${esc(meta)}${variant === 'resume' ? '' : '<span class="pagecount"></span>'}</div>
+    <div class="meta">${converted(f) ? `<span class="fmttag">${formatTag(f.fmt)}</span> ` : ''}${cache.restricted(f.id) ? `<span class="fmttag">${esc(t('readOnlyTag'))}</span> ` : ''}${lockedPdf(f) ? `<span class="fmttag">${esc(t('lockedTag'))}</span> ` : ''}${esc(meta)}${variant === 'resume' ? '' : '<span class="pagecount"></span>'}</div>
     ${pct ? `<div class="progress-line" title="${t('percentRead', { pct })}"><i style="width:${pct}%"></i></div>` : ''}
   </div>`;
 }
@@ -2616,6 +2627,7 @@ async function runOcrAll() {
           doc.destroy();
         }
       } catch (e) {
+        if (isPdfLocked(e)) continue; // (a locked PDF isn't read: what it would find is kept)
         if (!stopped()) { console.warn('handwriting recognition failed', e && e.name); toast(t('ocrFailed')); }
         break;
       }
@@ -3512,6 +3524,14 @@ async function openDoc(id, page) {
     if (e && e.name === 'AbortError') { if (seq === openSeq) { viewer.meta = null; openDoc(id, page); } return; }
     const loading = $('.vloading', viewer.root);
     loading.hidden = false;
+    if (e && e.locked) {
+      markLockedPdf(f);
+      loading.innerHTML = `
+      <div class="empty">${icon('lock')}<b>${t('pdfLockedTitle')}</b><p>${esc(t('pdfLockedInfo'))}</p>
+      <button class="pill-btn" data-unlock>${t('pdfPasswordEnter')}</button></div>`;
+      $('[data-unlock]', loading).onclick = () => { viewer.meta = null; openDoc(id, page); };
+      return;
+    }
     if (e && e.pro) {
       loading.innerHTML = `
       <div class="empty">${icon('star')}<b>${t('proNeedDocs')}</b><p>${esc(t('proNeedDocsSub'))}</p>
@@ -4138,7 +4158,7 @@ async function showPreview() {
   } catch (e) {
     console.error(e);
     p.failed = true; // (a same-name question still up for it adds nothing)
-    if (preview === p) { preview = null; toast(t('shareFailed', { name: p.name }), { duration: 6000 }); closeViewer(); }
+    if (preview === p) { preview = null; toast(e && e.locked ? t('pdfLockedInfo') : t('shareFailed', { name: p.name }), { duration: 6000 }); closeViewer(); }
   }
 }
 
@@ -4161,6 +4181,8 @@ async function addPreview(id) {
       return;
     }
     if (!stored) return; // dismissed (same name)
+    // (a locked PDF's password typed for the preview opens it in the library too)
+    if (pdfPassword(p.meta.id) != null) rememberPdfPassword(stored.id, pdfPassword(p.meta.id));
     updateDocState(stored.id, { lastPage: page });
     if (preview !== p) { // another file opened meanwhile: it stays; this one is in the library
       toast(stored.replaced ? t('sameNameUpdated') : t('addedToLibrary'), { action: t('open'), onAction: () => openFromApp(stored.id) });

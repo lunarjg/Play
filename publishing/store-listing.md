@@ -682,3 +682,22 @@ Fixed cases where writing on pages could be lost or move to another note, and Pr
 Corregidos casos en que lo escrito en las páginas podía perderse o pasar a otra nota, y las compras de Pro se confirman de forma más fiable.
 </es-ES>
 ```
+
+1.31.0 업데이트:
+```
+<ko-KR>
+암호가 걸린 PDF도 암호를 입력해 볼 수 있습니다. 암호는 저장하지 않으며, 이런 PDF는 표지와 검색용 텍스트를 만들지 않습니다.
+</ko-KR>
+<en-US>
+Password-protected PDFs now open once you enter the password. The password is never saved, and no cover or search text is made from such PDFs.
+</en-US>
+<ja-JP>
+パスワード付きの PDF も、パスワードを入力すると開けるようになりました。パスワードは保存せず、こうした PDF からは表紙や検索用テキストを作りません。
+</ja-JP>
+<zh-CN>
+受密码保护的 PDF 现在输入密码即可打开。密码不会保存，也不会为此类 PDF 生成封面或搜索文本。
+</zh-CN>
+<es-ES>
+Los PDF protegidos con contraseña ya se abren al introducir la contraseña. La contraseña nunca se guarda y de estos PDF no se crean portadas ni texto de búsqueda.
+</es-ES>
+```
