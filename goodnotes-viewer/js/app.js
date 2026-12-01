@@ -3924,24 +3924,26 @@ async function sendWidget() {
     return { id: f.id, name: f.name, page, pages, sub: pages ? t('pageOfN', { cur: page, n: pages }) : '' };
   });
   const first = notes[0];
-  const coverKey = first ? first.id + '|' + (first.modifiedTime || '') : '';
+  const locked = !!first && lockedPdf(first); // (a locked version: never a picture of its page)
+  const coverKey = first ? first.id + '|' + (first.modifiedTime || '') + (locked ? '|locked' : '') : '';
   const key = JSON.stringify(items) + coverKey + currentLang();
   if (key === widgetSent) return;
   // (coverId: the note the cover belongs to; the widget shows it only on that note's row)
   const send = (cover) => { NATIVE.setWidget(JSON.stringify({ items, cover, coverId: first ? first.id : '', title: t('continueReading'), empty: t('widgetEmpty') })); };
-  if (!first || widgetCover.key === coverKey) {
+  if (!first || locked || widgetCover.key === coverKey) {
     widgetSent = key;
-    send(first ? widgetCover.b64 : '');
+    send(first && !locked ? widgetCover.b64 : '');
     return;
   }
   send(''); // right away (the app may be on its way to the background), the cover follows
   let b64 = '';
   try {
-    const rec = lockedPdf(first) ? null : await idb.get('covers', first.id); // (none for a locked PDF)
+    const rec = await idb.get('covers', first.id);
     b64 = rec && rec.blob ? await base64Of(rec.blob) : '';
   } catch { /* no cover */ }
   const now = resumeNotes()[0];
-  if (!now || now.id + '|' + (now.modifiedTime || '') !== coverKey) return; // a newer push owns it
+  // (a newer push owns it; also when the note was found locked meanwhile)
+  if (!now || now.id + '|' + (now.modifiedTime || '') + (lockedPdf(now) ? '|locked' : '') !== coverKey) return;
   if (b64) { widgetCover.key = coverKey; widgetCover.b64 = b64; widgetSent = key; } // no cover yet: try again next time
   send(b64);
 }
