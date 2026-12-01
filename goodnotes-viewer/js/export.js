@@ -66,10 +66,11 @@ function encrypted() {
  * with its password), each at its page size, with handwriting (`strokesOf(n)`: strokes or nothing).
  * For encrypted PDFs, whose pages can't be copied. The text can't be selected in the result.
  */
-export async function imagesPdf(doc, pageNums, strokesOf = null) {
+export async function imagesPdf(doc, pageNums, strokesOf = null, isCancelled = () => false) {
   const lib = await loadPdfLib();
   const out = await lib.PDFDocument.create();
   for (const n of pageNums) {
+    if (isCancelled()) return null; // (cancelled: no copy is made)
     const page = await doc.getPage(n);
     const base = page.getViewport({ scale: 1 });
     const jpeg = await pageToPng(doc, n, strokesOf ? strokesOf(n) : null, 'image/jpeg');
@@ -77,6 +78,7 @@ export async function imagesPdf(doc, pageNums, strokesOf = null) {
     const p = out.addPage([base.width, base.height]);
     p.drawImage(img, { x: 0, y: 0, width: base.width, height: base.height });
   }
+  if (isCancelled()) return null;
   return new Blob([await out.save()], { type: 'application/pdf' });
 }
 

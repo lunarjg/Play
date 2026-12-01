@@ -1435,7 +1435,7 @@ export class Viewer {
       try {
         const inkMap = hasInkPicked && withInk ? await this.inkForExport(nums, src) : null;
         const msg = fmt === 'pdf'
-          ? await this.exportPdf(nums, file, progress, src, inkMap)
+          ? await this.exportPdf(nums, file, progress, src, inkMap, () => cancelled || this.doc !== src.doc)
           : await this.exportImages(nums, file, nums.length > 1 && zip, progress, () => cancelled || this.doc !== src.doc, src, inkMap);
         if (cancelled) return;
         close();
@@ -1465,7 +1465,7 @@ export class Viewer {
     return map.size ? map : null;
   }
 
-  async exportPdf(nums, file, progress, src, inkMap = null) {
+  async exportPdf(nums, file, progress, src, inkMap = null, isCancelled = () => false) {
     if (!src || src.blob.restricted) throw new Error(t('restrictedDoc'));
     progress(t('exportingPdf'), null);
     const whole = nums.length === src.doc.numPages && nums.every((n, i) => n === i + 1);
@@ -1478,9 +1478,11 @@ export class Viewer {
     } catch (e) {
       // An encrypted PDF (a password, or only print/copy limits): its pages are drawn instead.
       if (!e || !e.encrypted) throw e;
-      blob = await imagesPdf(src.doc, nums, strokesOf);
+      blob = await imagesPdf(src.doc, nums, strokesOf, isCancelled);
+      if (!blob) return ''; // (cancelled: nothing is saved)
       blob.drawn = true;
     }
+    if (isCancelled()) return ''; // (not even a copy made already: cancelled before saving)
     progress(t('exportingSave'), null);
     const name = file + '.pdf';
     if (!(await saveFile(blob, name))) throw new Error(t('saveFailed'));

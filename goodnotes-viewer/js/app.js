@@ -393,6 +393,7 @@ let coverBusy = false;
 
 const coverLoads = new Map(); // id -> pending lookup, so two cells of one note share one object URL
 async function coverURL(f) {
+  if (lockedPdf(f)) return null; // (a locked version shows no picture of a page, even an older one)
   const mem = coverURLs.get(f.id);
   if (mem) return mem;
   if (!coverLoads.has(f.id)) {
@@ -449,6 +450,13 @@ function markLockedPdf(f) {
   if (m[f.id] === f.modifiedTime) return;
   m[f.id] = f.modifiedTime;
   kv.set('lockedPdfs', m);
+  // A cover kept from a version before (it had no password) goes: library, widget and all.
+  idb.del('covers', f.id).catch(() => {});
+  const old = coverURLs.get(f.id);
+  if (old) URL.revokeObjectURL(old.url);
+  coverURLs.delete(f.id);
+  if (widgetCover.key && widgetCover.key.startsWith(f.id + '|')) widgetCover.key = '';
+  sendWidget();
 }
 
 async function fillCover(cell, f) {
@@ -3579,6 +3587,7 @@ async function reloadOpenDoc(force = false) {
   const stillHere = () => viewer.isOpen && viewer.meta === meta;
   // (after a reload started, the viewer holds the new version's details: the same note by id)
   const sameNote = () => viewer.isOpen && viewer.meta && viewer.meta.id === meta.id;
+  let readAt = 0;
   const f = findFile(meta.id);
   if (!f) return;
   f.path = meta.path;
@@ -3597,10 +3606,11 @@ async function reloadOpenDoc(force = false) {
     if (!stillHere()) return; // the user switched notes or left the viewer meanwhile
     // Still only the old copy (the download failed again): getPdf said so; nothing to reload.
     if (blob.staleVersion && blob.staleVersion === meta.modifiedTime) { viewer.loading.hidden = true; meta.offered = undefined; return; }
+    readAt = viewer.current + 1; // (before the reload: opening drops the old document)
     const added = await viewer.reload(blob.staleVersion ? { ...f, modifiedTime: blob.staleVersion } : f, blob);
     if (!added) toast(t('updatedToLatest')); // otherwise the "new pages" offer is showing
   } catch (e) {
-    if (e && e.locked) { if (sameNote()) showLockedNote(f, e, viewer.current + 1 || 1); return; } // (a new password)
+    if (e && e.locked) { if (sameNote()) showLockedNote(f, e, readAt > 0 ? readAt : undefined); return; } // (a new password)
     if (!stillHere()) return;
     viewer.loading.hidden = true;
     if (e && e.pro) openPro('docs'); else toast(e.message);
@@ -3927,7 +3937,7 @@ async function sendWidget() {
   send(''); // right away (the app may be on its way to the background), the cover follows
   let b64 = '';
   try {
-    const rec = await idb.get('covers', first.id);
+    const rec = lockedPdf(first) ? null : await idb.get('covers', first.id); // (none for a locked PDF)
     b64 = rec && rec.blob ? await base64Of(rec.blob) : '';
   } catch { /* no cover */ }
   const now = resumeNotes()[0];

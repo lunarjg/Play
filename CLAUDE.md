@@ -27,8 +27,7 @@ APK is handed over:
 4. Tell the owner in Korean what the reviewers found, what was fixed, and what was left and why.
 
 ## Codex reviews still owed
-- `e987cbd..ebc039b` (1.30.1: reading the unreleased `{owner, from}` backlog form in js/app.js `cloudBacklog`) — one small change, not yet re-checked by Codex.
-(Everything before that was reviewed by Codex; findings fixed, see `publishing/security.md`.)
+None: everything through 1.31.0 was reviewed by Codex (findings fixed, see `publishing/security.md`).
 If Codex is unavailable again, an adversarial reviewer agent stands in and the skipped ranges are
 listed here until Codex reviews them.
 
