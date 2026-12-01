@@ -3525,16 +3525,7 @@ async function openDoc(id, page) {
     if (e && e.name === 'AbortError') { if (seq === openSeq) { viewer.meta = null; openDoc(id, page); } return; }
     const loading = $('.vloading', viewer.root);
     loading.hidden = false;
-    if (e && e.locked) {
-      markLockedPdf(f);
-      loading.innerHTML = `
-      <div class="empty">${icon('lock')}<b>${t('pdfLockedTitle')}</b><p>${esc(t('pdfLockedInfo'))}</p>
-      <button class="pill-btn" data-unlock>${t('pdfPasswordEnter')}</button></div>`;
-      const unlock = $('[data-unlock]', loading);
-      unlock.onclick = () => { viewer.meta = null; openDoc(id, page); };
-      unlock.focus({ preventScroll: true }); // (where the dialog was: not lost to the page)
-      return;
-    }
+    if (e && e.locked) { showLockedNote(f, e, page); return; }
     if (e && e.pro) {
       loading.innerHTML = `
       <div class="empty">${icon('star')}<b>${t('proNeedDocs')}</b><p>${esc(t('proNeedDocsSub'))}</p>
@@ -3560,6 +3551,19 @@ async function openDoc(id, page) {
 
 let openConversion = null;
 
+/** A PDF whose password wasn't given: a screen to enter it, in place of the note. */
+function showLockedNote(f, e, page) {
+  markLockedPdf({ ...f, modifiedTime: (e && e.version) || f.modifiedTime }); // (the version refused)
+  const loading = $('.vloading', viewer.root);
+  loading.hidden = false;
+  loading.innerHTML = `
+      <div class="empty">${icon('lock')}<b>${t('pdfLockedTitle')}</b><p>${esc(t('pdfLockedInfo'))}</p>
+      <button class="pill-btn" data-unlock>${t('pdfPasswordEnter')}</button></div>`;
+  const unlock = $('[data-unlock]', loading);
+  unlock.onclick = () => { viewer.meta = null; openDoc(f.id, page); };
+  unlock.focus({ preventScroll: true }); // (where the dialog was: not lost to the page)
+}
+
 /** The open note has a newer version: offer it, once per version (not again at every sync). */
 function offerNewVersion(files) {
   const open = viewer.meta;
@@ -3573,6 +3577,8 @@ async function reloadOpenDoc(force = false) {
   const meta = viewer.meta;
   if (!meta) return;
   const stillHere = () => viewer.isOpen && viewer.meta === meta;
+  // (after a reload started, the viewer holds the new version's details: the same note by id)
+  const sameNote = () => viewer.isOpen && viewer.meta && viewer.meta.id === meta.id;
   const f = findFile(meta.id);
   if (!f) return;
   f.path = meta.path;
@@ -3594,6 +3600,7 @@ async function reloadOpenDoc(force = false) {
     const added = await viewer.reload(blob.staleVersion ? { ...f, modifiedTime: blob.staleVersion } : f, blob);
     if (!added) toast(t('updatedToLatest')); // otherwise the "new pages" offer is showing
   } catch (e) {
+    if (e && e.locked) { if (sameNote()) showLockedNote(f, e, viewer.current + 1 || 1); return; } // (a new password)
     if (!stillHere()) return;
     viewer.loading.hidden = true;
     if (e && e.pro) openPro('docs'); else toast(e.message);

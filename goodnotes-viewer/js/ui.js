@@ -130,7 +130,7 @@ export function dialog({ title, message, input, placeholder, url = false, numeri
  * fields: [{name, label, type: 'text'|'url'|'password', placeholder, value}]. Resolves to
  * {name: value} or null.
  */
-export function formDialog({ title, message, fields, okText = t('ok'), cancelText = t('cancel') }) {
+export function formDialog({ title, message, fields, okText = t('ok'), cancelText = t('cancel'), bindClose = null }) {
   return new Promise((resolve) => {
     const n = ++dialogSeq;
     const html = `
@@ -152,7 +152,10 @@ export function formDialog({ title, message, fields, okText = t('ok'), cancelTex
       </div>`;
     const { wrap, close } = mountOverlay(html, 'ov-alert');
     const inputs = [...wrap.querySelectorAll('input[data-f]')];
+    let closed = false;
     const done = (ok) => {
+      if (closed) return;
+      closed = true;
       const out = {};
       for (const inp of inputs) out[inp.dataset.f] = inp.value;
       for (const inp of inputs) inp.value = ''; // a password doesn't stay in the page
@@ -160,6 +163,7 @@ export function formDialog({ title, message, fields, okText = t('ok'), cancelTex
       resolve(ok ? out : null);
     };
     wrap.querySelectorAll('[data-r]').forEach((b) => { b.onclick = () => done(b.dataset.r === 'ok'); });
+    if (bindClose) bindClose(() => done(false)); // (the caller may take it away)
     inputs.forEach((inp, i) => {
       inp.onkeydown = (e) => {
         if (e.key !== 'Enter') return;

@@ -225,6 +225,7 @@ export class Viewer {
   }
 
   close() {
+    if (this.closePasswordDialog) { const c = this.closePasswordDialog; this.closePasswordDialog = null; c(); }
     this.setInking(false);
     this.root.classList.remove('previewing');
     if (this.previewBar) this.previewBar.hidden = true;
@@ -1303,7 +1304,11 @@ export class Viewer {
    * stored). Null when another note was opened meanwhile; a refused password throws (e.locked).
    */
   async openLocked(meta, blob, gen) {
-    let password = pdfPassword(meta.id);
+    // First without a password (pdf.js opens a file that has none even when given one: a version
+    // without a password mustn't count as locked), then the one remembered, then asked.
+    const remembered = pdfPassword(meta.id);
+    let password;
+    let triedRemembered = false;
     let typed = false; // (a remembered password that no longer works isn't "wrong": a new version)
     let wrong = false;
     for (;;) {
@@ -1312,11 +1317,12 @@ export class Viewer {
         if (password != null) {
           rememberPdfPassword(meta.id, password);
           blob.locked = true; // (its pages aren't kept in readable form: see locked())
-        }
+        } else if (remembered != null) rememberPdfPassword(meta.id, null); // (it has none now)
         return doc;
       } catch (e) {
         if (!isPdfLocked(e)) throw e;
         if (gen !== this.gen) return null;
+        if (password == null && remembered != null && !triedRemembered) { triedRemembered = true; password = remembered; continue; }
         if (password != null) { rememberPdfPassword(meta.id, null); wrong = typed && pdfPasswordWrong(e); }
         this.loading.hidden = true;
         const v = await formDialog({
@@ -1324,12 +1330,16 @@ export class Viewer {
           message: wrong ? t('pdfPasswordWrong') : t('pdfPasswordMsg', { name: meta.name || '' }),
           fields: [{ name: 'pw', label: t('pdfPasswordLabel'), type: 'password', autocomplete: 'off' }],
           okText: t('open'),
+          // (another note opened meanwhile, or this one closed: the question goes with it)
+          bindClose: (close) => { this.closePasswordDialog = close; },
         });
+        this.closePasswordDialog = null;
         if (gen !== this.gen) return null;
         if (v && !v.pw) { wrong = false; continue; } // (Open with nothing typed: asked again)
         if (!v) {
           const err = new Error(t('pdfLockedInfo'));
           err.locked = true;
+          err.version = meta.modifiedTime; // (the version that was refused)
           throw err;
         }
         password = v.pw;
@@ -1694,7 +1704,7 @@ export class Viewer {
     const done = this.meta && this.meta.preview ? n : doneCount(this.ocr); // (a preview's handwriting isn't read)
     let status = '';
     if (ocrOn() && done < n && this.ocrError) status = `<div class="sr-ocr" role="status">${esc(t('ocrFailed'))}</div>`;
-    else if (ocrOn() && done < n) status = `<div class="sr-ocr" role="status"><div class="spinner sm"></div>${esc(this.ocrWaiting ? t('ocrPreparing') : t('ocrProgress', { i: done, n }))}</div>`;
+    else if (ocrOn() && done < n && !this.locked()) status = `<div class="sr-ocr" role="status"><div class="spinner sm"></div>${esc(this.ocrWaiting ? t('ocrPreparing') : t('ocrProgress', { i: done, n }))}</div>`;
     else if (!ocrOn() && ocrSupported()) status = `<button class="sr-ocr on" data-act="ocr-enable">${icon('pen')}<span>${esc(t('ocrEnable'))}</span></button>`;
     if (this.meta && this.meta.preview) status = ocrSupported() ? `<div class="sr-ocr">${esc(t('previewOcrLater'))}</div>` : '';
     if (!hits.length) {
