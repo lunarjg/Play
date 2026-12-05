@@ -1,51 +1,50 @@
-# Coverage — Final Problem List 대조표
+# Coverage — cross-check against the Final Problem List
 
-- 기준 문서: `Final_Problem_List_12267751_261205_231613.pdf` (6쪽). 번호·순서는 문제 목록 그대로.
-- 쪽 표기: **문제목록 p.N** = Problem List PDF 쪽. **책 p.X (PDF Y)** = Björner–Brenti 인쇄 쪽 (PDF 뷰어 쪽). **노트 p.N** = 교수님 노트 PDF 뷰어 쪽(인쇄 쪽 번호 없음).
-- 표시: `[책 보충: 노트에서 확인 못함]`, `[책 보충: 노트 판독 불가]`, `[확인 필요]`. 확인한 노트 쪽은 모두 판독 가능했음(판독 불가 항목 없음).
-- 소문항 집계 방식: (a),(b)… 로 나뉜 문항은 각각 1개로 셈. E03 (a)–(d), E08 (a)–(c)는 "동치 조건 목록"이라 문항 전체를 1개로 셈. E13은 (6.8), (6.9) 두 개로 셈.
+- Reference document: `Final_Problem_List_12267751_261205_231613.pdf` (6 pages). Numbering and order are exactly those of the problem list.
+- Page conventions: **PL p.N** = page of the Problem List PDF. **book p.X (PDF Y)** = Björner–Brenti printed page (PDF-viewer page). **notes p.N** = PDF-viewer page of the professor's notes (no printed page numbers).
+- Labels: `[Book supplement: not found in notes]`, `[Book supplement: notes illegible]`, `[Needs check]`. Every notes page consulted was legible (no illegible items).
+- How subitems are counted: items split into (a), (b), … count as one subitem each. E03 (a)–(d) and E08 (a)–(c) are lists of equivalent conditions, so each whole item counts as one. E13 counts as two: (6.8) and (6.9).
 
-| 번호 | 소문항 | 원래 위치 | 개념 출처 | 풀이 상태 | 책 보충 / 판독 |
+| No. | Subitem | Original location | Concept sources | Status | Book supplement / legibility |
 |---|---|---|---|---|---|
-| E01 | — | 문제목록 p.1; 책 p.23 (PDF 34) Ex 1.8 | 노트 p.11 (§1.3 $t_i$), p.17 (Prop 1.4.7 Deletion) | 완료 | 없음 (Lemma 1.3.1 진술은 책 p.12 (PDF 23) 참고용, 풀이에 미사용) |
-| E02 | — | 문제목록 p.1; 책 p.23 (PDF 34) Ex 1.10 | 노트 p.12 (Prop 1.4.2), p.13 (Cor 1.4.4) | 완료 | 없음 (책의 $s_{k-i}$ 오식 → 문제목록의 $s_{k+1-i}$ 사용) |
-| E03 | (a)–(d) 동치 | 문제목록 p.1; 책 p.23 (PDF 34) Ex 1.13 | 노트 p.11 ($\eta$), p.12–13 (Thm 1.4.3 증명, $T_L,T_R$, Cor 1.4.5) | 완료 | 없음 ($\eta$ well-definedness는 노트가 증명 생략; 책 p.12–14 참고만) |
-| E04 | (a) | 문제목록 p.1; 책 p.57 (PDF 67) Ex 2.4 | 노트 p.47–48 (Def 2.4.2, Prop 2.4.4), p.52 (Lemma 2.4.7) | 완료 | [책 보충: 노트에서 확인 못함] ${}^JW$ 정의 — 책 p.41 (PDF 51) (2.11)–(2.12) |
-| E04 | (b) | 문제목록 p.1; 책 p.57 (PDF 67) Ex 2.4 | 노트 p.52 ($x\mapsto x^J$ 설명, ${}^Jx$ 예) | 완료 | [책 보충: 노트에서 확인 못함] ${}^Jw$ 정의 — 책 p.41 (PDF 51) (2.12) |
-| E05 | — | 문제목록 p.2; 책 p.58 (PDF 68) Ex 2.11 | 노트 p.46 (Prop 2.4.1), p.37 (Thm 2.2.2) | 완료 | 없음 |
-| E06 | — | 문제목록 p.2; 책 p.59 (PDF 69) Ex 2.21 | 노트 p.38 (Prop 2.2.7), p.37 (Cor 2.2.5) | 완료 | 없음 |
-| E07 | — | 문제목록 p.2; 책 p.84 (PDF 94) Ex 3.2 | 노트 p.52 (Lemma 2.4.7, Prop 2.4.8), p.63 (Prop 3.1.3), p.23 (Prop 1.5.2) | 완료 | 없음 (전치와 길이: 책 p.30 (PDF 40) 서술을 풀이에서 직접 증명) |
-| E08 | (a)–(c) 동치 | 문제목록 p.2; 책 p.84 (PDF 94) Ex 3.5 | 노트 p.41 (Prop 2.3.2), p.46 (Prop 2.4.1), p.63 (Prop 3.1.2), p.17 (Cor 1.4.8) | 완료 | 없음 |
-| E09 | — | 문제목록 p.2; 책 p.162 (PDF 172) Ex 5.3 | 노트 p.96 (Thm 5.1.1), p.38 (Lifting), p.80 ($\ell=1,2$ 계산) | 완료 | 없음 |
-| E10 | (a) | 문제목록 p.2; 책 p.163 (PDF 173) Ex 5.7 | 노트 p.96 (Thm 5.1.4, Prop 5.1.5) | 완료 | 없음 |
-| E10 | (b) | 문제목록 p.2; 책 p.163 (PDF 173) Ex 5.7 | 노트 p.96, p.98 (Prop 5.1.8), p.58 (Cor 2.7.8), p.27; E09, E11(a), P05 | **부분 해결** — $P_{u,v}=1+(a+b-3)q$, $b=[u^{-1}v\in T]$ 는 일반적으로 증명; $\Dr(v)\not\subseteq\Dr(u)$ 또는 $D_L(v)\not\subseteqD_L(u)$ 인 경우 완전 증명; 나머지 경우는 책 Ex 2.30 필요 | [확인 필요] 책 p.60 (PDF 70) Ex 2.30 ``2-crown ⇔ $u\to v$ 변'' — 책·노트 모두 증명 없음 (책 p.64 (PDF 74) Notes: Dyer의 결과로부터) |
-| E11 | (a) | 문제목록 p.3; 책 p.163 (PDF 173) Ex 5.10 | 노트 p.74–76 (Hecke algebra, $(T_{w^{-1}})^{-1}$), p.80 (A),(B), p.96, p.126 | 완료 | 없음 (반자기동형은 노트의 표시에서 직접 구성) |
-| E11 | (b) | 문제목록 p.3; 책 p.163 (PDF 173) Ex 5.10 | 노트 p.96 (Thm 5.1.1), p.41–42 (Prop 2.3.2, 2.3.4), p.64 (Fact $w_0Sw_0=S$) | 완료 | 없음 |
-| E12 | — | 문제목록 p.3; 책 p.164 (PDF 174) Ex 5.19 | 노트 p.101–103 (근계, reflection ordering, Prop 5.2.1 증명) | 완료 | 없음 |
-| E13 | (6.8) | 문제목록 p.3; 책 p.198 (PDF 208) Ex 6.2; 진술 책 p.182 (PDF 192) | 노트 p.129–130 (Def 6.2.3, 6.2.5), p.134–135 (Lemma 6.3.1, Def 6.3.3) | 완료 | 없음 |
-| E13 | (6.9) | 문제목록 p.3; 책 p.198 (PDF 208) Ex 6.2; 진술 책 p.182 (PDF 192) | 노트 p.41 (Prop 2.3.2), p.12 (Lemma 1.4.1), p.129–135 | 완료 | 없음 |
-| E14 | — | 문제목록 p.3; 책 p.198 (PDF 208) Ex 6.6 | 노트 p.140–141 (RS, Fact A3.3.1) | 완료 | [책 보충: 노트에서 확인 못함] Thm 6.5.1 책 p.189 (PDF 199), Fact A3.9.1 책 p.317 (PDF 327) |
-| P01 | — | 문제목록 p.3; 책 Prop 1.4.7 (책 p.17, PDF 28) | 노트 p.17 (Prop 1.4.7 증명), p.12 (Thm 1.4.3), p.19 (Exchange Property) | 완료 | 없음 |
-| P02 | — | 문제목록 p.3; 책 Prop 2.2.7 (책 p.35, PDF 45) | 노트 p.37 (Thm 2.2.2), p.38 (Prop 2.2.7 증명) | 완료 | 없음 |
-| P03 | — | 문제목록 p.4; 책 Prop 2.4.4 (책 p.40, PDF 50) | 노트 p.46–48 (Prop 2.4.1, Def 2.4.2, Lemma 2.4.3, Prop 2.4.4 증명), p.17, p.37 | 완료 | 없음 |
-| P04 | — | 문제목록 p.4; 책 Prop 3.1.6 | 노트 p.63 (Prop 3.1.2), p.64 (Prop 3.1.6 증명) | 완료 | 없음 |
-| P05 | — | 문제목록 p.4; 책 Thm 5.1.4 (유일성) | 노트 p.96 (Thm 5.1.1, 5.1.4) | 완료 | 없음 |
-| P06 | — | 문제목록 p.4; 책 Prop 5.1.9 (책 p.136, PDF 146) / Lemma 6.2.2(iii) (책 p.176, PDF 186) | 노트 p.97 ($\mub$ 정의), p.98 (Prop 5.1.8, 5.1.9 증명), p.96 (Thm 5.1.4 (iii)), p.128 (Lemma 6.2.2 (iii)) | 완료 | 없음 (노트 p.98 증명의 ``$P_{z,w}=P_{sz,w}$''는 오른쪽 descent이므로 $P_{zs,w}$ 로 읽음 — 풀이에 주석) |
-| P07 | — | 문제목록 p.4–5; 책 Lemma 6.3.2, Def 6.3.3 (책 p.180–181, PDF 190–191) | 노트 p.127 ($C_w$, 곱셈 규칙), p.129–131 (Def 6.2.3, 6.2.5, 6.2.6), p.134 (특수화, Lemma 6.3.1), p.135 (Lemma 6.3.2, Def 6.3.3) | 완료 | 없음 |
-| P08 | — | 문제목록 p.5; 책 Lemma 6.3.7(ii) (책 p.184, PDF 194) | 노트 p.48 (Cor 2.4.5 (ii)), p.137 ($\overline T_A$, $D^S_J$, Lemma 6.3.6), p.138 (Lemma 6.3.7 증명), p.134 | 완료 | 없음 |
-| P09 | — | 문제목록 p.5; 책 Cor 6.4.8 (책 p.188, PDF 198) | 노트 p.129–131 (Def 6.2.3, 6.2.5, Prop 6.2.7), p.141 (Fact A3.4.1) | 완료 | [책 보충: 노트에서 확인 못함] Knuth step (6.13) 책 p.185 (PDF 195); $\mathrm{DES}_R(i)$ (6.14), Def 6.4.6, Edge Transport Lemma 6.4.7 책 p.187 (PDF 197); Cor 6.4.8 책 p.188 (PDF 198); Fact A3.6.1 책 p.313 (PDF 323) — 문제에서 사용 허용된 사실들 |
-| P10 | — | 문제목록 p.5; 책 Thm 6.5.2 (책 p.190, PDF 200) | 노트 p.128 (Def 6.2.1), p.140–141 (RS, Fact A3.3.1, A3.4.1) | 완료 | [책 보충: 노트에서 확인 못함] Thm 6.5.1 책 p.189 (PDF 199), Thm 6.5.2 책 p.190 (PDF 200), Lemma 6.4.4 책 p.186 (PDF 196), Def 6.4.6·Lemma 6.4.7 책 p.187 (PDF 197), Fact A3.6.1 책 p.313 (PDF 323) — 문제에서 사용 허용된 사실들 |
-| C01 | — | 문제목록 p.6 (추가 계산) | 노트 p.52 (Lemma 2.4.7, $x\mapsto x^J$, ${}^Jx$ 예), p.47 (Prop 2.4.4), p.23–24 (Prop 1.5.2, 1.5.3); E04 | 완료 | [책 보충: 노트에서 확인 못함] ${}^JW$ 정의 — 책 p.41 (PDF 51) |
-| C02 | — | 문제목록 p.6 (추가 계산) | 노트 p.37 (Thm 2.2.2), p.17 (Cor 1.4.8), p.96 (Thm 5.1.1, 5.1.4), p.128 (그림의 $1+q$); E09, E10 | 완료 | 없음 (결과 $1+q$ 는 책 p.175 (PDF 185) 그림과도 일치 — 대조용) |
-| C03 | — | 문제목록 p.6 (추가 계산) | 노트 p.140–141 (RS, Fact A3.3.1, A3.4.1), p.128–131 (Lemma 6.2.2, Def 6.2.3, 6.2.5, Prop 6.2.7), p.130 ($S_4$ 그림: C6 $=\{3142,2143\}$); E14 | 완료 | [책 보충: 노트에서 확인 못함] Thm 6.5.1 책 p.189 (PDF 199) — 일반적 유일성 근거 ($2143\sim_L3142$ 와 cell $=\{3142,2143\}$ 은 노트 p.128–130과 그림으로도 확인) |
-| C04 | — | 문제목록 p.6 (추가 계산) | 노트 p.128 (꼭짓점 label $=D_L$), p.129 (Def 6.2.3, loop $\pm1$), p.134 (Lemma 6.3.1 증명의 $a_{x,y}(s)$), p.135 | 완료 | [책 보충: 노트에서 확인 못함] $\Gamma_\lambda$ 와 행렬 규칙 (6.20) 책 p.191 (PDF 201) — 규칙은 노트 Lemma 6.3.1로 재유도 |
+| E01 | — | PL p.1; book p.23 (PDF 34) Ex 1.8 | notes p.11 (§1.3 $t_i$), p.17 (Prop 1.4.7 Deletion) | Complete | None (the statement of Lemma 1.3.1 on book p.12 (PDF 23) is for reference only, not used in the solution) |
+| E02 | — | PL p.1; book p.23 (PDF 34) Ex 1.10 | notes p.12 (Prop 1.4.2), p.13 (Cor 1.4.4) | Complete | None (the book's misprint $s_{k-i}$ → the problem list's $s_{k+1-i}$ is used) |
+| E03 | (a)–(d) equivalent | PL p.1; book p.23 (PDF 34) Ex 1.13 | notes p.11 ($\eta$), p.12–13 (proof of Thm 1.4.3, $T_L,T_R$, Cor 1.4.5) | Complete | None (the notes omit the proof that $\eta$ is well defined; book p.12–14 consulted for reference only) |
+| E04 | (a) | PL p.1; book p.57 (PDF 67) Ex 2.4 | notes p.47–48 (Def 2.4.2, Prop 2.4.4), p.52 (Lemma 2.4.7) | Complete | [Book supplement: not found in notes] definition of ${}^JW$ — book p.41 (PDF 51) (2.11)–(2.12) |
+| E04 | (b) | PL p.1; book p.57 (PDF 67) Ex 2.4 | notes p.52 (description of $x\mapsto x^J$, example of ${}^Jx$) | Complete | [Book supplement: not found in notes] definition of ${}^Jw$ — book p.41 (PDF 51) (2.12) |
+| E05 | — | PL p.2; book p.58 (PDF 68) Ex 2.11 | notes p.46 (Prop 2.4.1), p.37 (Thm 2.2.2) | Complete | None |
+| E06 | — | PL p.2; book p.59 (PDF 69) Ex 2.21 | notes p.38 (Prop 2.2.7), p.37 (Cor 2.2.5) | Complete | None |
+| E07 | — | PL p.2; book p.84 (PDF 94) Ex 3.2 | notes p.52 (Lemma 2.4.7, Prop 2.4.8), p.63 (Prop 3.1.3), p.23 (Prop 1.5.2) | Complete | None (transpositions and length: the statement on book p.30 (PDF 40) is proved directly in the solution) |
+| E08 | (a)–(c) equivalent | PL p.2; book p.84 (PDF 94) Ex 3.5 | notes p.41 (Prop 2.3.2), p.46 (Prop 2.4.1), p.63 (Prop 3.1.2), p.17 (Cor 1.4.8) | Complete | None |
+| E09 | — | PL p.2; book p.162 (PDF 172) Ex 5.3 | notes p.96 (Thm 5.1.1), p.38 (Lifting), p.80 (computation for $\ell=1,2$) | Complete | None |
+| E10 | (a) | PL p.2; book p.163 (PDF 173) Ex 5.7 | notes p.96 (Thm 5.1.4, Prop 5.1.5) | Complete | None |
+| E10 | (b) | PL p.2; book p.163 (PDF 173) Ex 5.7 | notes p.96, p.98 (Prop 5.1.8), p.58 (Cor 2.7.8), p.27; E09, E11(a), P05 | **Partially solved** — $P_{u,v}=1+(a+b-3)q$, $b=[u^{-1}v\in T]$, is proved in general; fully proved when $D_R(v)\not\subseteq D_R(u)$ or $D_L(v)\not\subseteq D_L(u)$; the remaining case needs book Ex 2.30 | [Needs check] book p.60 (PDF 70) Ex 2.30 ``2-crown ⇔ $u\to v$ is an edge'' — no proof in either the book or the notes (book p.64 (PDF 74) Notes: follows from a result of Dyer) |
+| E11 | (a) | PL p.3; book p.163 (PDF 173) Ex 5.10 | notes p.74–76 (Hecke algebra, $(T_{w^{-1}})^{-1}$), p.80 (A),(B), p.96, p.126 | Complete | None (the anti-automorphism is constructed directly from the presentation in the notes) |
+| E11 | (b) | PL p.3; book p.163 (PDF 173) Ex 5.10 | notes p.96 (Thm 5.1.1), p.41–42 (Prop 2.3.2, 2.3.4), p.64 (Fact $w_0Sw_0=S$) | Complete | None |
+| E12 | — | PL p.3; book p.164 (PDF 174) Ex 5.19 | notes p.101–103 (root systems, reflection ordering, proof of Prop 5.2.1) | Complete | None |
+| E13 | (6.8) | PL p.3; book p.198 (PDF 208) Ex 6.2; statement on book p.182 (PDF 192) | notes p.129–130 (Def 6.2.3, 6.2.5), p.134–135 (Lemma 6.3.1, Def 6.3.3) | Complete | None |
+| E13 | (6.9) | PL p.3; book p.198 (PDF 208) Ex 6.2; statement on book p.182 (PDF 192) | notes p.41 (Prop 2.3.2), p.12 (Lemma 1.4.1), p.129–135 | Complete | None |
+| E14 | — | PL p.3; book p.198 (PDF 208) Ex 6.6 | notes p.140–141 (RS, Fact A3.3.1) | Complete | [Book supplement: not found in notes] Thm 6.5.1 book p.189 (PDF 199), Fact A3.9.1 book p.317 (PDF 327) |
+| P01 | — | PL p.3; book Prop 1.4.7 (book p.17, PDF 28) | notes p.17 (proof of Prop 1.4.7), p.12 (Thm 1.4.3), p.19 (Exchange Property) | Complete | None |
+| P02 | — | PL p.3; book Prop 2.2.7 (book p.35, PDF 45) | notes p.37 (Thm 2.2.2), p.38 (proof of Prop 2.2.7) | Complete | None |
+| P03 | — | PL p.4; book Prop 2.4.4 (book p.40, PDF 50) | notes p.46–48 (Prop 2.4.1, Def 2.4.2, Lemma 2.4.3, proof of Prop 2.4.4), p.17, p.37 | Complete | None |
+| P04 | — | PL p.4; book Prop 3.1.6 | notes p.63 (Prop 3.1.2), p.64 (proof of Prop 3.1.6) | Complete | None |
+| P05 | — | PL p.4; book Thm 5.1.4 (uniqueness) | notes p.96 (Thm 5.1.1, 5.1.4) | Complete | None |
+| P06 | — | PL p.4; book Prop 5.1.9 (book p.136, PDF 146) / Lemma 6.2.2(iii) (book p.176, PDF 186) | notes p.97 (definition of $\bar\mu$), p.98 (proofs of Prop 5.1.8, 5.1.9), p.96 (Thm 5.1.4 (iii)), p.128 (Lemma 6.2.2 (iii)) | Complete | None (``$P_{z,w}=P_{sz,w}$'' in the proof on notes p.98 is read as $P_{zs,w}$ since $s$ is a right descent — noted in the solution) |
+| P07 | — | PL p.4–5; book Lemma 6.3.2, Def 6.3.3 (book p.180–181, PDF 190–191) | notes p.127 ($C_w$, multiplication rule), p.129–131 (Def 6.2.3, 6.2.5, 6.2.6), p.134 (specialization, Lemma 6.3.1), p.135 (Lemma 6.3.2, Def 6.3.3) | Complete | None |
+| P08 | — | PL p.5; book Lemma 6.3.7(ii) (book p.184, PDF 194) | notes p.48 (Cor 2.4.5 (ii)), p.137 ($\overline T_A$, $D^S_J$, Lemma 6.3.6), p.138 (proof of Lemma 6.3.7), p.134 | Complete | None |
+| P09 | — | PL p.5; book Cor 6.4.8 (book p.188, PDF 198) | notes p.129–131 (Def 6.2.3, 6.2.5, Prop 6.2.7), p.141 (Fact A3.4.1) | Complete | [Book supplement: not found in notes] Knuth step (6.13) book p.185 (PDF 195); $\mathrm{DES}_R(i)$ (6.14), Def 6.4.6, Edge Transport Lemma 6.4.7 book p.187 (PDF 197); Cor 6.4.8 book p.188 (PDF 198); Fact A3.6.1 book p.313 (PDF 323) — facts the problem allows |
+| P10 | — | PL p.5; book Thm 6.5.2 (book p.190, PDF 200) | notes p.128 (Def 6.2.1), p.140–141 (RS, Fact A3.3.1, A3.4.1) | Complete | [Book supplement: not found in notes] Thm 6.5.1 book p.189 (PDF 199), Thm 6.5.2 book p.190 (PDF 200), Lemma 6.4.4 book p.186 (PDF 196), Def 6.4.6 and Lemma 6.4.7 book p.187 (PDF 197), Fact A3.6.1 book p.313 (PDF 323) — facts the problem allows |
+| C01 | — | PL p.6 (additional computation) | notes p.52 (Lemma 2.4.7, $x\mapsto x^J$, example of ${}^Jx$), p.47 (Prop 2.4.4), p.23–24 (Prop 1.5.2, 1.5.3); E04 | Complete | [Book supplement: not found in notes] definition of ${}^JW$ — book p.41 (PDF 51) |
+| C02 | — | PL p.6 (additional computation) | notes p.37 (Thm 2.2.2), p.17 (Cor 1.4.8), p.96 (Thm 5.1.1, 5.1.4), p.128 ($1+q$ in the figure); E09, E10 | Complete | None (the result $1+q$ also agrees with the figure on book p.175 (PDF 185) — for comparison only) |
+| C03 | — | PL p.6 (additional computation) | notes p.140–141 (RS, Fact A3.3.1, A3.4.1), p.128–131 (Lemma 6.2.2, Def 6.2.3, 6.2.5, Prop 6.2.7), p.130 ($S_4$ figure: C6 $=\{3142,2143\}$); E14 | Complete | [Book supplement: not found in notes] Thm 6.5.1 book p.189 (PDF 199) — basis for uniqueness in general ($2143\sim_L 3142$ and cell $=\{3142,2143\}$ are also confirmed from notes p.128–130 and the figure) |
+| C04 | — | PL p.6 (additional computation) | notes p.128 (vertex label $=D_L$), p.129 (Def 6.2.3, loops $\pm1$), p.134 ($a_{x,y}(s)$ in the proof of Lemma 6.3.1), p.135 | Complete | [Book supplement: not found in notes] $\Gamma_\lambda$ and matrix rule (6.20) book p.191 (PDF 201) — the rule is re-derived from Lemma 6.3.1 of the notes |
 
-## 집계
+## Totals
 
-- 전체 소문항: **32** (E01–E14: 18 — E04·E10·E11·E13이 각 2개; P01–P10: 10; C01–C04: 4).
-- 풀이 완료: **31**.
-- 부분 해결: **1** — E10 (b) (아래 확인 필요).
-- 책 보충 사용: E04 (a), E04 (b), E14, P09, P10, C01, C03, C04.
-- 확인 필요: E10 (b) — 풀이의 경우 C ($D_R(v)\subseteq D_R(u)$ 이고 $D_L(v)\subseteq D_L(u)$)에서 ``2-crown $\iff u^{-1}v\in T$''가 필요하며, 이는 책 p.60 (PDF 70) Exercise 2.30 (책 p.64 (PDF 74) Notes: Dyer의 결과)로 노트·책 모두에 증명이 없음.
-- 판독 불가: 없음.
-
+- Total subitems: **32** (E01–E14: 18 — E04, E10, E11, E13 have 2 each; P01–P10: 10; C01–C04: 4).
+- Solved completely: **31**.
+- Partially solved: **1** — E10 (b) (see Needs check below).
+- Book supplement used: E04 (a), E04 (b), E14, P09, P10, C01, C03, C04.
+- Needs check: E10 (b) — case C of the solution ($D_R(v)\subseteq D_R(u)$ and $D_L(v)\subseteq D_L(u)$) needs ``2-crown $\iff u^{-1}v\in T$'', which is book p.60 (PDF 70) Exercise 2.30 (book p.64 (PDF 74) Notes: a result of Dyer); neither the notes nor the book proves it.
+- Illegible: none.
