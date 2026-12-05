@@ -1,0 +1,1533 @@
+% !TEX program = xelatex
+\documentclass[11pt,a4paper]{article}
+
+% ---------- 한글 ----------
+\usepackage{kotex}
+\setmainhangulfont{NanumMyeongjo}[BoldFont=NanumMyeongjoBold,ItalicFont=NanumMyeongjo,BoldItalicFont=NanumMyeongjoBold]
+\setsanshangulfont{NanumGothic}[ItalicFont=NanumGothic]
+
+% ---------- 레이아웃 ----------
+\usepackage[a4paper,top=24mm,bottom=24mm,left=23mm,right=23mm]{geometry}
+\linespread{1.25}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em plus 0.15em minus 0.05em}
+\usepackage{needspace}
+\usepackage{enumitem}
+\setlist{itemsep=0.25em,topsep=0.35em,parsep=0.2em}
+
+% ---------- 수학 ----------
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{stmaryrd}
+\usepackage{ytableau}
+\ytableausetup{centertableaux,boxsize=1.3em}
+\setlength{\abovedisplayskip}{0.7em plus 0.2em}
+\setlength{\belowdisplayskip}{0.7em plus 0.2em}
+\allowdisplaybreaks[2]
+
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black,bookmarksnumbered]{hyperref}
+
+% ---------- 기호 ----------
+\newcommand{\Dl}{D_L}
+\newcommand{\Dr}{D_R}
+\newcommand{\TL}{T_L}
+\newcommand{\TR}{T_R}
+\newcommand{\inv}{\operatorname{inv}}
+\newcommand{\Inv}{\operatorname{Inv}}
+\newcommand{\del}[1]{\widehat{#1}}
+\newcommand{\lt}{\lessdot}
+\newcommand{\mub}{\bar{\mu}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Sn}{S_n}
+\newcommand{\KL}{\mathrm{KL}}
+\newcommand{\sgn}{\varepsilon}
+\newcommand{\Rt}{\widetilde{R}}
+
+% ---------- 문제 / 항목 머리 ----------
+\newcommand{\prob}[2]{%
+  \par\needspace{14\baselineskip}\vspace{1.6em}%
+  \noindent\rule{\textwidth}{0.6pt}\par\vspace{0.2em}%
+  \phantomsection
+  \addcontentsline{toc}{section}{\texorpdfstring{#1\quad #2}{#1 #2}}%
+  {\Large\bfseries #1.\ \ #2\par}\vspace{0.4em}}
+\newcommand{\subprob}[1]{%
+  \par\needspace{8\baselineskip}\vspace{0.6em}%
+  \phantomsection\addcontentsline{toc}{subsection}{#1}%
+  {\large\bfseries #1\par}\vspace{0.2em}}
+\newcommand{\hd}[1]{\par\needspace{5\baselineskip}\vspace{0.35em}\noindent{\sffamily\bfseries #1}\par\nopagebreak}
+\newcommand{\cond}{\hd{조건·목표}}
+\newcommand{\idea}{\hd{핵심 아이디어}}
+\newcommand{\sol}{\hd{풀이}}
+\newcommand{\srcs}{\hd{사용한 개념과 출처}}
+\newcommand{\booksup}[1]{\textbf{[책 보충: #1]}}
+\newcommand{\needcheck}[1]{\textbf{[확인 필요: #1]}}
+\newcommand{\stmt}[1]{\begin{quote}\itshape #1\end{quote}}
+
+\theoremstyle{definition}
+\newtheorem*{claim}{Claim}
+
+\title{\bfseries Combinatorics of Coxeter Groups\\[0.3em]
+\Large 기말고사 Problem List 풀이집}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+\vspace{-2.5em}
+
+\section*{일러두기}
+
+\begin{itemize}
+\item \textbf{자료.} ``노트''는 교수님 손글씨 강의 노트
+  (\nolinkurl{Topics_in_Advanced_Algebra_1117.pdf}),
+  ``책''·``BB''는 Björner--Brenti, \emph{Combinatorics of Coxeter Groups}
+  (\nolinkurl{Combinatorics_of_Coxeter_Groups.pdf}),
+  문제 문장은 \nolinkurl{Final_Problem_List_12267751_261205_231613.pdf}를 기준으로 한다.
+\item \textbf{쪽 번호.} 노트 쪽수는 PDF 뷰어 쪽수이다(노트에는 인쇄 쪽 번호가 없다).
+  책은 ``책 p.\,인쇄 쪽 (PDF 뷰어 쪽)''으로 적는다.
+  인쇄 쪽 25 이하는 PDF 쪽 $=$ 인쇄 쪽 $+11$, 인쇄 쪽 27 이상은 PDF 쪽 $=$ 인쇄 쪽 $+10$이다.
+\item \textbf{출처 표시.} 정의·정리·표기는 노트를 우선한다.
+  노트에서 해당 내용을 찾지 못해 책으로 채운 곳은 \booksup{노트에서 확인 못함}으로,
+  노트가 읽히지 않아 책으로 채운 곳은 \booksup{노트 판독 불가}로 표시하고 책의 쪽을 함께 적는다.
+  (이번 작업에서 확인한 노트 쪽은 모두 판독 가능했다.)
+  두 자료 어디서도 완결된 근거를 찾지 못한 단계는 \needcheck{\ldots}로 표시했다.
+\item \textbf{각 소문항의 구성.} 조건·목표 $\to$ 핵심 아이디어(힌트로 쓸 수 있는 1--2줄) $\to$ 풀이 $\to$ 사용한 개념과 출처.
+\item \textbf{공통 표기(노트·BB 공통).} $(W,S)$ Coxeter system, $\ell$ 길이 함수,
+  $T=\{wsw^{-1}\}$ 반사 전체, $\Dl(w),\Dr(w)$ 왼쪽/오른쪽 descent 집합,
+  $\TL(w)=\{t\in T:\ell(tw)<\ell(w)\}$, $\TR(w)=\{t\in T:\ell(wt)<\ell(w)\}$,
+  $\le$ Bruhat order, $u\lt w$ 덮개(cover), $\le_L,\le_R$ 왼쪽/오른쪽 weak order,
+  $\ell(u,v)=\ell(v)-\ell(u)$, $\del{s_i}$ 는 글자 $s_i$ 를 지운다는 뜻.
+  $\Sn$ 의 원소는 one-line(complete) notation $x=x_1x_2\cdots x_n$ $(x_i=x(i))$으로 쓰고
+  $s_i=(i,i+1)$ 이다. $xs_i$ 는 위치 $i,i+1$의 값을, $s_ix$ 는 값 $i,i+1$의 위치를 바꾼다(노트 p.23).
+\end{itemize}
+
+\tableofcontents
+\clearpage
+
+% =====================================================================
+\prob{E01}{BB Exercise 1.8 (책 p.23)}
+
+\stmt{Prove the converse of Lemma 1.3.1: If $t_i\neq t_j$ for all $i\neq j$, then $s_1s_2\cdots s_k$ is reduced.}
+
+\cond
+단어 $s_1s_2\cdots s_k$ $(s_i\in S)$에 대하여 노트 p.11의 정의
+\[
+t_i := s_1\cdots s_{i-1}\,s_i\,s_{i-1}\cdots s_1 \qquad(1\le i\le k)
+\]
+를 쓴다. 가정은 $i\ne j\Rightarrow t_i\ne t_j$, 목표는 $\ell(s_1\cdots s_k)=k$.
+
+\idea
+대우로 증명한다. reduced가 아니면 Deletion property로 두 글자 $s_i,s_j$ $(i<j)$를 지울 수 있고,
+그 관계식을 $t_j$ 의 정의에 대입하면 $t_j=t_i$ 가 나온다.
+
+\sol
+$w=s_1\cdots s_k$ 가 reduced가 아니라고 가정하자. 즉 $\ell(w)<k$.
+노트 p.17의 Prop 1.4.7 (Deletion property)에 의해 어떤 $i<j$ 가 있어
+\[
+s_1\cdots s_k \;=\; s_1\cdots\del{s_i}\cdots\del{s_j}\cdots s_k .
+\]
+양변의 공통 왼쪽 인자 $s_1\cdots s_{i-1}$ 과 공통 오른쪽 인자 $s_{j+1}\cdots s_k$ 를 소거하면
+\[
+s_i\,s_{i+1}\cdots s_{j-1}\,s_j \;=\; s_{i+1}\cdots s_{j-1}.
+\]
+$y:=s_{i+1}\cdots s_{j-1}$ ($j=i+1$이면 $y=e$)로 두면 $s_iys_j=y$ 이고, 오른쪽에 $s_j$ 를 곱하면($s_j^2=e$)
+\begin{equation}\label{e01:rel}
+s_i\,y = y\,s_j,\qquad\text{즉}\qquad y\,s_j\,y^{-1}=s_i .
+\end{equation}
+이제 $x:=s_1\cdots s_{i-1}$ 로 두면 정의에서 $t_i=x s_i x^{-1}$ 이고,
+$s_1\cdots s_{j-1}=x s_i y$ 이므로
+\[
+\begin{aligned}
+t_j &= (x s_i y)\, s_j\, (x s_i y)^{-1}
+     = x\, s_i\,(y s_j y^{-1})\, s_i\, x^{-1}\\
+    &\overset{\eqref{e01:rel}}{=} x\, s_i s_i s_i\, x^{-1}
+     = x\, s_i\, x^{-1} = t_i .
+\end{aligned}
+\]
+$i\neq j$ 인데 $t_i=t_j$ 이므로 가정에 모순이다. 따라서 $s_1\cdots s_k$ 는 reduced이다. \qed
+
+\srcs
+\begin{itemize}
+\item $T$, $t_i$, $\widehat T(s_1\cdots s_k)$ 의 정의: 노트 p.11 (\S1.3) $=$ 책 p.12 (PDF 23) 식 (1.8), (1.10).
+\item Prop 1.4.7 (Deletion property): 노트 p.17 (진술과 증명).
+\item 참고: Lemma 1.3.1(정방향, ``reduced $\Rightarrow$ $t_i$ 가 서로 다름'')의 진술은 책 p.12 (PDF 23)에 있다.
+  노트에서는 이 번호의 진술을 확인하지 못했지만 이 풀이에는 쓰이지 않는다(문제 이해용).
+\end{itemize}
+
+% =====================================================================
+\prob{E02}{BB Exercise 1.10 (책 p.23)}
+
+\stmt{Show that every $t\in T$ has a palindromic reduced expression; that is, one can write
+$t=s_1s_2\cdots s_k$ with $k=\ell(t)$ and $s_i=s_{k+1-i}$ for $1\le i\le k$, $s_i\in S$.}
+
+\cond
+$t\in T$. 목표: 길이 $k=\ell(t)$ 인 reduced expression $t=r_1\cdots r_k$ 로서 $r_i=r_{k+1-i}$ $(1\le i\le k)$ 인 것을 찾는다.
+(문제 목록의 조건 $s_i=s_{k+1-i}$ 를 따른다. 책 p.23 (PDF 34)에는 $s_i=s_{k-i}$ 로 인쇄되어 있는데,
+$i=k$ 일 때 $s_0$ 이 나오므로 첨자 오식으로 보인다.)
+
+\idea
+$t$ 의 reduced word에 Cor 1.4.4를 $t\cdot t=e$ 에 적용하면 $t=s_1\cdots s_{i-1}s_is_{i-1}\cdots s_1$ 꼴이 되고,
+길이를 비교하면 이 단어 자체가 reduced임($k=2i-1$)을 안다.
+
+\sol
+$t=wsw^{-1}$ 이면 $\varepsilon(t)=\varepsilon(s)=-1$ 이므로 $t\neq e$, 따라서 $k:=\ell(t)\ge 1$.
+reduced expression $t=s_1s_2\cdots s_k$ 를 하나 고른다.
+
+$\ell(t\cdot t)=\ell(e)=0<k=\ell(t)$ 이므로 노트 p.13의 Cor 1.4.4 (a)가 $w=t$ 에 대해 성립한다.
+따라서 Cor 1.4.4 (c)에 의해 어떤 $i\in[k]$ 가 있어
+\[
+t = s_1 s_2\cdots s_{i-1}\, s_i\, s_{i-1}\cdots s_2 s_1 .
+\]
+이를 $t=s_1\cdots s_k$ 와 비교하여 왼쪽의 $s_1\cdots s_i$ 를 소거하면
+\[
+s_{i+1}\cdots s_k \;=\; s_{i-1}\cdots s_1 = (s_1\cdots s_{i-1})^{-1}.
+\]
+\begin{itemize}
+\item 좌변: reduced word의 연속 부분단어는 reduced이다(더 짧게 쓸 수 있으면 전체 단어도 짧아진다). 따라서 $\ell(\text{좌변})=k-i$.
+\item 우변: 같은 이유로 $s_1\cdots s_{i-1}$ 은 reduced이고 $\ell(w^{-1})=\ell(w)$ (노트 p.12, Prop 1.4.2 (4))이므로 $\ell(\text{우변})=i-1$.
+\end{itemize}
+따라서 $k-i=i-1$, 즉 $k=2i-1$. 이제
+\[
+r_1r_2\cdots r_k := s_1 s_2\cdots s_{i-1}\, s_i\, s_{i-1}\cdots s_1,
+\qquad
+r_j=\begin{cases} s_j, & 1\le j\le i,\\ s_{2i-j}, & i\le j\le 2i-1,\end{cases}
+\]
+은 $t$ 를 나타내는 길이 $2i-1=k=\ell(t)$ 의 단어이므로 reduced이다.
+$1\le j\le i$ 이면 $k+1-j=2i-j\in[i,2i-1]$ 이고 $r_{k+1-j}=s_{2i-(2i-j)}=s_j=r_j$;
+$i\le j\le k$ 이면 $k+1-j\le i$ 이므로 앞의 경우를 $k+1-j$ 에 적용하여 $r_{k+1-j}=r_j$.
+따라서 $r_j=r_{k+1-j}$ $(1\le j\le k)$ 인 palindromic reduced expression을 얻는다. \qed
+
+\srcs
+\begin{itemize}
+\item Cor 1.4.4 ((a)$\Leftrightarrow$(b)$\Leftrightarrow$(c), $i$ 의 유일성): 노트 p.13.
+\item Prop 1.4.2 (4) $\ell(w^{-1})=\ell(w)$, Lemma 1.4.1 $\varepsilon$: 노트 p.12.
+\item 문제 원문: 책 p.23 (PDF 34) Exercise 1.10.
+\end{itemize}
+
+% =====================================================================
+\prob{E03}{BB Exercise 1.13 (책 p.23)}
+
+\stmt{Show that the following conditions on $u,w\in W$ are equivalent:
+(a) $\ell(uw)=\ell(u)+\ell(w)$,\;
+(b) $\TR(u)\cap\TL(w)=\varnothing$,\;
+(c) $\TR(uw)=\TR(w)\cup w^{-1}\TR(u)w$,\;
+(d) $\TR(uw)=\TR(w)\uplus w^{-1}\TR(u)w$.}
+
+\cond
+$u,w\in W$. 네 조건 (a)--(d)의 동치를 보인다((d)의 $\uplus$ 는 서로소 합집합).
+$A:=\TR(w)$, $B:=w^{-1}\TR(u)w$ 로 둔다.
+
+\idea
+$\eta$ 의 곱 공식으로 대칭차 공식 $\TR(uw)=A\,\triangle\,B$ 를 먼저 얻는다.
+그러면 $|\TR(\cdot)|=\ell(\cdot)$ 에서 $\ell(uw)=\ell(u)+\ell(w)-2|A\cap B|$ 이고, 네 조건이 모두 $A\cap B=\varnothing$ 과 동치가 된다.
+
+\sol
+\textbf{1단계: $\eta$ 의 곱 공식.}
+노트 p.11의 정의: 단어 $s_1\cdots s_k$ 에 대해 $n(s_1\cdots s_k;t)$ 는 $t$ 가 $\widehat T(s_1\cdots s_k)=(t_1,\ldots,t_k)$ 에 나타나는 횟수이고,
+$w=s_1\cdots s_k$ 일 때 $\eta(w;t):=(-1)^{n(s_1\cdots s_k;t)}$ 이다(단어 선택에 무관함은 노트에서 증명 생략으로 받아들인다).
+$x=s_1\cdots s_a$, $y=s'_1\cdots s'_b$ 의 단어를 이어 붙인 단어에서 $(a+j)$ 번째 성분은
+\[
+s_1\cdots s_a\, s'_1\cdots s'_{j-1}\, s'_j\, s'_{j-1}\cdots s'_1\, s_a\cdots s_1 = x\,t'_j\,x^{-1}
+\]
+($t'_j$ 는 단어 $s'_1\cdots s'_b$ 의 $j$ 번째 성분)이다. $x t'_j x^{-1}=t \iff t'_j=x^{-1}tx$ 이므로
+$n(\text{이은 단어};t)=n(s_1\cdots s_a;t)+n(s'_1\cdots s'_b;x^{-1}tx)$, 즉
+\begin{equation}\label{e03:eta}
+\eta(xy;t)=\eta(x;t)\,\eta(y;x^{-1}tx)\qquad(x,y\in W,\ t\in T).
+\end{equation}
+
+\textbf{2단계: $\TR$ 와 $\eta$.}
+노트 p.12 (Thm 1.4.3의 증명)에서 $\ell(tw)<\ell(w)\iff\eta(w;t)=-1$, 즉 $t\in\TL(w)\iff\eta(w;t)=-1$.
+또 $\TR(z)=\TL(z^{-1})$ (노트 p.13)이므로
+\[
+t\in\TR(z)\iff \eta(z^{-1};t)=-1 .
+\]
+
+\textbf{3단계: 대칭차 공식.} $z=uw$ 에 \eqref{e03:eta}를 $x=w^{-1}$, $y=u^{-1}$ 로 적용하면
+\[
+\eta\big((uw)^{-1};t\big)=\eta(w^{-1};t)\;\eta(u^{-1};wtw^{-1}).
+\]
+좌변이 $-1$ 일 필요충분조건은 우변의 두 인자 중 정확히 하나가 $-1$ 인 것이다. 그런데
+$\eta(w^{-1};t)=-1\iff t\in\TR(w)=A$ 이고,
+$\eta(u^{-1};wtw^{-1})=-1\iff wtw^{-1}\in\TR(u)\iff t\in w^{-1}\TR(u)w=B$. 따라서
+\begin{equation}\label{e03:sym}
+\TR(uw)=A\,\triangle\,B .
+\end{equation}
+
+\textbf{4단계: 크기 비교.}
+노트 p.13 Cor 1.4.5에서 $|\TL(v)|=\ell(v)$ 이고 $\TR(v)=\TL(v^{-1})$, $\ell(v^{-1})=\ell(v)$ 이므로 $|\TR(v)|=\ell(v)$.
+켤레 사상 $t\mapsto w^{-1}tw$ 는 단사이므로 $|A|=\ell(w)$, $|B|=\ell(u)$. \eqref{e03:sym}에서
+\begin{equation}\label{e03:len}
+\ell(uw)=|A\triangle B|=|A|+|B|-2|A\cap B|=\ell(u)+\ell(w)-2|A\cap B| .
+\end{equation}
+
+\textbf{5단계: $A\cap B$ 와 (b).}
+$t\in\TR(w)$ 이면 $t':=wtw^{-1}$ 에 대해 $t'w=wt$ 이므로 $\ell(t'w)<\ell(w)$, 즉 $t'\in\TL(w)$; 역도 같은 계산이다.
+따라서 $wAw^{-1}=\TL(w)$ 이고 $wBw^{-1}=\TR(u)$. 켤레는 전단사이므로
+\[
+A\cap B=\varnothing\iff \TL(w)\cap\TR(u)=\varnothing .
+\]
+
+\textbf{6단계: 결론.}
+\begin{itemize}
+\item (a) $\iff A\cap B=\varnothing$: \eqref{e03:len}.
+\item (b) $\iff A\cap B=\varnothing$: 5단계.
+\item (c) $\iff A\cap B=\varnothing$: \eqref{e03:sym}에서 (c)는 $A\triangle B=A\cup B$ 와 같고, 이는 $A\cap B=\varnothing$ 과 동치.
+\item (d) $\iff A\cap B=\varnothing$: (d)는 ``$\TR(uw)=A\cup B$ 이고 $A\cap B=\varnothing$''이므로 (c)와 $A\cap B=\varnothing$ 의 연언이고, 위에서 둘 다 $A\cap B=\varnothing$ 과 동치.
+\end{itemize}
+따라서 (a)--(d)는 모두 동치이다. \qed
+
+\srcs
+\begin{itemize}
+\item $\widehat T$, $n(\,\cdot\,;t)$, $\eta(w;t)$ 의 정의와 ``well-definedness 증명 생략'': 노트 p.11.
+  (well-definedness의 증명은 책 p.12--14 (PDF 23--25), 식 (1.17); 노트가 증명을 생략하고 사실로 사용하므로 참고로만 적는다.)
+\item $\ell(tw)<\ell(w)\iff\eta(w;t)=-1$: 노트 p.12--13 (Thm 1.4.3, Strong Exchange Property의 증명).
+\item $\TL,\TR$ 정의, $\TR(w)=\TL(w^{-1})$, Cor 1.4.5 $|\TL(w)|=\ell(w)$: 노트 p.13.
+\item 대칭차 공식 \eqref{e03:sym}은 책 Exercise 1.12 (책 p.23, PDF 34)의 내용이며, 위에서 직접 증명했다.
+\end{itemize}
+
+% =====================================================================
+\prob{E04}{BB Exercise 2.4(a),(b) (책 p.57)}
+
+\stmt{Let $k\in[n-1]$ and $J=S\setminus\{s_k\}$, and use complete notation for permutations.
+(a) Show that ${}^J(S_n)$ consists of the shuffles of the two sequences $1,\ldots,k$ and $k+1,\ldots,n$.
+(b) Show that the projection map $x\mapsto{}^Jx\in{}^J(S_n)$ has the following description:
+${}^Jx$ is obtained from $x$ by permuting the values $1,\ldots,k$ so that they form an increasing subsequence
+on their original set of places, and then similarly for $k+1,\ldots,n$.}
+
+\textbf{공통 준비 (두 소문항에서 사용).}
+\begin{itemize}
+\item 오른쪽 몫: 노트 p.47 Def 2.4.2 $W^J=\{w:ws>w\ \forall s\in J\}=\{w:\Dr(w)\cap J=\varnothing\}$,
+  Prop 2.4.4: $w=w^J\cdot w_J$ $(w^J\in W^J,\ w_J\in W_J)$ 로 유일하게 분해되고 $\ell(w)=\ell(w^J)+\ell(w_J)$.
+\item 왼쪽 몫: ${}^JW=\{w:\Dl(w)\cap J=\varnothing\}$, $w=w_J\cdot{}^Jw$ $(w_J\in W_J,\ {}^Jw\in{}^JW)$.
+  \booksup{노트에서 확인 못함 --- 정의는 책 p.41 (PDF 51) 식 (2.11), (2.12)}.
+  노트 p.52에는 ${}^Jx$ 의 계산 예(eg.\ $x=7125346$, $J=\{1,2,4,6\}$, ${}^Jx=6124357$)만 있다.
+\item $\ell(sw)=\ell(w^{-1}s)$ 이므로 $\Dl(w)=\Dr(w^{-1})$. 따라서
+  \begin{equation}\label{e04:inv}
+  {}^JW=(W^J)^{-1},\qquad {}^Jw=\big((w^{-1})^J\big)^{-1}.
+  \end{equation}
+  두 번째 식: $w=w_J\cdot{}^Jw$ 의 역원을 취하면 $w^{-1}=({}^Jw)^{-1}\cdot(w_J)^{-1}$ 이고
+  $({}^Jw)^{-1}\in W^J$, $(w_J)^{-1}\in W_J$ 이므로 Prop 2.4.4의 유일성에서 $(w^{-1})^J=({}^Jw)^{-1}$.
+\item 노트 p.52 Lemma 2.4.7: $J=S\setminus\{s_k\}$ 이면 $(S_n)_J=\mathrm{Stab}([k])\cong S_k\times S_{n-k}$,
+  $(S_n)^J=S_n^{(k)}=\{x: x_1<\cdots<x_k,\ x_{k+1}<\cdots<x_n\}$.
+\end{itemize}
+
+\subprob{(a)}
+
+\cond
+$J=S\setminus\{s_k\}$. 목표: ${}^J(S_n)=\{x\in S_n: x$ 가 $1,\ldots,k$ 와 $k+1,\ldots,n$ 의 shuffle$\}$.
+
+\idea
+\eqref{e04:inv}로 $x\in{}^J(S_n)\iff x^{-1}\in S_n^{(k)}$ 이고, $x^{-1}(v)$ 는 값 $v$ 의 자리이므로
+``자리들이 증가'' $=$ ``값들이 그 순서로 나타남''이다.
+
+\sol
+\eqref{e04:inv}와 Lemma 2.4.7에 의해
+\[
+x\in{}^J(S_n)\iff x^{-1}\in S_n^{(k)}
+\iff x^{-1}(1)<\cdots<x^{-1}(k)\ \text{ 이고 }\ x^{-1}(k+1)<\cdots<x^{-1}(n).
+\]
+complete notation $x=x_1\cdots x_n$ 에서 $x^{-1}(v)$ 는 값 $v$ 가 놓인 자리이다. 따라서 첫 조건은
+``값 $1,2,\ldots,k$ 가 왼쪽에서 오른쪽으로 이 순서대로 나타난다'', 둘째 조건은
+``값 $k+1,\ldots,n$ 이 이 순서대로 나타난다''는 뜻이다.
+$x_1\cdots x_n$ 은 $\{1,\ldots,n\}=\{1,\ldots,k\}\cup\{k+1,\ldots,n\}$ 의 선형순서이므로, 두 조건을 함께 만족한다는 것은
+정의상 $x$ 가 두 수열 $1,\ldots,k$ 와 $k+1,\ldots,n$ 의 shuffle이라는 것과 같다. 역방향도 같은 동치의 역독해이다. \qed
+
+\srcs
+노트 p.47 (Def 2.4.2, Prop 2.4.4), 노트 p.52 (Lemma 2.4.7, ${}^Jx$ 의 예),
+노트 p.16 ($\Dl,\Dr$), \booksup{노트에서 확인 못함: ${}^JW$ 의 정의, 책 p.41 (PDF 51) (2.11)--(2.12)}.
+
+\subprob{(b)}
+
+\cond
+목표: ${}^Jx$ 는 값 $1,\ldots,k$ 를 원래 자리들의 집합 위에 증가하도록 재배치하고,
+값 $k+1,\ldots,n$ 도 같은 방식으로 재배치한 순열이다.
+
+\idea
+\eqref{e04:inv} ${}^Jx=((x^{-1})^J)^{-1}$ 에, 오른쪽 사영 $y\mapsto y^J$ 의 설명(각 블록의 자리 안에서 값을 정렬)을 적용하고 역순열을 취한다.
+
+\sol
+\textbf{1단계: $y\mapsto y^J$ 의 설명.}
+$y\in S_n$ 에 대해 $z$ 를 ``$y_1,\ldots,y_k$ 를 자리 $1,\ldots,k$ 에 증가하게, $y_{k+1},\ldots,y_n$ 을 자리 $k+1,\ldots,n$ 에 증가하게 재배치한 순열''이라 하자.
+오른쪽 곱 $y\mapsto yv$ 는 자리를 $v$ 로 바꾸므로 $z=yv$ 인 $v\in\mathrm{Stab}([k])=(S_n)_J$ 가 있다. 또 $z\in S_n^{(k)}=(S_n)^J$.
+즉 $y=z\cdot v^{-1}$ 은 Prop 2.4.4의 분해이고, 유일성에서 $y^J=z$. (노트 p.52, 책 p.41 (PDF 51)의 서술과 같다.)
+
+\textbf{2단계.} $x\in S_n$ 에 대해 $y:=x^{-1}$ 로 두면 $y_v=x^{-1}(v)$ 는 $x$ 에서 값 $v$ 의 자리이다.
+$P:=\{x^{-1}(1),\ldots,x^{-1}(k)\}$ (값 $1,\ldots,k$ 의 자리 집합), $Q:=[n]\setminus P$ 로 두고
+$P=\{q_1<\cdots<q_k\}$, $Q=\{r_1<\cdots<r_{n-k}\}$ 라 하자. 1단계에 의해
+\[
+z:=y^J=(x^{-1})^J:\qquad z(v)=q_v\ (1\le v\le k),\qquad z(k+m)=r_m\ (1\le m\le n-k).
+\]
+
+\textbf{3단계.} \eqref{e04:inv}에 의해 ${}^Jx=z^{-1}$ 이다. $z^{-1}(q_v)=v$, $z^{-1}(r_m)=k+m$ 이므로
+${}^Jx$ 에서는 자리 $q_1<\cdots<q_k$ 에 값 $1,2,\ldots,k$ 가 차례로 놓이고,
+자리 $r_1<\cdots<r_{n-k}$ 에 값 $k+1,\ldots,n$ 이 차례로 놓인다.
+이것이 바로 ``$x$ 에서 값 $1,\ldots,k$ 를 원래 자리 집합 $P$ 위에서 증가 부분수열이 되도록 재배치하고, 값 $k+1,\ldots,n$ 도 $Q$ 위에서 같은 방식으로 재배치''한 순열이다. \qed
+
+\emph{확인 (노트 p.52의 예, 일반 $J$).} $x=7125346$, $J=\{s_1,s_2,s_4,s_6\}$ 이면 값 블록은 $\{1,2,3\},\{4,5\},\{6,7\}$ 이고,
+같은 방법으로 ${}^Jx=6124357$ 이 되어 노트와 일치한다.
+
+\srcs
+노트 p.47--48 (Prop 2.4.4: 유일 분해), 노트 p.52 (Lemma 2.4.7, $x\mapsto x^J$ 의 설명과 ${}^Jx$ 예),
+\booksup{노트에서 확인 못함: ${}^JW$, ${}^Jw$ 의 정의, 책 p.41 (PDF 51) (2.11)--(2.12)}.
+
+% =====================================================================
+\prob{E05}{BB Exercise 2.11 (책 p.58)}
+
+\stmt{Let $J\subseteq S$ and $u,w\in W_J$. Show that $u\le w$ in $W_J$ if and only if $u\le w$ in $W$.}
+
+\cond
+$J\subseteq S$, $u,w\in W_J$. $W_J$ 의 Bruhat order는 Coxeter system $(W_J,J)$ (노트 p.46 Prop 2.4.1 (i))에 대한 것.
+목표: $u\le_{W_J}w\iff u\le_W w$.
+
+\idea
+$w$ 의 $J$-글자 reduced word 하나를 고정하면 두 순서 모두 Subword Property로 판정된다.
+$\ell_J=\ell$ 이므로 ``reduced''의 의미가 $W_J$ 와 $W$ 에서 같다.
+
+\sol
+Prop 2.4.1 (ii) (노트 p.46): $w\in W_J$ 에 대해 $\ell_J(w)=\ell(w)$.
+$w$ 를 $(W_J,J)$ 에서의 reduced expression $w=s_1\cdots s_q$ $(s_i\in J,\ q=\ell_J(w))$ 로 쓰면 $q=\ell(w)$ 이므로 이것은 $W$ 에서도 reduced이다.
+
+$s_1\cdots s_q$ 의 부분단어 $s_{i_1}\cdots s_{i_m}$ 은 $J$ 의 글자만 쓰므로 $W_J$ 의 원소를 나타낸다. 그 원소를 $x$ 라 하면
+\[
+\text{($W_J$ 에서 reduced)}\iff m=\ell_J(x)\iff m=\ell(x)\iff\text{($W$ 에서 reduced)}.
+\]
+Thm 2.2.2 (Subword Property, 노트 p.37)를 Coxeter system $(W_J,J)$ 와 $(W,S)$ 에 각각 적용하면
+\[
+\begin{aligned}
+u\le_{W_J}w &\iff s_1\cdots s_q \text{ 의 부분단어 중 } u \text{ 의 ($W_J$ 에서) reduced expression이 있다}\\
+            &\iff s_1\cdots s_q \text{ 의 부분단어 중 } u \text{ 의 ($W$ 에서) reduced expression이 있다}
+             \iff u\le_W w .
+\end{aligned}
+\]
+\qed
+
+\srcs
+노트 p.46 (Prop 2.4.1 (i) $(W_J,J)$ 는 Coxeter group, (ii) $\ell_J=\ell$), 노트 p.37 (Thm 2.2.2 Subword Property, Cor 2.2.3).
+
+% =====================================================================
+\prob{E06}{BB Exercise 2.21 (책 p.59)}
+
+\stmt{Suppose that $\ell(xw)=\ell(x)+\ell(w)$ and $\ell(yw)=\ell(y)+\ell(w)$, for $x,y,w\in W$. Show that $xw<yw\Leftrightarrow x<y$.}
+
+\cond
+$x,y,w\in W$, $\ell(xw)=\ell(x)+\ell(w)$, $\ell(yw)=\ell(y)+\ell(w)$. 목표: $xw<yw\iff x<y$.
+
+\idea
+$\ell(w)$ 에 대한 귀납법. $w=w's$ $(s\in\Dr(w))$ 로 한 글자씩 떼어내고, 각 단계에서 오른쪽 Lifting Property로 비교를 옮긴다.
+
+\sol
+\textbf{오른쪽 Lifting.} 노트 p.38 Prop 2.2.7: $u<w$, $s\in\Dl(w)\setminus\Dl(u)$ $\Rightarrow$ $u\le sw$, $su\le w$.
+Cor 2.2.5 (노트 p.37: $u\le w\iff u^{-1}\le w^{-1}$)와 $\Dr(v)=\Dl(v^{-1})$ 로 역원을 취하면
+\begin{equation}\label{e06:rlift}
+u<w,\ s\in\Dr(w)\setminus\Dr(u)\ \Longrightarrow\ u\le ws\ \text{ 이고 }\ us\le w .
+\end{equation}
+
+\textbf{길이 가법성의 상속.} $w\ne e$, $s\in\Dr(w)$, $w'=ws$ ($\ell(w')=\ell(w)-1$)라 하자.
+\[
+\ell(x)+\ell(w)=\ell(xw)=\ell(xw's)\le\ell(xw')+1\le\ell(x)+\ell(w')+1=\ell(x)+\ell(w)
+\]
+이므로 등호가 모두 성립하여 $\ell(xw')=\ell(x)+\ell(w')$ 이고 $\ell(xw's)=\ell(xw')+1$, 즉
+$s\notin\Dr(xw')$, $s\in\Dr(xw)$. $y$ 에 대해서도 같다.
+
+\textbf{$\ell(w)$ 에 대한 귀납.} $w=e$ 이면 자명하다. $\ell(w)\ge1$ 이면 위의 $s,w'$ 를 잡고 $U=xw'$, $V=yw'$ 로 둔다.
+귀납가정에서 $U<V\iff x<y$. 따라서 $Us<Vs\iff U<V$ 만 보이면 된다($Us=xw$, $Vs=yw$).
+\begin{itemize}
+\item ($\Leftarrow$, $U<V\Rightarrow Us<Vs$): $s\notin\Dr(U)$, $s\notin\Dr(V)$. $U<V<Vs$ 이고 $s\in\Dr(Vs)\setminus\Dr(U)$ 이므로 \eqref{e06:rlift}를 $(U,Vs)$ 에 적용하면 $Us\le Vs$. $U\ne V$ 이므로 $Us\ne Vs$, 즉 $Us<Vs$.
+\item ($\Rightarrow$, $Us<Vs\Rightarrow U<V$): $s\in\Dr(Us)$, $s\in\Dr(Vs)$. $U=(Us)s<Us<Vs$ 이고 $s\in\Dr(Vs)\setminus\Dr(U)$ 이므로 \eqref{e06:rlift}를 $(U,Vs)$ 에 적용하면 $U\le (Vs)s=V$. $U\ne V$ 이므로 $U<V$.
+\end{itemize}
+따라서 $xw<yw\iff xw'<yw'\iff x<y$. \qed
+
+\srcs
+노트 p.38 (Prop 2.2.7 Lifting Property), 노트 p.37 (Cor 2.2.5 $w\mapsto w^{-1}$ 는 Bruhat order의 자기동형),
+노트 p.12 (Prop 1.4.2 (3) $\ell(ws)=\ell(w)\pm1$, (5) 삼각부등식).
+
+% =====================================================================
+\prob{E07}{BB Exercise 3.2 (책 p.84)}
+
+\stmt{Let $(S_n)^J$ with $|J|=n-2$ be a quotient modulo a maximal parabolic subgroup of $S_n$. Show that for $x,y\in(S_n)^J$:
+$x\le y$ (Bruhat order) $\Leftrightarrow$ $x\le_L y$ (left weak order).}
+
+\cond
+$|J|=n-2$ 이므로 $J=S\setminus\{s_k\}$ $(k\in[n-1])$, $(S_n)^J=S_n^{(k)}$ (노트 p.52 Lemma 2.4.7).
+$x,y\in S_n^{(k)}$ 에 대해 $x\le y\iff x\le_L y$ 를 보인다.
+
+\idea
+두 순서를 모두 ``$x_i\le y_i$ $(1\le i\le k)$''로 번역한다. Bruhat 쪽은 Prop 2.4.8,
+weak 쪽은 $\le_L\iff\TR$ 포함관계이고, Grassmannian 순열의 inversion 집합은
+$\{(i,j):i\le k<j\le k+x_i-i\}$ 이다.
+
+\sol
+\textbf{1단계 (Bruhat 쪽).} 노트 p.52 Prop 2.4.8: $x,y\in S_n^{(k)}$ 에 대해 $x\le y\iff x_i\le y_i$ $(1\le i\le k)$.
+
+\textbf{2단계 (left weak order와 $\TR$).}
+노트 p.63의 정의에서 $u\le_L w$ 는 $w=s_k\cdots s_1u$, $\ell(s_i\cdots s_1u)=\ell(u)+i$ 를 뜻하고,
+역원을 취하면 $u^{-1}\le_R w^{-1}$ 과 같다(노트 p.63: ``(i), (ii) are isomorphic via $w\mapsto w^{-1}$''). 노트 p.63 Prop 3.1.3 ($u\le_Rw\iff\TL(u)\subseteq\TL(w)$)과 $\TL(v^{-1})=\TR(v)$ 에서
+\[
+u\le_L w\iff \TR(u)\subseteq\TR(w).
+\]
+
+\textbf{3단계 ($\Sn$ 에서 $\TR$).} $T=\{(a,b):a<b\}$ 이고 $x\cdot(a,b)$ 는 자리 $a,b$ 의 값을 바꾼다.
+$\ell=\inv$ (노트 p.23 Prop 1.5.2)이므로 $a<b$, $x(a)>x(b)$ 일 때 $\inv(x(a,b))<\inv(x)$ 임을 보이면 된다.
+$x'=x(a,b)$, $p=x(a)>q=x(b)$ 라 하자. 두 자리 모두 $[a,b]$ 밖인 쌍, 한 자리만 $\{a,b\}$ 이고 다른 자리가 $[a,b]$ 밖인 쌍은
+inversion 개수가 보존된다(바깥 자리 $c$ 에 대해 $(c,a),(c,b)$ 의 역할이 서로 바뀔 뿐). 쌍 $(a,b)$ 는 $x$ 의 inversion이고 $x'$ 의 것은 아니다.
+$a<c<b$, $v=x(c)$ 에 대해 쌍 $(a,c),(c,b)$ 의 inversion 수는
+$v>p$ 이면 $1\to1$, $v<q$ 이면 $1\to1$, $q<v<p$ 이면 $2\to0$ 이다. 따라서
+\[
+\inv(x(a,b))=\inv(x)-1-2\,\#\{c: a<c<b,\ q<x(c)<p\}<\inv(x).
+\]
+$x(a)<x(b)$ 이면 $x'$ 에 적용하여 $\inv(x)<\inv(x')$. 그러므로 (책 p.30 (PDF 40)의 서술과 같이)
+\[
+\TR(x)=\{(a,b): a<b,\ x(a)>x(b)\}=:\Inv(x).
+\]
+
+\textbf{4단계 (Grassmannian 순열의 $\Inv$).} $x\in S_n^{(k)}$ 이면
+\begin{equation}\label{e07:inv}
+\Inv(x)=\{(i,j): 1\le i\le k<j\le k+x_i-i\}.
+\end{equation}
+두 블록 안에서 증가하므로 inversion $(i,j)$ 는 $i\le k<j$ 꼴이다. $i\le k$ 를 고정하면 $x_i$ 보다 작은 값은 $x_i-1$ 개이고,
+그중 자리 $1,\ldots,k$ 에 있는 것은 정확히 $x_1,\ldots,x_{i-1}$ ($i-1$ 개)이다. 따라서 $j>k$, $x_j<x_i$ 인 $j$ 는 $x_i-i$ 개이고,
+$x_{k+1}<\cdots<x_n$ 이므로 그것들은 $j=k+1,\ldots,k+x_i-i$ 이다.
+
+\textbf{5단계 (결론).} $x,y\in S_n^{(k)}$ 에 대해 \eqref{e07:inv}로부터
+\[
+\Inv(x)\subseteq\Inv(y)\iff x_i-i\le y_i-i\ \ (1\le i\le k)\iff x_i\le y_i\ \ (1\le i\le k).
+\]
+($\Leftarrow$는 \eqref{e07:inv}에서 바로. $\Rightarrow$: 어떤 $i$ 에서 $x_i>y_i$ 이면 $y_i\ge i$ ($y_1<\cdots<y_i$ 가 양의 정수)이므로
+$x_i-i\ge1$ 이고 $(i,\,k+x_i-i)\in\Inv(x)\setminus\Inv(y)$.)
+2--3단계에서 $x\le_L y\iff\Inv(x)\subseteq\Inv(y)$ 이고, 1단계와 합치면
+\[
+x\le_L y\iff x_i\le y_i\ (1\le i\le k)\iff x\le y. \qquad\qed
+\]
+
+\srcs
+노트 p.52 (Lemma 2.4.7, Prop 2.4.8), 노트 p.63 (weak order 정의, Prop 3.1.3, $w\mapsto w^{-1}$ 로 두 weak order가 동형),
+노트 p.13 ($\TR(w)=\TL(w^{-1})$), 노트 p.23 (Prop 1.5.2 $\ell=\inv$, $xs_i$ 의 의미).
+$\Sn$ 의 반사가 전치이고 $x\to x(a,b)$ 가 $x(a)<x(b)$ 일 때 길이를 늘린다는 서술은 책 p.30 (PDF 40)에 있으며, 위 3단계에서 직접 확인했다.
+
+% =====================================================================
+\prob{E08}{BB Exercise 3.5 (책 p.84)}
+
+\stmt{Let $I,J\subseteq S$ and assume that $W_I$ and $W_J$ are finite. Show that the following are equivalent:
+(a) $I\subseteq J$, (b) $w_0(I)\le_R w_0(J)$, (c) $w_0(I)\le w_0(J)$ in Bruhat order.}
+
+\cond
+$I,J\subseteq S$, $W_I,W_J$ 유한. $w_0(J)$ 는 $W_J$ 의 top element(노트 p.47). (a)$\Rightarrow$(b)$\Rightarrow$(c)$\Rightarrow$(a)를 보인다.
+
+\idea
+(a)$\Rightarrow$(b): $W_I\subseteq W_J$ 이고 $w_0(J)$ 는 $W_J$ 의 right weak order 최대원.
+(c)$\Rightarrow$(a): $s\in I$ 이면 $s\le w_0(I)\le w_0(J)$ 이므로 $s$ 가 $w_0(J)$ 의 reduced word에 나타나고, 그 글자들은 모두 $J$ 에 있다.
+
+\sol
+\textbf{(a)$\Rightarrow$(b).} $I\subseteq J$ 이면 $w_0(I)\in W_I\subseteq W_J$.
+Coxeter system $(W_J,J)$ (Prop 2.4.1 (i))는 유한이므로 노트 p.63 Prop 3.1.2 (iii)에 의해 모든 $v\in W_J$ 가 $W_J$ 안에서 $v\le_R w_0(J)$ 이다.
+Prop 3.1.2 (ii)에 의하면 $u\le_R w\iff\ell(u)+\ell(u^{-1}w)=\ell(w)$ 이고, $\ell_J=\ell$ (Prop 2.4.1 (ii))이므로 이 조건은 $W_J$ 에서와 $W$ 에서 같다. 따라서 $W$ 에서도 $w_0(I)\le_R w_0(J)$.
+
+\textbf{(b)$\Rightarrow$(c).} 노트 p.63: $u\le_R w\Rightarrow u\le w$.
+(직접: $w=us_1\cdots s_k$, $\ell(us_1\cdots s_i)=\ell(u)+i$ 이면 각 단계 $us_1\cdots s_{i-1}\to us_1\cdots s_i$ 가 $s_i\in S\subseteq T$ 에 의한 Bruhat graph의 변이므로 $u\le w$.)
+
+\textbf{(c)$\Rightarrow$(a).} $s\in I$ 를 잡자. $W_I$ 에서 Prop 2.3.2 (ii) (노트 p.41, $\ell(ww_0)=\ell(w_0)-\ell(w)$)를 $w=s$ 에 적용하면
+$\ell(s\,w_0(I))=\ell(w_0(I))-1$ (길이는 $\ell_I=\ell$). 즉 $s\in\Dl(w_0(I))$ 이므로 $w_0(I)$ 의 reduced expression 중 $s$ 로 시작하는 것이 있고,
+Subword Property (노트 p.37 Thm 2.2.2)에서 $s\le w_0(I)$. (c)와 합쳐 $s\le w_0(J)$.
+
+다시 Subword Property에 의해 $w_0(J)$ 의 임의의 reduced expression은 $s$ 의 reduced expression(즉 글자 $s$ 하나)을 부분단어로 가진다.
+한편 $w_0(J)\in W_J$ 는 $J$ 의 글자로 된 reduced expression을 가지며 ($\ell_J=\ell$), 노트 p.17 Cor 1.4.8 (ii)에 의해 모든 reduced expression은 같은 글자 집합을 쓴다.
+따라서 $s\in J$. $s\in I$ 는 임의였으므로 $I\subseteq J$. \qed
+
+\srcs
+노트 p.46 (Prop 2.4.1 (i),(ii)), 노트 p.47 ($w_0(J)$ 표기), 노트 p.41 (Prop 2.3.2 (ii)), 노트 p.63 (weak order 정의, ``$u\le_Rw\Rightarrow u\le w$'', Prop 3.1.2 (ii),(iii)),
+노트 p.37 (Thm 2.2.2), 노트 p.17 (Cor 1.4.8 (ii)).
+
+% =====================================================================
+\prob{E09}{BB Exercise 5.3 (책 p.162)}
+
+\stmt{(공통 가정, 책 p.162: ``In Exercises 1--14, let $u,v\in W$ and $u\le v$.'')
+Suppose $\ell(u,v)\le2$. Show that $R_{u,v}(q)=(q-1)^{\ell(u,v)}$.}
+
+\cond
+$u\le v$, $\ell(u,v)\le 2$. $R_{u,v}$ 는 노트 p.96 Thm 5.1.1 (Def)의 R-다항식:
+(i) $u\not\le v\Rightarrow R_{u,v}=0$, (ii) $R_{u,u}=1$, (iii) $s\in\Dr(v)$ 이면
+\[
+R_{u,v}=\begin{cases} R_{us,vs}, & s\in\Dr(u),\\ qR_{us,vs}+(q-1)R_{u,vs}, & s\notin\Dr(u).\end{cases}
+\]
+목표: $R_{u,v}=(q-1)^{\ell(u,v)}$.
+
+\idea
+$\ell(v)$ 에 대한 귀납. $s\in\Dr(v)$ 가 $u$ 의 descent이면 $(us,vs)$ 로 내려가고,
+아니면 Lifting으로 $u\le vs$ 를 얻어 길이가 하나 짧은 경우로 환원된다. (노트 p.80에 같은 계산이 왼쪽 버전으로 있다.)
+
+\sol
+\textbf{보조사실.} (L2) $u\le v$, $s\in\Dr(u)\cap\Dr(v)$ 이면 $us\le vs$.
+($us<u\le v$ 이고 $s\in\Dr(v)\setminus\Dr(us)$ 이므로 오른쪽 Lifting (E06의 \eqref{e06:rlift})에서 $us\le vs$. 노트 p.80 (A$'$)의 ``forcing $xs<ws$''와 같은 내용.)
+
+$\ell(u,v)=0$ 이면 $u=v$ 이고 (ii)에서 $R_{u,u}=1=(q-1)^0$.
+
+\textbf{$\ell(u,v)=1$.} $\ell(v)$ 에 대한 귀납. $\ell(v)\ge1$ 이므로 $s\in\Dr(v)$ 를 잡는다.
+\begin{itemize}
+\item $s\in\Dr(u)$: $R_{u,v}=R_{us,vs}$. (L2)로 $us\le vs$, $\ell(us,vs)=1$, $\ell(vs)<\ell(v)$ 이므로 귀납가정에서 $R_{us,vs}=q-1$.
+\item $s\notin\Dr(u)$: 오른쪽 Lifting으로 $u\le vs$. $\ell(u,vs)=0$ 이므로 $u=vs$, $R_{u,vs}=1$.
+  또 $\ell(us)=\ell(u)+1>\ell(vs)$ 이므로 $us\not\le vs$, $R_{us,vs}=0$. 따라서 $R_{u,v}=q\cdot0+(q-1)\cdot1=q-1$.
+\end{itemize}
+
+\textbf{$\ell(u,v)=2$.} 다시 $\ell(v)$ 에 대한 귀납, $s\in\Dr(v)$.
+\begin{itemize}
+\item $s\in\Dr(u)$: (L2)로 $us\le vs$, $\ell(us,vs)=2$ 이므로 귀납가정에서 $R_{u,v}=R_{us,vs}=(q-1)^2$.
+\item $s\notin\Dr(u)$: Lifting으로 $u\le vs$, $\ell(u,vs)=1$ 이므로 위 경우에서 $R_{u,vs}=q-1$.
+  또 $\ell(us)=\ell(vs)$ 이고 $us\ne vs$ ($u\ne v$) 이므로 $us\not\le vs$, $R_{us,vs}=0$. 따라서 $R_{u,v}=(q-1)^2$.
+\end{itemize}
+\qed
+
+\srcs
+노트 p.96 (Thm 5.1.1), 노트 p.38 (Prop 2.2.7 Lifting) $+$ E06의 오른쪽 버전, 노트 p.80 (Humphreys \S7.5: $\ell(w)-\ell(x)=1,2$ 일 때 $R_{x,w}=q-1,(q-1)^2$ 의 계산; 왼쪽 점화식 (A),(A$'$),(B)).
+
+% =====================================================================
+\prob{E10}{BB Exercise 5.7(a),(b) (책 p.163)}
+
+\stmt{(a) Show that if $\ell(u,v)\le2$, then $P_{u,v}(q)=1$.
+(b) Show that if $\ell(u,v)=3$, then $P_{u,v}(q)=1$ if $[u,v]$ is a 2-crown, and $P_{u,v}(q)=1+(a(u,v)-3)q$ otherwise,
+where $a(u,v)$ denotes the number of atoms of $[u,v]$.}
+
+\textbf{공통 준비.} 노트 p.96 Thm 5.1.4 (Def): $\{P_{u,v}\}\subseteq\Z[q]$ 는 (i) $u\not\le v\Rightarrow P_{u,v}=0$, (ii) $P_{u,u}=1$,
+(iii) $u<v\Rightarrow\deg P_{u,v}\le\frac12(\ell(u,v)-1)$,
+(iv) $q^{\ell(u,v)}P_{u,v}(q^{-1})=\sum_{a\in[u,v]}R_{u,a}(q)P_{a,v}(q)$ 로 유일하게 정해진다.
+노트 p.96 Prop 5.1.5: $u\le v\Rightarrow P_{u,v}(0)=1$.
+
+\subprob{(a)}
+
+\cond
+$u\le v$, $\ell(u,v)\le2$. 목표 $P_{u,v}=1$.
+
+\idea
+차수 제한 (iii)으로 $P_{u,v}$ 는 상수이고, 상수항은 Prop 5.1.5에서 1이다.
+
+\sol
+$u=v$ 이면 (ii). $u<v$ 이면 (iii)에서 $\deg P_{u,v}\le\frac12(\ell(u,v)-1)\le\frac12$ 이므로 $\deg P_{u,v}\le 0$, 즉 $P_{u,v}$ 는 상수이다.
+Prop 5.1.5에서 $P_{u,v}(0)=1$ 이므로 $P_{u,v}=1$. \qed
+
+\srcs
+노트 p.96 (Thm 5.1.4 (ii),(iii), Prop 5.1.5와 그 증명).
+
+\subprob{(b)}
+
+\cond
+$u<v$, $\ell(u,v)=3$, $k:=a(u,v)$ (atom의 수). 노트 p.58 Cor 2.7.8: $[u,v]$ 는 어떤 $k\ge2$ 에 대해 $k$-crown이고,
+2-crown은 $k=2$ 인 경우이다. 목표: $k=2$ 이면 $P_{u,v}=1$, $k\ge3$ 이면 $P_{u,v}=1+(k-3)q$.
+
+\idea
+(1) Thm 5.1.1로 $R_{u,v}=(q-1)^3+b\,q(q-1)$, $b=[u^{-1}v\in T]$ 를 구하고,
+(2) Thm 5.1.4 (iv)의 계수를 비교하여 $P_{u,v}=1+(k+b-3)q$ 를 얻는다.
+(3) 남는 것은 ``$k=2\iff b=1$''이다. $v$ 의 descent 중 $u$ 의 descent가 아닌 것이 있으면 Prop 5.1.8이 이를 준다.
+
+\sol
+\textbf{1단계: $R_{u,v}$.} $b(u,v):=1$ ($u^{-1}v\in T$), $:=0$ (그 외)로 두고
+\begin{equation}\label{e10:R3}
+\ell(u,v)=3,\ u\le v\ \Longrightarrow\ R_{u,v}=(q-1)^3+b(u,v)\,q(q-1)
+\end{equation}
+을 $\ell(v)$ 에 대한 귀납으로 보인다. 먼저
+(L1) $\ell(x,y)=1$ 이면 $x\le y\iff x^{-1}y\in T$: Def 2.1.1 (노트 p.27, 책 p.27 (PDF 37))에서 $x\le y$ 는 Bruhat graph의 경로 $x\to\cdots\to y$ 의 존재이고, 각 변은 길이를 늘리므로 길이 차 1이면 경로는 변 하나, 즉 $x^{-1}y\in T$.
+
+$s\in\Dr(v)$ 를 잡는다. $T$ 는 켤레에 닫혀 있으므로 $(us)^{-1}(vs)=s(u^{-1}v)s\in T\iff u^{-1}v\in T$, 즉 $b(us,vs)=b(u,v)$.
+\begin{itemize}
+\item $s\in\Dr(u)$: Thm 5.1.1에서 $R_{u,v}=R_{us,vs}$, (L2)로 $us\le vs$, $\ell(us,vs)=3$, $\ell(vs)<\ell(v)$. 귀납가정과 $b(us,vs)=b(u,v)$ 에서 \eqref{e10:R3}.
+\item $s\notin\Dr(u)$: Lifting으로 $u\le vs$ ($\ell(u,vs)=2$)이므로 E09에서 $R_{u,vs}=(q-1)^2$.
+  $\ell(us,vs)=1$ 이므로 (L1), E09, Thm 5.1.1 (i)에서 $R_{us,vs}=(q-1)\,[\,us\le vs\,]=(q-1)\,b(us,vs)=(q-1)\,b(u,v)$. 따라서
+  $R_{u,v}=q(q-1)b(u,v)+(q-1)^3$.
+\end{itemize}
+
+\textbf{2단계: 계수 비교.} (iii)과 Prop 5.1.5에서 $P_{u,v}=1+cq$ 꼴이다.
+$[u,v]$ 의 원소는 길이 $\ell(u),\ldots,\ell(u)+3$ 에 있다(노트 p.38 Chain Property: $[u,v]$ 는 길이를 rank로 하는 graded poset).
+atom $a$ ($k$ 개)는 $\ell(a,v)=2$, coatom $z$ ($k'$ 개라 하자)는 $\ell(u,z)=2$ 이므로 E09, (a)에서
+$R_{u,a}=q-1$, $P_{a,v}=1$, $R_{u,z}=(q-1)^2$, $P_{z,v}=1$. Thm 5.1.4 (iv)는
+\[
+\begin{aligned}
+q^3+cq^2 &= (1+cq)+k(q-1)+k'(q-1)^2+(q-1)^3+b\,q(q-1)\\
+         &= q^3+(k'-3+b)\,q^2+(c+k-2k'+3-b)\,q+(k'-k).
+\end{aligned}
+\]
+상수항에서 $k'=k$, $q^2$ 계수에서 $c=k-3+b$ ($q$ 계수는 이와 일치). 따라서
+\begin{equation}\label{e10:P3}
+P_{u,v}=1+(k+b-3)\,q,\qquad b=b(u,v).
+\end{equation}
+그러므로 주장은 ``$k=2$ 이면 $b=1$, $k\ge3$ 이면 $b=0$'', 즉 $\;[u,v]$ 가 2-crown $\iff u^{-1}v\in T\;$ 와 동치이다.
+
+\textbf{3단계 (경우 B): 어떤 $s\in\Dr(v)\setminus\Dr(u)$ 가 있을 때.}
+노트 p.98 Prop 5.1.8: $s\in\Dr(v)\Rightarrow P_{u,v}=P_{us,v}$. Lifting으로 $us\le v$, $\ell(us,v)=2$ 이므로 (a)에서 $P_{us,v}=1$.
+따라서 $P_{u,v}=1$, \eqref{e10:P3}에서 $k+b=3$. $b\in\{0,1\}$ 이므로 $(k,b)=(2,1)$ 또는 $(3,0)$:
+$k=2$ 이면 $P_{u,v}=1$, $k=3$ 이면 $P_{u,v}=1=1+(3-3)q$. 두 경우 모두 주장과 일치한다.
+
+\textbf{4단계 (경우 B$'$): 어떤 $s\in\Dl(v)\setminus\Dl(u)$ 가 있을 때.}
+E11(a)에서 $R_{x,y}=R_{x^{-1},y^{-1}}$ 이다. $P'_{x,y}:=P_{x^{-1},y^{-1}}$ 로 두면 Cor 2.2.5 ($x\le y\iff x^{-1}\le y^{-1}$)와 $\ell(x^{-1})=\ell(x)$ 에 의해
+(i)--(iii)이 성립하고, (iv)는 $a\mapsto a^{-1}$ 가 $[x,y]\to[x^{-1},y^{-1}]$ 의 전단사임을 써서
+$q^{\ell(x,y)}P'_{x,y}(q^{-1})=\sum_{a\in[x,y]}R_{x^{-1},a^{-1}}P_{a^{-1},y^{-1}}=\sum_{a\in[x,y]}R_{x,a}P'_{a,y}$.
+Thm 5.1.4의 유일성(P05)에서 $P_{u,v}=P_{u^{-1},v^{-1}}$.
+$x\mapsto x^{-1}$ 는 순서동형 $[u,v]\cong[u^{-1},v^{-1}]$ 이므로 atom 수와 2-crown 여부가 같고, $s\in\Dr(v^{-1})\setminus\Dr(u^{-1})$ 이므로 $(u^{-1},v^{-1})$ 에 3단계를 적용하면 된다.
+
+\textbf{5단계 (경우 C): $\Dr(v)\subseteq\Dr(u)$ 이고 $\Dl(v)\subseteq\Dl(u)$ 일 때.}
+이 경우에도 \eqref{e10:P3}은 성립하므로, 남은 것은 동치
+\[
+[u,v]\text{ 가 2-crown}\iff u\to v\ \text{가 Bruhat graph의 변}\ (u^{-1}v\in T)
+\]
+이다. 이것은 책 Exercise 2.30 (책 p.60, PDF 70)의 내용인데, 책은 증명을 주지 않고 책 p.64 (PDF 74)의 Notes에서
+``Exercise 30 follows from a more general result of Dyer''라고만 적는다. 노트에서도 이 사실을 확인하지 못했다
+(노트 p.59의 Ch.2 연습문제 목록에 Ex 2.30은 없다).
+\needcheck{경우 C에서 ``2-crown $\iff u^{-1}v\in T$''의 증명 --- 책 p.60 (PDF 70) Exercise 2.30, 책 p.64 (PDF 74) Notes ``a more general result of Dyer [206]''. 노트·책 모두에 증명 없음}
+
+경우 C는 실제로 일어난다: 예컨대 C02의 $[1324,3412]\subseteq S_4$ 는 $\Dl=\Dr=\{s_2\}$ 가 양 끝에서 같다.
+개별 구간에서는 $b$ 를 직접 계산하면 \eqref{e10:P3}로 $P_{u,v}$ 가 완전히 정해진다(C02에서 $b=0$, $k=4$, $P=1+q$).
+(참고, 증명 아님: $A_3,A_4,B_3,B_4,D_4,H_3$ 의 길이 3 구간 전체를 컴퓨터로 전수 확인한 결과 ``$k=2\iff b=1$''이 모두 성립했다.)
+
+\textbf{결론.} 경우 B, B$'$에서는 주장이 완전히 증명되었고, 경우 C에서는 주장이 책 Ex 2.30과 동치임을 보였다(Ex 2.30 미증명). \qed\ (부분)
+
+\srcs
+노트 p.96 (Thm 5.1.1, 5.1.4, Prop 5.1.5), 노트 p.98 (Prop 5.1.8), 노트 p.58 (Cor 2.7.8 $k$-crown), 노트 p.57 (Lemma 2.7.3),
+노트 p.27 (Def 2.1.1), 노트 p.38 (Chain Property, Lifting), E09, E11(a), P05.
+\needcheck{책 Ex 2.30 (책 p.60, PDF 70) --- 경우 C}.
+
+% =====================================================================
+\prob{E11}{BB Exercise 5.10(a),(b) (책 p.163)}
+
+\stmt{(a) Prove that $R_{u,v}(q)=R_{u^{-1},v^{-1}}(q)$.
+(b) Show, using Theorem 5.1.1, that if $W$ is finite and $w_0$ is its longest element, then
+$R_{u,v}(q)=R_{w_0v,w_0u}(q)=R_{vw_0,uw_0}(q)$ for all $u,v\in W$.}
+
+\subprob{(a)}
+
+\cond
+$u,v\in W$. 목표 $R_{u,v}=R_{u^{-1},v^{-1}}$. 노트에는 R-다항식의 두 정의가 있다:
+\begin{itemize}
+\item 노트 p.76 (Humphreys \S7.4): Hecke algebra $\mathcal H_q(W)=\langle T_s\ (s\in S)\mid (T_s-q)(T_s+1)=0,\ \text{braid relations}\rangle_{\Z[q,q^{-1}]}$ (노트 p.74)에서
+  \[
+  (T_{w^{-1}})^{-1}=\varepsilon_w q_w^{-1}\sum_{x\le w}\varepsilon_x R^{H}_{x,w}(q)\,T_x,\qquad \varepsilon_w=(-1)^{\ell(w)},\ q_w=q^{\ell(w)} .
+  \]
+  이렇게 정한 것을 $R^H$ 라 쓰자. 노트 p.80: $sw<w$ 인 $s$ 에 대해 (A) $x<w$, $sx<x\Rightarrow R^H_{x,w}=R^H_{sx,sw}$;
+  (B) $x<w$, $x<sx\Rightarrow R^H_{x,w}=(q-1)R^H_{x,sw}+qR^H_{sx,sw}$. 또 $R^H_{w,w}=1$, $x\not\le w\Rightarrow R^H_{x,w}=0$.
+\item 노트 p.96 Thm 5.1.1 (Def): 오른쪽 점화식으로 정한 $R_{u,v}$ (BB의 정의).
+\end{itemize}
+
+\idea
+(1) Hecke algebra의 반자기동형 $\iota(T_s)=T_s$ 는 $\iota(T_w)=T_{w^{-1}}$ 이므로 $R^H_{x,w}=R^H_{x^{-1},w^{-1}}$.
+(2) 왼쪽 점화식 (A),(B)를 역원으로 옮기면 Thm 5.1.1의 오른쪽 점화식이 되므로 유일성에서 $R_{u,v}=R^H_{u^{-1},v^{-1}}$.
+
+\sol
+\textbf{1단계: 반자기동형 $\iota$.} $\mathcal H_q(W)$ 는 생성원과 관계식으로 주어지므로, $T_s\mapsto T_s$ 로 정한 $\mathcal H_q(W)\to\mathcal H_q(W)^{\mathrm{op}}$ 가
+대수 준동형이 되려면 관계식이 $\mathcal H^{\mathrm{op}}$ 에서도 성립하면 된다.
+이차 관계식 $(T_s-q)(T_s+1)=0$ 은 생성원 하나뿐이므로 그대로 성립한다.
+braid 관계식 $T_sT_tT_s\cdots=T_tT_sT_t\cdots$ (양변 $m(s,t)$ 개)를 뒤집으면 $m$ 이 홀수일 때 양변이 각각 자기 자신으로, 짝수일 때 양변이 서로 바뀌므로 관계식 집합이 보존된다.
+따라서 $\Z[q,q^{-1}]$-선형 반준동형 $\iota$ 가 존재하고, $\iota^2$ 는 생성원을 고정하므로 $\iota^2=\mathrm{id}$.
+$w=s_1\cdots s_k$ 가 reduced이면 $w^{-1}=s_k\cdots s_1$ 도 reduced이므로
+\[
+\iota(T_w)=\iota(T_{s_1}\cdots T_{s_k})=T_{s_k}\cdots T_{s_1}=T_{w^{-1}} .
+\]
+
+\textbf{2단계: $R^H_{x,w}=R^H_{x^{-1},w^{-1}}$.} 반자기동형은 역원을 보존하므로($\iota(a^{-1})=\iota(a)^{-1}$) 노트 p.76의 식에 $\iota$ 를 적용하면
+\[
+(T_w)^{-1}=\varepsilon_w q_w^{-1}\sum_{x\le w}\varepsilon_x R^H_{x,w}\,T_{x^{-1}} .
+\]
+한편 같은 식을 $w^{-1}$ 에 쓰면 $(T_w)^{-1}=\varepsilon_{w}q_{w}^{-1}\sum_{y\le w^{-1}}\varepsilon_y R^H_{y,w^{-1}}T_y$ ($\varepsilon,q_w$ 는 $w\mapsto w^{-1}$ 에서 불변).
+$y=x^{-1}$ 로 바꾸면 ($x\le w\iff x^{-1}\le w^{-1}$, Cor 2.2.5) $\{T_x\}$ 가 기저(노트 p.74 Iwahori--Matsumoto basis thm)이므로 계수를 비교하여
+$R^H_{x,w}=R^H_{x^{-1},w^{-1}}$ ($x\le w$). $x\not\le w$ 이면 양변 모두 0.
+
+\textbf{3단계: $R_{u,v}=R^H_{u^{-1},v^{-1}}$.} $Q_{u,v}:=R^H_{u^{-1},v^{-1}}$ 가 Thm 5.1.1 (i)--(iii)을 만족함을 보인다.
+(i),(ii)는 Cor 2.2.5와 $R^H$ 의 성질에서 바로 나온다. (iii): $s\in\Dr(v)$ 이면 $sv^{-1}<v^{-1}$ 이다.
+\begin{itemize}
+\item $u\le v$, $s\in\Dr(u)$ ($su^{-1}<u^{-1}$): $u<v$ 이면 (A)를 $x=u^{-1}$, $w=v^{-1}$ 에 적용하여 $Q_{u,v}=R^H_{su^{-1},sv^{-1}}=Q_{us,vs}$. $u=v$ 이면 양변이 1.
+\item $u\le v$, $s\notin\Dr(u)$ ($u^{-1}<su^{-1}$, 이때 $u\ne v$): (B)에서 $Q_{u,v}=(q-1)Q_{u,vs}+qQ_{us,vs}$.
+\item $u\not\le v$: 좌변은 0. $s\in\Dr(u)$ 이면 $us\not\le vs$ 이다($us\le vs$ 이고 $s\notin\Dr(us)\cup\Dr(vs)$ 이면 $us<vs<v$ 에 오른쪽 Lifting을 써서 $u\le v$ 가 되어 모순; $us=vs$ 이면 $u=v$). $s\notin\Dr(u)$ 이면 $u\not\le vs$ ($vs<v$)이고, $us\le vs$ 이면 $u<us\le vs<v$ 가 되어 모순. 따라서 우변도 0.
+\end{itemize}
+Thm 5.1.1의 유일성에서 $Q=R$, 즉 $R_{u,v}=R^H_{u^{-1},v^{-1}}$.
+
+\textbf{4단계: 결론.} 2,3단계에서
+\[
+R_{u,v}=R^H_{u^{-1},v^{-1}}\overset{\text{2단계}}{=}R^H_{u,v}=R^H_{(u^{-1})^{-1},(v^{-1})^{-1}}\overset{\text{3단계}}{=}R_{u^{-1},v^{-1}} .
+\]
+(부산물: $R^H=R$, 즉 노트의 두 정의가 일치한다. 노트 p.126에서는 $T_{w^{-1}}^{-1}=T_{(ws)^{-1}}^{-1}T_s^{-1}$ 로부터 $R^H$ 가 오른쪽 점화식을 만족함을 직접 유도하는데, 이것으로 3단계를 대신해도 된다.) \qed
+
+\srcs
+노트 p.74 (Hecke algebra의 표시, Iwahori--Matsumoto 기저 정리), 노트 p.75 ($T_sT_w$ 곱셈), 노트 p.76 ($(T_{w^{-1}})^{-1}$ 전개와 $R^H$),
+노트 p.80 (점화식 (A),(A$'$),(B)), 노트 p.96 (Thm 5.1.1), 노트 p.37 (Cor 2.2.5), 노트 p.38 (Lifting).
+반자기동형 $\iota$ 는 노트의 표시에서 직접 구성했다.
+
+\subprob{(b)}
+
+\cond
+$W$ 유한, $w_0$ 최장원. 목표 $R_{u,v}=R_{w_0v,w_0u}=R_{vw_0,uw_0}$ (모든 $u,v$). Thm 5.1.1의 유일성을 사용한다.
+
+\idea
+$R'_{u,v}:=R_{vw_0,uw_0}$ 와 $R''_{u,v}:=R_{w_0uw_0,w_0vw_0}$ 가 Thm 5.1.1의 조건을 만족함을 보인다.
+핵심 단계는 $s\in\Dr(y)\setminus\Dr(x)$ 일 때 $R_{x,ys}=R_{xs,y}$ 이다.
+
+\sol
+\textbf{준비.} 노트 p.41--42: $\ell(ww_0)=\ell(w_0w)=\ell(w_0)-\ell(w)$ (Prop 2.3.2 (ii), Cor 2.3.3), $w\mapsto ww_0$ 는 Bruhat order의 반자기동형, $w\mapsto w_0ww_0$ 는 자기동형 (Prop 2.3.4).
+노트 p.64 Fact: $w_0Sw_0=S$. (직접: $\ell(w_0sw_0)=\ell(w_0)-\ell(sw_0)=\ell(w_0)-(\ell(w_0)-1)=1$ 이므로 $w_0sw_0\in S$.)
+$s'=w_0sw_0$ 로 쓰면 $zsw_0=zw_0\,s'$ 이고
+\begin{equation}\label{e11:desc}
+s\in\Dr(z)\iff \ell(zs)<\ell(z)\iff\ell(zsw_0)>\ell(zw_0)\iff s'\notin\Dr(zw_0).
+\end{equation}
+
+\textbf{핵심 보조정리.} $s\in\Dr(y)$, $s\notin\Dr(x)$ 이면 $R_{x,ys}=R_{xs,y}$.
+(증명: $s\in\Dr(xs)\cap\Dr(y)$ 이므로 Thm 5.1.1 (iii) 첫 경우를 쌍 $(xs,y)$ 에 적용하면 $R_{xs,y}=R_{xss,ys}=R_{x,ys}$.)
+
+\textbf{1단계: $R_{u,v}=R_{vw_0,uw_0}$.} $R'_{u,v}:=R_{vw_0,uw_0}$. (i): $u\not\le v\iff vw_0\not\le uw_0$ (반자기동형)이므로 $R'_{u,v}=0$. (ii): $R'_{u,u}=1$.
+(iii): $s\in\Dr(v)$ 라 하고 $x=vw_0$, $y=uw_0$ 로 두면 \eqref{e11:desc}에서 $s'\notin\Dr(x)$. 또 $vsw_0=xs'$, $usw_0=ys'$.
+\begin{itemize}
+\item $s\in\Dr(u)$: $s'\notin\Dr(y)$. 쌍 $(xs',ys')$ 에서 $s'\in\Dr(ys')\cap\Dr(xs')$ 이므로 Thm 5.1.1에서
+  $R_{xs',ys'}=R_{x,y}$, 즉 $R'_{us,vs}=R_{vsw_0,usw_0}=R_{xs',ys'}=R_{x,y}=R'_{u,v}$.
+\item $s\notin\Dr(u)$: $s'\in\Dr(y)$, $s'\notin\Dr(x)$. Thm 5.1.1을 $(x,y)$ 에 적용하고 핵심 보조정리를 쓰면
+  \[
+  R_{x,y}=qR_{xs',ys'}+(q-1)R_{x,ys'}=qR_{xs',ys'}+(q-1)R_{xs',y}.
+  \]
+  여기서 $R_{xs',ys'}=R_{vsw_0,usw_0}=R'_{us,vs}$, $R_{xs',y}=R_{vsw_0,uw_0}=R'_{u,vs}$ 이므로
+  $R'_{u,v}=qR'_{us,vs}+(q-1)R'_{u,vs}$.
+\end{itemize}
+유일성에서 $R'=R$.
+
+\textbf{2단계: $R_{u,v}=R_{w_0uw_0,w_0vw_0}$.} $\varphi(z)=w_0zw_0$ 는 $S$ 를 $S$ 로 보내는 군 자기동형이므로 길이와 Bruhat order를 보존하고
+$s\in\Dr(z)\iff\varphi(s)\in\Dr(\varphi(z))$. $R''_{u,v}:=R_{\varphi(u),\varphi(v)}$ 는 (i),(ii)를 만족하고, $s\in\Dr(v)$ 이면 $\varphi(s)\in\Dr(\varphi(v))$ 에 대한
+Thm 5.1.1 (iii)이 $\varphi(u)\varphi(s)=\varphi(us)$ 등에 의해 그대로 $R''$ 의 (iii)이 된다. 유일성에서 $R''=R$.
+
+\textbf{3단계: 결론.} $a=\varphi(u)$, $b=\varphi(v)$ 에 1단계를 적용하면
+\[
+R_{u,v}\overset{\text{2단계}}{=}R_{a,b}\overset{\text{1단계}}{=}R_{bw_0,aw_0}=R_{w_0vw_0w_0,\;w_0uw_0w_0}=R_{w_0v,w_0u}.
+\]
+1단계와 합쳐 $R_{u,v}=R_{w_0v,w_0u}=R_{vw_0,uw_0}$. \qed
+
+\srcs
+노트 p.96 (Thm 5.1.1과 유일성), 노트 p.41 (Prop 2.3.2), 노트 p.42 (Cor 2.3.3, Prop 2.3.4), 노트 p.64 (Fact $w_0Sw_0=S$).
+
+% =====================================================================
+\prob{E12}{BB Exercise 5.19 (책 p.164)}
+
+\stmt{Let $(W,S)$ be a Coxeter system of rank $n$, $S=\{s_1,\ldots,s_n\}$, and $\sigma\in S_n$. Show that there exists a reflection order $<$ on $T$ such that
+$s_{\sigma(1)}<s_{\sigma(2)}<\cdots<s_{\sigma(n)}$.}
+
+\cond
+노트 p.101--103: 근계 $\Phi=\{w(\alpha_s)\}$, 양의 근 $\Phi^+$, 전단사 $\Phi^+\to T$, $\gamma\mapsto t_\gamma$ ($t_{\alpha_s}=s$).
+전순서 $<$ on $\Phi^+$ 가 reflection ordering이란: $\alpha,\beta\in\Phi^+$, $\lambda,\mu>0$, $\lambda\alpha+\mu\beta\in\Phi^+$ 이면
+$\alpha<\lambda\alpha+\mu\beta<\beta$ 또는 $\beta<\lambda\alpha+\mu\beta<\alpha$. $T$ 위의 순서는 위 전단사로 옮긴 것.
+목표: $\alpha_{s_{\sigma(1)}}<\cdots<\alpha_{s_{\sigma(n)}}$ 인 reflection ordering의 존재.
+
+\idea
+Prop 5.2.1의 사전식 구성은 $S$ 의 \emph{임의의} 번호 매김에 대해 reflection ordering을 주고, 그 순서에서 단순근은 번호의 역순으로 놓인다.
+따라서 번호를 $\sigma$ 를 뒤집은 순서로 매긴다.
+
+\sol
+\textbf{1단계: 구성 (노트 p.103, Prop 5.2.1의 증명).} $S$ 의 번호 매김 $S=\{r_1,\ldots,r_n\}$ 을 하나 고정하고
+$U=\{\sum_i c_i\alpha_{r_i}:\sum_i c_i=1\}$ 로 둔다. $\alpha\in\Phi^+$ 는 계수가 모두 $\ge0$ 이고 $0$ 이 아니므로 $\lambda_\alpha\alpha\in U$ 인 $\lambda_\alpha>0$ 가 유일하다.
+$\alpha<\beta$ 를 $\lambda_\alpha\alpha<_{\mathrm{lex}}\lambda_\beta\beta$ (계수열 $(c_1,\ldots,c_n)$ 의 사전식 비교)로 정한다.
+\begin{itemize}
+\item 전순서: $\lambda_\alpha\alpha=\lambda_\beta\beta$ 이면 $\beta=c\alpha$ ($c>0$)이고, 노트 p.101에서 근의 실수배인 근은 $\pm\alpha$ 뿐이므로 $\beta=\alpha$.
+\item reflection ordering: $\alpha<\beta$, $a,b>0$, $\gamma=a\alpha+b\beta\in\Phi^+$ 이면
+  $\lambda_\gamma\gamma=c(\lambda_\alpha\alpha)+(1-c)(\lambda_\beta\beta)$, $c=\lambda_\gamma a/\lambda_\alpha\in(0,1)$ (좌표합 비교).
+  $p<_{\mathrm{lex}}r$ 이면 처음 다른 좌표 $i$ 에서 $p_i<r_i$ 이고 그 앞 좌표는 같으므로 $p<_{\mathrm{lex}}cp+(1-c)r<_{\mathrm{lex}}r$. 따라서 $\alpha<\gamma<\beta$.
+\end{itemize}
+
+\textbf{2단계: 단순근의 순서.} $\lambda_{\alpha_{r_i}}=1$ 이고 $\alpha_{r_i}$ 의 계수열은 $i$ 번째 표준단위벡터 $e_i$ 이다.
+$i<j$ 이면 $e_i$ 와 $e_j$ 는 $i$ 번째 좌표에서 처음 다르고 $1>0$ 이므로 $e_j<_{\mathrm{lex}}e_i$. 즉
+\[
+\alpha_{r_n}<\alpha_{r_{n-1}}<\cdots<\alpha_{r_1}.
+\]
+
+\textbf{3단계: 번호 선택.} $r_m:=s_{\sigma(n+1-m)}$ $(1\le m\le n)$ 로 번호를 매기면 ($\sigma$ 가 전단사이므로 $S$ 의 번호 매김이다)
+$r_n=s_{\sigma(1)},\ r_{n-1}=s_{\sigma(2)},\ \ldots,\ r_1=s_{\sigma(n)}$ 이므로 2단계에서
+\[
+\alpha_{s_{\sigma(1)}}<\alpha_{s_{\sigma(2)}}<\cdots<\alpha_{s_{\sigma(n)}} .
+\]
+$\Phi^+\to T$ 로 옮기면 ($t_{\alpha_s}=s$) $s_{\sigma(1)}<s_{\sigma(2)}<\cdots<s_{\sigma(n)}$ 인 reflection order를 얻는다. \qed
+
+\srcs
+노트 p.101 (Def 4.4.1, $\Phi^+$, 근의 배수는 $\pm$), 노트 p.102 ($\Phi^+\to T$ 전단사, $t_{\alpha_s}=s$), 노트 p.103 (reflection ordering의 정의, Prop 5.2.1과 증명) $=$ 책 p.137 (PDF 147).
+
+% =====================================================================
+\prob{E13}{BB Exercise 6.2 (책 p.198)}
+
+\stmt{Prove statements (6.8) and (6.9).}
+
+\textbf{문장 확인 (책 p.182, PDF 192).} ``It is easy to see that $\{e\}$ and $\{w_0\}$ are left (and right) cells and that they give the trivial representation
+$\KL_{\{e\}}=1$ (6.8) and the alternating representation $\KL_{\{w_0\}}=\varepsilon$ (6.9), defined by $\varepsilon(w)=(-1)^{\ell(w)}$.''
+노트 p.135에도 ``$\KL_{\{e\}}=1$, $\KL_{\{w_0\}}=\varepsilon$ ($\varepsilon_w=\varepsilon(w)=(-1)^{\ell(w)}$)''가 증명 없이 적혀 있다.
+
+\textbf{공통 준비 (노트 p.129, p.130, p.134--135).} \S6.3의 가정: $q^{1/2}=1$, $(W,S)$ 유한.
+\begin{itemize}
+\item Def 6.2.3 (colored KL graph $\widetilde\Gamma$): $x\xrightarrow[s]{\ \mub\ }y$ 는
+  (i) $x\ne y$, $\{x,y\}\in E$, $s\in\Dl(x)\setminus\Dl(y)$, $\mub=\mub(x,y)$; 또는
+  (ii) $x=y$ (loop), $\mub=1$ ($s\notin\Dl(x)$), $\mub=-1$ ($s\in\Dl(x)$).
+\item Def 6.2.5: $x\le_L y\iff\widetilde\Gamma$ 에 $x$ 에서 $y$ 로 가는 directed path가 있다. left cell은 $\sim_L$ 의 동치류.
+\item Lemma 6.3.1: $w=s_1\cdots s_k$ 이면 $a_{x,y}(w)=\sum\mub(x_0,x_1)\cdots\mub(x_{k-1},x_k)$, 합은 $\widetilde\Gamma$ 의 경로
+  $x=x_0\xrightarrow[s_1]{}x_1\xrightarrow[s_2]{}\cdots\xrightarrow[s_k]{}x_k=y$ 전체. Def 6.3.3: $\KL_C(w)=(a_{x,y}(w))_{x,y\in C}$.
+\end{itemize}
+
+\subprob{\texorpdfstring{(6.8) \ $\{e\}$ 는 left cell이고 $\KL_{\{e\}}=1$}{(6.8) {e}는 left cell이고 KL{e}=1}}
+
+\cond
+목표: (1) $e$ 의 left cell이 $\{e\}$; (2) 모든 $w$ 에 대해 $\KL_{\{e\}}(w)=1$ (trivial representation).
+
+\idea
+$\Dl(e)=\varnothing$ 이므로 $e$ 에서 나가는 화살표는 loop뿐이고, 그 loop의 가중치는 모두 $+1$ 이다.
+
+\sol
+$\ell(se)=1>0$ 이므로 $\Dl(e)=\varnothing$. Def 6.2.3 (i)의 화살표 $e\to y$ ($y\ne e$)는 $s\in\Dl(e)\setminus\Dl(y)$ 를 요구하므로 존재하지 않는다.
+따라서 $e$ 에서 출발하는 directed path는 loop만 따라가며 $e$ 에 머문다.
+
+(1) $e\le_L y$ 이면 $y=e$. 그러므로 $e$ 의 left cell $\{y: e\le_L y,\ y\le_L e\}$ 는 $\{e\}$ 이다.
+
+(2) $w=s_1\cdots s_k$ 로 쓰면 Lemma 6.3.1에서 $\KL_{\{e\}}(w)=a_{e,e}(w)$ 는 경로 $e\xrightarrow[s_1]{}e\xrightarrow[s_2]{}\cdots\xrightarrow[s_k]{}e$ (loop $k$ 개) 하나에 대한 합이고,
+각 loop의 가중치는 $s_j\notin\Dl(e)$ 이므로 $+1$ 이다. 따라서 $\KL_{\{e\}}(w)=1$ (모든 $w$), 즉 trivial representation이다. \qed
+
+\srcs
+노트 p.129 (Def 6.2.3), p.130 (Def 6.2.5), p.134 (Lemma 6.3.1), p.135 (Def 6.3.3, (6.8)의 진술).
+
+\subprob{\texorpdfstring{(6.9) \ $\{w_0\}$ 는 left cell이고 $\KL_{\{w_0\}}=\varepsilon$}{(6.9) {w0}는 left cell이고 KL{w0}=ε}}
+
+\cond
+목표: (1) $w_0$ 의 left cell이 $\{w_0\}$; (2) $\KL_{\{w_0\}}(w)=\varepsilon(w)=(-1)^{\ell(w)}$.
+
+\idea
+$\Dl(w_0)=S$ 이므로 $w_0$ 로 들어오는 화살표는 loop뿐이고, 그 loop의 가중치는 모두 $-1$ 이다.
+
+\sol
+노트 p.41 Prop 2.3.2 (ii) ($\ell(ww_0)=\ell(w_0)-\ell(w)$)를 $w=s$ 에 쓰면 $\ell(sw_0)=\ell(w_0)-1$ 이므로 $\Dl(w_0)=S$.
+Def 6.2.3 (i)의 화살표 $x\to w_0$ ($x\ne w_0$)는 $s\in\Dl(x)\setminus\Dl(w_0)=\Dl(x)\setminus S=\varnothing$ 을 요구하므로 존재하지 않는다.
+따라서 $w_0$ 에서 끝나는 directed path는 loop만으로 이루어진다.
+
+(1) $y\le_L w_0$ 이면 $y=w_0$. 그러므로 $w_0$ 의 left cell은 $\{w_0\}$.
+
+(2) $w=s_1\cdots s_k$ 로 쓰면 $a_{w_0,w_0}(w)$ 는 loop $k$ 개로 된 경로 하나에 대한 합이고, 각 가중치는 $s_j\in\Dl(w_0)$ 이므로 $-1$ 이다.
+따라서 $\KL_{\{w_0\}}(w)=(-1)^k$. 노트 p.12 Lemma 1.4.1, Prop 1.4.2 (1)에 의해 $\varepsilon$ 은 $\varepsilon(s)=-1$ 인 준동형이므로 $(-1)^k=\varepsilon(s_1)\cdots\varepsilon(s_k)=\varepsilon(w)=(-1)^{\ell(w)}$. \qed
+
+\emph{참고.} 오른쪽 colored graph와 $\Dr$ 로 같은 논증을 하면 $\{e\},\{w_0\}$ 가 right cell이기도 함을 얻는다(책의 ``(and right)'').
+
+\srcs
+노트 p.41 (Prop 2.3.2), p.12 (Lemma 1.4.1, Prop 1.4.2), p.129--130, p.134--135.
+
+% =====================================================================
+\prob{E14}{BB Exercise 6.6 (책 p.198)}
+
+\stmt{Show that every left cell in $S_n$ contains a unique involution.}
+
+\cond
+$W=S_n$. 목표: 각 left cell $C$ 에 $x=x^{-1}$ 인 원소가 정확히 하나.
+
+\idea
+left cell은 recording tableau $Q$ 가 고정된 집합이고, $x^{-1}\leftrightarrow(Q,P)$ 이므로 involution $\iff P=Q$.
+
+\sol
+\textbf{사용하는 사실.}
+\begin{itemize}
+\item Fact A3.3.1 (노트 p.141): RS $x\mapsto(P(x),Q(x))$ 는 $S_n$ 과 $\bigcup_{\lambda\vdash n}\mathrm{SYT}_\lambda^2$ (같은 모양의 표준 tableau 쌍) 사이의 전단사.
+\item Thm 6.5.1: 각 left cell $C$ 에 대해 어떤 tableau $T$ 가 있어 $C=\{x\in S_n:Q(x)=T\}$.
+  \booksup{노트에서 확인 못함 --- 책 p.189 (PDF 199) Thm 6.5.1}
+\item Fact A3.9.1: $x\leftrightarrow(P,Q)$ 이면 $x^{-1}\leftrightarrow(Q,P)$.
+  \booksup{노트에서 확인 못함 --- 책 p.317 (PDF 327) Fact A3.9.1}
+\end{itemize}
+left cell $C$ 를 잡고 Thm 6.5.1의 $T$ ($\lambda=$ 모양)를 택한다. RS 전단사에 의해 $C=\{\mathrm{RS}^{-1}(P,T): P\in\mathrm{SYT}_\lambda\}$.
+
+$x\in C$, $x\leftrightarrow(P,T)$ 라 하자. Fact A3.9.1에서 $x^{-1}\leftrightarrow(T,P)$ 이고, RS가 전단사이므로
+\[
+x=x^{-1}\iff (P,T)=(T,P)\iff P=T .
+\]
+\begin{itemize}
+\item 존재: $(T,T)$ 는 같은 모양의 쌍이므로 $x_C:=\mathrm{RS}^{-1}(T,T)$ 가 있고, $Q(x_C)=T$ 이므로 $x_C\in C$, $P(x_C)=Q(x_C)$ 이므로 involution.
+\item 유일성: $x\in C$ 가 involution이면 $P(x)=T$, $Q(x)=T$ 이므로 RS의 단사성에서 $x=x_C$.
+\end{itemize}
+\qed
+
+\srcs
+노트 p.140--141 (\S A3.3 RS, Fact A3.3.1).
+\booksup{노트에서 확인 못함: Thm 6.5.1 (책 p.189, PDF 199), Fact A3.9.1 (책 p.317, PDF 327)}.
+노트는 \S6.3 (Thm 6.3.8, p.138)까지와 Appendix A3.4 (p.141)까지 있고 \S6.4--6.6과 A3.6 이후는 없다.
+
+% =====================================================================
+\prob{P01}{Deriving Deletion from Exchange (BB Prop 1.4.7)}
+
+\stmt{Use the Exchange Property to prove that every nonreduced word admits a deletion of two letters without changing its product.
+Thus, if $w=s_1\cdots s_k$ and $\ell(w)<k$, prove that $w=s_1\cdots\del{s_i}\cdots\del{s_j}\cdots s_k$ for some $i<j$.}
+
+\cond
+$w=s_1\cdots s_k$, $\ell(w)<k$. 사용 가능: Exchange Property (노트 p.19: $w=s_1\cdots s_k$ reduced, $s\in S$, $\ell(sw)\le\ell(w)$ 이면 $sw=s_1\cdots\del{s_i}\cdots s_k$; Thm 1.4.3의 $t=s$ 인 경우).
+목표: 어떤 $i<j$ 에 대해 $w=s_1\cdots\del{s_i}\cdots\del{s_j}\cdots s_k$.
+
+\idea
+reduced가 아닌 꼬리 $s_i\cdots s_k$ 중 가장 짧은 것을 고르면 $s_{i+1}\cdots s_k$ 는 reduced이고 $s_i$ 를 앞에 붙여 길이가 줄어든다.
+여기에 Exchange를 쓰면 $s_i$ 와 뒤의 한 글자 $s_j$ 가 함께 사라진다. (노트 p.17의 증명)
+
+\sol
+\textbf{1단계: $i$ 의 선택.} 집합 $\{i\in[k]: s_i s_{i+1}\cdots s_k$ 가 reduced가 아님$\}$ 은 $i=1$ 을 포함하므로(가정 $\ell(w)<k$) 공집합이 아니다.
+그 최댓값을 $i$ 라 하자. 한 글자 단어 $s_k$ 는 reduced($\ell(s_k)=1$)이므로 $i<k$. $i$ 의 최대성에서 $x:=s_{i+1}\cdots s_k$ 는 reduced, $\ell(x)=k-i$.
+
+\textbf{2단계: 길이 감소.} $s_ix=s_i\cdots s_k$ 는 reduced가 아니므로 $\ell(s_ix)<k-i+1$, 즉 $\ell(s_ix)\le k-i$.
+노트 p.12 Prop 1.4.2 (3)에서 $\ell(s_ix)=\ell(x)\pm1=k-i\pm1$ 이므로 $\ell(s_ix)=k-i-1<\ell(x)$.
+
+\textbf{3단계: Exchange.} $x=s_{i+1}\cdots s_k$ 는 reduced이고 $\ell(s_ix)<\ell(x)$ 이므로 Exchange Property (노트 p.12 Thm 1.4.3에서 $t=s_i\in S\subseteq T$)에 의해 어떤 $j\in\{i+1,\ldots,k\}$ 가 있어
+\[
+s_i\,s_{i+1}\cdots s_k = s_{i+1}\cdots\del{s_j}\cdots s_k .
+\]
+
+\textbf{4단계: 대입.}
+\[
+w=s_1\cdots s_{i-1}\,(s_is_{i+1}\cdots s_k)=s_1\cdots s_{i-1}\,s_{i+1}\cdots\del{s_j}\cdots s_k
+=s_1\cdots\del{s_i}\cdots\del{s_j}\cdots s_k ,
+\]
+여기서 $i<j$. \qed
+
+\srcs
+노트 p.17 (Prop 1.4.7 Deletion property와 그 증명), 노트 p.12 (Prop 1.4.2 (3), Thm 1.4.3 Strong Exchange), 노트 p.19 (Exchange Property의 정의).
+
+% =====================================================================
+\prob{P02}{The Lifting Property (BB Prop 2.2.7)}
+
+\stmt{Using the Subword Property, prove that $u<w$, $s\in\Dl(w)\setminus\Dl(u)$ $\Longrightarrow$ $u\le sw$ and $su\le w$.}
+
+\cond
+$u<w$, $s\in\Dl(w)$, $s\notin\Dl(u)$. 사용: Thm 2.2.2 (Subword Property, 노트 p.37). 목표 $u\le sw$, $su\le w$.
+
+\idea
+$w=s\cdot(sw)$ 의 reduced word $s\,s_1\cdots s_q$ 에서 $u$ 의 reduced 부분단어는 맨 앞 $s$ 를 쓸 수 없다($s\notin\Dl(u)$).
+따라서 $u$ 는 $s_1\cdots s_q$ 의 부분단어, $su$ 는 $s\,s_1\cdots s_q$ 의 부분단어이다. (노트 p.38의 증명)
+
+\sol
+$sw<w$ 이므로 $sw=s_1\cdots s_q$ 를 reduced로 쓰면 ($q=\ell(w)-1$) $w=s\,s_1\cdots s_q$ 는 길이 $q+1=\ell(w)$ 의 단어이므로 reduced이다.
+
+$u\le w$ 이므로 Subword Property에 의해 $s\,s_1\cdots s_q$ 의 부분단어로서 $u$ 의 reduced expression인 것이 있다. 이 부분단어가 맨 앞 글자 $s$ 를 사용한다면 $u=s\,s_{i_2}\cdots s_{i_m}$ (reduced)이 되어
+$\ell(su)=m-1<\ell(u)$, 즉 $s\in\Dl(u)$ 가 되어 가정에 모순이다. 따라서 그 부분단어는
+\[
+u=s_{i_1}s_{i_2}\cdots s_{i_m}\qquad(1\le i_1<\cdots<i_m\le q,\ m=\ell(u))
+\]
+꼴, 즉 reduced word $s_1\cdots s_q$ 의 부분단어이다. Subword Property에서 $u\le s_1\cdots s_q=sw$.
+
+또 $s\notin\Dl(u)$ 이므로 $\ell(su)=m+1$. 단어 $s\,s_{i_1}\cdots s_{i_m}$ 은 $s\,s_1\cdots s_q$ 의 부분단어이고 길이가 $m+1=\ell(su)$ 이므로 $su$ 의 reduced expression이다.
+Subword Property에서 $su\le s\,s_1\cdots s_q=w$. \qed
+
+\srcs
+노트 p.37 (Thm 2.2.2 Subword Property, Cor 2.2.3), 노트 p.38 (Prop 2.2.7 Lifting Property와 증명), 노트 p.16 ($\Dl$ 의 정의).
+
+% =====================================================================
+\prob{P03}{Parabolic factorization (BB Prop 2.4.4)}
+
+\stmt{For $J\subseteq S$, let $W^J=\{u:\Dr(u)\cap J=\varnothing\}$. Prove that every $w\in W$ has a unique factorization
+$w=w^Jw_J$, $w^J\in W^J$, $w_J\in W_J$, and that $\ell(w)=\ell(w^J)+\ell(w_J)$. You may use Deletion, the Subword Property, and equality of the parabolic and ambient length functions.}
+
+\cond
+$J\subseteq S$, $W^J=\{u:\ us>u\ \forall s\in J\}$ (노트 p.47 Def 2.4.2). 목표: 존재, 유일성, 길이 공식.
+
+\idea
+존재: $J$ 의 오른쪽 descent를 하나씩 벗겨낸다. 유일성: 두 분해에서 $x=u\cdot(vy^{-1})$ 의 reduced 부분단어는 $J$-글자로 끝날 수 없으므로 $x\le u$, 대칭으로 $u\le x$. (노트 p.47--48의 증명)
+
+\sol
+\textbf{보조 (Lemma 2.4.3, 노트 p.47).} $u\in W^J\iff u$ 의 어떤 reduced expression도 $J$ 의 글자로 끝나지 않는다.
+($u=s_1\cdots s_k$ reduced이고 $s_k\in J$ 이면 $\ell(us_k)<\ell(u)$, $s_k\in\Dr(u)\cap J$. 역으로 $s\in\Dr(u)\cap J$ 이면 $us$ 의 reduced word 뒤에 $s$ 를 붙인 것이 $u$ 의 reduced word이고 $s$ 로 끝난다.)
+
+\textbf{존재와 길이.} $w_0':=w$ 에서 시작하여, $w_{i-1}'$ 에 $s_i\in J\cap\Dr(w_{i-1}')$ 이 있으면 $w_i':=w_{i-1}'s_i$ 로 둔다.
+매 단계 길이가 1씩 줄어드므로 유한 번($k$ 번) 뒤 멈추고, 멈춘 원소 $w_k'=ws_1\cdots s_k$ 는 $J$ 와 만나는 오른쪽 descent가 없으므로 $w_k'\in W^J$.
+$v:=s_ks_{k-1}\cdots s_1\in W_J$ 로 두면 $w=w_k'v$ 이고 구성상 $\ell(w)=\ell(w_k')+k$. 또 $\ell(v)\le k$ 이므로
+\[
+\ell(w)\le\ell(w_k')+\ell(v)\le\ell(w_k')+k=\ell(w),
+\]
+따라서 $\ell(v)=k$ 이고 $\ell(w)=\ell(w_k')+\ell(v)$. $w^J:=w_k'$, $w_J:=v$ 가 원하는 분해이다.
+
+\textbf{유일성.} $w=uv=xy$, $u,x\in W^J$, $v,y\in W_J$ 라 하자. $u=s_1\cdots s_k$ (reduced), $vy^{-1}\in W_J$ 를
+$vy^{-1}=s'_1\cdots s'_q$ ($s'_j\in J$, $\ell_J$ 에 대한 reduced; $\ell_J=\ell$ (Prop 2.4.1 (ii)) 이므로 $W$ 에서도 reduced)로 쓰면
+\[
+x=uvy^{-1}=s_1\cdots s_k\,s'_1\cdots s'_q .
+\]
+Deletion property (노트 p.17 Cor 1.4.8 (i))에 의해 이 단어는 $x$ 의 reduced expression을 부분단어로 포함한다.
+그 부분단어가 어떤 $s'_j$ 를 포함하면 그것의 마지막 글자는 $J$ 의 글자이므로 Lemma 2.4.3에 모순 ($x\in W^J$).
+따라서 그 부분단어는 $s_1\cdots s_k$ 의 부분단어이고, Subword Property (노트 p.37)에서 $x\le u$.
+$u$ 와 $x$ 의 역할을 바꾸면 $u\le x$. 반대칭성에서 $u=x$, 따라서 $v=u^{-1}w=x^{-1}w=y$. \qed
+
+\srcs
+노트 p.46 (Prop 2.4.1 (ii) $\ell_J=\ell$), 노트 p.47 (Def 2.4.2, Lemma 2.4.3, Prop 2.4.4 존재 증명), 노트 p.48 (유일성 증명), 노트 p.17 (Prop 1.4.7, Cor 1.4.8), 노트 p.37 (Thm 2.2.2).
+
+% =====================================================================
+\prob{P04}{Translating a weak-order interval (BB Prop 3.1.6)}
+
+\stmt{If $u\le_R w$, prove that $[u,w]_R\to[e,u^{-1}w]_R$, $x\mapsto u^{-1}x$ is an order isomorphism.
+Verify both bijectivity and preservation of comparisons in both directions.}
+
+\cond
+$u\le_R w$. 사용: 노트 p.63 Prop 3.1.2 (ii) $a\le_R b\iff\ell(a)+\ell(a^{-1}b)=\ell(b)$.
+목표: $\varphi(x)=u^{-1}x$ 가 $[u,w]_R$ 에서 $[e,u^{-1}w]_R$ 로의 전단사이고, $x\le_R x'\iff\varphi(x)\le_R\varphi(x')$.
+
+\idea
+삼각부등식 $\ell(w)\le\ell(u)+\ell(u^{-1}x)+\ell(x^{-1}w)$ 의 등호 조건이 ``$u\le_R x\le_R w$''이고, 이것이 ``$u^{-1}x\le_R u^{-1}w$''와 같다. (노트 p.64의 증명)
+
+\sol
+가정: $\ell(w)=\ell(u)+\ell(u^{-1}w)$.
+
+\textbf{(1) $\varphi$ 는 $[u,w]_R$ 을 $[e,u^{-1}w]_R$ 안으로 보낸다.} $x\in[u,w]_R$ 이면 $\ell(x)=\ell(u)+\ell(u^{-1}x)$, $\ell(w)=\ell(x)+\ell(x^{-1}w)$. 따라서
+\[
+\ell(u^{-1}w)=\ell(w)-\ell(u)=\ell(x)+\ell(x^{-1}w)-\ell(u)=\ell(u^{-1}x)+\ell(x^{-1}w).
+\]
+$y:=u^{-1}x$ 에 대해 $y^{-1}(u^{-1}w)=x^{-1}w$ 이므로 이는 $\ell(y)+\ell(y^{-1}u^{-1}w)=\ell(u^{-1}w)$, 즉 $y\le_R u^{-1}w$. $e\le_R y$ 는 자명($\ell(e)+\ell(y)=\ell(y)$).
+
+\textbf{(2) 전사.} $y\in[e,u^{-1}w]_R$, 즉 $\ell(y)+\ell(y^{-1}u^{-1}w)=\ell(u^{-1}w)$ 라 하고 $x:=uy$ 로 두면 $x^{-1}w=y^{-1}u^{-1}w$ 이므로
+\[
+\ell(w)\le\ell(x)+\ell(x^{-1}w)\le\ell(u)+\ell(y)+\ell(y^{-1}u^{-1}w)=\ell(u)+\ell(u^{-1}w)=\ell(w).
+\]
+등호가 모두 성립하여 $\ell(x)=\ell(u)+\ell(u^{-1}x)$ ($u\le_R x$), $\ell(w)=\ell(x)+\ell(x^{-1}w)$ ($x\le_R w$). 즉 $x\in[u,w]_R$ 이고 $\varphi(x)=y$.
+
+\textbf{(3) 단사.} $u^{-1}x=u^{-1}x'\Rightarrow x=x'$. 따라서 $\varphi$ 는 전단사이고 역사상은 $y\mapsto uy$.
+
+\textbf{(4) 순서의 양방향 보존.} $x,x'\in[u,w]_R$ 이면 $(u^{-1}x)^{-1}(u^{-1}x')=x^{-1}x'$ 이고
+$\ell(x)=\ell(u)+\ell(u^{-1}x)$, $\ell(x')=\ell(u)+\ell(u^{-1}x')$. 따라서
+\[
+\begin{aligned}
+x\le_R x' &\iff \ell(x)+\ell(x^{-1}x')=\ell(x')\\
+          &\iff \ell(u)+\ell(u^{-1}x)+\ell(x^{-1}x')=\ell(u)+\ell(u^{-1}x')\\
+          &\iff \ell(u^{-1}x)+\ell\big((u^{-1}x)^{-1}(u^{-1}x')\big)=\ell(u^{-1}x')
+           \iff u^{-1}x\le_R u^{-1}x' .
+\end{aligned}
+\]
+그러므로 $\varphi$ 는 순서동형이다. \qed
+
+\srcs
+노트 p.63 (Def (i) right weak order, Prop 3.1.2 (ii)), 노트 p.64 (Prop 3.1.6과 증명), 노트 p.12 (Prop 1.4.2 (5) 삼각부등식).
+
+% =====================================================================
+\prob{P05}{Uniqueness of the KL polynomial family (BB Thm 5.1.4, 유일성)}
+
+\stmt{Assume that a Kazhdan--Lusztig polynomial family exists. Prove its uniqueness from the initial conditions $P_{u,u}=1$, $P_{u,v}=0$ for $u\not\le v$,
+the bound $\deg P_{u,v}\le\frac{\ell(v)-\ell(u)-1}{2}$ $(u<v)$, and the relation $q^{\ell(v)-\ell(u)}P_{u,v}(q^{-1})=\sum_{a\in[u,v]}R_{u,a}(q)P_{a,v}(q)$. No existence proof is requested.}
+
+\cond
+$\{P_{u,v}\}$, $\{P'_{u,v}\}$ 가 둘 다 위 조건을 만족한다고 하자 ($R$ 은 Thm 5.1.1의 것, $R_{u,u}=1$). 목표: 모든 $u,v$ 에 대해 $P_{u,v}=P'_{u,v}$.
+
+\idea
+$\ell(u,v)$ 에 대한 귀납. 차 $D=P_{u,v}-P'_{u,v}$ 는 $q^{\ell}D(q^{-1})=D(q)$ 를 만족하는데, 차수 제한 때문에 양변의 지수 범위가 겹치지 않아 $D=0$.
+
+\sol
+$u\not\le v$ 이면 $P_{u,v}=0=P'_{u,v}$, $u=v$ 이면 $P_{u,u}=1=P'_{u,u}$. $u<v$ 일 때 $\ell:=\ell(u,v)\ge1$ 에 대한 귀납으로,
+$\ell(a,v)<\ell$ 인 모든 $a$ 에 대해 $P_{a,v}=P'_{a,v}$ 라 가정한다. $a\in[u,v]$, $a\ne u$ 이면 $\ell(a,v)<\ell$ 이다.
+관계식에서 $a=u$ 항($R_{u,u}P_{u,v}=P_{u,v}$)을 분리하면
+\[
+q^{\ell}P_{u,v}(q^{-1})-P_{u,v}(q)=\sum_{a\in(u,v]}R_{u,a}(q)P_{a,v}(q)
+=\sum_{a\in(u,v]}R_{u,a}(q)P'_{a,v}(q)=q^{\ell}P'_{u,v}(q^{-1})-P'_{u,v}(q).
+\]
+따라서 $D:=P_{u,v}-P'_{u,v}$ 는
+\begin{equation}\label{p05:D}
+q^{\ell}D(q^{-1})=D(q)
+\end{equation}
+를 만족한다. 차수 제한에서 $D(q)=\sum_{i=0}^{d}c_iq^i$, $d\le\frac{\ell-1}{2}$. 그러면 $q^{\ell}D(q^{-1})=\sum_{i=0}^{d}c_iq^{\ell-i}$ 의 지수는
+$\ell-i\ge\ell-\frac{\ell-1}{2}=\frac{\ell+1}{2}>\frac{\ell-1}{2}\ge d$ 이므로 $D(q)$ 의 지수 범위 $[0,d]$ 와 겹치지 않는다.
+\eqref{p05:D}의 양변 계수를 비교하면 모든 $c_i=0$, 즉 $D=0$. 따라서 $P_{u,v}=P'_{u,v}$. \qed
+
+\srcs
+노트 p.96 (Thm 5.1.1 (ii) $R_{u,u}=1$, Thm 5.1.4 (i)--(iv)), 노트 p.127 (``$\overline{C_w}=C_w\iff$ (iv)'').
+
+% =====================================================================
+\prob{P06}{A descent restriction on a long KL edge (BB Prop 5.1.9 / Lemma 6.2.2(iii))}
+
+\stmt{For $u<v$, let $\mu(u,v)$ be the coefficient of $q^{(\ell(v)-\ell(u)-1)/2}$ in $P_{u,v}(q)$, interpreted as zero when the exponent is not an integer. Prove
+$\mu(u,v)\ne0,\ \ell(v)-\ell(u)>1\Longrightarrow\Dr(u)\supseteq\Dr(v)$.
+You may use the KL degree bound and the identity $P_{u,v}=P_{us,v}$ when $s\in\Dr(v)$, with the usual convention that $P_{a,b}=0$ for $a\not\le b$. The left-descent version may be proved instead.}
+
+\cond
+표기: 문제의 $\mu(u,v)$ 는 노트 p.97의 $\mub(u,v)=[q^{\frac12(\ell(u,v)-1)}]P_{u,v}$ 와 같다. $u<v$, $\mu(u,v)\ne0$, $\ell(u,v)>1$. 목표 $\Dr(v)\subseteq\Dr(u)$.
+
+\idea
+$s\in\Dr(v)\setminus\Dr(u)$ 가 있으면 $P_{u,v}=P_{us,v}$ 이고 $\ell(us,v)=\ell(u,v)-1$ 이라 차수 제한이 한 단계 더 엄격해져 $\mu$ 자리 계수가 0이 된다. (노트 p.98의 증명)
+
+\sol
+귀류법. $s\in\Dr(v)$, $s\notin\Dr(u)$ 인 $s$ 가 있다고 하자. Prop 5.1.8 (노트 p.98)에서 $P_{u,v}=P_{us,v}$. $\ell(us)=\ell(u)+1$ 이다.
+\begin{itemize}
+\item $us\not\le v$ 이면 $P_{us,v}=0$ 이므로 $P_{u,v}=0$, 따라서 $\mu(u,v)=0$. 모순.
+\item $us\le v$ 이면 $\ell(us,v)=\ell(u,v)-1\ge1$ 이므로 $us<v$ 이고, 차수 제한(Thm 5.1.4 (iii))에서
+  \[
+  \deg P_{u,v}=\deg P_{us,v}\le\tfrac12\big(\ell(us,v)-1\big)=\tfrac12\big(\ell(u,v)-2\big)<\tfrac12\big(\ell(u,v)-1\big).
+  \]
+  따라서 $q^{\frac12(\ell(u,v)-1)}$ 의 계수는 0 (지수가 정수가 아니면 정의상 0), 즉 $\mu(u,v)=0$. 모순.
+\end{itemize}
+그러므로 $\Dr(v)\subseteq\Dr(u)$. \qed
+
+\emph{주의.} $\ell(u,v)=1$ 이면 $us=v$ 가 가능하고 $P_{v,v}=1$ 의 차수 $0=\frac12(1-1)$ 이므로 위 논증이 성립하지 않는다(실제로 $\mu(u,v)=1$ 인 Bruhat 덮개에서는 $\Dr(v)\not\subseteq\Dr(u)$ 일 수 있다). 그래서 가정 $\ell(u,v)>1$ 이 필요하다.
+
+\srcs
+노트 p.97 ($\mub$ 의 정의), 노트 p.98 (Prop 5.1.8, Prop 5.1.9와 증명), 노트 p.96 (Thm 5.1.4 (iii)), 노트 p.128 (Lemma 6.2.2 (iii)).
+(노트 p.98의 Prop 5.1.9 증명에는 ``$P_{z,w}=P_{sz,w}$''로 적혀 있으나, 오른쪽 descent $s$ 에 대한 Prop 5.1.8이므로 $P_{zs,w}$ 로 읽어야 한다; 책 p.136 (PDF 146)도 $P_{zs,w}$.)
+
+% =====================================================================
+\prob{P07}{Why a cell quotient is a representation (BB Lemma 6.3.2, Def 6.3.3)}
+
+\stmt{Specialize to $q^{1/2}=1$ and work over $\C$. For a left cell $C$, define $M_{\le C}=\mathrm{span}\{C_w:[w]\preceq_L C\}$, $M_{<C}=\mathrm{span}\{C_w:[w]\prec_L C\}$,
+where $[w]$ denotes the left cell containing $w$ and $\prec_L$ is strict cell order. Prove that both spaces are $W$-invariant, and describe the basis and simple-reflection action of $M_{\le C}/M_{<C}$.
+You may use that a nonzero coefficient of $C_x$ in $T_sC_w$ implies $x\preceq_L w$, as well as the specialized KL multiplication formula
+$T_sC_w=-C_w$ ($s\in\Dl(w)$), $T_sC_w=C_w+\sum_{x:\,s\in\Dl(x)}\mu(x,w)C_x$ ($s\notin\Dl(w)$).}
+
+\cond
+$q^{1/2}=1$ 이면 $\mathcal H\cong\Z[W]$ (노트 p.134), 여기서는 $\C[W]$. $W$ 는 왼쪽 곱 $D\mapsto T_wD$ 로 작용한다.
+$\{C_w\}_{w\in W}$ 는 기저(노트 p.127). 세포 순서: $C\preceq_L C'$ 은 어떤 $x\in C$, $y\in C'$ 에 대해 $x\le_L y$ (노트 p.131 Def 6.2.6).
+(합의 $\mu(x,w)$ 는 $\{x,w\}\in E$ 가 아니면 0으로 읽는다.)
+
+\idea
+$T_s$ 를 곱하면 $C_w$ 는 $x\preceq_L w$ 인 $C_x$ 들의 결합이 되므로 ``아래로 닫힌'' 집합이 생성하는 공간은 불변이다.
+몫에서는 $C$ 밖의 항이 모두 사라져 $C$ 위의 행렬 $(a_{x,y}(s))_{x,y\in C}$ 만 남는다.
+
+\sol
+\textbf{0단계: 세포 순서의 성질.} (a) $x\le_L y$ 이면 $[x]\preceq_L[y]$ (정의). (b) $\preceq_L$ 은 세포 위의 부분순서이다:
+추이성은 directed path를 이어 붙이면 되고, $[x]\preceq_L[y]\preceq_L[x]$ 이면 $x\le_L y\le_L x$ 가 되어
+(같은 세포 안에서는 모든 원소가 서로 $\le_L$ 이므로 대표의 선택은 무관) $x\sim_L y$, 즉 $[x]=[y]$.
+
+\textbf{1단계: 불변성.} $W$ 는 $S$ 로 생성되고 $T_w=T_{s_1}\cdots T_{s_k}$ 이므로 각 $T_s$ 에 대한 불변성만 보이면 된다.
+$[w]\preceq_L C$ 이고 $T_sC_w$ 에서 $C_x$ 의 계수가 0이 아니면 $x\preceq_L w$ 이므로 $[x]\preceq_L[w]\preceq_L C$, 따라서 $C_x\in M_{\le C}$.
+즉 $T_sM_{\le C}\subseteq M_{\le C}$.
+
+$[w]\prec_L C$ ($[w]\preceq_L C$, $[w]\ne C$) 이고 $C_x$ 의 계수가 0이 아니면 $[x]\preceq_L[w]\preceq_L C$.
+만약 $[x]=C$ 이면 $C\preceq_L[w]\preceq_L C$ 이므로 0단계 (b)에서 $[w]=C$ 가 되어 모순. 따라서 $[x]\prec_L C$, 즉 $T_sM_{<C}\subseteq M_{<C}$.
+
+\textbf{2단계: 몫의 기저.} $\{C_w\}$ 가 $\C[W]$ 의 기저이므로 $M_{\le C}$ 의 기저는 $\{C_w:[w]\preceq_L C\}$, $M_{<C}$ 의 기저는 $\{C_w:[w]\prec_L C\}$ 이다.
+두 첨자집합의 차는 $\{w:[w]=C\}=C$ 이므로
+\[
+\{\overline{C_w}:=C_w+M_{<C}\}_{w\in C}\ \text{ 는 }\ M_{\le C}/M_{<C}\ \text{ 의 기저이고}\quad \dim M_{\le C}/M_{<C}=|C| .
+\]
+
+\textbf{3단계: 단순반사의 작용.} $w\in C$ 에 대해 공식에 나타나는 $x$ 중 $x\notin C$ 인 것은 $x\preceq_L w$ 이므로 $[x]\prec_L C$, 즉 $\overline{C_x}=0$. 따라서
+\[
+T_s\,\overline{C_w}=
+\begin{cases}
+-\overline{C_w}, & s\in\Dl(w),\\[0.3em]
+\overline{C_w}+\displaystyle\sum_{x\in C,\ s\in\Dl(x)}\mu(x,w)\,\overline{C_x}, & s\notin\Dl(w).
+\end{cases}
+\]
+행렬로 쓰면 $T_s$ 는 기저 $\{\overline{C_w}\}_{w\in C}$ 에서 $A_C(s)=(a_{x,y}(s))_{x,y\in C}$ 로 작용한다:
+$a_{y,y}(s)=-1$ ($s\in\Dl(y)$), $+1$ ($s\notin\Dl(y)$); $x\ne y$ 이면 $a_{x,y}(s)=\mu(x,y)$ ($\{x,y\}\in E$, $s\in\Dl(x)\setminus\Dl(y)$), 그 외 0.
+이는 colored graph $\widetilde\Gamma_C$ 의 $s$-색 화살표(loop 포함)의 가중치이며(노트 p.129, p.134 Lemma 6.3.1의 증명),
+$M_{\le C}/M_{<C}$ 는 $W$-가군이므로 $A_C(u)A_C(v)=A_C(uv)$ 가 자동으로 성립한다. 이것이 $\KL_C$ (Def 6.3.3)이다. \qed
+
+\srcs
+노트 p.127 (KL 기저 $C_w$, 곱셈 규칙), 노트 p.129--131 (Def 6.2.3, 6.2.5, 6.2.6), 노트 p.134 (\S6.3 특수화, $T_sC_w$ 공식, Lemma 6.3.1), 노트 p.135 (Lemma 6.3.2, Def 6.3.3).
+
+% =====================================================================
+\prob{P08}{An integral triangular change of basis (BB Lemma 6.3.7(ii))}
+
+\stmt{Work at $q^{1/2}=1$. Let $W$ be finite, $J\subseteq S$, $\varepsilon_w=(-1)^{\ell(w)}$. For each coset $A=xW_J$ put $\overline T_A=\sum_{x\in A}\varepsilon_xT_x$,
+$\overline{\mathcal H}_J=\bigoplus_{A\in W/W_J}\Z\,\overline T_A$. Let $D^S_J=\{y:\Dr(y)\supseteq J\}$. You may use: for $y\in D^S_J$, $[e,y]$ is a union of whole cosets;
+$P_{x,y}$ is constant on such a coset $A$ (value $P_{A,y}$); and $C_y=\varepsilon_y\sum_{A\subseteq[e,y]}P_{A,y}(1)\overline T_A$.
+Prove that $\{C_y:y\in D^S_J\}$ is a $\Z$-basis of $\overline{\mathcal H}_J$. Order the maximal representatives by a linear extension of Bruhat order, specify the diagonal entries, and justify invertibility over $\Z$.}
+
+\cond
+위 사실들은 노트 p.137 Lemma 6.3.6, p.138 Lemma 6.3.7의 증명에 있다. 목표: $\{C_y\}_{y\in D^S_J}$ 가 $\overline{\mathcal H}_J$ 의 $\Z$-기저.
+
+\idea
+$y\mapsto yW_J$ 로 $D^S_J$ 와 $W/W_J$ 를 맞추고 Bruhat order의 선형확장으로 나열하면, 전이행렬은 정수 성분의 상삼각행렬이고 대각성분은 $\varepsilon_y=\pm1$ 이다.
+
+\sol
+\textbf{1단계: 첨자 맞추기.} 노트 p.48 Cor 2.4.5 (ii): $W_J$ 가 유한이면 각 왼쪽 coset $wW_J$ 에 최대 길이 원소가 유일하게 있고 그 전체가 $D^S_J$ 이다.
+따라서 $y\mapsto A_y:=yW_J$ 는 전단사 $D^S_J\to W/W_J$ 이다. $\{\overline T_A\}$ 는 서로소인 coset 위의 합이고 $\{T_x\}$ 가 기저이므로 $\Z$-일차독립이며, 정의상 $\overline{\mathcal H}_J$ 의 $\Z$-기저이다.
+
+\textbf{2단계: 순서.} $D^S_J=\{y_1,\ldots,y_r\}$ 를 Bruhat order의 선형확장으로 나열한다: $y_i<y_j\Rightarrow i<j$. $A_i:=A_{y_i}$.
+
+\textbf{3단계: 전이행렬.} 주어진 공식에서
+\[
+C_{y_j}=\varepsilon_{y_j}\sum_{i:\ A_i\subseteq[e,y_j]}P_{A_i,y_j}(1)\,\overline T_{A_i}=\sum_{i=1}^rM_{ij}\,\overline T_{A_i},
+\qquad M_{ij}=\begin{cases}\varepsilon_{y_j}P_{A_i,y_j}(1), & A_i\subseteq[e,y_j],\\ 0,&\text{그 외.}\end{cases}
+\]
+\begin{itemize}
+\item 정수성: $P_{x,y}\in\Z[q]$ 이므로 $M_{ij}\in\Z$. 특히 $C_{y_j}\in\overline{\mathcal H}_J$ (Lemma 6.3.7 (i)).
+\item 상삼각: $M_{ij}\ne0$ 이면 $A_i\subseteq[e,y_j]$ 이므로 $y_i\in A_i$ 에 대해 $y_i\le y_j$, 따라서 $i\le j$.
+\item 대각성분: $y_j\in A_j$ 이고 $y_j\in[e,y_j]$ 이므로 ($[e,y_j]$ 는 coset들의 합집합) $A_j\subseteq[e,y_j]$. $P_{A_j,y_j}=P_{y_j,y_j}=1$ 이므로
+  \[
+  M_{jj}=\varepsilon_{y_j}=(-1)^{\ell(y_j)}=\pm1 .
+  \]
+\end{itemize}
+
+\textbf{4단계: $\Z$ 위의 가역성.} $M$ 은 정수 상삼각행렬이고 $\det M=\prod_j\varepsilon_{y_j}=\pm1$. 따라서 $M^{-1}=\frac{1}{\det M}\operatorname{adj}M$ 은 정수 행렬이다.
+(또는 $j=1,2,\ldots$ 순서로 $\overline T_{A_j}=\varepsilon_{y_j}\big(C_{y_j}-\sum_{i<j}M_{ij}\overline T_{A_i}\big)$ 를 차례로 대입하면 각 $\overline T_{A_j}$ 가 $C_{y_1},\ldots,C_{y_j}$ 의 정수 결합이 된다.)
+그러므로 $\{C_y\}_{y\in D^S_J}$ 는 $\overline{\mathcal H}_J$ 를 $\Z$ 위에서 생성하고, 원소 수가 기저 $\{\overline T_A\}$ 와 같으며 $M$ 이 가역이므로 일차독립이다. 즉 $\Z$-기저이다. \qed
+
+\srcs
+노트 p.48 (Cor 2.4.5 (ii)), 노트 p.137 ($T_A$, $\overline T_A$, $D^S_J$, Lemma 6.3.6), 노트 p.138 (Lemma 6.3.7과 증명의 ``unitriangular'' 관찰), 노트 p.134 ($q^{1/2}=1$ 특수화).
+
+% =====================================================================
+\prob{P09}{Star operations preserve left-cell equivalence (BB Cor 6.4.8)}
+
+\stmt{For $1<i<n$, let $\mathrm{DES}_R(i)=\{x\in S_n:|\Dr(x)\cap\{i-1,i\}|=1\}$, and let $x^{*i}$ be the unique type-$i$ Knuth neighbor of $x\in\mathrm{DES}_R(i)$.
+Prove $x\in\mathrm{DES}_R(i)$, $x\sim_L y$ $\Rightarrow$ $y\in\mathrm{DES}_R(i)$, $x^{*i}\sim_L y^{*i}$.
+You may use constancy of $\Dr$ on left cells, the Edge Transport Lemma, preservation of $P$ by Knuth moves, and $\Dl(w)=D(P(w))$.
+In the directed left KL graph, an edge $a\to b$ of color $s$ between distinct vertices is specified by an undirected KL edge and $s\in\Dl(a)\setminus\Dl(b)$.
+Explain both why the star operation is defined at every vertex of the paths used and why directions are preserved after transporting edges. Do not use the classification of left cells by Q.}
+
+\cond
+$x\in\mathrm{DES}_R(i)$, $x\sim_L y$. 목표: $y\in\mathrm{DES}_R(i)$, $x^*\sim_L y^*$ ($x^*:=x^{*i}$). 정의와 사용 가능한 사실:
+\begin{itemize}
+\item type-$i$ Knuth step $x\overset{i}{\approx}y$: 위치 $i-1,i,i+1$ 에서의 기본 Knuth 관계 (책 p.185 (PDF 195) (6.13)). 관계가 대칭이므로 $x^*\in\mathrm{DES}_R(i)$ 이고 $(x^*)^*=x$, 즉 $*$ 는 $\mathrm{DES}_R(i)$ 의 involution (책 p.187 (PDF 197) Def 6.4.6).
+\item Edge Transport Lemma 6.4.7: $a,b\in\mathrm{DES}_R(i)$, $\{a,b\}$ 가 $\Gamma_{S_n}$ 의 변이면 $\{a^*,b^*\}$ 도 변이고 $\mu(a^*,b^*)=\mu(a,b)$. \booksup{노트에서 확인 못함 --- 책 p.187 (PDF 197)}
+\item Prop 6.2.7 (노트 p.131): $x\sim_L y\Rightarrow\Dr(x)=\Dr(y)$. Fact A3.4.1 (노트 p.141): $\Dl(w)=D(P(w))$. Knuth step은 $P$ 를 보존한다(Fact A3.6.1, \booksup{노트에서 확인 못함 --- 책 p.313 (PDF 323)}).
+\end{itemize}
+
+\idea
+$x$ 와 $y$ 를 잇는 왕복 directed path의 모든 꼭짓점은 $x$ 와 left equivalent이므로 같은 $\Dr$ 을 가져 $\mathrm{DES}_R(i)$ 에 있다.
+각 변을 Edge Transport로 옮기고, $P$ 가 보존되어 $\Dl$ 이 그대로이므로 화살표 방향도 그대로이다.
+
+\sol
+\textbf{1단계: $y\in\mathrm{DES}_R(i)$.} $\mathrm{DES}_R(i)$ 의 소속은 $\Dr$ 만으로 정해지고, Prop 6.2.7에서 $\Dr(y)=\Dr(x)$ 이므로 $y\in\mathrm{DES}_R(i)$.
+
+\textbf{2단계: 경로와 star의 정의역.} $x\le_L y$, $y\le_L x$ 이므로 $\widetilde\Gamma_{S_n}$ 에 directed path
+\[
+x=z_0\to z_1\to\cdots\to z_m=y\to z_{m+1}\to\cdots\to z_p=x
+\]
+가 있다. loop는 꼭짓점을 바꾸지 않으므로 지워도 directed path이고, 따라서 연속한 꼭짓점은 서로 다르다고 해도 된다.
+각 $z_k$ 에 대해 경로의 부분에서 $x\le_L z_k\le_L y\le_L x$ (또는 $y\le_L z_k\le_L x$)이므로 $z_k\sim_L x$.
+Prop 6.2.7에서 $\Dr(z_k)=\Dr(x)$, 따라서 $z_k\in\mathrm{DES}_R(i)$ 이고 $z_k^*$ 가 정의된다. \emph{이것이 star가 경로의 모든 꼭짓점에서 정의되는 이유이다.}
+
+\textbf{3단계: 변의 이동.} 경로의 한 화살표 $a=z_k\xrightarrow[s]{}b=z_{k+1}$ ($a\ne b$)는 정의상 $\{a,b\}\in E$ (즉 $\mu(a,b)\ne0$)이고 $s\in\Dl(a)\setminus\Dl(b)$ 이다.
+$a,b\in\mathrm{DES}_R(i)$ 이므로 Edge Transport에서 $\{a^*,b^*\}\in E$, $\mu(a^*,b^*)=\mu(a,b)\ne0$. $*$ 는 involution이므로 단사이고 $a^*\ne b^*$.
+
+\textbf{4단계: 방향의 보존.} $a^*\overset{i}{\approx}a$ 는 Knuth step이므로 $P(a^*)=P(a)$, 따라서 $\Dl(a^*)=D(P(a^*))=D(P(a))=\Dl(a)$. 마찬가지로 $\Dl(b^*)=\Dl(b)$. 그러므로
+\[
+s\in\Dl(a)\setminus\Dl(b)=\Dl(a^*)\setminus\Dl(b^*),
+\]
+즉 $a^*\xrightarrow[s]{}b^*$ 는 같은 색 $s$ 의 화살표이다(Def 6.2.3 (i)). \emph{이것이 옮긴 뒤에도 방향이 보존되는 이유이다}
+(Edge Transport 자체는 방향 없는 변만 준다).
+
+\textbf{5단계: 결론.} 3--4단계를 모든 화살표에 적용하면
+\[
+x^*=z_0^*\to z_1^*\to\cdots\to z_m^*=y^*\to\cdots\to z_p^*=x^*
+\]
+는 $\widetilde\Gamma_{S_n}$ 의 directed path이므로 $x^*\le_L y^*$, $y^*\le_L x^*$, 즉 $x^*\sim_L y^*$. ($Q$ 에 의한 left cell 분류는 쓰지 않았다.) \qed
+
+\srcs
+노트 p.129 (Def 6.2.3), p.130 (Def 6.2.5), p.131 (Prop 6.2.7), p.141 (Fact A3.4.1).
+\booksup{노트에서 확인 못함: \S6.4 Knuth step (6.13) 책 p.185 (PDF 195), $\mathrm{DES}_R(i)$ (6.14)$\cdot$Def 6.4.6$\cdot$Lemma 6.4.7 책 p.187 (PDF 197), Cor 6.4.8 책 p.188 (PDF 198), Fact A3.6.1 책 p.313 (PDF 323)}.
+
+% =====================================================================
+\prob{P10}{Cell graphs of the same shape (BB Thm 6.5.2)}
+
+\stmt{Let $Q_1,Q_2$ be standard tableaux of the same shape, and write permutations as RS pairs $(P,Q)$. Prove that $(P,Q_1)\mapsto(P,Q_2)$ is an isomorphism of the corresponding left-cell KL graphs, preserving vertex labels and edge weights.
+You may use classification of left cells by $Q$, classification of Knuth classes by $P$, Edge Transport, and Lemma 6.4.4 (for a type-$i$ Knuth move, the new recording tableau is determined by the old recording tableau and $i$).
+Explain why transporting the successive types of a Knuth path from $(P_1,Q_1)$ to $(P_1,Q_2)$, starting instead at $(P_2,Q_1)$, ends exactly at $(P_2,Q_2)$.}
+
+\cond
+$\lambda=$ 공통 모양, $C_k=\{x:Q(x)=Q_k\}$ ($k=1,2$; Thm 6.5.1에 의해 left cell). $\Gamma_{C_k}$ 는 $\Gamma_{S_n}$ 의 $C_k$ 위 유도부분그래프, 꼭짓점 label은 $\Dl$, 변 label은 $\mu$ (노트 p.128 Def 6.2.1).
+$\varphi:(P,Q_1)\mapsto(P,Q_2)$. 목표: $\varphi$ 가 꼭짓점 전단사이고 label을 보존하며, 변과 그 가중치를 양방향으로 보존.
+
+\idea
+$(P_1,Q_1)$ 에서 $(P_1,Q_2)$ 로 가는 Knuth path의 type $i_1,\ldots,i_k$ 를 그대로 $(P_2,Q_1)$ 에 적용한다.
+$P$ 는 그대로, $Q$ 는 Lemma 6.4.4에 의해 첫 경로와 똑같이 변하므로 끝점은 $(P_2,Q_2)$ 이고, Edge Transport가 매 단계 변과 $\mu$ 를 유지한다.
+
+\sol
+\textbf{1단계: 꼭짓점.} RS는 전단사이므로(Fact A3.3.1, 노트 p.141) $C_k=\{(P,Q_k):P\in\mathrm{SYT}_\lambda\}$ 이고 $\varphi$ 는 전단사(역사상 $(P,Q_2)\mapsto(P,Q_1)$).
+Fact A3.4.1 (노트 p.141) $\Dl(P,Q)=D(P)$ 이므로 꼭짓점 label이 보존된다.
+
+\textbf{2단계: Knuth path.} $x=(P_1,Q_1)$, $y=(P_2,Q_1)$ 이 $\Gamma_{C_1}$ 의 변이고 $\mu(x,y)=\mu$ 라 하자 ($P_1\ne P_2$).
+$(P_1,Q_1)$ 과 $(P_1,Q_2)$ 는 $P$ 가 같으므로 Knuth 동치이고(Fact A3.6.1), 각 기본 Knuth 관계는 어떤 위치 $i-1,i,i+1$ 에서 일어나므로 type이 있다:
+\[
+x=z_0\overset{i_1}{\approx}z_1\overset{i_2}{\approx}\cdots\overset{i_k}{\approx}z_k=(P_1,Q_2).
+\]
+Knuth step은 $P$ 를 보존하므로 $z_j=(P_1,Q^{(j)})$, $Q^{(0)}=Q_1$, $Q^{(k)}=Q_2$ 로 쓸 수 있다.
+
+\textbf{3단계: 두 번째 경로의 귀납적 구성.} $y_0:=y$, $y_j:=y_{j-1}^{*i_j}$ 로 두고 $j$ 에 대한 귀납으로 다음을 보인다.
+\begin{enumerate}[label=(\alph*)]
+\item $y_{j-1}\in\mathrm{DES}_R(i_j)$ (따라서 $y_j$ 가 정의된다),
+\item $y_j=(P_2,Q^{(j)})$,
+\item $\{z_j,y_j\}$ 는 $\Gamma_{S_n}$ 의 변이고 $\mu(z_j,y_j)=\mu$.
+\end{enumerate}
+$j=0$: (b) $y_0=(P_2,Q^{(0)})$, (c)는 가정.
+
+$j\ge1$: (a) $z_{j-1}$ 은 type-$i_j$ Knuth 이웃 $z_j$ 를 가지므로 $z_{j-1}\in\mathrm{DES}_R(i_j)$ 이고 $z_{j-1}^{*i_j}=z_j$ (이웃의 유일성).
+귀납가정 (b)에서 $Q(y_{j-1})=Q^{(j-1)}=Q(z_{j-1})$ 이므로 Fact A3.4.1에서 $\Dr(y_{j-1})=D(Q^{(j-1)})=\Dr(z_{j-1})$.
+$\mathrm{DES}_R(i_j)$ 소속은 $\Dr$ 로 정해지므로 $y_{j-1}\in\mathrm{DES}_R(i_j)$.
+
+(b) $y_j$ 는 $y_{j-1}$ 에서 Knuth step으로 얻으므로 $P(y_j)=P(y_{j-1})=P_2$.
+Lemma 6.4.4 (ii): type-$i_j$ Knuth step 뒤의 recording tableau는 이전 recording tableau와 $i_j$ 로 결정된다. $y_{j-1}$ 과 $z_{j-1}$ 은 같은 recording tableau $Q^{(j-1)}$ 를 가지고 둘 다 type-$i_j$ step을 하므로
+$Q(y_j)=Q(z_j)=Q^{(j)}$. 따라서 $y_j=(P_2,Q^{(j)})$.
+
+(c) $z_{j-1},y_{j-1}\in\mathrm{DES}_R(i_j)$ 이고 $\{z_{j-1},y_{j-1}\}$ 은 가중치 $\mu$ 의 변이므로 Edge Transport에서 $\{z_j,y_j\}$ 도 가중치 $\mu$ 의 변.
+
+\textbf{4단계: 끝점.} $j=k$ 에서 $y_k=(P_2,Q^{(k)})=(P_2,Q_2)$ 이고 $\{(P_1,Q_2),(P_2,Q_2)\}=\{\varphi(x),\varphi(y)\}$ 는 가중치 $\mu$ 의 변이다.
+두 끝점은 $C_2$ 에 있으므로 $\Gamma_{C_2}$ 의 변이다. \emph{끝점이 정확히 $(P_2,Q_2)$ 인 이유는 3단계 (b)}: $P$ 는 Knuth step에서 불변이고, $Q$ 는 Lemma 6.4.4에 의해 첫 경로와 같은 순서 $Q^{(0)},Q^{(1)},\ldots,Q^{(k)}$ 를 따라가기 때문이다.
+
+\textbf{5단계: 역방향.} $Q_1$ 과 $Q_2$ 의 역할을 바꾸어 같은 논증을 하면 $\varphi^{-1}$ 도 변과 가중치를 보존한다.
+따라서 $\varphi$ 는 꼭짓점 label과 변 가중치를 보존하는 그래프 동형 $\Gamma_{C_1}\cong\Gamma_{C_2}$ 이다. \qed
+
+\srcs
+노트 p.128 (Def 6.2.1 KL graph), p.140--141 (RS, Fact A3.3.1, A3.4.1).
+\booksup{노트에서 확인 못함: Thm 6.5.1 책 p.189 (PDF 199), Thm 6.5.2 책 p.190 (PDF 200), Lemma 6.4.4 책 p.186 (PDF 196), $\mathrm{DES}_R(i)$$\cdot$Def 6.4.6$\cdot$Lemma 6.4.7 책 p.187 (PDF 197), Fact A3.6.1 책 p.313 (PDF 323)}.
+
+% =====================================================================
+\prob{C01}{Parabolic projections in \texorpdfstring{$S_6$}{S6} (추가 계산)}
+
+\stmt{Let $J=\{s_1,s_2,s_4,s_5\}\subset S_6$ and $x=426153$. Compute the minimal representatives ${}^Jx$ of $W_Jx$ and $x^J$ of $xW_J$.}
+
+\cond
+$J=S\setminus\{s_3\}$, $x=426153$. 목표: $x^J$ ($xW_J$ 의 최소 길이 원소), ${}^Jx$ ($W_Jx$ 의 최소 길이 원소).
+
+\idea
+$xW_J$ 는 자리 블록 $\{1,2,3\},\{4,5,6\}$ 안에서 값을 섞은 것들이고 최소원은 각 블록을 정렬한 것(노트 p.52).
+$W_Jx$ 는 값 블록 $\{1,2,3\},\{4,5,6\}$ 안에서 값을 바꾼 것들이고 최소원은 각 값 블록을 원래 자리 위에서 증가하게 놓은 것(E04(b), 노트 p.52의 ${}^Jx$ 예).
+
+\sol
+\textbf{$x^J$.} 오른쪽 곱 $x\mapsto xs_i$ 는 자리 $i,i+1$ 의 값을 바꾸므로 $xW_J=\{xv:v\in\mathrm{Stab}(\{1,2,3\})\}$ 는 자리 $1$--$3$ 의 값끼리, 자리 $4$--$6$ 의 값끼리 섞은 순열 전체이다. E04 (b) 1단계(노트 p.52)에 의해
+\[
+x=\underbrace{4\,2\,6}_{\text{자리 }1\text{--}3}\ \underbrace{1\,5\,3}_{\text{자리 }4\text{--}6}
+\ \longmapsto\ x^J=\underbrace{2\,4\,6}\ \underbrace{1\,3\,5}=246135 .
+\]
+\textbf{${}^Jx$.} 왼쪽 곱 $x\mapsto s_ix$ 는 값 $i,i+1$ 의 자리를 바꾸므로 $W_Jx$ 는 값 $\{1,2,3\}$ 끼리, $\{4,5,6\}$ 끼리 자리를 바꾼 순열 전체이다.
+$x=4\,2\,6\,1\,5\,3$ 에서 값 $1,2,3$ 의 자리 집합은 $\{2,4,6\}$, 값 $4,5,6$ 의 자리 집합은 $\{1,3,5\}$ 이다. E04 (b)에 의해 이 자리들에 값을 증가 순으로 놓으면
+\[
+\text{자리 }2,4,6\leftarrow 1,2,3,\qquad \text{자리 }1,3,5\leftarrow 4,5,6,\qquad {}^Jx=4\,1\,5\,2\,6\,3=415263 .
+\]
+
+\textbf{검산 (길이 가법성, 노트 p.47 Prop 2.4.4 (ii)).} $\ell=\inv$ (노트 p.23)로 $\ell(x)=3+1+3+0+1=8$, $\ell(246135)=1+2+3=6$, $\ell(415263)=3+2+1=6$.
+$x_J=(x^J)^{-1}x$ 는 블록 안의 inversion 수 ($426$ 에서 1, $153$ 에서 1)인 길이 2이고 $6+2=8$ (일치).
+왼쪽도 값 블록 안의 inversion 수 ($x$ 에서 값 $1,2,3$ 은 $2,1,3$ 순서로 1개, 값 $4,5,6$ 은 $4,6,5$ 순서로 1개) 2이고 $6+2=8$ (일치).
+또 $\Dr(246135)=\{s_3\}$ ($6>1$), $\Dl(415263)=\{s_3\}$ (값 4가 값 3보다 왼쪽)이므로 둘 다 $J$ 와 만나는 descent가 없다(확인 완료).
+
+\textbf{답.} $\;x^J=246135,\qquad {}^Jx=415263.$
+
+\srcs
+노트 p.52 (Lemma 2.4.7, $x\mapsto x^J$ 설명, ${}^Jx$ 의 예 $7125346\mapsto6124357$), 노트 p.47 (Prop 2.4.4), 노트 p.23--24 (Prop 1.5.2, 1.5.3), E04.
+\booksup{노트에서 확인 못함: ${}^JW$ 의 정의, 책 p.41 (PDF 51)}.
+
+% =====================================================================
+\prob{C02}{A rank-three Bruhat interval in \texorpdfstring{$S_4$}{S4} (추가 계산)}
+
+\stmt{Find the atoms of $[1324,3412]$ in $S_4$, and compute $R_{1324,3412}(q)$ and $P_{1324,3412}(q)$.}
+
+\cond
+$u=1324=s_2$ ($\ell=1$), $v=3412$ ($\ell=\inv=4$). $\ell(u,v)=3$. 목표: atom, $R_{u,v}$, $P_{u,v}$.
+
+\idea
+Subword Property로 $v=s_2s_1s_3s_2$ 의 부분단어를 읽는다. $R$ 은 Thm 5.1.1로 직접 계산하고, $P$ 는 E10(b) 2단계의 공식 $P=1+(a+b-3)q$ (또는 Thm 5.1.4 (iv) 직접 계산)를 쓴다.
+
+\sol
+\textbf{1단계: reduced word.} 오른쪽 곱은 자리를 바꾸므로 $1234\xrightarrow{s_2}1324\xrightarrow{s_1}3124\xrightarrow{s_3}3142\xrightarrow{s_2}3412$, 즉 $v=s_2s_1s_3s_2$ (길이 4 $=\inv(3412)$, reduced).
+
+\textbf{2단계: atom과 coatom.} $[u,v]$ 의 길이 2 원소는 $v$ 의 reduced word의 길이 2 부분단어로서 reduced인 것 중 $u=s_2\le$ 인 것이다(Subword Property, 노트 p.37).
+\[
+s_2s_1=3124,\quad s_1s_2=2314,\quad s_2s_3=1342,\quad s_3s_2=1423,\quad s_1s_3=2143 .
+\]
+$s_2\le x$ 는 $x$ 의 reduced word에 $s_2$ 가 나타나는 것과 같으므로(Cor 1.4.8 (ii): reduced word의 글자 집합은 일정) $2143=s_1s_3$ 은 제외된다. 따라서
+\[
+\text{atoms}=\{2314,\ 3124,\ 1342,\ 1423\},\qquad a(u,v)=4 .
+\]
+같은 방법으로 길이 3 부분단어 $s_2s_1s_3=3142$, $s_2s_1s_2=3214$, $s_2s_3s_2=1432$, $s_1s_3s_2=2413$ 은 모두 $s_2$ 를 포함하므로 coatom은 4개이다(E10(b) 2단계의 ``atom 수 $=$ coatom 수''와 일치, 4-crown).
+
+\textbf{3단계: $R_{u,v}$ (Thm 5.1.1).} $s_2\in\Dr(3412)$ ($4>1$), $s_2\in\Dr(1324)$ ($3>2$) 이므로
+$R_{1324,3412}=R_{1234,3142}$. 다음으로 $s_1\in\Dr(3142)$, $s_1\notin\Dr(e)$ 이므로
+\[
+R_{e,3142}=q\,R_{s_1,\,3142\cdot s_1}+(q-1)\,R_{e,\,3142\cdot s_1}=q\,R_{2134,1342}+(q-1)\,R_{1234,1342}.
+\]
+$1342=s_2s_3$ 의 reduced word에 $s_1$ 이 없으므로 $2134=s_1\not\le1342$, $R_{2134,1342}=0$. $\ell(e,1342)=2$ 이므로 E09에서 $R_{e,1342}=(q-1)^2$. 따라서
+\[
+R_{1324,3412}(q)=(q-1)^3=q^3-3q^2+3q-1 .
+\]
+(검산: E10(b) 1단계의 공식 $R=(q-1)^3+b\,q(q-1)$ 에서 $u^{-1}v=s_2\cdot s_2s_1s_3s_2=s_1s_3s_2=2413$ 은 4-cycle이라 전치가 아니므로 $b=0$.)
+
+\textbf{4단계: $P_{u,v}$.} Thm 5.1.4 (iv) $q^3P_{u,v}(q^{-1})=\sum_{a\in[u,v]}R_{u,a}P_{a,v}$ 에서 E09, E10(a)로 atom $a$ 는 $R_{u,a}=q-1$, $P_{a,v}=1$; coatom $z$ 는 $R_{u,z}=(q-1)^2$, $P_{z,v}=1$.
+$P_{u,v}=1+cq$ 로 두면
+\[
+\begin{aligned}
+q^3+cq^2&=(1+cq)+4(q-1)+4(q-1)^2+(q-1)^3\\
+        &=q^3+q^2+(c-1)q+0 ,
+\end{aligned}
+\]
+양변의 $q^2$ 계수를 비교하면 $c=1$ 이고, $q$ 계수를 비교해도 $0=c-1$ 이므로 같은 값이다. 즉
+\[
+P_{1324,3412}(q)=1+q .
+\]
+이는 E10(b)의 $P=1+(a+b-3)q=1+(4+0-3)q$ 와 일치하고, 노트 p.128의 $S_4$ 그림에 표시된 ``$P_{y,w}=1+q$''(책 p.175 (PDF 185): ``$1324$ --- $3412$'')와도 일치한다.
+
+\srcs
+노트 p.37 (Thm 2.2.2), p.17 (Cor 1.4.8 (ii)), p.24 (Prop 1.5.3), p.96 (Thm 5.1.1, 5.1.4), p.128 (그림), E09, E10.
+
+% =====================================================================
+\prob{C03}{Robinson--Schensted and the involution in a cell (추가 계산)}
+
+\stmt{For $w=3142$, compute $P(w)$, $Q(w)$, $\Dl(w)$, and $\Dr(w)$. Find the unique involution in the left cell containing $w$.}
+
+\cond
+$w=3142\in S_4$. 노트 p.140 RS 삽입 규칙, p.141 descent 공식. 목표: $P(w),Q(w),\Dl(w),\Dr(w)$, $w$ 의 left cell 안의 involution.
+
+\idea
+행 삽입을 4단계 수행하고 $D(P),D(Q)$ 로 descent를 검산한다. left cell의 원소는 $Q$ 가 같고, involution은 $P=Q$ 인 원소이다(E14).
+
+\sol
+\textbf{1단계: RS (노트 p.140).} 행 삽입의 각 단계 (괄호 안은 넣는 값):
+\[
+\renewcommand{\arraystretch}{1.6}
+\begin{array}{c|c|c|l}
+\text{단계} & P_i & Q_i & \\ \hline
+1\ (3) & \ytableaushort{3} & \ytableaushort{1} & \\
+2\ (1) & \ytableaushort{1,3} & \ytableaushort{1,2} & 1\text{ 이 }3\text{ 을 밀어냄}\\
+3\ (4) & \ytableaushort{14,3} & \ytableaushort{13,2} & \text{첫 행 끝에 놓임}\\
+4\ (2) & \ytableaushort{12,34} & \ytableaushort{13,24} & 2\text{ 가 }4\text{ 를 밀어내고, }4\text{ 는 둘째 행 끝}
+\end{array}
+\]
+\[
+P(w)=\ytableaushort{12,34}\ ,\qquad Q(w)=\ytableaushort{13,24}\ .
+\]
+
+\textbf{2단계: descent (노트 p.141).} $\Dr(w)=\{i:w(i)>w(i+1)\}$: $3>1$, $1<4$, $4>2$ 이므로 $\Dr(w)=\{s_1,s_3\}$.
+$w^{-1}=2413$ (값 $1,2,3,4$ 의 자리)이고 $\Dl(w)=\Dr(w^{-1})$: $2<4$, $4>1$, $1<3$ 이므로 $\Dl(w)=\{s_2\}$.
+검산(Fact A3.4.1): $D(P)$: $3$ 이 $2$ 보다 아래 행 $\Rightarrow2\in D(P)$, $2$ 는 $1$ 과 같은 행, $4$ 는 $3$ 과 같은 행 $\Rightarrow D(P)=\{2\}=\Dl(w)$ (일치).
+$D(Q)$: $2$ 는 $1$ 보다 아래 행, $4$ 는 $3$ 보다 아래 행, $3$ 은 $2$ 보다 위 행 $\Rightarrow D(Q)=\{1,3\}=\Dr(w)$ (일치).
+
+\textbf{3단계: cell 안의 involution.} Thm 6.5.1에 의해 $w$ 의 left cell은 $\{x:Q(x)=Q(w)\}$ 이고, E14에서 그 안의 involution은 $\mathrm{RS}^{-1}(Q(w),Q(w))$ 이다.
+$x=2143$ 을 행 삽입하면
+\[
+P:\ \ytableaushort{2}\ \to\ \ytableaushort{1,2}\ \to\ \ytableaushort{14,2}\ \to\ \ytableaushort{13,24}\ ,\qquad
+Q:\ \ytableaushort{1}\ \to\ \ytableaushort{1,2}\ \to\ \ytableaushort{13,2}\ \to\ \ytableaushort{13,24}
+\]
+이므로 $P(2143)=Q(2143)=Q(w)$. $2143=s_1s_3$ 은 $2143^{-1}=2143$ 인 involution이다.
+
+\textbf{노트만으로 하는 직접 확인.} $s_2\cdot2143=3142$ (값 2,3 교환), $\ell(2143)=2<3=\ell(3142)$ 이므로 $\{2143,3142\}$ 는 Bruhat 덮개, 즉 $\mu=1$ 인 KL 변(노트 p.128 Lemma 6.2.2 (ii)).
+$\Dl(2143)=\{s_1,s_3\}$, $\Dl(3142)=\{s_2\}$ 이므로 Def 6.2.3에서
+$3142\xrightarrow[s_2]{}2143$ ($s_2\in\Dl(3142)\setminus\Dl(2143)$), $2143\xrightarrow[s_1,\,s_3]{}3142$ ($s_1,s_3\in\Dl(2143)\setminus\Dl(3142)$).
+따라서 $2143\sim_L3142$ (노트 p.130 Def 6.2.5). 또 $\Dr(2143)=\{s_1,s_3\}=\Dr(3142)$ (Prop 6.2.7과 일치).
+$\mathrm{SYT}_{(2,2)}$ 는 1단계의 $P(w)$, $Q(w)$ 두 개뿐이므로 cell $\{x:Q(x)=Q(w)\}$ 는 원소가 2개, 즉 $\{3142,\,2143\}$ 이다.
+(노트 p.130의 $S_4$ colored graph 그림에서도 $3142$ 와 $2143$ 두 원소만 같은 cell ``C6''으로 칠해져 있고, 화살표 $3142\to2143$ ($s_2$), $2143\to3142$ ($s_1,s_3$)가 그려져 있어 위 계산과 일치한다.)
+
+\textbf{답.}
+\[
+P(w)=\ytableaushort{12,34}\ ,\quad Q(w)=\ytableaushort{13,24}\ ,\quad \Dl(w)=\{s_2\},\quad \Dr(w)=\{s_1,s_3\},
+\]
+cell의 유일한 involution은 $2143$.
+
+\srcs
+노트 p.140--141 (RS, Fact A3.3.1, \S A3.4, Fact A3.4.1), 노트 p.128--131 (Lemma 6.2.2, Def 6.2.3, 6.2.5, Prop 6.2.7), E14.
+\booksup{노트에서 확인 못함: cell이 $Q$ 로 분류된다는 Thm 6.5.1 (책 p.189, PDF 199) --- cell 전체를 $\{3142,2143\}$ 으로 확정하고 유일성을 말하는 데 사용}.
+
+% =====================================================================
+\prob{C04}{Matrices from a hook cell graph (추가 계산)}
+
+\stmt{Consider the KL graph for shape $(3,1)$, with vertices $T_1,T_2,T_3$ having descent sets $\{1\},\{2\},\{3\}$, respectively. Its edges are $T_1-T_2$ and $T_2-T_3$, both with weight 1.
+At $q^{1/2}=1$, compute the matrices of $s_1,s_2,s_3$ in the ordered cell basis $(c_{T_1},c_{T_2},c_{T_3})$. Each column records the image of the corresponding basis vector.}
+
+\cond
+꼭짓점 $T_k$ 의 label $=\Dl$ (노트 p.128), $\Dl(T_1)=\{1\}$, $\Dl(T_2)=\{2\}$, $\Dl(T_3)=\{3\}$. 변 $\{T_1,T_2\}$, $\{T_2,T_3\}$, $\mu=1$.
+목표: $A(s_i)$, 단 $j$ 열 $=$ $s_i\cdot c_{T_j}$ 의 좌표.
+
+\idea
+노트 p.134 Lemma 6.3.1의 증명: $a_{x,y}(s)=\mub(x,y)$ ($x\xrightarrow[s]{}y$ 가 colored graph의 화살표), 그 외 0.
+대각은 loop: $s\in\Dl(y)$ 이면 $-1$, 아니면 $+1$; 비대각 $(x,y)$ 는 $\{x,y\}$ 가 변이고 $s\in\Dl(x)\setminus\Dl(y)$ 일 때 $\mu(x,y)$.
+
+\sol
+\textbf{규칙 (노트 p.129 Def 6.2.3 $+$ p.134).} $y$ 열의 성분:
+\[
+a_{y,y}(s_i)=\begin{cases}-1,& i\in\Dl(y)\\ +1,& i\notin\Dl(y)\end{cases},\qquad
+a_{x,y}(s_i)=\begin{cases}\mu(x,y),& \{x,y\}\in E,\ i\in\Dl(x)\setminus\Dl(y)\\ 0,&\text{그 외}\end{cases}\ (x\ne y).
+\]
+(이는 책 p.191 (PDF 201)의 식 (6.20)과 같다.)
+
+\textbf{$s_1$.} 열 1 ($T_1$, $1\in\Dl$): 대각 $-1$; 비대각은 $1\notin\Dl(T_1)$ 이어야 하므로 없음.
+열 2 ($T_2$, $1\notin\Dl$): 대각 $+1$; $T_1$ 은 $T_2$ 와 이웃이고 $1\in\Dl(T_1)$ 이므로 $(1,2)$ 성분 $1$.
+열 3 ($T_3$): 대각 $+1$; $T_3$ 의 이웃은 $T_2$ 뿐이고 $1\notin\Dl(T_2)$ 이므로 비대각 0.
+
+\textbf{$s_2$.} 열 1: 대각 $+1$; 이웃 $T_2$ 가 $2\in\Dl(T_2)$ 이므로 $(2,1)$ 성분 1. 열 2: 대각 $-1$, 비대각 없음. 열 3: 대각 $+1$; 이웃 $T_2$ 가 $2\in\Dl(T_2)$ 이므로 $(2,3)$ 성분 1.
+
+\textbf{$s_3$.} 열 1: 대각 $+1$; 이웃 $T_2$ 는 $3\notin\Dl(T_2)$ 이므로 0. 열 2: 대각 $+1$; 이웃 $T_3$ 이 $3\in\Dl(T_3)$ 이므로 $(3,2)$ 성분 1 ($T_1$ 은 $3\notin\Dl$). 열 3: 대각 $-1$.
+
+\[
+s_1\mapsto\begin{pmatrix}-1&1&0\\0&1&0\\0&0&1\end{pmatrix},\qquad
+s_2\mapsto\begin{pmatrix}1&0&0\\1&-1&1\\0&0&1\end{pmatrix},\qquad
+s_3\mapsto\begin{pmatrix}1&0&0\\0&1&0\\0&1&-1\end{pmatrix}.
+\]
+
+\textbf{검산.} 직접 곱하여 $A(s_i)^2=I$, $(A(s_1)A(s_2))^3=(A(s_2)A(s_3))^3=I$, $A(s_1)A(s_3)=A(s_3)A(s_1)$ 를 확인했다(Coxeter 관계, 즉 표현이 됨).
+대각합은 전치 $1$, 3-cycle $\operatorname{tr}A(s_1)A(s_2)=0$, $(2,2)$-형 $\operatorname{tr}A(s_1)A(s_3)=-1$, 4-cycle $\operatorname{tr}A(s_1)A(s_2)A(s_3)=-1$ 로, 모양 $(3,1)$ 의 기약표현의 지표값과 일치한다(참고).
+
+\srcs
+노트 p.128 (Def 6.2.1, 꼭짓점 label $=\Dl$), p.129 (Def 6.2.3 loop 가중치 $\pm1$), p.134 (Lemma 6.3.1과 그 증명의 $a_{x,y}(s)$), p.135 (Def 6.3.3).
+\booksup{노트에서 확인 못함: 모양 $\lambda$ 의 KL graph $\Gamma_\lambda$ 와 행렬 규칙 (6.20), 책 p.191 (PDF 201) \S6.6 --- 규칙 자체는 노트의 Lemma 6.3.1로부터 다시 유도함}.
+
+\end{document}
