@@ -1,0 +1,325 @@
+% !TEX program = xelatex
+\documentclass[11pt,a4paper]{article}
+
+% ---------- Fonts ----------
+\usepackage{fontspec}
+
+% ---------- Layout ----------
+\usepackage[a4paper,top=24mm,bottom=24mm,left=23mm,right=23mm]{geometry}
+\linespread{1.25}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.5em plus 0.15em minus 0.05em}
+\usepackage{enumitem}
+
+% ---------- Mathematics ----------
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage{stmaryrd}
+\usepackage{array,booktabs}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black,bookmarksnumbered]{hyperref}
+\usepackage{xurl}
+
+% ---------- Problem page ----------
+% \prob[group heading, only on the first problem of a group]{number}{title}{source line}
+\newcommand{\prob}[4][]{%
+  \clearpage
+  \if\relax\detokenize{#1}\relax\else
+    \phantomsection\addcontentsline{toc}{section}{#1}%
+    {\large\bfseries #1\par}\vspace{0.6em}%
+  \fi
+  \phantomsection
+  \addcontentsline{toc}{subsection}{\texorpdfstring{#2.\quad #3}{#2. #3}}%
+  {\Large\bfseries #2.\ \ #3\par}\vspace{0.3em}%
+  {\itshape #4\par}\vspace{0.2em}%
+  \noindent\rule{\textwidth}{0.6pt}\par}
+\newcommand{\shared}{%
+  \par\noindent\textbf{Shared context from BB, Chapter 5, p.\ 162.} ``In Exercises 1-14, let $u,v\in W$ and $u\le v$.''
+  These are the textbook exercise numbers; this context applies to E09--E11.\par}
+\newcommand{\refnote}[1]{%
+  \par\vspace{0.8em}\noindent\fbox{\parbox{\dimexpr\textwidth-2\fboxsep-2\fboxrule\relax}{%
+  \textbf{Reference (not part of the problem list).} #1}}\par}
+\newcommand{\workspace}{\par\vspace{1.2em}\noindent{\sffamily Work space}\par}
+
+\title{\bfseries Final Examination Problem List\\[0.3em]
+\Large Advanced Algebra: Combinatorics of Coxeter Groups\\[0.3em]
+\large Practice edition --- one problem per page}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section*{How to use}
+\begin{itemize}
+\item The 28 problems below are copied from the Problem List (\nolinkurl{Final_Problem_List_12267751_261205_231613.pdf}) in its order and with its numbering and wording.
+  Each problem starts on a new page, and the rest of the page is left free for working.
+\item No hints or solutions are included. Solutions are in \texttt{solutions.pdf} (same numbering); the concepts used are in \texttt{concepts.pdf}.
+\item Two problems refer to statements of the book that the problem list does not print (E01: Lemma 1.3.1; E13: (6.8), (6.9)).
+  These are quoted in a framed box marked ``Reference (not part of the problem list)''.
+\item The shared context of E09--E11 is repeated on each of those three pages.
+\end{itemize}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Exercise Problems & Proof Problems & Additional Calculation Problems\\
+\midrule
+E01--E14 (14 problems) & P01--P10 (10 problems) & C01--C04 (4 problems)\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\tableofcontents
+
+% =====================================================================
+\prob[Exercise Problems]{E01}{BB Exercise 1.8}{BB, p.\ 23}
+Prove the converse of Lemma 1.3.1: If $t_i\neq t_j$ for all $i\neq j$, then $s_1s_2\ldots s_k$ is reduced.
+\refnote{Book p.\ 12 (PDF 23). Given a word $s_1s_2\ldots s_k\in S^*$, define
+$t_i=s_1s_2\ldots s_{i-1}s_is_{i-1}\ldots s_2s_1$ for $1\le i\le k$ \ (1.8).
+Lemma 1.3.1: If $w=s_1s_2\ldots s_k$, with $k$ minimal, then $t_i\neq t_j$ for all $1\le i<j\le k$.}
+\workspace
+
+\prob{E02}{BB Exercise 1.10}{BB, p.\ 23}
+Show that every $t\in T$ has a palindromic reduced expression; that is, one can write $t=s_1s_2\ldots s_k$
+with $k=\ell(t)$ and $s_i=s_{k+1-i}$ for $1\le i\le k$, $s_i\in S$.
+\workspace
+
+\prob{E03}{BB Exercise 1.13}{BB, p.\ 23}
+Show that the following conditions on $u,w\in W$ are equivalent:
+\begin{enumerate}[label=(\alph*)]
+\item $\ell(uw)=\ell(u)+\ell(w)$,
+\item $T_R(u)\cap T_L(w)=\varnothing$,
+\item $T_R(uw)=T_R(w)\cup w^{-1}T_R(u)w$,
+\item $T_R(uw)=T_R(w)\uplus w^{-1}T_R(u)w$.
+\end{enumerate}
+\workspace
+
+\prob{E04}{BB Exercise 2.4(a),(b)}{BB, p.\ 57}
+Let $k\in[n-1]$ and $J=S\setminus\{s_k\}$, and use complete notation for permutations.
+\begin{enumerate}[label=(\alph*)]
+\item Show that ${}^J(S_n)$ consists of the shuffles of the two sequences $1,\ldots,k$ and $k+1,\ldots,n$.
+  [\emph{Remark:} A \emph{shuffle} of two sequences is any linear order of their set-theoretic union in which
+  the elements of each sequence appear in their original order.]
+\item Show that the projection map $x\mapsto{}^Jx\in{}^J(S_n)$ has the following description: ${}^Jx$ is obtained
+  from $x$ by permuting the values $1,\ldots,k$ so that they form an increasing subsequence on their
+  original set of places, and then similarly for $k+1,\ldots,n$.
+\end{enumerate}
+\workspace
+
+\prob{E05}{BB Exercise 2.11}{BB, p.\ 58}
+Let $J\subseteq S$ and $u,w\in W_J$. Show that $u\le w$ in $W_J$ if and only if $u\le w$ in $W$.
+\workspace
+
+\prob{E06}{BB Exercise 2.21}{BB, p.\ 59}
+Suppose that $\ell(xw)=\ell(x)+\ell(w)$ and $\ell(yw)=\ell(y)+\ell(w)$, for $x,y,w\in W$. Show that $xw<yw\Leftrightarrow x<y$.
+\workspace
+
+\prob{E07}{BB Exercise 3.2}{BB, p.\ 84}
+Let $(S_n)^J$ with $|J|=n-2$ be a quotient modulo a maximal parabolic subgroup of $S_n$. Show that
+for $x,y\in(S_n)^J$:
+\[
+x\le y\quad\text{(Bruhat order)}\qquad\Leftrightarrow\qquad x\le_L y\quad\text{(left weak order)}.
+\]
+\workspace
+
+\prob{E08}{BB Exercise 3.5}{BB, p.\ 84}
+Let $I,J\subseteq S$ and assume that $W_I$ and $W_J$ are finite. Show that the following are equivalent:
+\begin{enumerate}[label=(\alph*)]
+\item $I\subseteq J$,
+\item $w_0(I)\le_R w_0(J)$,
+\item $w_0(I)\le w_0(J)$ in Bruhat order.
+\end{enumerate}
+\workspace
+
+\prob{E09}{BB Exercise 5.3}{BB, p.\ 162}
+\shared
+\medskip
+Suppose $\ell(u,v)\le2$. Show that $R_{u,v}(q)=(q-1)^{\ell(u,v)}$.
+\workspace
+
+\prob{E10}{BB Exercise 5.7(a),(b)}{BB, p.\ 163}
+\shared
+\begin{enumerate}[label=(\alph*)]
+\item Show that if $\ell(u,v)\le2$, then $P_{u,v}(q)=1$.
+\item Show that if $\ell(u,v)=3$, then
+\[
+P_{u,v}(q)=\begin{cases}1, & \text{if } [u,v] \text{ is a 2-crown},\\ 1+(a(u,v)-3)q, & \text{otherwise},\end{cases}
+\]
+where $a(u,v)$ denotes the number of atoms of $[u,v]$.
+\end{enumerate}
+\workspace
+
+\prob{E11}{BB Exercise 5.10(a),(b)}{BB, p.\ 163}
+\shared
+\begin{enumerate}[label=(\alph*)]
+\item Prove that $R_{u,v}(q)=R_{u^{-1},v^{-1}}(q)$.
+\item Show, using Theorem 5.1.1, that if $W$ is finite and $w_0$ is its longest element, then
+  $R_{u,v}(q)=R_{w_0v,w_0u}(q)=R_{vw_0,uw_0}(q)$ for all $u,v\in W$.
+\end{enumerate}
+\workspace
+
+\prob{E12}{BB Exercise 5.19}{BB, p.\ 164}
+Let $(W,S)$ be a Coxeter system of rank $n$, $S=\{s_1,\ldots,s_n\}$, and $\sigma\in S_n$. Show that there exists a
+reflection order $<$ on $T$ such that
+\[
+s_{\sigma(1)}<s_{\sigma(2)}<\cdots<s_{\sigma(n)}.
+\]
+\workspace
+
+\prob{E13}{BB Exercise 6.2}{BB, p.\ 198}
+Prove statements (6.8) and (6.9).
+\refnote{Book p.\ 182 (PDF 192). ``It is easy to see that $\{e\}$ and $\{w_0\}$ are left (and right) cells and that they
+give the trivial representation $\mathrm{KL}_{\{e\}}=1$ \ (6.8) and the alternating representation $\mathrm{KL}_{\{w_0\}}=\varepsilon$ \ (6.9),
+defined by $\varepsilon(w)=(-1)^{\ell(w)}$.''}
+\workspace
+
+\prob{E14}{BB Exercise 6.6}{BB, p.\ 198}
+Show that every left cell in $S_n$ contains a unique involution.
+\workspace
+
+% =====================================================================
+\prob[Proof Problems]{P01}{Deriving Deletion from Exchange}{BB, Proposition 1.4.7}
+Use the Exchange Property to prove that every nonreduced word admits a deletion of two letters
+without changing its product. Thus, if $w=s_1\cdots s_k$ and $\ell(w)<k$, prove that
+\[
+w=s_1\cdots\widehat{s_i}\cdots\widehat{s_j}\cdots s_k
+\]
+for some $i<j$.
+\workspace
+
+\prob{P02}{The Lifting Property}{BB, Proposition 2.2.7}
+Using the Subword Property, prove that
+\[
+u<w,\qquad s\in D_L(w)\setminus D_L(u)\qquad\Longrightarrow\qquad u\le sw\quad\text{and}\quad su\le w.
+\]
+\workspace
+
+\prob{P03}{Parabolic factorization}{BB, Proposition 2.4.4}
+For $J\subseteq S$, let $W^J=\{u:D_R(u)\cap J=\varnothing\}$. Prove that every $w\in W$ has a unique factorization
+\[
+w=w^Jw_J,\qquad w^J\in W^J,\quad w_J\in W_J,
+\]
+and that $\ell(w)=\ell(w^J)+\ell(w_J)$. You may use Deletion, the Subword Property, and equality of the
+parabolic and ambient length functions.
+\workspace
+
+\prob{P04}{Translating a weak-order interval}{BB, Proposition 3.1.6}
+If $u\le_R w$, prove that
+\[
+[u,w]_R\longrightarrow[e,u^{-1}w]_R,\qquad x\longmapsto u^{-1}x
+\]
+is an order isomorphism. Verify both bijectivity and preservation of comparisons in both directions.
+\workspace
+
+\prob{P05}{Uniqueness of the KL polynomial family}{BB, Theorem 5.1.4: the uniqueness assertion only}
+Assume that a Kazhdan--Lusztig polynomial family exists. Prove its uniqueness from the initial
+conditions $P_{u,u}=1$, $P_{u,v}=0$ for $u\not\le v$, the bound
+\[
+\deg P_{u,v}\le\frac{\ell(v)-\ell(u)-1}{2}\qquad(u<v),
+\]
+and the relation
+\[
+q^{\ell(v)-\ell(u)}P_{u,v}(q^{-1})=\sum_{a\in[u,v]}R_{u,a}(q)P_{a,v}(q).
+\]
+No existence proof is requested.
+\workspace
+
+\prob{P06}{A descent restriction on a long KL edge}{BB, Proposition 5.1.9 / Lemma 6.2.2(iii)}
+For $u<v$, let $\mu(u,v)$ be the coefficient of $q^{(\ell(v)-\ell(u)-1)/2}$ in $P_{u,v}(q)$, interpreted as zero when the
+exponent is not an integer. Prove
+\[
+\mu(u,v)\neq0,\quad \ell(v)-\ell(u)>1\qquad\Longrightarrow\qquad D_R(u)\supseteq D_R(v).
+\]
+You may use the KL degree bound and the identity $P_{u,v}=P_{us,v}$ when $s\in D_R(v)$, with the usual
+convention that $P_{a,b}=0$ for $a\not\le b$. The left-descent version may be proved instead.
+\workspace
+
+\prob{P07}{Why a cell quotient is a representation}{BB, Lemma 6.3.2 and Definition 6.3.3}
+Specialize to $q^{1/2}=1$ and work over $\mathbb C$. For a left cell $C$, define
+\[
+M_{\le C}=\mathrm{span}\{C_w:[w]\preceq_L C\},\qquad M_{<C}=\mathrm{span}\{C_w:[w]\prec_L C\},
+\]
+where $[w]$ denotes the left cell containing $w$ and $\prec_L$ is strict cell order. Prove that both spaces are
+$W$-invariant, and describe the basis and simple-reflection action of $M_{\le C}/M_{<C}$.
+
+You may use that a nonzero coefficient of $C_x$ in $T_sC_w$ implies $x\preceq_L w$, as well as the specialized
+KL multiplication formula
+\[
+T_sC_w=\begin{cases}-C_w, & s\in D_L(w),\\[0.2em] C_w+\displaystyle\sum_{x:\,s\in D_L(x)}\overline{\mu}(x,w)C_x, & s\notin D_L(w).\end{cases}
+\]
+\workspace
+
+\prob{P08}{An integral triangular change of basis}{BB, Lemma 6.3.7(ii)}
+Work at the specialization $q^{1/2}=1$, so $T_x$ is the group-algebra basis element $x$. Let $W$ be finite,
+$J\subseteq S$, and $\varepsilon_w=(-1)^{\ell(w)}$. For each coset $A=xW_J$ put
+\[
+\overline T_A=\sum_{x\in A}\varepsilon_xT_x,\qquad \overline{\mathcal H}_J=\bigoplus_{A\in W/W_J}\mathbb Z\,\overline T_A.
+\]
+Let $\mathcal D^S_J=\{y:D_R(y)\supseteq J\}$, the set of maximal coset representatives. You may use the following
+facts: for $y\in\mathcal D^S_J$, the interval $[e,y]$ is a union of whole cosets; $P_{x,y}$ is constant as $x$ varies within
+such a coset $A$, with common value denoted $P_{A,y}$; and
+\[
+C_y=\varepsilon_y\sum_{A\subseteq[e,y]}P_{A,y}(1)\,\overline T_A.
+\]
+Prove that $\{C_y:y\in\mathcal D^S_J\}$ is a $\mathbb Z$-basis of $\overline{\mathcal H}_J$. Order the maximal representatives by a linear
+extension of Bruhat order, specify the diagonal entries, and justify invertibility over $\mathbb Z$.
+\workspace
+
+\prob{P09}{Star operations preserve left-cell equivalence}{BB, Corollary 6.4.8}
+For $1<i<n$, let
+\[
+\mathrm{DES}_R(i)=\{x\in S_n:|D_R(x)\cap\{i-1,i\}|=1\},
+\]
+and let $x^{*i}$ be the unique type-$i$ Knuth neighbor of $x\in\mathrm{DES}_R(i)$. Prove
+\[
+x\in\mathrm{DES}_R(i),\quad x\sim_L y\qquad\Longrightarrow\qquad y\in\mathrm{DES}_R(i),\qquad x^{*i}\sim_L y^{*i}.
+\]
+You may use constancy of $D_R$ on left cells, the Edge Transport Lemma, preservation of $P$ by
+Knuth moves, and $D_L(w)=D(P(w))$. In the directed left KL graph, an edge $a\to b$ of color $s$
+between distinct vertices is specified by an undirected KL edge and $s\in D_L(a)\setminus D_L(b)$.
+
+Explain both why the star operation is defined at every vertex of the paths used and why directions
+are preserved after transporting edges. Do not use the classification of left cells by $Q$.
+\workspace
+
+\prob{P10}{Cell graphs of the same shape}{BB, Theorem 6.5.2: the graph-isomorphism argument}
+Let $Q_1,Q_2$ be standard tableaux of the same shape, and write permutations as RS pairs $(P,Q)$.
+Prove that
+\[
+(P,Q_1)\longmapsto(P,Q_2)
+\]
+is an isomorphism of the corresponding left-cell KL graphs, preserving vertex labels and edge
+weights. You may use classification of left cells by $Q$, classification of Knuth classes by $P$, Edge
+Transport, and Lemma 6.4.4. In particular, the last lemma says that, for a type-$i$ Knuth move,
+the new recording tableau is determined by the old recording tableau and $i$.
+
+Explain why transporting the successive types of a Knuth path from $(P_1,Q_1)$ to $(P_1,Q_2)$, starting
+instead at $(P_2,Q_1)$, ends exactly at $(P_2,Q_2)$.
+\workspace
+
+% =====================================================================
+\prob[Additional Calculation Problems]{C01}{Parabolic projections in \texorpdfstring{$S_6$}{S6}}{Additional calculation}
+\emph{From the problem list:} ``These four problems are independent additions, not transcriptions of BB exercises.''
+
+Let $J=\{s_1,s_2,s_4,s_5\}\subset S_6$ and $x=426153$. Compute the minimal representatives ${}^Jx$ of $W_Jx$
+and $x^J$ of $xW_J$.
+\workspace
+
+\prob{C02}{A rank-three Bruhat interval in \texorpdfstring{$S_4$}{S4}}{Additional calculation}
+Find the atoms of $[1324,3412]$ in $S_4$, and compute $R_{1324,3412}(q)$ and $P_{1324,3412}(q)$.
+\workspace
+
+\prob{C03}{Robinson--Schensted and the involution in a cell}{Additional calculation}
+For $w=3142$, compute $P(w)$, $Q(w)$, $D_L(w)$, and $D_R(w)$. Find the unique involution in the left
+cell containing $w$.
+\workspace
+
+\prob{C04}{Matrices from a hook cell graph}{Additional calculation}
+Consider the KL graph for shape $(3,1)$, with vertices $T_1,T_2,T_3$ having descent sets $\{1\},\{2\},\{3\}$,
+respectively. Its edges are $T_1-T_2$ and $T_2-T_3$, both with weight 1. At $q^{1/2}=1$, compute the
+matrices of $s_1,s_2,s_3$ in the ordered cell basis $(c_{T_1},c_{T_2},c_{T_3})$. Each column records the image of the
+corresponding basis vector.
+\workspace
+
+\end{document}
