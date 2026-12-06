@@ -65,6 +65,7 @@
 \newcommand{\Eg}{\fld{eg.}}
 \newcommand{\booksup}[1]{\textbf{[Book supplement: #1]}}
 \newcommand{\needcheck}[1]{\textbf{[Needs check: #1]}}
+\newcommand{\outsrc}[1]{\textbf{[Outside source: #1]}}
 
 \title{\bfseries Combinatorics of Coxeter Groups\\[0.3em]
 \Large Final Exam Concept Notes (built backward from the solutions)}
@@ -87,7 +88,8 @@
 \item \textbf{Names and symbols.} The notation of the notes is kept as is: Def, Thm 1.4.3 (Strong Exchange Property), Prop, Cor, Lemma, pf), Recall, eg., $\mub$,
   $\Gt$, etc. The theorem numbers in the notes are the same as in BB.
 \item \textbf{Page numbers.} Notes pages are PDF-viewer pages (the notes carry no printed page numbers). The book (Björner--Brenti) is cited as ``book p.\,printed page (PDF-viewer page)''.
-\item \textbf{Labels.} Content not found in the notes and filled in from the book is marked \booksup{not found in notes}; content for which no proof was found in either source is marked \needcheck{\ldots}.
+\item \textbf{Labels.} Content not found in the notes and filled in from the book is marked \booksup{not found in notes}; content for which no proof was found in either source is marked \needcheck{\ldots} (no entry needs it in this version).
+  The one result proved with a published source outside the notes and the book (Ex 2.30, used in E10(b)) is marked \outsrc{\ldots} with the full reference.
   All notes pages consulted were legible, so \booksup{notes illegible} is not used.
 \item \textbf{Layout of each entry.} Statement (with hypotheses) $\to$ When to use (cues that call for this concept in a problem) $\to$ Easily confused conditions $\to$ Related problems $\to$ eg.\ (examples taken from the problem list).
   Problem numbers E01--E14, P01--P10, C01--C04 are those of the problem list.
@@ -366,15 +368,24 @@ E10(b), C02 (4-crown).
 \Eg
 C02: $[1324,3412]$ is a 4-crown with 4 atoms and 4 coatoms $3142,3214,1432,2413$.
 
-\concept[Ex 2.30 (needs check)]{Ex 2.30 (2-crowns and Bruhat edges) \ \needcheck{no proof}}{book p.60 (PDF 70) Exercise 2.30, book p.64 (PDF 74) Notes}
+\concept[Ex 2.30: 2-crowns and Bruhat edges (outside source)]{Ex 2.30 (2-crowns and Bruhat edges) \ \outsrc{Dyer 1991}}{book p.60 (PDF 70) Exercise 2.30 (statement only); proof in E10(b) Step 5 using M.~Dyer, ``On the `Bruhat graph' of a Coxeter system'', Compositio Math.\ 78 (1991), 185--191 [Dy91]}
 \St
-For $\ell(u,v)=3$: ``$[u,v]$ is a 2-crown $\iff$ $u^{-1}v\in T$''. The book only says, without proof, that it follows from ``a more general result of Dyer''; it is not in the notes.
+For $u<v$ with $\ell(u,v)=3$: $[u,v]$ is a 2-crown $\iff$ $u^{-1}v\in T$ (i.e.\ $u\to v$ is an edge of the Bruhat graph).
+Not in the notes; the book states it without proof. Tools from [Dy91] (stated there for a finite Coxeter system):
+Lemma 3.1 ($t_1t_2=t_3t_4\ne1$ with $t_i\in T$ $\Rightarrow$ $\langle t_1,\dots,t_4\rangle$ is a dihedral reflection subgroup);
+Remark 3.2 (every dihedral reflection subgroup lies in a unique maximal one);
+Theorem 1.4 (for a reflection subgroup $W'$, the Bruhat graph on a coset $W'x$ is isomorphic to the Bruhat graph of the Coxeter system $(W',\chi(W'))$).
+Idea: Lemma 3.1 on each diamond (or on each maximal chain together with $vu^{-1}$) puts all labels $yx^{-1}$ of the crown into one dihedral group $M$.
+($\Rightarrow$) $vu^{-1}$ is then an element of $M$ of sign $-1$, hence a reflection. ($\Leftarrow$) $[u,v]\subseteq Mu$, and a rank-2 Coxeter group has at most two elements of each length, so there are at most two atoms.
 \Cue
-Case C of E10(b) ($\Dr(v)\subseteq\Dr(u)$ and $\Dl(v)\subseteq\Dl(u)$).
+Case C of E10(b) ($\Dr(v)\subseteq\Dr(u)$ and $\Dl(v)\subseteq\Dl(u)$), where Prop 5.1.8 gives nothing; deciding $b=[u^{-1}v\in T]$ from the poset $[u,v]$ alone.
 \Warn
-The formula $P_{u,v}=1+(a+b-3)q$ is proved without this fact. For an individual interval, compute $b$ directly (C02).
+Labels are taken on the left, $yx^{-1}$ for an edge $x\to y$ (as in [Dy91]); $yx^{-1}\in T\iff x^{-1}y\in T$.
+The formula $P_{u,v}=1+(a+b-3)q$ is proved without this fact; together with it, $P_{u,v}=1$ for a 2-crown and $1+(a-3)q$ otherwise.
 \Rel
-E10(b).
+E10(b), C02.
+\Eg
+$[e,s_1s_2s_1]$ in $S_3$ is a 2-crown and $s_1s_2s_1\in T$. C02: $[1324,3412]$ is a 4-crown and $b=0$.
 
 % =====================================================================
 \chap[Ch.3 Weak order]{Ch.3\quad Weak order}{Notes p.63--64 (\S3.1)}
@@ -776,7 +787,7 @@ P09, P10, E14.
 \item \textbf{Grassmannian permutations} (E07): if $x\in\Sn^{(k)}$, then $\Inv(x)=\{(i,j):1\le i\le k<j\le k+x_i-i\}$; $x\le y\iff x\le_L y\iff x_i\le y_i$ $(i\le k)$.
 \item \textbf{Computing ${}^Jx$} (E04, C01): for each value block, rearrange its values increasingly on the original set of positions.
 \item \textbf{$R$ on small intervals} (E09, E10(b)): $\ell(u,v)\le2\Rightarrow R_{u,v}=(q-1)^{\ell(u,v)}$;\quad $\ell(u,v)=3\Rightarrow R_{u,v}=(q-1)^3+b\,q(q-1)$, $b=[u^{-1}v\in T]$.
-\item \textbf{$P$ on small intervals} (E10): $\ell(u,v)\le2\Rightarrow P_{u,v}=1$;\quad $\ell(u,v)=3\Rightarrow P_{u,v}=1+(a+b-3)q$ ($a$ = number of atoms).
+\item \textbf{$P$ on small intervals} (E10): $\ell(u,v)\le2\Rightarrow P_{u,v}=1$;\quad $\ell(u,v)=3\Rightarrow P_{u,v}=1+(a+b-3)q$ ($a$ = number of atoms); since $b=1$ exactly for 2-crowns (Ex 2.30), $P_{u,v}=1$ for a 2-crown and $1+(a-3)q$ otherwise.
 \item \textbf{Symmetries} (E11, E10(b)): $R_{u,v}=R_{u^{-1},v^{-1}}=R_{w_0v,w_0u}=R_{vw_0,uw_0}$,\quad $P_{u,v}=P_{u^{-1},v^{-1}}$.
 \item \textbf{Reflection orders} (E12): there is a reflection order putting the simple reflections in any prescribed order.
 \item \textbf{The involution in a cell} (E14): the unique involution of the left cell $\{Q(x)=T\}$ of $S_n$ is $\mathrm{RS}^{-1}(T,T)$.
@@ -800,7 +811,7 @@ E06 & Lifting Prop 2.2.7 (p.38), Cor 2.2.5 (p.37), Prop 1.4.2 (3),(5) (p.12)\\
 E07 & Lemma 2.4.7, Prop 2.4.8 (p.52), weak order, Prop 3.1.3 (p.63), $\TR=\TL(\cdot^{-1})$ (p.13), Prop 1.5.2 (p.23)\\
 E08 & Prop 2.4.1 (p.46), Prop 2.3.2 (p.41), Prop 3.1.2 (p.63), Thm 2.2.2 (p.37), Cor 1.4.8 (p.17)\\
 E09 & Thm 5.1.1 (p.96), Lifting (p.38), (A),(A$'$),(B) (p.80)\\
-E10 & Thm 5.1.1, 5.1.4, Prop 5.1.5 (p.96), Prop 5.1.8 (p.98), Cor 2.7.8 (p.58), Def 2.1.1 (p.27), Chain Property (p.38); [Check] Ex 2.30\\
+E10 & Thm 5.1.1, 5.1.4, Prop 5.1.5 (p.96), Prop 5.1.8 (p.98), Cor 2.7.8 (p.58), Def 2.1.1 (p.27), Chain Property (p.38); [Outside] Ex 2.30 via Dyer 1991\\
 E11 & Hecke algebra (p.74--76), (A),(B) (p.80), Thm 5.1.1 (p.96), Cor 2.2.5 (p.37), Prop 2.3.2--2.3.4 (p.41--42), $w_0Sw_0=S$ (p.64)\\
 E12 & root systems (p.101--102), reflection ordering, Prop 5.2.1 (p.103)\\
 E13 & Def 6.2.3, 6.2.5 (p.129--130), Lemma 6.3.1 (p.134), Def 6.3.3 (p.135), Prop 2.3.2 (p.41), Prop 1.4.2 (p.12)\\
