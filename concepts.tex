@@ -11,15 +11,12 @@
 \setlength{\parskip}{0.5em plus 0.15em minus 0.05em}
 \usepackage{needspace}
 \usepackage{enumitem}
-\setlist{itemsep=0.25em,topsep=0.35em,parsep=0.2em}
 
 % ---------- Mathematics ----------
 \usepackage{amsmath,amssymb,amsthm,mathtools}
 \usepackage{stmaryrd}
 \usepackage{ytableau}
 \ytableausetup{centertableaux,boxsize=1.3em}
-\setlength{\abovedisplayskip}{0.7em plus 0.2em}
-\setlength{\belowdisplayskip}{0.7em plus 0.2em}
 \allowdisplaybreaks[2]
 
 \usepackage{array,longtable,booktabs}
@@ -49,14 +46,14 @@
   \par\needspace{22\baselineskip}\vspace{1.6em}%
   \phantomsection\addcontentsline{toc}{section}{\texorpdfstring{#2}{#1}}%
   {\Large\bfseries #2\par}\vspace{0.1em}%
-  {\small\sffamily #3\par}\vspace{0.1em}%
+  {\sffamily #3\par}\vspace{0.1em}%
   \noindent\rule{\textwidth}{0.6pt}\par\vspace{0.2em}}
 % \concept[bookmark title]{title}{source}
 \newcommand{\concept}[3][]{%
   \par\needspace{10\baselineskip}\vspace{1.1em}%
   \phantomsection\addcontentsline{toc}{subsection}{\texorpdfstring{#2}{#1}}%
   \noindent{\large\bfseries #2}\par\nopagebreak\vspace{0.1em}%
-  \noindent{\small\sffamily Source: #3}\par\nopagebreak\vspace{0.1em}}
+  \noindent{\sffamily Source: #3}\par\nopagebreak\vspace{0.1em}}
 \newcommand{\fld}[1]{\par\needspace{3\baselineskip}\vspace{0.3em}\noindent{\sffamily\bfseries #1}\par\nopagebreak\vspace{0.05em}}
 \newcommand{\St}{\fld{Statement (with hypotheses)}}
 \newcommand{\Cue}{\fld{When to use (cues)}}
@@ -74,7 +71,6 @@
 
 \begin{document}
 \maketitle
-\vspace{-2.5em}
 
 \section*{Reading Guide}
 
@@ -91,7 +87,7 @@
 \item \textbf{Labels.} Content not found in the notes and filled in from the book is marked \booksup{not found in notes}; content for which no proof was found in either source is marked \needcheck{\ldots} (no entry needs it in this version).
   The one result proved with a published source outside the notes and the book (Ex 2.30, used in E10(b)) is marked \outsrc{\ldots} with the full reference.
   All notes pages consulted were legible, so \booksup{notes illegible} is not used.
-\item \textbf{Layout of each entry.} Statement (with hypotheses) $\to$ When to use (cues that call for this concept in a problem) $\to$ Easily confused conditions $\to$ Related problems $\to$ eg.\ (examples taken from the problem list).
+\item \textbf{Layout of each entry.} Statement (with hypotheses) $\to$ When to use (cues that call for this concept in a problem) $\to$ Easily confused conditions $\to$ Related problems $\to$ eg.\ (examples from the solved problems where possible, otherwise a small example in $S_3$ or $S_4$).
   Problem numbers E01--E14, P01--P10, C01--C04 are those of the problem list.
 \item \textbf{Common notation.} $(W,S)$ a Coxeter system, $\ell$ length, $T$ the set of reflections, $\ell(u,v)=\ell(v)-\ell(u)$, $\del{s_i}$ deletes the letter $s_i$.
   Elements of $\Sn$ are in one-line notation $x=x_1\cdots x_n$, $s_i=(i,i+1)$.
@@ -165,6 +161,8 @@ Exchange Property (notes p.19): the case $t=s\in S$. If $w=s_1\cdots s_k$ is red
 The strong version is for arbitrary $t\in T$; the ordinary version for $s\in S$. The right-hand version ($\ell(wt)<\ell(w)\Rightarrow wt=s_1\cdots\del{s_i}\cdots s_k$) follows by taking inverses.
 \Rel
 P01 (Exchange $\Rightarrow$ Deletion), E03 (the $\eta$ criterion), E01 (via Deletion).
+\Eg
+In $S_3$, $w=s_1s_2s_1$ and $t=s_1s_2s_1\in T$: $\ell(tw)=\ell(e)=0<3$, and indeed $tw=e=s_1\,\del{s_2}\,s_1$ ($i=2$, matching $t=t_2$ in Cor 1.4.4 (c)).
 
 \concept[Cor 1.4.4, TL(w), TR(w), Cor 1.4.5]{Cor 1.4.4, $\TL(w)$, $\TR(w)$, Cor 1.4.5}{notes p.13}
 \St
@@ -183,19 +181,26 @@ When asked about the shape of a reduced word of a reflection $t$; when counting 
 Cor 1.4.4 does not guarantee that the word $s_1\cdots s_i\cdots s_1$ in (c) (length $2i-1$) is reduced. In E02, $k=2i-1$ was shown separately by comparing lengths.
 $\TL$ is for left multiplication and $\TR$ for right multiplication --- switching the symbols flips left and right in the conclusion.
 \Rel
-E02, E03, E07 ($\TR(x)=\Inv(x)$), E07 via Prop 3.1.3.
+E02, E03, E07 ($\TR(x)=\Inv(x)$, then Prop 3.1.3), E10(b) Step 5 (R0).
 \Eg
 E02: reduced $t=s_1\cdots s_k$ with $\ell(t\cdot t)=0<k$, so (a) $\Rightarrow$ (c): $t=s_1\cdots s_{i-1}s_is_{i-1}\cdots s_1$. Comparing lengths gives $k=2i-1$, a palindromic reduced expression.
 
-\concept[Descent sets]{Descent sets $\Dl(w)$, $\Dr(w)$}{notes p.16}
+\concept[Descent sets, Cor 1.4.6]{Descent sets $\Dl(w)$, $\Dr(w)$, Cor 1.4.6}{notes p.14, p.16}
 \St
 $\Dl(w)=\{s\in S:\ell(sw)<\ell(w)\}=\TL(w)\cap S$, $\quad\Dr(w)=\{s\in S:\ell(ws)<\ell(w)\}=\TR(w)\cap S$, $\quad\Dl(w)=\Dr(w^{-1})$.
+
+Cor 1.4.6 (notes p.14; proof on p.16): for $s\in S$, $w\in W$,
+(i) $s\in\Dl(w)\iff$ some reduced expression of $w$ begins with $s$;
+(ii) $s\in\Dr(w)\iff$ some reduced expression of $w$ ends with $s$.
 \Cue
 Choosing $s$ in the R- and KL-recursions, Lifting, the definition of $W^J$, vertex labels of the KL graph.
 \Warn
 $\Dl(w)$ and $\Dr(w)$ differ in general (C03: for $w=3142$, $\Dl=\{s_2\}$, $\Dr=\{s_1,s_3\}$).
 \Rel
-Almost every problem (in particular E04, E09--E11, P02, P06, P09, C01--C04).
+E04, E06, E08 (Cor 1.4.6 (i)), E09, E10, E11, E13, P02, P03, P06, P07, P08, P09, P10, C01--C04.
+\Eg
+C01 ($J=S\setminus\{s_3\}$ in $S_6$): $\Dr(246135)=\{s_3\}$ and $\Dl(415263)=\{s_3\}$, so neither meets $J$.
+E08: $s\in\Dl(w_0(I))$, so by Cor 1.4.6 (i) some reduced expression of $w_0(I)$ begins with $s$.
 
 \concept[Prop 1.4.7 Deletion, Cor 1.4.8]{Prop 1.4.7 (Deletion property), Cor 1.4.8}{notes p.17}
 \St
@@ -211,11 +216,13 @@ Cor 1.4.8:
 Exactly \emph{two} letters are deleted, at positions $i<j$. (ii) compares reduced expressions only.
 \Rel
 E01, P01, P03, E08 ((ii)), C02 ((ii): $2143=s_1s_3\not\ge s_2$).
+\Eg
+In $S_3$, $w=s_1s_2s_1s_2$ has $\ell(w)=2<4$ (since $s_1s_2s_1=s_2s_1s_2$, $w=s_2s_1$). Deleting the 1st and 4th letters gives $\del{s_1}s_2s_1\del{s_2}=s_2s_1=w$.
 
 \concept[Symmetric group basics]{Basic facts on $\Sn$ (Prop 1.5.2, 1.5.3)}{notes p.23--24}
 \St
 \begin{itemize}
-\item $xs_i$ swaps the values in \emph{positions} $i,i+1$; $s_ix$ swaps the positions of the \emph{values} $i,i+1$.
+\item $xs_i$ swaps the values in \emph{positions} $i,i+1$ (notes p.23). Passing to inverses ($s_ix=(x^{-1}s_i)^{-1}$), $s_ix$ swaps the positions of the \emph{values} $i,i+1$ (this left-hand version is not written in the notes).
 \item Prop 1.5.2: $\ell(x)=\inv(x):=\#\{(i,j):i<j,\ x(i)>x(j)\}$.
 \item Prop 1.5.3: $\Dr(x)=\{s_i:x(i)>x(i+1)\}$. Hence $\Dl(x)=\Dr(x^{-1})=\{s_i:\text{value }i+1\text{ lies to the left of value }i\}$.
 \item $T$ is the set of all transpositions $(a,b)$ $(a<b)$, and $x\cdot(a,b)$ swaps the values in positions $a,b$.
@@ -307,6 +314,8 @@ $W$ finite, $w_0$ the longest element.
 $w\mapsto ww_0$ \emph{reverses} the order. Descents change by $s\in\Dr(z)\iff s'\notin\Dr(zw_0)$ ($s'=w_0sw_0$) (E11(b)).
 \Rel
 E08, E11(b), E13 (6.9).
+\Eg
+$S_3$: $w_0=321=s_1s_2s_1$, $\ell(w_0)=3$, $\Dl(w_0)=\Dr(w_0)=\{s_1,s_2\}$, and $w_0s_1w_0=s_2$.
 
 \concept[Prop 2.4.1 parabolic subgroups]{Prop 2.4.1 (parabolic subgroup $W_J$)}{notes p.46}
 \St
@@ -316,7 +325,9 @@ Comparing order and length inside $W_J$ with those of $W$; properties of $w_0(J)
 \Warn
 Thanks to (ii), a reduced word in $W_J$ is also reduced in $W$. Without it the Subword Property could not be applied to the same word in both groups.
 \Rel
-E05, E08, P03.
+E05, E08, P03, E10(b) Step 5 (R0).
+\Eg
+$S_4$, $J=\{s_1,s_2\}$: $w_0(J)=3214=s_1s_2s_1$ has $\ell_J=3=\inv(3214)=\ell$ (Prop 2.4.1 (ii)); this is used in E08 with Prop 3.1.2.
 
 \concept[Quotient WJ (Def 2.4.2, Lemma 2.4.3, Prop 2.4.4, Cor 2.4.5)]{Quotient $W^J$ (Def 2.4.2, Lemma 2.4.3, Prop 2.4.4, Cor 2.4.5)}{notes p.47--48}
 \St
@@ -335,8 +346,11 @@ $W^J$ is a condition on \emph{right} descents and gives representatives of the \
 Taking inverses, ${}^JW=(W^J)^{-1}$ and ${}^Jw=\big((w^{-1})^J\big)^{-1}$ (E04).
 \Rel
 E04, P03, P08, C01.
+\Eg
+C01 ($J=S\setminus\{s_3\}$, $x=426153$): $x^J=246135$, $\ell(x_J)=2$, and $\ell(x)=8=6+2$ (Prop 2.4.4 (ii)).
+The maximal element of the same coset $xW_J$ (Cor 2.4.5 (ii)) sorts each position block decreasingly: $642531\in D^S_J$.
 
-\concept[Quotients of Sn (Lemma 2.4.7, Prop 2.4.8)]{Quotients of $\Sn$ (Lemma 2.4.7, Prop 2.4.8)}{notes p.52}
+\concept[Quotients of Sn (Lemma 2.4.7, Prop 2.4.8)]{Quotients of $\Sn$ (Lemma 2.4.7, Prop 2.4.8)}{notes p.51 (definition of $\Sn^{(k)}$), p.52}
 \St
 Lemma 2.4.7: if $J=S\setminus\{s_k\}$, then $(\Sn)_J=\mathrm{Stab}([k])\cong S_k\times S_{n-k}$ and
 \[
@@ -368,10 +382,10 @@ E10(b), C02 (4-crown).
 \Eg
 C02: $[1324,3412]$ is a 4-crown with 4 atoms and 4 coatoms $3142,3214,1432,2413$.
 
-\concept[Ex 2.30: 2-crowns and Bruhat edges (outside source)]{Ex 2.30 (2-crowns and Bruhat edges) \ \outsrc{Dyer 1991}}{book p.60 (PDF 70) Exercise 2.30 (statement only); proof in E10(b) Step 5 using M.~Dyer, ``On the `Bruhat graph' of a Coxeter system'', Compositio Math.\ 78 (1991), 185--191 [Dy91]}
+\concept[Ex 2.30: 2-crowns and Bruhat edges (outside source)]{Ex 2.30 (2-crowns and Bruhat edges) \ \outsrc{Dyer 1991}}{book p.60 (PDF 70) Exercise 2.30 (statement only); proof in E10(b) Step 5 using M.~Dyer, ``On the `Bruhat graph' of a Coxeter system'', Compositio Math.\ 78 (1991), 185--191 (the book's [203]), cited as [Dy91]}
 \St
 For $u<v$ with $\ell(u,v)=3$: $[u,v]$ is a 2-crown $\iff$ $u^{-1}v\in T$ (i.e.\ $u\to v$ is an edge of the Bruhat graph).
-Not in the notes; the book states it without proof. Tools from [Dy91] (stated there for a finite Coxeter system):
+Not in the notes; the book states it without proof. Tools from [Dy91], which works with a Coxeter system of finite rank; E10(b) Step 5 (R0) first reduces to finite rank via $[u,v]\subseteq W_J$ (Subword Property, Prop 2.4.1, Cor 1.4.4):
 Lemma 3.1 ($t_1t_2=t_3t_4\ne1$ with $t_i\in T$ $\Rightarrow$ $\langle t_1,\dots,t_4\rangle$ is a dihedral reflection subgroup);
 Remark 3.2 (every dihedral reflection subgroup lies in a unique maximal one);
 Theorem 1.4 (for a reflection subgroup $W'$, the Bruhat graph on a coset $W'x$ is isomorphic to the Bruhat graph of the Coxeter system $(W',\chi(W'))$).
@@ -417,6 +431,8 @@ When moving a weak interval to one starting at $e$.
 Bijectivity and order preservation in \emph{both directions} must be checked separately (as P04 requires). The key tools are Prop 3.1.2 (ii) and the triangle inequality (Prop 1.4.2 (5)).
 \Rel
 P04.
+\Eg
+In $S_3$, $u=s_1\le_R w=s_1s_2s_1$: $x\mapsto s_1x$ maps $[u,w]_R=\{s_1,\,s_1s_2,\,s_1s_2s_1\}$ onto $[e,s_2s_1]_R=\{e,\,s_2,\,s_2s_1\}$.
 
 % =====================================================================
 \chap[Humphreys Ch.7 Hecke algebra and R-polynomials]{Humphreys Ch.7\quad Hecke algebra and $R$-polynomials}{Notes p.74--80 (Humphreys \S7.1--\S7.5)}
@@ -439,6 +455,8 @@ Problems asking about symmetry under inverses, such as ``$R_{u,v}=R_{u^{-1},v^{-
 The basis is $\{T_w\}$ and the coefficient ring is $\Z[q,q^{-1}]$. An anti-automorphism reverses the order of products, so it also preserves inverses: $\iota(a^{-1})=\iota(a)^{-1}$.
 \Rel
 E11(a).
+\Eg
+$T_sT_s=(q-1)T_s+qT_e$ (the case $w=s$, $sw=e<w$). In E11(a), $\iota(T_{s_1}T_{s_2})=T_{s_2}T_{s_1}$, i.e.\ $\iota(T_{s_1s_2})=T_{s_2s_1}=T_{(s_1s_2)^{-1}}$.
 
 \concept[Expansion of the inverse and R-polynomials, recursions (A), (A'), (B)]{Expansion of $(T_{w^{-1}})^{-1}$ and $R$-polynomials, recursions (A), (A$'$), (B)}{notes p.76, p.80 (Humphreys \S7.4--7.5)}
 \St
@@ -461,6 +479,8 @@ When the $R$ defined via the Hecke algebra has to be connected with the $R$ of T
 (A),(B) are recursions for a \emph{left} descent $s$, while Thm 5.1.1 uses \emph{right} descents. E11(a) connects the two definitions by $R_{u,v}=R^H_{u^{-1},v^{-1}}$ (and as a result $R^H=R$).
 \Rel
 E09 (right-hand version of the same computation), E11(a).
+\Eg
+$S_3$, $w=s_1s_2$, $s=s_1$ ($sw=s_2<w$), $x=e$ ($x<sx$): by (B), $R_{e,s_1s_2}=(q-1)R_{e,s_2}+qR_{s_1,s_2}=(q-1)^2+0$, since $s_1\not\le s_2$.
 
 % =====================================================================
 \chap[Ch.5 Kazhdan-Lusztig polynomials and R-polynomials]{Ch.5\quad Kazhdan--Lusztig polynomials and $R$-polynomials}{Notes p.96--98 (\S5.1), p.101--103 (\S4.4 root systems, \S5.2)}
@@ -482,7 +502,7 @@ R_{u,v}=\begin{cases}R_{us,vs}, & s\in\Dr(u),\\[0.2em] qR_{us,vs}+(q-1)R_{u,vs},
 $s$ is a \emph{right} descent of $v$. In the second case Lifting guarantees $u\le vs$. For the uniqueness argument to work, pairs with $u\not\le v$ must also satisfy (iii) (E11(a) Step 3).
 Useful lemma (E11(b)): if $s\in\Dr(y)$ and $s\notin\Dr(x)$, then $R_{x,ys}=R_{xs,y}$.
 \Rel
-E09, E10(b), E11, C02.
+E09, E10(b), E11, P05, C02.
 \Eg
 C02: $R_{1324,3412}=R_{1234,3142}$ (common descent $s_2$) $=qR_{2134,1342}+(q-1)R_{1234,1342}=0+(q-1)(q-1)^2=(q-1)^3$.
 
@@ -503,13 +523,13 @@ Computing $P_{u,v}$ for small intervals (fix its shape with (iii), then compare 
 (iii) applies only when $u<v$. The left side of (iv) is $P_{u,v}(1/q)$ multiplied by $q^{\ell(u,v)}$, and the sum on the right includes both $a=u$ ($R_{u,u}P_{u,v}$) and $a=v$ ($R_{u,v}$).
 The uniqueness proof (P05) uses that the degrees of the difference $D=P-P'$ on the two sides do not overlap.
 \Rel
-E10, P05, C02.
+E10, P05, P06 ((iii)), C02.
 \Eg
 E10(a): if $\ell(u,v)\le2$, then $P_{u,v}$ is constant by (iii), and $P_{u,v}=1$ by Prop 5.1.5.
 
-\concept[mu-bar, Prop 5.1.8, Prop 5.1.9]{$\mub(u,v)$, Prop 5.1.8, Prop 5.1.9}{notes p.97--98, p.127}
+\concept[mu-bar, Prop 5.1.8, Prop 5.1.9]{$\mub(u,v)$, Prop 5.1.8, Prop 5.1.9}{notes p.97 (definition of $\mub$), p.98, p.127 (recalled)}
 \St
-Recall (notes p.127): for $u<v$, $\mub(u,v):=\big[q^{\frac12(\ell(u,v)-1)}\big]P_{u,v}$ (0 if the exponent is not an integer). If $u>v$, $\mub(u,v):=\mub(v,u)$.
+Def (notes p.97; recalled on p.127): for $u<v$, $\mub(u,v):=\big[q^{\frac12(\ell(u,v)-1)}\big]P_{u,v}$ (0 if the exponent is not an integer). If $u>v$, $\mub(u,v):=\mub(v,u)$.
 
 Prop 5.1.8: if $s\in\Dr(v)$, then $P_{u,v}=P_{us,v}$. (Consequence: $P_{u,w_0}=1$.)
 \ Notes p.127 $(\ast)$ (left version): $x<y$, $sy<y$ $\Rightarrow$ $P_{x,y}=P_{sx,y}$.
@@ -523,6 +543,8 @@ Prop 5.1.8 only needs $s$ to be a descent of $v$ (whether it is a descent of $u$
 If $\ell(z,w)=1$ the conclusion can fail (a cover always has $\mub=1$).
 \Rel
 P06, E10(b) (Step 3), C03 (edge condition).
+\Eg
+C02: $P_{1324,3412}=1+q$ and $\ell=3$, so $\mub(1324,3412)=[q^1](1+q)=1$. C03: $2143\lt3142$ is a cover, so $\mub(2143,3142)=P_{2143,3142}=1$.
 
 \concept[Roots: Def 4.4.1, positive roots, Phi+ to T]{Root systems (Def 4.4.1, $\Phi^+$, $\Phi^+\to T$)}{notes p.101--102}
 \St
@@ -534,6 +556,8 @@ When dealing with reflection orderings, think in $\Phi^+$ instead of $T$.
 The coefficients of a positive root are \emph{nonnegative} reals (not necessarily integers). Exactly one positive root gives a given reflection.
 \Rel
 E12.
+\Eg
+Type $A_2$ ($S_3$): $\Phi^+=\{\alpha_1,\alpha_2,\alpha_1+\alpha_2\}$ with $\alpha_1+\alpha_2=s_1(\alpha_2)$, so $t_{\alpha_1+\alpha_2}=s_1s_2s_1$.
 
 \concept[Reflection ordering, Prop 5.2.1]{Reflection ordering, Prop 5.2.1}{notes p.103}
 \St
@@ -550,11 +574,13 @@ The numbering and the order of the simple roots are opposite, so to get the desi
 The normalizing constants $\lambda_\alpha>0$ produce the convex-combination coefficient $c\in(0,1)$.
 \Rel
 E12.
+\Eg
+Type $A_2$ with $r_1=s_1$, $r_2=s_2$: the normalized coefficient vectors are $(1,0)$, $(0,1)$, $(\frac12,\frac12)$, so $\alpha_2<\alpha_1+\alpha_2<\alpha_1$, i.e.\ $s_2<s_1s_2s_1<s_1$ (simple roots in the reverse of the numbering).
 
 % =====================================================================
 \chap[Ch.6 Kazhdan-Lusztig representations]{Ch.6\quad Kazhdan--Lusztig representations}{Notes p.127--138 (\S6.1--\S6.3)}
 
-\concept[KL basis and multiplication rule]{KL basis $C_w$, edge set $E$, multiplication rule}{notes p.127, p.134}
+\concept[KL basis and multiplication rule]{KL basis $C_w$, edge set $E$, multiplication rule}{notes p.127, p.134, p.138}
 \St
 Bar involution $\overline{\sum p_w(q^{1/2})T_w}:=\sum p_w(q^{-1/2})T_{w^{-1}}^{-1}$. KL basis
 \[
@@ -569,14 +595,17 @@ qC_w+q^{\frac12}C_{sw}+q^{\frac12}\displaystyle\sum_{\substack{x<w,\ \{x,w\}\in 
 \]
 Specializing to $q^{1/2}=1$ (notes p.134): $\mathcal H\cong\Z[W]$, the bar involution is the identity, and
 \[
-T_sC_w=\sum_{x\xrightarrow[s]{}w\ \text{in}\ \Gt}\mub(x,w)\,C_x,\qquad C_w=\varepsilon_w\sum_{y\le w}\varepsilon_y\,P_{y,w}(1)\,T_y .
+T_sC_w=\sum_{x\xrightarrow[s]{}w\ \text{in}\ \Gt}\mub(x,w)\,C_x .
 \]
+At $q^{1/2}=1$ (notes p.138, proof of Lemma 6.3.7): $C_w=\varepsilon_w\sum_{y\le w}\varepsilon_y\,P_{y,w}(1)\,T_y$.
 \Cue
 ``Cell representation'', ``$W$-invariant subspace'', ``matrix of $s_i$ in the cell basis''.
 \Warn
 In the case $sw>w$, the sum runs only over $x<w$ with $s\in\Dl(x)$. At $q^{1/2}=1$ the $C_{sw}$ term and the $C_w$ term become the arrow $sw\xrightarrow[s]{}w$ ($\mub=1$) and the loop ($+1$), respectively.
 \Rel
-P07, P08, E13, C04.
+P05 ($\overline{C_w}=C_w\iff$ (iv)), P07, P08, E13, C04.
+\Eg
+At $q^{1/2}=1$: $C_s=T_s-T_e$, and $T_sC_s=T_s^2-T_s=T_e-T_s=-C_s$, the case $sw<w$ of the rule.
 
 \concept[KL graph, Lemma 6.2.2]{KL graph $\Gamma_{(W,S)}$, Lemma 6.2.2}{notes p.128}
 \St
@@ -656,9 +685,14 @@ s_3\mapsto\begin{pmatrix}1&0&0\\0&1&0\\0&1&-1\end{pmatrix}.
 
 \concept[Lemma 6.3.2, Def 6.3.3, (6.8), (6.9)]{Lemma 6.3.2, Def 6.3.3 (cell representation $\KL_C$), (6.8), (6.9)}{notes p.135}
 \St
-For a left cell $C$, $M_{\le C}=\mathrm{span}\{C_w:[w]\preceq_L C\}$ and $M_{<C}=\mathrm{span}\{C_w:[w]\prec_L C\}$ are $W$-invariant (Lemma 6.3.2),
-and the quotient $M_{\le C}/M_{<C}$ has basis $\{C_w+M_{<C}\}_{w\in C}$.
-Def 6.3.3: that representation is $\KL_C$, with matrices $\KL_C(w)=(a_{x,y}(w))_{x,y\in C}$.
+Lemma 6.3.2 (notes p.135): let $C^1,\ldots,C^k$ be the left cells of $W$, labeled so that if $C^i\preceq_L C^j$ then $i<j$ (for $i\ne j$; i.e.\ along a linear extension of $\preceq_L$, as on notes p.138).
+Arrange the rows and columns of $A(w)$ cellwise in this order. Then $A(w)$ has upper-triangular block form, with diagonal blocks $A_{C^1}(w),\ldots,A_{C^k}(w)$, where $A_C(w):=(a_{x,y}(w))_{x,y\in C}$.
+Note that $A_C(w)A_C(v)=A_C(wv)$.
+
+Def (notes p.135; numbered Def 6.3.3 in the book and the problem list): the representation of $W$ given by $(A_C(w))_{w\in W}$ is the Kazhdan--Lusztig representation $\KL_C$ determined by the left cell $C$.
+
+Equivalent formulation used in P07 (the problem list's wording): for a left cell $C$, $M_{\le C}=\mathrm{span}\{C_w:[w]\preceq_L C\}$ and $M_{<C}=\mathrm{span}\{C_w:[w]\prec_L C\}$ are $W$-invariant,
+and $\KL_C$ is the action on $M_{\le C}/M_{<C}$ in the basis $\{C_w+M_{<C}\}_{w\in C}$.
 
 (6.8) $\KL_{\{e\}}=1$ (trivial), (6.9) $\KL_{\{w_0\}}=\varepsilon$, $\varepsilon(w)=(-1)^{\ell(w)}$. (Stated in the notes without proof.)
 \Cue
@@ -667,7 +701,9 @@ Def 6.3.3: that representation is $\KL_C$, with matrices $\KL_C(w)=(a_{x,y}(w))_
 The key to invariance: ``if $C_x$ has nonzero coefficient in $T_sC_w$, then $x\le_L w$''. In the quotient, all terms outside $C$ fall into $M_{<C}$ and vanish.
 $\Dl(e)=\varnothing$, so the only arrows \emph{leaving} $e$ are loops; $\Dl(w_0)=S$, so the only arrows \emph{entering} $w_0$ are loops.
 \Rel
-P07, E13.
+P07, E13, C04.
+\Eg
+E13: $\Dl(e)=\varnothing$, so $\KL_{\{e\}}(s)=a_{e,e}(s)=+1$ (loop) and $\KL_{\{e\}}=1$; $\Dl(w_0)=S$, so $\KL_{\{w_0\}}(s)=-1$ and $\KL_{\{w_0\}}=\varepsilon$.
 
 \concept[TA, bar TA, DSJ, Lemma 6.3.6, Lemma 6.3.7]{$T_A$, $\overline T_A$, $D^S_J$, Lemma 6.3.6, Lemma 6.3.7}{notes p.137--138}
 \St
@@ -677,13 +713,16 @@ $D^S_J=\{w\in W:J\subseteq\Dr(w)\}$.
 Lemma 6.3.6: if $y\in D^S_J$ and $x\le y$, then (i) $a\le y$ for all $a\in xW_J$ --- in particular $[e,y]$ is a union of left cosets of $W_J$; (ii) $P_{a,y}=P_{x,y}$ for $a\in xW_J$.
 
 Lemma 6.3.7: (i) if $y\in D^S_J$, then $C_y=\varepsilon_y\sum_{A\subseteq[e,y]}P_{A,y}(1)\,\overline T_A\in\overline{\mathcal H}_J$;
-(ii) $\{C_y:y\in D^S_J\}$ is a $\Z$-basis of $\overline{\mathcal H}_J=\bigoplus_A\Z\,\overline T_A$ (pf: the transition matrix is unitriangular).
+(ii) $\{C_y:y\in D^S_J\}$ is a $\Z$-basis of $\overline{\mathcal H}_J=\bigoplus_A\Z\,\overline T_A$ (pf: the transition matrix is triangular with diagonal entries $\pm1$; notes p.138 calls the relation ``unitriangular'').
 \Cue
 The induced representation $\mathrm{Ind}_J^S[\varepsilon]$, bases of coset sums, ``integral basis''.
 \Warn
 $D^S_J$ consists of the \emph{maximal} coset representatives (Cor 2.4.5 (ii)). The diagonal entries of the transition matrix are $\varepsilon_y=\pm1$, not $1$, but still $\det=\pm1$, so it is invertible over $\Z$.
 \Rel
 P08.
+\Eg
+$S_3$, $J=\{s_1\}$: $A=\{e,s_1\}$ gives $\overline T_A=T_e-T_{s_1}$, and $D^S_J=\{s_1,\,s_2s_1,\,s_1s_2s_1\}$.
+For $y=s_1$: $C_{s_1}=\varepsilon_{s_1}P_{A,s_1}(1)\,\overline T_A=-(T_e-T_{s_1})$, a diagonal entry $\varepsilon_{s_1}=-1$.
 
 % =====================================================================
 \chap[Appendix A3 Robinson-Schensted]{Appendix A3\quad Robinson--Schensted}{Notes p.140--141 (\S A3.3, \S A3.4)}
@@ -726,8 +765,14 @@ C03: $D(P)=\{2\}=\Dl(3142)$, $D(Q)=\{1,3\}=\Dr(3142)$.
 \St
 ${}^JW=\{w\in W:\Dl(w)\cap J=\varnothing\}$, $w=w_J\cdot{}^Jw$ ($w_J\in W_J$, ${}^Jw\in{}^JW$).
 Translating via inverses, ${}^JW=(W^J)^{-1}$ and ${}^Jw=((w^{-1})^J)^{-1}$ (E04).
+\Cue
+Right cosets $W_Jw$, ``minimal representative of $W_Jx$'', left descents meeting $J$.
+\Warn
+${}^JW$ is defined by \emph{left} descents and represents \emph{right} cosets $W_Jw$; the $W_J$ factor stands on the left ($w=w_J\cdot{}^Jw$). In $S_n$, ${}^Jx$ rearranges \emph{values} within value blocks, while $x^J$ sorts \emph{positions} within position blocks.
 \Rel
 E04, C01.
+\Eg
+C01: ${}^Jx=415263$ for $x=426153$, $J=S\setminus\{s_3\}$; $\Dl(415263)=\{s_3\}$ does not meet $J$.
 
 \concept[Knuth step, Lemma 6.4.4, DES-R(i), star, Edge Transport, Cor 6.4.8]{Knuth step, Lemma 6.4.4, $\mathrm{DES}_R(i)$, star, Edge Transport, Cor 6.4.8 \ \booksup{not found in notes}}{book p.185--188 (PDF 195--198)}
 \St
@@ -742,8 +787,13 @@ E04, C01.
 \Warn
 Edge Transport moves only \emph{undirected} edges. Arrow directions must be shown separately, via ``Knuth steps preserve $P$ $\Rightarrow$ they preserve $\Dl$'' (Fact A3.6.1 $+$ A3.4.1) (P09 Step 4).
 Star is defined at every vertex of a path because of Prop 6.2.7 ($\Dr$ is constant on cells).
+\Cue
+``Star operation'', ``Knuth neighbor'', $\mathrm{DES}_R(i)$, moving a whole left cell along Knuth steps.
 \Rel
 P09, P10.
+\Eg
+$i=2$ in $S_4$ (computed here for illustration): $3142$ has $\Dr=\{s_1,s_3\}$, so $3142\in\mathrm{DES}_R(2)$; its first three letters $3\,1\,4$ have the pattern $bac$, so $3142^{*}=3412$. Likewise $2143^{*}=2413$.
+Since $3142\sim_L2143$ (C03), Cor 6.4.8 gives $3412\sim_L2413$.
 
 \concept[Thm 6.5.1, Thm 6.5.2]{Thm 6.5.1, Thm 6.5.2 \ \booksup{not found in notes}}{book p.189--190 (PDF 199--200)}
 \St
@@ -756,6 +806,12 @@ Size of a cell $=|\mathrm{SYT}_\lambda|$, the involution in a cell, comparing ce
 Left cells fix $Q$ (Knuth classes fix $P$). Check left versus right by confirming that Prop 6.2.7 ($\Dr$ constant on cells) agrees with $\Dr=D(Q)$.
 \Rel
 E14, P10, C03.
+\Eg
+$S_4$, shape $(2,2)$: the two left cells are
+\[
+\{3142,\,2143\}\ \Big(Q=\ytableaushort{13,24}\ ,\ \text{C03}\Big),\qquad \{3412,\,2413\}\ \Big(Q=\ytableaushort{12,34}\ \Big).
+\]
+Thm 6.5.2 maps $3142\mapsto3412$ and $2143\mapsto2413$; each cell graph is one edge of weight 1, with vertex labels $\{s_2\}$ and $\{s_1,s_3\}$.
 
 \concept[KL graph of shape lambda, (6.20)]{KL graph $\Gamma_\lambda$ of shape $\lambda$, matrix rule (6.20) \ \booksup{not found in notes}}{book p.191 (PDF 201) \S6.6}
 \St
@@ -764,8 +820,18 @@ $\Gamma_\lambda$: the KL graph of a left cell of shape $\lambda$ (independent of
 a_{j,k}(s_i)=\begin{cases}1,& j=k,\ i\notin\Dl(x_k),\\ -1,& j=k,\ i\in\Dl(x_k),\\ \mu(x_j,x_k),& \{x_j,x_k\}\in E,\ i\in\Dl(x_j)\setminus\Dl(x_k),\\ 0,&\text{otherwise}.\end{cases}
 \]
 This is the same rule as $a_{x,y}(s)$ in the pf) of Lemma 6.3.1 on notes p.134 (C04 was computed with the rule from the notes).
+\Cue
+``KL graph of shape $\lambda$'', ``matrices of $s_i$ in the cell basis'' for $S_n$.
+\Warn
+Vertex labels are left descent sets. The off-diagonal entry in row $j$, column $k$ needs $i\in\Dl(x_j)\setminus\Dl(x_k)$ (the row vertex has the descent); each column is the image of a basis vector.
 \Rel
 C04.
+\Eg
+C04 (shape $(3,1)$):
+\[
+s_2\mapsto\begin{pmatrix}1&0&0\\1&-1&1\\0&0&1\end{pmatrix}.
+\]
+The $-1$ is the loop at $T_2$ ($2\in\Dl(T_2)$), and the two entries $1$ in row 2 come from the edges $T_2-T_1$ and $T_2-T_3$.
 
 \concept[Facts A3.6.1, A3.9.1]{Fact A3.6.1, Fact A3.9.1 \ \booksup{not found in notes}}{book p.313 (PDF 323), book p.317 (PDF 327)}
 \St
@@ -774,8 +840,15 @@ Fact A3.6.1: $P(x)=P(y)\iff x\sim_K y$ (Knuth equivalence).
 Fact A3.9.1: if $x\leftrightarrow(P,Q)$, then $x^{-1}\leftrightarrow(Q,P)$. (It also gives formulas for $xw_0$, $w_0x$, $w_0xw_0$, which are not used in the solutions.)
 \Cue
 $P$ after a Knuth step; involution $\iff P=Q$.
+\Warn
+Knuth classes are the classes of equal $P$; left cells are the classes of equal $Q$ (Thm 6.5.1). Inversion swaps $P$ and $Q$, so $x$ is an involution exactly when $P(x)=Q(x)$.
 \Rel
-P09, P10, E14.
+P09, P10, E14, C03.
+\Eg
+C03: $2143$ is an involution and $P(2143)=Q(2143)$. The Knuth step $3142\to3412$ keeps $P$:
+\[
+P(2143)=Q(2143)=\ytableaushort{13,24}\ ,\qquad P(3142)=P(3412)=\ytableaushort{12,34}\ .
+\]
 
 % =====================================================================
 \chap[Results obtained in problems]{Results obtained in problems (reused in other problems)}{Facts proved in the solutions. The number is the problem where it is proved.}
@@ -809,10 +882,10 @@ E04 & Def 2.4.2, Prop 2.4.4 (p.47), Lemma 2.4.7 (p.52), $\Dl,\Dr$ (p.16); [Book]
 E05 & Prop 2.4.1 (p.46), Thm 2.2.2, Cor 2.2.3 (p.37)\\
 E06 & Lifting Prop 2.2.7 (p.38), Cor 2.2.5 (p.37), Prop 1.4.2 (3),(5) (p.12)\\
 E07 & Lemma 2.4.7, Prop 2.4.8 (p.52), weak order, Prop 3.1.3 (p.63), $\TR=\TL(\cdot^{-1})$ (p.13), Prop 1.5.2 (p.23)\\
-E08 & Prop 2.4.1 (p.46), Prop 2.3.2 (p.41), Prop 3.1.2 (p.63), Thm 2.2.2 (p.37), Cor 1.4.8 (p.17)\\
+E08 & Prop 2.4.1 (p.46), $w_0(J)$ (p.47), Prop 2.3.2 (p.41), Cor 1.4.6 (p.14), Prop 3.1.2 (p.63), Thm 2.2.2 (p.37), Cor 1.4.8 (p.17)\\
 E09 & Thm 5.1.1 (p.96), Lifting (p.38), (A),(A$'$),(B) (p.80)\\
-E10 & Thm 5.1.1, 5.1.4, Prop 5.1.5 (p.96), Prop 5.1.8 (p.98), Cor 2.7.8 (p.58), Def 2.1.1 (p.27), Chain Property (p.38); [Outside] Ex 2.30 via Dyer 1991\\
-E11 & Hecke algebra (p.74--76), (A),(B) (p.80), Thm 5.1.1 (p.96), Cor 2.2.5 (p.37), Prop 2.3.2--2.3.4 (p.41--42), $w_0Sw_0=S$ (p.64)\\
+E10 & Thm 5.1.1, 5.1.4, Prop 5.1.5 (p.96), Prop 5.1.8 (p.98), Cor 2.7.8 (p.58), Def 2.1.1 (p.27), Chain Property (p.38), Subword Property (p.37), Prop 2.4.1 (p.46), Cor 1.4.4 (p.13); [Outside] Ex 2.30 via Dyer 1991\\
+E11 & Hecke algebra (p.74--76), (A),(B) (p.80), Thm 5.1.1 (p.96), Lifting (p.38), Cor 2.2.5 (p.37), Prop 2.3.2--2.3.4 (p.41--42), $w_0Sw_0=S$ (p.64)\\
 E12 & root systems (p.101--102), reflection ordering, Prop 5.2.1 (p.103)\\
 E13 & Def 6.2.3, 6.2.5 (p.129--130), Lemma 6.3.1 (p.134), Def 6.3.3 (p.135), Prop 2.3.2 (p.41), Prop 1.4.2 (p.12)\\
 E14 & RS, Fact A3.3.1 (p.140--141); [Book] Thm 6.5.1, Fact A3.9.1\\

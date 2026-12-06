@@ -11,15 +11,12 @@
 \setlength{\parskip}{0.55em plus 0.15em minus 0.05em}
 \usepackage{needspace}
 \usepackage{enumitem}
-\setlist{itemsep=0.25em,topsep=0.35em,parsep=0.2em}
 
 % ---------- Mathematics ----------
 \usepackage{amsmath,amssymb,amsthm,mathtools}
 \usepackage{stmaryrd}
 \usepackage{ytableau}
 \ytableausetup{centertableaux,boxsize=1.3em}
-\setlength{\abovedisplayskip}{0.7em plus 0.2em}
-\setlength{\belowdisplayskip}{0.7em plus 0.2em}
 \allowdisplaybreaks[2]
 
 \usepackage{xcolor}
@@ -75,7 +72,6 @@
 
 \begin{document}
 \maketitle
-\vspace{-2.5em}
 
 \section*{Reading Guide}
 
@@ -102,7 +98,7 @@
   $\le$ Bruhat order, $u\lt w$ a cover, $\le_L,\le_R$ left/right weak order,
   $\ell(u,v)=\ell(v)-\ell(u)$; $\del{s_i}$ means that the letter $s_i$ is deleted.
   Elements of $\Sn$ are written in one-line (complete) notation $x=x_1x_2\cdots x_n$ $(x_i=x(i))$, and
-  $s_i=(i,i+1)$. Then $xs_i$ swaps the values in positions $i,i+1$, while $s_ix$ swaps the positions of the values $i,i+1$ (notes p.23).
+  $s_i=(i,i+1)$. Then $xs_i$ swaps the values in positions $i,i+1$ (notes p.23). Passing to inverses ($s_ix=(x^{-1}s_i)^{-1}$), $s_ix$ swaps the positions of the values $i,i+1$.
 \end{itemize}
 
 \tableofcontents
@@ -294,6 +290,7 @@ Therefore (a)--(d) are all equivalent. \qed
 
 \stmt{Let $k\in[n-1]$ and $J=S\setminus\{s_k\}$, and use complete notation for permutations.
 (a) Show that ${}^J(S_n)$ consists of the shuffles of the two sequences $1,\ldots,k$ and $k+1,\ldots,n$.
+[Remark: A shuffle of two sequences is any linear order of their set-theoretic union in which the elements of each sequence appear in their original order.]
 (b) Show that the projection map $x\mapsto{}^Jx\in{}^J(S_n)$ has the following description:
 ${}^Jx$ is obtained from $x$ by permuting the values $1,\ldots,k$ so that they form an increasing subsequence
 on their original set of places, and then similarly for $k+1,\ldots,n$.}
@@ -311,7 +308,7 @@ on their original set of places, and then similarly for $k+1,\ldots,n$.}
   Second formula: inverting $w=w_J\cdot{}^Jw$ gives $w^{-1}=({}^Jw)^{-1}\cdot(w_J)^{-1}$ with
   $({}^Jw)^{-1}\in W^J$, $(w_J)^{-1}\in W_J$, so uniqueness in Prop 2.4.4 gives $(w^{-1})^J=({}^Jw)^{-1}$.
 \item Notes p.52 Lemma 2.4.7: for $J=S\setminus\{s_k\}$, $(S_n)_J=\mathrm{Stab}([k])\cong S_k\times S_{n-k}$ and
-  $(S_n)^J=S_n^{(k)}=\{x: x_1<\cdots<x_k,\ x_{k+1}<\cdots<x_n\}$.
+  $(S_n)^J=S_n^{(k)}$, where (notes p.51) $S_n^{(k)}:=\{x: x_1<\cdots<x_k,\ x_{k+1}<\cdots<x_n\}$.
 \end{itemize}
 
 \subprob{(a)}
@@ -336,7 +333,7 @@ Since $x_1\cdots x_n$ is a linear ordering of $\{1,\ldots,n\}=\{1,\ldots,k\}\cup
 is by definition the same as $x$ being a shuffle of the sequences $1,\ldots,k$ and $k+1,\ldots,n$. The converse is the same chain of equivalences read backwards. \qed
 
 \srcs
-Notes p.47 (Def 2.4.2, Prop 2.4.4), notes p.52 (Lemma 2.4.7, example of ${}^Jx$),
+Notes p.47 (Def 2.4.2, Prop 2.4.4), notes p.51 (definition of $S_n^{(k)}$), notes p.52 (Lemma 2.4.7, example of ${}^Jx$),
 notes p.16 ($\Dl,\Dr$), \booksup{not found in notes: definition of ${}^JW$, book p.41 (PDF 51), (2.11)--(2.12)}.
 
 \subprob{(b)}
@@ -451,13 +448,12 @@ notes p.12 (Prop 1.4.2 (3) $\ell(sw)=\ell(w)\pm1$, (5) triangle inequality).
 $x\le y$ (Bruhat order) $\Leftrightarrow$ $x\le_L y$ (left weak order).}
 
 \cond
-Since $|J|=n-2$, $J=S\setminus\{s_k\}$ $(k\in[n-1])$ and $(S_n)^J=S_n^{(k)}$ (notes p.52 Lemma 2.4.7).
+Since $|J|=n-2$, $J=S\setminus\{s_k\}$ $(k\in[n-1])$ and $(S_n)^J=S_n^{(k)}$ (notes p.52 Lemma 2.4.7; $S_n^{(k)}$ is defined on notes p.51).
 Show $x\le y\iff x\le_L y$ for $x,y\in S_n^{(k)}$.
 
 \idea
-Translate both orders into ``$x_i\le y_i$ $(1\le i\le k)$''. For Bruhat order this is Prop 2.4.8;
-for weak order use $\le_L\iff$ inclusion of $\TR$ and the fact that the inversion set of a Grassmannian permutation is
-$\{(i,j):i\le k<j\le k+x_i-i\}$.
+Both orders become ``$x_i\le y_i$ $(1\le i\le k)$'': Bruhat order by Prop 2.4.8, and weak order by
+$\le_L\iff\TR(x)\subseteq\TR(y)$ with $\TR(x)=\Inv(x)=\{(i,j):i\le k<j\le k+x_i-i\}$.
 
 \sol
 \textbf{Step 1 (Bruhat side).} Notes p.52 Prop 2.4.8: for $x,y\in S_n^{(k)}$, $x\le y\iff x_i\le y_i$ $(1\le i\le k)$.
@@ -503,7 +499,7 @@ x\le_L y\iff x_i\le y_i\ (1\le i\le k)\iff x\le y. \qquad\qed
 \]
 
 \srcs
-Notes p.52 (Lemma 2.4.7, Prop 2.4.8), notes p.63 (definition of weak orders, Prop 3.1.3, the two weak orders are isomorphic via $w\mapsto w^{-1}$),
+Notes p.51 (definition of $S_n^{(k)}$), notes p.52 (Lemma 2.4.7, Prop 2.4.8), notes p.63 (definition of weak orders, Prop 3.1.3, the two weak orders are isomorphic via $w\mapsto w^{-1}$),
 notes p.13 ($\TR(w)=\TL(w^{-1})$), notes p.23 (Prop 1.5.2 $\ell=\inv$, meaning of $xs_i$).
 The statement that the reflections of $\Sn$ are the transpositions and that $x\to x(a,b)$ increases length when $x(a)<x(b)$ is on book p.30 (PDF 40); it was verified directly in Step 3.
 
@@ -529,7 +525,7 @@ By Prop 3.1.2 (ii), $u\le_R w\iff\ell(u)+\ell(u^{-1}w)=\ell(w)$, and since $\ell
 (Directly: if $w=us_1\cdots s_k$ with $\ell(us_1\cdots s_i)=\ell(u)+i$, each step $us_1\cdots s_{i-1}\to us_1\cdots s_i$ is an edge of the Bruhat graph via $s_i\in S\subseteq T$, so $u\le w$.)
 
 \textbf{(c)$\Rightarrow$(a).} Take $s\in I$. Applying Prop 2.3.2 (ii) (notes p.41, $\ell(ww_0)=\ell(w_0)-\ell(w)$) in $W_I$ to $w=s$ gives
-$\ell(s\,w_0(I))=\ell(w_0(I))-1$ (lengths agree since $\ell_I=\ell$). So $s\in\Dl(w_0(I))$, hence some reduced expression of $w_0(I)$ begins with $s$,
+$\ell(s\,w_0(I))=\ell(w_0(I))-1$ (lengths agree since $\ell_I=\ell$). So $s\in\Dl(w_0(I))$, hence by Cor 1.4.6 (i) (notes p.14) some reduced expression of $w_0(I)$ begins with $s$,
 and by the Subword Property (notes p.37 Thm 2.2.2) $s\le w_0(I)$. Together with (c), $s\le w_0(J)$.
 
 Again by the Subword Property, every reduced expression of $w_0(J)$ contains a reduced expression of $s$ (the single letter $s$) as a subword.
@@ -537,7 +533,7 @@ On the other hand $w_0(J)\in W_J$ has a reduced expression in the letters of $J$
 Hence $s\in J$. Since $s\in I$ was arbitrary, $I\subseteq J$. \qed
 
 \srcs
-Notes p.46 (Prop 2.4.1 (i),(ii)), notes p.47 (notation $w_0(J)$), notes p.41 (Prop 2.3.2 (ii)), notes p.63 (definition of weak orders, ``$u\le_Rw\Rightarrow u\le w$'', Prop 3.1.2 (ii),(iii)),
+Notes p.46 (Prop 2.4.1 (i),(ii)), notes p.47 (notation $w_0(J)$), notes p.41 (Prop 2.3.2 (ii)), notes p.14 (Cor 1.4.6 (i)), notes p.63 (definition of weak orders, ``$u\le_Rw\Rightarrow u\le w$'', Prop 3.1.2 (ii),(iii)),
 notes p.37 (Thm 2.2.2), notes p.17 (Cor 1.4.8 (ii)).
 
 % =====================================================================
@@ -616,10 +612,8 @@ $u<v$, $\ell(u,v)=3$, $k:=a(u,v)$ (number of atoms). Notes p.58 Cor 2.7.8: $[u,v
 and a 2-crown is the case $k=2$. Goal: $P_{u,v}=1$ if $k=2$, and $P_{u,v}=1+(k-3)q$ if $k\ge3$.
 
 \idea
-(1) Use Thm 5.1.1 to get $R_{u,v}=(q-1)^3+b\,q(q-1)$ with $b=[u^{-1}v\in T]$;
-(2) compare coefficients in Thm 5.1.4 (iv) to get $P_{u,v}=1+(k+b-3)q$.
-(3) What remains is ``$k=2\iff b=1$''. If $v$ has a descent that is not a descent of $u$, Prop 5.1.8 gives it.
-In general (Step 5), Dyer's dihedral reflection subgroups put all edge labels $yx^{-1}$ of $[u,v]$ into one dihedral group.
+Thm 5.1.1 gives $R_{u,v}=(q-1)^3+b\,q(q-1)$, $b=[u^{-1}v\in T]$, and Thm 5.1.4 (iv) then gives $P_{u,v}=1+(k+b-3)q$.
+It remains to show $k=2\iff b=1$: by Prop 5.1.8 in cases B, B$'$, and in general by Dyer's dihedral reflection subgroups (Step 5).
 
 \sol
 \textbf{Step 1: $R_{u,v}$.} Put $b(u,v):=1$ if $u^{-1}v\in T$ and $:=0$ otherwise. We show
@@ -666,15 +660,35 @@ By the uniqueness in Thm 5.1.4 (P05), $P_{u,v}=P_{u^{-1},v^{-1}}$.
 Since $x\mapsto x^{-1}$ is an order isomorphism $[u,v]\cong[u^{-1},v^{-1}]$, the number of atoms and being a 2-crown are the same for both intervals; and $s\in\Dr(v^{-1})\setminus\Dr(u^{-1})$, so Step 3 applies to $(u^{-1},v^{-1})$.
 
 \textbf{Step 5 (case C, and in fact every interval of length 3): $[u,v]$ is a 2-crown $\iff u^{-1}v\in T$.}
-Neither the notes nor the book proves this. It is book Exercise 2.30 (book p.60, PDF 70), and the Notes on book p.64 (PDF 74) attribute it to Dyer.
-We prove it using the following published results.
+Neither the notes nor the book proves this. It is book Exercise 2.30 (book p.60, PDF 70).
+The Notes on book p.64 (PDF 74) say only ``Exercise 30 follows from a more general result of Dyer; see [206]'', where the book's [206] is Dyer, Invent.\ Math.\ 111 (1993).
+We do not use [206]. We prove the statement from the following published results of a different paper, the book's [203].
 
-\outsrc{M.~Dyer, ``On the `Bruhat graph' of a Coxeter system'', Compositio Math.\ 78 (1991), 185--191; cited below as [Dy91].
-Items (D1)--(D3) are quoted from [Dy91]. [Dy91] states them for ``a finite Coxeter system $(W,R)$'' ($R$ = our $S$), which covers every group used in this course ($S_n$, $B_n$, $H_3$, dihedral groups); the extension to infinite Coxeter groups was not checked}
+\outsrc{M.~Dyer, ``On the `Bruhat graph' of a Coxeter system'', Compositio Math.\ 78 (1991), 185--191 (the book's [203]); cited below as [Dy91].
+Items (D1)--(D3) are quoted from [Dy91]}
+
+\emph{Scope of [Dy91].} [Dy91] works with ``a finite Coxeter system $(W,R)$'' ($R$ = our $S$).
+We read ``finite'' there as ``finite rank'' ($|R|<\infty$), not as $|W|<\infty$, for three reasons.
+(1) The proof of [Dy91, Lemma 3.1] passes to ``a new Coxeter system containing $W$ as a standard parabolic subgroup'', which in general is an infinite group.
+(2) The introduction of [Dy91] announces the \S3 result for ``a Coxeter group'', and keeps the words ``finite Coxeter groups'' for \S2, whose title is ``Bruhat intervals in finite Coxeter systems''.
+(3) The book states Exercise 2.25 for an arbitrary Coxeter system and refers it to [Dy91] (book p.64, PDF 74: ``Exercises 25 and 26.\ See Dyer [203].'').
+Under this reading, (R0) below reduces every Coxeter system to the finite-rank case.
+(Even under the stricter reading $|W|<\infty$, (D1)--(D3) cover all finite groups of the course: $S_n$, $B_n$, $H_3$, $I_2(m)$.)
+
+\begin{itemize}
+\item[(R0)] \emph{Reduction to finite rank.} Fix a reduced word $v=s_1s_2\cdots s_q$ and let $J\subseteq S$ be its (finite) set of letters.
+  By the Subword Property (notes p.37), every $x\le v$ is a subword of this word, so $[u,v]\subseteq W_J$.
+  By Prop 2.4.1 (i),(ii) (notes p.46), $(W_J,J)$ is a Coxeter system with $\ell_J=\ell$ on $W_J$. So a reduced word in $W_J$ is reduced in $W$, and the Subword Property in both groups shows that the Bruhat order of $(W_J,J)$ is the restriction of that of $W$.
+  Hence $[u,v]$ is the same graded poset in $W_J$ as in $W$.
+  Let $T_J$ be the set of reflections of $(W_J,J)$. Then $u^{-1}v\in T\iff u^{-1}v\in T_J$.
+  ``$\Leftarrow$'' holds since $T_J\subseteq T$.
+  For ``$\Rightarrow$'', put $t:=vu^{-1}\in T$. Then $\ell(tv)=\ell(u)<\ell(v)$, so Cor 1.4.4 (notes p.13) gives $t=s_1\cdots s_{i-1}s_is_{i-1}\cdots s_1\in T_J$, and $u^{-1}v=u^{-1}tu\in T_J$ because $u\in W_J$.
+  Therefore we may replace $(W,S)$ by $(W_J,J)$, and from now on we assume $|S|<\infty$.
+\end{itemize}
 
 \emph{Terminology of [Dy91].} A \emph{reflection subgroup} is a subgroup $W'\le W$ generated by $W'\cap T$.
-Such a $W'$ has a canonical set $\chi(W')\subseteq W'\cap T$ of Coxeter generators, i.e.\ $(W',\chi(W'))$ is a Coxeter system ([Dy91, \S1.3], quoting Dyer, ``Reflection subgroups of Coxeter systems'', J.\ Algebra 135 (1990)).
-$W'$ is \emph{dihedral} if $|\chi(W')|=2$, equivalently if $W'=\langle t,t'\rangle$ for some $t\ne t'$ in $T$ ([Dy91, \S3]).
+Such a $W'$ has a canonical set $\chi(W')\subseteq W'\cap T$ of Coxeter generators, i.e.\ $(W',\chi(W'))$ is a Coxeter system ([Dy91, (1.3)], which quotes it from Dyer's paper ``Reflection subgroups of Coxeter systems'', listed as [Dy2] in [Dy91]).
+$W'$ is \emph{dihedral} if $|\chi(W')|=2$, equivalently if $W'=\langle t,t'\rangle$ for some $t\ne t'$ in $T$ ([Dy91, \S3, the paragraph before Lemma 3.1], which cites [Dy2, (3.9)]).
 The Bruhat graph of [Dy91] is the same as ours: $x\to y$ iff $\ell(x)<\ell(y)$ and $yx^{-1}\in T$, and $yx^{-1}\in T\iff x^{-1}y=x^{-1}(yx^{-1})x\in T$.
 By (L1) of Step 1, every cover $x\lt y$ is an edge $x\to y$. Along any edge the length strictly increases.
 \begin{itemize}
@@ -747,8 +761,9 @@ for example $[1324,3412]\subseteq S_4$ in C02 has $\Dl=\Dr=\{s_2\}$ at both ends
 \srcs
 Notes p.96 (Thm 5.1.1, 5.1.4, Prop 5.1.5), notes p.98 (Prop 5.1.8), notes p.58 (Cor 2.7.8 $k$-crown), notes p.57 (Lemma 2.7.3),
 notes p.27 (Def 2.1.1), notes p.38 (Chain Property, Lifting), notes p.12 (Lemma 1.4.1, Prop 1.4.2: $\varepsilon$), E09, E11(a), P05.
-Book p.60 (PDF 70) Exercise 2.30 (the statement proved in Step 5).
-\outsrc{M.~Dyer, Compositio Math.\ 78 (1991), 185--191: Lemma 3.1, Remark 3.2, Theorem 1.4 --- Step 5}.
+Notes p.46 (Prop 2.4.1), notes p.13 (Cor 1.4.4) --- for (R0).
+Book p.60 (PDF 70) Exercise 2.30 (the statement proved in Step 5); book p.64 (PDF 74) Notes (for the scope of [Dy91]).
+\outsrc{M.~Dyer, Compositio Math.\ 78 (1991), 185--191 (the book's [203]): (1.3), Lemma 3.1, Remark 3.2, Theorem 1.4 --- Step 5}.
 
 % =====================================================================
 \prob{E11}{BB Exercise 5.10(a),(b) (book p.163)}
@@ -811,7 +826,7 @@ R_{u,v}=R^H_{u^{-1},v^{-1}}\overset{\text{Step 2}}{=}R^H_{u,v}=R^H_{(u^{-1})^{-1
 
 \srcs
 Notes p.74 (presentation of the Hecke algebra, Iwahori--Matsumoto basis theorem), notes p.75 (multiplication $T_sT_w$), notes p.76 (expansion of $(T_{w^{-1}})^{-1}$ and $R^H$),
-notes p.80 (recursions (A),(A$'$),(B)), notes p.96 (Thm 5.1.1), notes p.37 (Cor 2.2.5), notes p.38 (Lifting).
+notes p.80 (recursions (A),(A$'$),(B)), notes p.96 (Thm 5.1.1), notes p.37 (Cor 2.2.5), notes p.38 (Lifting), notes p.126 (the right-hand recursion for $R^H$, an alternative to Step 3).
 The anti-automorphism $\iota$ was constructed directly from the presentation in the notes.
 
 \subprob{(b)}
@@ -1265,8 +1280,8 @@ Notes p.127 (KL basis $C_w$, multiplication rule), notes p.129--131 (Def 6.2.3, 
 % =====================================================================
 \prob{P08}{An integral triangular change of basis (BB Lemma 6.3.7(ii))}
 
-\stmt{Work at $q^{1/2}=1$. Let $W$ be finite, $J\subseteq S$, $\varepsilon_w=(-1)^{\ell(w)}$. For each coset $A=xW_J$ put $\overline T_A=\sum_{x\in A}\varepsilon_xT_x$,
-$\overline{\mathcal H}_J=\bigoplus_{A\in W/W_J}\Z\,\overline T_A$. Let $D^S_J=\{y:\Dr(y)\supseteq J\}$. You may use: for $y\in D^S_J$, $[e,y]$ is a union of whole cosets;
+\stmt{Work at the specialization $q^{1/2}=1$, so $T_x$ is the group-algebra basis element $x$. Let $W$ be finite, $J\subseteq S$, $\varepsilon_w=(-1)^{\ell(w)}$. For each coset $A=xW_J$ put $\overline T_A=\sum_{x\in A}\varepsilon_xT_x$,
+$\overline{\mathcal H}_J=\bigoplus_{A\in W/W_J}\Z\,\overline T_A$. Let $D^S_J=\{y:\Dr(y)\supseteq J\}$, the set of maximal coset representatives. You may use: for $y\in D^S_J$, $[e,y]$ is a union of whole cosets;
 $P_{x,y}$ is constant on such a coset $A$ (value $P_{A,y}$); and $C_y=\varepsilon_y\sum_{A\subseteq[e,y]}P_{A,y}(1)\overline T_A$.
 Prove that $\{C_y:y\in D^S_J\}$ is a $\Z$-basis of $\overline{\mathcal H}_J$. Order the maximal representatives by a linear extension of Bruhat order, specify the diagonal entries, and justify invertibility over $\Z$.}
 
@@ -1305,7 +1320,7 @@ successively for $j=1,2,\ldots$ writes each $\overline T_{A_j}$ as an integer co
 Therefore $\{C_y\}_{y\in D^S_J}$ generates $\overline{\mathcal H}_J$ over $\Z$; it has as many elements as the basis $\{\overline T_A\}$ and $M$ is invertible, so it is linearly independent. That is, it is a $\Z$-basis. \qed
 
 \srcs
-Notes p.48 (Cor 2.4.5 (ii)), notes p.137 ($T_A$, $\overline T_A$, $D^S_J$, Lemma 6.3.6), notes p.138 (Lemma 6.3.7 and the ``unitriangular'' observation in its proof), notes p.134 (specialization $q^{1/2}=1$).
+Notes p.48 (Cor 2.4.5 (ii)), notes p.137 ($T_A$, $\overline T_A$, $D^S_J$, Lemma 6.3.6), notes p.138 (Lemma 6.3.7 and the ``unitriangular'' observation in its proof; as Step 3 shows, the matrix is triangular with diagonal entries $\varepsilon_y=\pm1$), notes p.134 (specialization $q^{1/2}=1$).
 
 % =====================================================================
 \prob{P09}{Star operations preserve left-cell equivalence (BB Cor 6.4.8)}
@@ -1319,14 +1334,14 @@ Explain both why the star operation is defined at every vertex of the paths used
 \cond
 $x\in\mathrm{DES}_R(i)$, $x\sim_L y$. Goal: $y\in\mathrm{DES}_R(i)$ and $x^*\sim_L y^*$ ($x^*:=x^{*i}$). Definitions and available facts:
 \begin{itemize}
-\item Type-$i$ Knuth step $x\overset{i}{\approx}y$: an elementary Knuth relation at positions $i-1,i,i+1$ (book p.185 (PDF 195) (6.13)). The relation is symmetric, so $x^*\in\mathrm{DES}_R(i)$ and $(x^*)^*=x$, i.e.\ $*$ is an involution of $\mathrm{DES}_R(i)$ (book p.187 (PDF 197) Def 6.4.6).
+\item Type-$i$ Knuth step $x\overset{i}{\approx}y$: an elementary Knuth relation at positions $i-1,i,i+1$ \booksup{not found in notes --- book p.185 (PDF 195), (6.13)}. The relation is symmetric, so $x^*\in\mathrm{DES}_R(i)$ and $(x^*)^*=x$, i.e.\ $*$ is an involution of $\mathrm{DES}_R(i)$ \booksup{not found in notes --- book p.187 (PDF 197), Def 6.4.6}.
 \item Edge Transport Lemma 6.4.7: if $a,b\in\mathrm{DES}_R(i)$ and $\{a,b\}$ is an edge of $\Gamma_{S_n}$, then $\{a^*,b^*\}$ is an edge and $\mu(a^*,b^*)=\mu(a,b)$. \booksup{not found in notes --- book p.187 (PDF 197)}
 \item Prop 6.2.7 (notes p.131): $x\sim_L y\Rightarrow\Dr(x)=\Dr(y)$. Fact A3.4.1 (notes p.141): $\Dl(w)=D(P(w))$. Knuth steps preserve $P$ (Fact A3.6.1, \booksup{not found in notes --- book p.313 (PDF 323)}).
 \end{itemize}
 
 \idea
-Every vertex of a round-trip directed path between $x$ and $y$ is left equivalent to $x$, so it has the same $\Dr$ and lies in $\mathrm{DES}_R(i)$.
-Transport each edge by Edge Transport; since $P$ is preserved, $\Dl$ is unchanged, and so are the arrow directions.
+Every vertex of a closed directed path through $x$ and $y$ is $\sim_L x$, so it has the same $\Dr$ and lies in $\mathrm{DES}_R(i)$; transport each edge,
+and since Knuth steps keep $P$ (hence $\Dl$), the arrow directions are kept.
 
 \sol
 \textbf{Step 1: $y\in\mathrm{DES}_R(i)$.} Membership in $\mathrm{DES}_R(i)$ depends only on $\Dr$, and $\Dr(y)=\Dr(x)$ by Prop 6.2.7, so $y\in\mathrm{DES}_R(i)$.
@@ -1367,19 +1382,19 @@ You may use classification of left cells by $Q$, classification of Knuth classes
 Explain why transporting the successive types of a Knuth path from $(P_1,Q_1)$ to $(P_1,Q_2)$, starting instead at $(P_2,Q_1)$, ends exactly at $(P_2,Q_2)$.}
 
 \cond
-$\lambda=$ the common shape, $C_k=\{x:Q(x)=Q_k\}$ ($k=1,2$; left cells by Thm 6.5.1). $\Gamma_{C_k}$ is the induced subgraph of $\Gamma_{S_n}$ on $C_k$, with vertex labels $\Dl$ and edge labels $\mu$ (notes p.128 Def 6.2.1).
+$\lambda=$ the common shape, $C_k=\{x:Q(x)=Q_k\}$ ($k=1,2$; left cells by Thm 6.5.1 \booksup{not found in notes --- book p.189 (PDF 199)}). $\Gamma_{C_k}$ is the induced subgraph of $\Gamma_{S_n}$ on $C_k$, with vertex labels $\Dl$ and edge labels $\mu$ (notes p.128 Def 6.2.1).
 $\varphi:(P,Q_1)\mapsto(P,Q_2)$. Goal: $\varphi$ is a bijection on vertices that preserves labels, and preserves edges and their weights in both directions.
 
 \idea
-Apply the types $i_1,\ldots,i_k$ of a Knuth path from $(P_1,Q_1)$ to $(P_1,Q_2)$, in the same order, starting at $(P_2,Q_1)$.
-$P$ stays fixed, and by Lemma 6.4.4 $Q$ changes exactly as along the first path, so the endpoint is $(P_2,Q_2)$; Edge Transport keeps the edge and $\mu$ at every step.
+Repeat the step types of a Knuth path $(P_1,Q_1)\to(P_1,Q_2)$ starting at $(P_2,Q_1)$: $P_2$ stays, $Q$ follows the same sequence (Lemma 6.4.4),
+so the path ends at $(P_2,Q_2)$, and Edge Transport keeps the edge and its weight.
 
 \sol
 \textbf{Step 1: vertices.} RS is a bijection (Fact A3.3.1, notes p.141), so $C_k=\{(P,Q_k):P\in\mathrm{SYT}_\lambda\}$ and $\varphi$ is a bijection (inverse $(P,Q_2)\mapsto(P,Q_1)$).
 By Fact A3.4.1 (notes p.141), $\Dl(P,Q)=D(P)$, so vertex labels are preserved.
 
 \textbf{Step 2: a Knuth path.} Let $x=(P_1,Q_1)$ and $y=(P_2,Q_1)$ form an edge of $\Gamma_{C_1}$ with $\mu(x,y)=\mu$ ($P_1\ne P_2$).
-$(P_1,Q_1)$ and $(P_1,Q_2)$ have the same $P$, so they are Knuth equivalent (Fact A3.6.1); each elementary Knuth relation takes place at some positions $i-1,i,i+1$, so it has a type:
+$(P_1,Q_1)$ and $(P_1,Q_2)$ have the same $P$, so they are Knuth equivalent (Fact A3.6.1 \booksup{not found in notes --- book p.313 (PDF 323)}); each elementary Knuth relation takes place at some positions $i-1,i,i+1$, so it has a type:
 \[
 x=z_0\overset{i_1}{\approx}z_1\overset{i_2}{\approx}\cdots\overset{i_k}{\approx}z_k=(P_1,Q_2).
 \]
@@ -1398,10 +1413,10 @@ By the induction hypothesis (b), $Q(y_{j-1})=Q^{(j-1)}=Q(z_{j-1})$, so Fact A3.4
 Membership in $\mathrm{DES}_R(i_j)$ is determined by $\Dr$, so $y_{j-1}\in\mathrm{DES}_R(i_j)$.
 
 (b) $y_j$ is obtained from $y_{j-1}$ by a Knuth step, so $P(y_j)=P(y_{j-1})=P_2$.
-Lemma 6.4.4 (ii): the recording tableau after a type-$i_j$ Knuth step is determined by the previous recording tableau and $i_j$. Since $y_{j-1}$ and $z_{j-1}$ have the same recording tableau $Q^{(j-1)}$ and both undergo a type-$i_j$ step,
+Lemma 6.4.4 (ii) \booksup{not found in notes --- book p.186 (PDF 196)}: the recording tableau after a type-$i_j$ Knuth step is determined by the previous recording tableau and $i_j$. Since $y_{j-1}$ and $z_{j-1}$ have the same recording tableau $Q^{(j-1)}$ and both undergo a type-$i_j$ step,
 $Q(y_j)=Q(z_j)=Q^{(j)}$. Hence $y_j=(P_2,Q^{(j)})$.
 
-(c) $z_{j-1},y_{j-1}\in\mathrm{DES}_R(i_j)$ and $\{z_{j-1},y_{j-1}\}$ is an edge of weight $\mu$, so by Edge Transport $\{z_j,y_j\}$ is also an edge of weight $\mu$.
+(c) $z_{j-1},y_{j-1}\in\mathrm{DES}_R(i_j)$ and $\{z_{j-1},y_{j-1}\}$ is an edge of weight $\mu$, so by Edge Transport (Lemma 6.4.7 \booksup{not found in notes --- book p.187 (PDF 197)}) $\{z_j,y_j\}$ is also an edge of weight $\mu$.
 
 \textbf{Step 4: the endpoint.} For $j=k$, $y_k=(P_2,Q^{(k)})=(P_2,Q_2)$, and $\{(P_1,Q_2),(P_2,Q_2)\}=\{\varphi(x),\varphi(y)\}$ is an edge of weight $\mu$.
 Both endpoints lie in $C_2$, so it is an edge of $\Gamma_{C_2}$. \emph{The endpoint is exactly $(P_2,Q_2)$ because of Step 3 (b)}: $P$ is invariant under Knuth steps, and by Lemma 6.4.4 $Q$ runs through the same sequence $Q^{(0)},Q^{(1)},\ldots,Q^{(k)}$ as along the first path.
@@ -1422,8 +1437,8 @@ Notes p.128 (Def 6.2.1 KL graph), p.140--141 (RS, Fact A3.3.1, A3.4.1).
 $J=S\setminus\{s_3\}$, $x=426153$. Goal: $x^J$ (the minimal-length element of $xW_J$) and ${}^Jx$ (the minimal-length element of $W_Jx$).
 
 \idea
-$xW_J$ consists of the permutations obtained by shuffling values within the position blocks $\{1,2,3\}$ and $\{4,5,6\}$, and its minimal element sorts each block (notes p.52).
-$W_Jx$ consists of the permutations obtained by exchanging positions within the value blocks $\{1,2,3\}$ and $\{4,5,6\}$, and its minimal element places each value block increasingly on its original positions (E04(b); the ${}^Jx$ example on notes p.52).
+$x^J$: sort the values within each position block $\{1,2,3\},\{4,5,6\}$ (notes p.52).
+${}^Jx$: place each value block $\{1,2,3\},\{4,5,6\}$ increasingly on its own positions (E04(b)).
 
 \sol
 \textbf{$x^J$.} Right multiplication $x\mapsto xs_i$ swaps the values in positions $i,i+1$, so $xW_J=\{xv:v\in\mathrm{Stab}(\{1,2,3\})\}$ is the set of all permutations obtained by shuffling the values in positions $1$--$3$ among themselves and those in positions $4$--$6$ among themselves. By E04 (b) Step 1 (notes p.52),
@@ -1532,7 +1547,7 @@ $w^{-1}=2413$ (the positions of the values $1,2,3,4$) and $\Dl(w)=\Dr(w^{-1})$: 
 Check (Fact A3.4.1): $D(P)$: $3$ is in a lower row than $2$ $\Rightarrow2\in D(P)$; $2$ is in the same row as $1$, and $4$ in the same row as $3$ $\Rightarrow D(P)=\{2\}=\Dl(w)$ (agrees).
 $D(Q)$: $2$ is in a lower row than $1$, $4$ in a lower row than $3$, and $3$ in a higher row than $2$ $\Rightarrow D(Q)=\{1,3\}=\Dr(w)$ (agrees).
 
-\textbf{Step 3: the involution in the cell.} By Thm 6.5.1 the left cell of $w$ is $\{x:Q(x)=Q(w)\}$, and by E14 its involution is $\mathrm{RS}^{-1}(Q(w),Q(w))$.
+\textbf{Step 3: the involution in the cell.} By Thm 6.5.1 \booksup{not found in notes --- book p.189 (PDF 199)} the left cell of $w$ is $\{x:Q(x)=Q(w)\}$, and by E14 its involution is $\mathrm{RS}^{-1}(Q(w),Q(w))$.
 Row insertion of $x=2143$ gives
 \[
 P:\ \ytableaushort{2}\ \to\ \ytableaushort{1,2}\ \to\ \ytableaushort{14,2}\ \to\ \ytableaushort{13,24}\ ,\qquad
@@ -1568,8 +1583,8 @@ The label of vertex $T_k$ is $\Dl$ (notes p.128): $\Dl(T_1)=\{1\}$, $\Dl(T_2)=\{
 Goal: $A(s_i)$, where column $j$ $=$ the coordinates of $s_i\cdot c_{T_j}$.
 
 \idea
-Proof of Lemma 6.3.1 on notes p.134: $a_{x,y}(s)=\mub(x,y)$ if $x\xrightarrow[s]{}y$ is an arrow of the colored graph, and 0 otherwise.
-Diagonal entries are loops: $-1$ if $s\in\Dl(y)$, $+1$ otherwise; an off-diagonal entry $(x,y)$ is $\mu(x,y)$ when $\{x,y\}$ is an edge and $s\in\Dl(x)\setminus\Dl(y)$.
+By the proof of Lemma 6.3.1 (notes p.134), $a_{x,y}(s)=\mub(x,y)$ for an arrow $x\xrightarrow[s]{}y$ of $\widetilde\Gamma_{(W,S)}$, else 0:
+loops give the diagonal ($-1$ if $s\in\Dl(y)$, else $+1$), and edges $\{x,y\}$ with $s\in\Dl(x)\setminus\Dl(y)$ give $\mu(x,y)$.
 
 \sol
 \textbf{Rule (notes p.129 Def 6.2.3 $+$ p.134).} Entries of column $y$:
