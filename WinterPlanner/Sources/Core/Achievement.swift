@@ -36,8 +36,8 @@ struct Achievement {
   init(_ a: Archive) {
     focus = Int(a.logs.reduce(0) { $0 + $1.seconds } / 300)
     let books = a.projects.filter { $0.kind == .study && $0.tracksChapters != false }
-    chapters =
-      25 * books.reduce(0) { sum, book in sum + book.done.filter { $0 > book.baseline }.count }
+    // Linked books use their locked catalog XP per chapter; unlinked books 25 XP per chapter.
+    chapters = books.reduce(0) { $0 + $1.chapterXP }
     milestones = 50 * books.filter { $0.target > $0.baseline && $0.fraction >= 1 }.count
     tasks = 10 * a.entries.filter { $0.status == .completed }.count
   }

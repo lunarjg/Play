@@ -131,6 +131,16 @@ enum Files {
           && (1...p.chapters).contains(p.target) && p.target >= p.baseline
           && p.done.allSatisfy { (1...p.chapters).contains($0) },
         "Check the project title, chapters and target.")
+      if let b = p.book {
+        try require(
+          !b.id.isEmpty && b.id.count <= 200 && name(b.title) && b.author.count <= 500
+            && (b.edition ?? "").count <= 500 && b.chapters.count == p.chapters
+            && (b.catalogVersion.map { (0...1_000_000).contains($0) } ?? true)
+            && b.chapters.allSatisfy {
+              $0.label.count <= 50 && $0.title.count <= 1000
+                && (0...BookChapter.maxXP).contains($0.xp)
+            }, "Check the linked textbook and its chapters.")
+      }
       try require(
         dateOK(p.due) && dateOK(p.weeklyFrom) && amount(p.estimate) && (0...168).contains(p.weekly)
           && [p.goal, p.notes, p.progress, p.weeklyGoal, p.questions, p.ideas, p.stage, p.paper]

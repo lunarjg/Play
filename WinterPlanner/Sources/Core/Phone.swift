@@ -22,6 +22,13 @@ struct PhoneOperation: Codable {
   var hours: Double?
   var chapter: Int?
   var marked: Bool?
+  // "link": catalog book id, its chapter count as seen on the phone, goal range and whether
+  // the chapters before the range are already finished (history without XP).
+  var book: String?
+  var stages: Int?
+  var from: Int?
+  var through: Int?
+  var finished: Bool?
 }
 
 struct PhoneQueue: Codable {
@@ -40,14 +47,14 @@ enum PhoneLink {
     return String(format: "%04d-%02d-%02d", p.year!, p.month!, p.day!)
   }
 
-  static func merge(_ q: PhoneQueue, into a: inout Archive) throws {
+  static func merge(_ q: PhoneQueue, into a: inout Archive, catalog: Catalog? = Catalog.bundled) throws {
     guard var history = a.phone, q.kind == "phone-edits", q.format == 1,
       q.pair == history.pair, q.operations.count <= 1000
     else { throw PlannerError("Choose an Android changes file paired with this planner (up to 1,000 edits).") }
     for op in q.operations where history.receipts[op.id.uuidString] == nil {
       guard history.receipts.count < 40000 else { throw PlannerError("Mobile receipt limit reached. Export a backup.") }
       do {
-        try apply(op, to: &a)
+        try apply(op, to: &a, catalog: catalog)
         history.receipts[op.id.uuidString] = ""
       } catch {
         history.receipts[op.id.uuidString] = String(error.localizedDescription.prefix(500))
@@ -56,7 +63,7 @@ enum PhoneLink {
     a.phone = history
   }
 
-  private static func apply(_ op: PhoneOperation, to a: inout Archive) throws {
+  private static func apply(_ op: PhoneOperation, to a: inout Archive, catalog: Catalog?) throws {
     switch op.action {
     case "complete", "reopen":
       guard let i = a.entries.firstIndex(where: { $0.id == op.item }) else {
@@ -115,6 +122,31 @@ enum PhoneLink {
         let marked = op.marked
       else { throw PlannerError("The book or chapter range changed on Mac.") }
       if marked { a.projects[i].done.insert(n) } else { a.projects[i].done.remove(n) }
+    case "link":
+      guard let catalog, let id = op.book, let book = catalog.book(id) else {
+        throw PlannerError("This textbook is not in the Mac catalog. Update Winter Planner on Mac.")
+      }
+      guard op.stages == book.stages.count, let from = op.from, let through = op.through else {
+        throw PlannerError("The textbook catalog differs between devices. Link this book on Mac.")
+      }
+      var p: Project
+      let index = a.projects.firstIndex(where: { $0.id == (op.project ?? op.id) })
+      if let index {
+        p = a.projects[index]
+        guard p.kind == .study, p.book == nil || p.book?.id == id else {
+          throw PlannerError("This project is linked to another textbook on Mac.")
+        }
+      } else {
+        guard op.project == nil, a.projects.count < 1500 else {
+          throw PlannerError("This project was deleted on Mac.")
+        }
+        p = Project()
+        p.id = op.id
+        p.title = String((op.title ?? "").trimmingCharacters(in: .whitespacesAndNewlines).prefix(500))
+      }
+      try p.link(book, catalogVersion: catalog.version)
+      try p.plan(from: from, through: through, finished: op.finished ?? false)
+      if let index { a.projects[index] = p } else { a.projects.append(p) }
     case "focus":
       guard let sec = op.seconds, sec.isFinite, (1...86400).contains(sec),
         let time = op.time, time.isFinite, (-2_000_000_000...7_000_000_000).contains(time),
@@ -151,6 +183,13 @@ enum PhoneLink {
       if book.kind == .study && book.tracksChapters != false {
         row["chapters"] = book.chapters; row["baseline"] = book.baseline
         row["target"] = book.target; row["done"] = book.done.sorted()
+        // Added in 1.2; earlier phone pages ignore these keys.
+        if let link = book.book {
+          row["book"] = ["id": link.id, "title": link.title, "author": link.author, "edition": link.edition ?? ""]
+          row["chapterLabels"] = link.chapters.map(\.label)
+          row["chapterTitles"] = link.chapters.map(\.title)
+          row["chapterXP"] = link.chapters.map(\.xp)
+        }
       }
       return row
     }

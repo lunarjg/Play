@@ -315,11 +315,192 @@ import Foundation
     try PhoneLink.merge(PhoneQueue(pair:pair,operations:[phoneGoal,chapter,chapter]),into:&phoneData)
     try check(phoneData.goals?.last?.hours == 3 && phoneData.goals?.last?.projectID == mobileBook.id, "Phone creates a project focus goal")
     try check(phoneData.projects.first(where: { $0.id == mobileBook.id })!.done.contains(mobileBook.baseline + 1), "Phone chapter completion updates the Mac book")
+    // Textbook catalog, per-chapter XP and backward compatibility (1.2).
+    let synthetic = """
+      {"version":2,"xpRule":"test","categories":[
+       {"key":"alg-top","ko":"대수적 위상수학","en":"Algebraic Topology"},
+       {"key":"linear-algebra","ko":"선형대수","en":"Linear Algebra"}],
+      "books":[
+       {"id":"synth-top","title":"Synthetic Topology Notes","author":"Tester","edition":"1판",
+        "categories":["alg-top"],"scope":"","status":"","notes":"","source":"","totalXP":210,"stages":[
+        {"n":5,"label":"5","title":"Characteristic Classes","xp":60,"why":""},
+        {"n":0,"label":"0","title":"Preliminaries","xp":10,"why":""},
+        {"n":1,"label":"1","title":"Fundamental Group","xp":20,"why":""},
+        {"n":2,"label":"2","title":"Covering Spaces","xp":30,"why":""},
+        {"n":3,"label":"3","title":"Homology","xp":40,"why":""},
+        {"n":4,"label":"4","title":"Cohomology","xp":50,"why":""}]},
+       {"id":"synth-la","title":"선형대수 연습","author":"김테스트","edition":"","categories":["linear-algebra"],
+        "totalXP":45,"stages":[{"n":1,"label":"1","title":"Vector Spaces","xp":20,"why":""},
+        {"n":2,"label":"2","title":"Determinants","xp":25,"why":""}]},
+       {"id":"synth-empty","title":"Unscored Book","author":"Nobody","edition":"","categories":["alg-top"],
+        "totalXP":0,"stages":[]}]}
+      """
+    let catalog = try Catalog.decode(Data(synthetic.utf8))
+    let topo = catalog.book("synth-top")!
+    try check(
+      catalog.books.count == 3 && topo.ordered.map(\.label) == ["0", "1", "2", "3", "4", "5"]
+        && topo.xpTotal == 210 && catalog.category("alg-top")?.en == "Algebraic Topology",
+      "Catalog decodes and orders stages from chapter 0")
+    try check(
+      rejects { _ = try Catalog.decode(Data(synthetic.replacingOccurrences(of: "\"version\":2", with: "\"version\":1").utf8)) }
+        && rejects { _ = try Catalog.decode(Data(synthetic.replacingOccurrences(of: "\"xp\":60", with: "\"xp\":-5").utf8)) },
+      "Catalog rejects old versions and negative XP")
+    let found = catalog.search("covering")
+    try check(
+      found.map(\.book.id) == ["synth-top"] && found[0].chapters == [3]
+        && catalog.search("COHOMOLOGY tester").first?.book.id == "synth-top"
+        && catalog.search("선형").map(\.book.id) == ["synth-la"]
+        && catalog.search("김테스트").map(\.book.id) == ["synth-la"]
+        && catalog.search("대수적 위상").map(\.book.id) == ["synth-top", "synth-empty"]
+        && catalog.search("", category: "linear-algebra").map(\.book.id) == ["synth-la"]
+        && catalog.search("").last?.book.id == "synth-empty" && catalog.search("homotopy").isEmpty,
+      "Search title, author, field and chapter titles, case-insensitive with Hangul")
+    let bundledURL = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+      .deletingLastPathComponent().appendingPathComponent("Resources/catalog.json")
+    let bundled = try Catalog.decode(Data(contentsOf: bundledURL))
+    let keys = Set(bundled.categories.map(\.key))
+    try check(
+      bundled.books.contains(where: \.scored)
+        && bundled.books.allSatisfy { b in
+          b.categories.allSatisfy(keys.contains)
+            && bundled.search(b.title).contains { $0.book.id == b.id }
+        }, "Bundled catalog decodes with valid fields and every book is findable")
+    var linked = Project()
+    try linked.link(topo, catalogVersion: catalog.version)
+    try linked.plan(from: 4, through: 6, finished: true)
+    try check(
+      linked.title == "Synthetic Topology Notes" && linked.chapters == 6 && linked.baseline == 3
+        && linked.target == 6 && linked.done == [1, 2, 3] && linked.chapterXP == 0
+        && linked.goalXP == 150 && linked.chapterName(1) == "0. Preliminaries"
+        && linked.book?.chapters[5].title == "Characteristic Classes",
+      "Linking a book sets chapters, titles, goal range and cleared history without XP")
+    var credited = linked
+    try credited.plan(from: 4, through: 6, finished: true, award: true)
+    try check(
+      credited.baseline == 0 && credited.chapterXP == 60,
+      "Optional award credits earlier finished chapters")
+    var xpBook = Archive()
+    var plain = Project()
+    plain.title = "Unlinked notes"
+    plain.chapters = 10
+    plain.target = 10
+    plain.done = [1]
+    linked.done.insert(4)
+    xpBook.projects = [linked, plain]
+    try check(
+      Achievement(xpBook).chapters == 40 + 25 && Achievement(xpBook).milestones == 0,
+      "Linked chapter uses catalog XP; unlinked chapter keeps 25 XP")
+    xpBook.projects[0].done.formUnion([5, 6])
+    try check(
+      Achievement(xpBook).chapters == 150 + 25 && Achievement(xpBook).milestones == 50,
+      "Finishing a catalog goal range adds the 50 XP target bonus")
+    let changed = try Catalog.decode(
+      Data(
+        synthetic.replacingOccurrences(of: "\"xp\":50", with: "\"xp\":500")
+          .replacingOccurrences(of: "\"xp\":40", with: "\"xp\":400").utf8))
+    var relinked = xpBook.projects[0]
+    try relinked.link(changed.book("synth-top")!, catalogVersion: 3)
+    let restored = try Files.decode(Files.encode(xpBook))
+    try check(
+      relinked == xpBook.projects[0] && restored == xpBook && Achievement(restored).chapters == 175,
+      "Locked XP survives catalog changes, relinking and disk round trip")
+    let grown = synthetic.replacingOccurrences(
+      of: "{\"n\":0,", with: "{\"n\":6,\"label\":\"6\",\"title\":\"Bundles\",\"xp\":70},{\"n\":0,"
+    ).replacingOccurrences(of: "\"xp\":40", with: "\"xp\":400")
+    var regrown = xpBook.projects[0]
+    try regrown.link(try Catalog.decode(Data(grown.utf8)).book("synth-top")!, catalogVersion: 3)
+    try check(
+      regrown.chapters == 7 && regrown.xp(chapter: 4) == 40 && regrown.xp(chapter: 7) == 70
+        && regrown.chapterName(7) == "6. Bundles",
+      "Re-linking a grown book keeps XP of completed chapters")
+    var tooShort = plain
+    tooShort.done = [9]
+    try check(
+      rejects { try tooShort.link(catalog.book("synth-la")!, catalogVersion: 2) }
+        && tooShort.book == nil && tooShort.chapters == 10
+        && rejects { try tooShort.link(catalog.book("synth-empty")!, catalogVersion: 2) },
+      "Linking refuses unscored books and never drops completed chapters")
+    var tampered = xpBook
+    tampered.projects[0].book?.chapters.removeLast()
+    var negative = xpBook
+    negative.projects[0].book?.chapters[0].xp = -1
+    try check(
+      rejects { _ = try Files.encode(tampered) } && rejects { _ = try Files.encode(negative) },
+      "Reject linked books whose chapters or XP are inconsistent")
+    let oldJSON = """
+      {"version":3,"entries":[],"logs":[],"winterLoaded":false,"projects":[{"id":"6F1C2E52-7A86-4A55-9D3C-0F4B8C1A2B3C",
+      "title":"옛 교재","kind":"Study","goal":"","notes":"","chapters":10,"baseline":2,"target":5,"done":[1,2,3,4],
+      "estimate":0,"weekly":0,"progress":"","weeklyGoal":"","questions":"","ideas":"","stage":"Exploring",
+      "paper":"Not started"}]}
+      """
+    let old = try Files.decode(Data(oldJSON.utf8))
+    let reencoded = String(decoding: try Files.encode(old), as: UTF8.self)
+    try check(
+      old.projects[0].book == nil && Achievement(old).chapters == 50 && !reencoded.contains("\"book\""),
+      "Planner JSON from 1.1 loads unchanged with 25 XP chapters")
+    // Phone: linking, duplicate completion, resend and an older page.
+    var linkData = phoneData
+    let linkOp = PhoneOperation(
+      id: UUID(), action: "link", title: "", book: "synth-top", stages: 6, from: 2, through: 4,
+      finished: true)
+    let first = PhoneOperation(id: UUID(), action: "chapter", project: linkOp.id, chapter: 2, marked: true)
+    let again = PhoneOperation(id: UUID(), action: "chapter", project: linkOp.id, chapter: 2, marked: true)
+    let linkQueue = PhoneQueue(pair: pair, operations: [linkOp, first, again])
+    try PhoneLink.merge(linkQueue, into: &linkData, catalog: catalog)
+    let phoneBook = linkData.projects.first { $0.id == linkOp.id }
+    let xpAfterLink = Achievement(linkData).total
+    try check(
+      phoneBook?.book?.id == "synth-top" && phoneBook?.baseline == 1 && phoneBook?.target == 4
+        && phoneBook?.done == [1, 2] && xpAfterLink == Achievement(phoneData).total + 20,
+      "Phone links a catalog book; a chapter completed twice counts once")
+    try PhoneLink.merge(linkQueue, into: &linkData, catalog: changed)
+    let macSide = linkData.projects.firstIndex { $0.id == linkOp.id }!
+    linkData.projects[macSide].done.insert(3)
+    let both = PhoneOperation(id: UUID(), action: "chapter", project: linkOp.id, chapter: 3, marked: true)
+    try PhoneLink.merge(PhoneQueue(pair: pair, operations: [both]), into: &linkData, catalog: catalog)
+    try PhoneLink.merge(PhoneQueue(pair: pair, operations: [both]), into: &linkData, catalog: catalog)
+    try check(
+      linkData.projects.filter { $0.id == linkOp.id }.count == 1
+        && Achievement(linkData).total == xpAfterLink + 30,
+      "Resent link and a chapter completed on both devices do not double-count XP")
+    let unknown = PhoneOperation(id: UUID(), action: "link", book: "missing", stages: 1, from: 1, through: 1)
+    let mismatch = PhoneOperation(id: UUID(), action: "link", book: "synth-la", stages: 9, from: 1, through: 1)
+    let olderMac = PhoneOperation(id: UUID(), action: "link", book: "synth-la", stages: 2, from: 1, through: 2)
+    let before = linkData
+    try PhoneLink.merge(PhoneQueue(pair: pair, operations: [unknown, mismatch]), into: &linkData, catalog: catalog)
+    try PhoneLink.merge(PhoneQueue(pair: pair, operations: [olderMac]), into: &linkData, catalog: nil)
+    try check(
+      linkData.projects == before.projects
+        && [unknown, mismatch, olderMac].allSatisfy {
+          linkData.phone?.receipts[$0.id.uuidString]?.isEmpty == false
+        }, "Unknown or mismatched catalog links are reported without changing data")
+    let legacyQueue = """
+      {"kind":"phone-edits","format":1,"pair":"\(pair.uuidString)","operations":[
+      {"id":"\(UUID().uuidString)","action":"chapter","project":"\(linkOp.id.uuidString)","chapter":4,"marked":true}]}
+      """
+    try PhoneLink.merge(
+      try JSONDecoder().decode(PhoneQueue.self, from: Data(legacyQueue.utf8)), into: &linkData,
+      catalog: nil)
+    let afterLegacy = linkData.projects.first { $0.id == linkOp.id }!
+    try check(
+      afterLegacy.done.contains(4) && afterLegacy.book == phoneBook?.book
+        && Achievement(linkData).total == xpAfterLink + 30 + 40 + 50,
+      "Edits from the 1.1 phone page keep the locked textbook and earn its XP")
+    phoneData = linkData
     let output = try PhoneLink.snapshot(phoneData, now: d(2027,1,15))
     let projection = try JSONSerialization.jsonObject(with: output) as! [String:Any]
     try check(projection["pair"] as? String == pair.uuidString && projection["xp"] as? Int == Achievement(phoneData).total && projection["logs"] == nil && projection["clock"] == nil, "Projection contains receipts and XP and excludes raw focus history")
     let dataText = String(decoding: output, as: UTF8.self)
     try check(!dataText.contains("research-private-test"), "Private research notes excluded from snapshot")
+    let rows = projection["projects"] as! [[String: Any]]
+    let linkedRow = rows.first { $0["id"] as? String == linkOp.id.uuidString }
+    let plainRow = rows.first { $0["id"] as? String == mobileBook.id.uuidString }
+    try check(
+      (linkedRow?["chapterTitles"] as? [String])?.first == "Preliminaries"
+        && linkedRow?["chapterXP"] as? [Int] == [10, 20, 30, 40, 50, 60]
+        && linkedRow?["done"] as? [Int] == [1, 2, 3, 4] && plainRow?["book"] == nil
+        && plainRow?["done"] != nil,
+      "Snapshot adds chapter titles and XP for linked books only")
     if let path = ProcessInfo.processInfo.environment["PLANNER_MOBILE_FIXTURE"] {
       try output.write(to: URL(fileURLWithPath:path))
     }
