@@ -1,0 +1,248 @@
+// Boot and state: load the catalog and saved progress, generate the world, paint it, and wire the
+// map, HUD, search, panels and keys together. Every progress change goes through setProgress().
+'use strict';
+(() => {
+  const { game, ui } = MA, { h } = ui;
+  const $ = id => document.getElementById(id);
+  const dark = matchMedia('(prefers-color-scheme: dark)'), still = matchMedia('(prefers-reduced-motion: reduce)');
+  const A = { cat: null, world: null, map: null, progress: null, view: null, night: dark.matches, base: {}, stack: [], canvas: null, mini: null };
+  window.MA.app = A; // for tests and debugging
+
+  function fail(msg) { const l = $('loading'); l.hidden = false; l.textContent = msg }
+
+  // ---- painting ----
+  function paint() {
+    const key = A.night ? 'night' : 'day';
+    if (!A.base[key]) A.base[key] = MA.art.paintBase(A.world, A.night);
+    const dyn = MA.art.paintDynamic(A.base[key], A.world, A.map, A.night);
+    const c = A.canvas || (A.canvas = document.createElement('canvas'));
+    c.width = A.world.W; c.height = A.world.H;
+    const g = c.getContext('2d'); g.putImageData(MA.art.toImageData(dyn, g), 0, 0);
+    const m = A.mini || (A.mini = document.createElement('canvas'));
+    m.width = 400; m.height = Math.round(400 * A.world.H / A.world.W);
+    const mg = m.getContext('2d'); mg.imageSmoothingEnabled = true; mg.imageSmoothingQuality = 'high'; mg.drawImage(c, 0, 0, m.width, m.height);
+    A.view.v.map = A.map; A.view.v.night = A.night;
+    A.view.setImage(c, m);
+  }
+
+  // ---- HUD and scale bar ----
+  function hud() {
+    const lv = A.map.level, g = A.map.game, title = g.titles.includes(A.progress.title) ? A.progress.title : '';
+    $('lv').textContent = 'Lv ' + lv.level;
+    $('title').textContent = title ? "'" + title + "'" : '';
+    $('xpfill').style.width = Math.round(100 * lv.within / lv.needed) + '%';
+    const xb = $('xpbar'); xb.setAttribute('aria-valuemax', lv.needed); xb.setAttribute('aria-valuenow', lv.within);
+    $('xptext').textContent = lv.within + ' / ' + lv.needed + ' XP · 총 ' + lv.total + ' XP';
+    const c = g.challenges[0], btn = $('nextChallenge');
+    btn.hidden = !c;
+    if (c) {
+      const s = c.starter && A.map.books.get(c.starter);
+      btn.textContent = '다음 도전: ' + A.map.region(c.field).ko + (c.reason === 'closest' ? ' (' + g.fields.get(c.field).requirement.text + ')' : s ? ' — 『' + s.title + '』부터' : '');
+      btn.onclick = () => openField(c.field, { fly: true });
+    }
+  }
+  function scaleBar() {
+    const z = A.view.scale() / A.view.v.dpr, L = [10, 20, 50, 100, 200, 500, 1000].find(l => l * z >= 60) || 1000;
+    const el = $('scale'); el.querySelector('span').style.width = Math.round(L * z) + 'px'; el.querySelector('small').textContent = (L / 10) + ' 리그';
+  }
+
+  // ---- panels ----
+  function renderPanel(focus) {
+    const top = A.stack[A.stack.length - 1]; if (!top) return closePanel();
+    const body = $('panelBody'), panel = $('panel'), y = panel.scrollTop;
+    body.replaceChildren(...[top()].flat(Infinity).filter(Boolean));
+    panel.hidden = false; document.body.classList.add('panel-open');
+    $('panelBack').hidden = A.stack.length < 2;
+    if (focus) { panel.scrollTop = 0; body.querySelector('h2')?.focus({ preventScroll: true }) } else panel.scrollTop = y;
+  }
+  function openPanel(render, push) { if (!push) A.stack = []; A.stack.push(render); renderPanel(true) }
+  function closePanel() {
+    A.stack = []; $('panel').hidden = true; document.body.classList.remove('panel-open');
+    if (A.view) { A.view.v.selected = null; A.view.v.focusProvince = null; A.view.redraw() }
+  }
+  function openBook(id, o = {}) {
+    if (!A.map.books.has(id)) return;
+    A.view.v.selected = id; A.view.v.focusProvince = null;
+    openPanel(() => ui.panels.book(A, id), o.push); if (o.fly) flyToBook(id); A.view.redraw();
+  }
+  function openField(key, o = {}) {
+    if (!A.map.region(key)) return;
+    A.view.v.focusProvince = key; A.view.v.selected = null;
+    openPanel(() => ui.panels.field(A, key), o.push); if (o.fly) flyToField(key); A.view.redraw();
+  }
+  // Keep the target clear of the panel: left of it on desktop, above the bottom sheet on phones.
+  function offset(z) {
+    if ($('panel').hidden) return [0, 0];
+    return innerWidth > 700 ? [210 / z, 0] : [0, innerHeight * 0.3 / z];
+  }
+  function flyToBook(id) {
+    const st = A.world.books.get(id); if (!st) return;
+    const z = Math.max(A.view.v.cam.z, 3), [dx, dy] = offset(z);
+    A.view.flyTo(st.x + dx, st.y + dy, z);
+  }
+  function flyToField(key) {
+    const p = A.world.provinces.find(q => q.key === key); if (!p) return;
+    const v = A.view.v, phone = innerWidth <= 700, open = !$('panel').hidden;
+    const w = v.w - (open && !phone ? 420 : 0) - 80, hh = v.h * (open && phone ? 0.38 : 1) - 80;
+    let z = Math.min(w / p.w, hh / p.h, 4); const d = z * v.dpr; if (d >= 1) z = Math.floor(d) / v.dpr;
+    const [dx, dy] = offset(z);
+    A.view.flyTo(p.x + p.w / 2 + dx, p.y + p.h / 2 + dy, z);
+  }
+
+  // ---- progress ----
+  function setProgress(next) {
+    const before = A.map.level.level;
+    A.progress = next; A.map = game.summarize(A.cat, next);
+    const a = game.announce(A.progress, A.map); A.progress = a.progress;
+    game.save(A.progress);
+    paint(); hud();
+    if (A.stack.length) renderPanel(false);
+    if (A.map.level.level > before) ui.toast('레벨 업! Lv ' + A.map.level.level, '총 ' + A.map.level.total + ' XP');
+    for (const x of a.fresh) ui.toast(x.text, x.kind === 'field' ? '지도에서 안개가 걷혔습니다' : null, 5200);
+  }
+  // Soft locks: studying in a locked field is allowed; the first time, say what is recommended first.
+  function warnLocked(id) {
+    const f = A.cat.byId.get(id).primary;
+    if (!f || A.map.game.state(f) !== 'locked' || A.progress.warned.includes(f)) return;
+    ui.toast('권장 선행 미충족', A.map.region(f).ko + ': ' + A.map.game.fields.get(f).requirement.text, 5200);
+    A.progress = { ...A.progress, warned: [...A.progress.warned, f] };
+  }
+  function toggleStage(id, n, on) {
+    warnLocked(id);
+    const b = A.cat.byId.get(id), had = n in (A.progress.cleared[id] || {});
+    const next = game.clearStage(A.progress, b, n, on); setProgress(next);
+    if (on && !had) { const s = b.stages.find(x => x.n === n); ui.toast('+' + next.cleared[id][n] + ' XP', (s.label || n) + '. ' + s.title, 2600) }
+  }
+  const clearNext = id => { const b = A.map.books.get(id); if (b.next) toggleStage(id, b.next.n, true) };
+  const start = id => { warnLocked(id); setProgress(game.start(A.progress, A.cat.byId.get(id))) };
+  const setTitle = t => setProgress({ ...A.progress, title: t });
+  function exportProgress() {
+    const blob = new Blob([JSON.stringify(A.progress, null, 2)], { type: 'application/json' }), url = URL.createObjectURL(blob);
+    const a = h('a', { href: url, download: 'math-atlas-progress-' + new Date().toISOString().slice(0, 10) + '.json' });
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
+  }
+  async function importProgress(file) {
+    let p; try { p = JSON.parse(await file.text()) } catch { p = null }
+    if (!game.validProgress(p)) { ui.toast('가져오기 실패', '올바른 Math Atlas 진행 파일이 아닙니다.'); return }
+    if (!confirm('가져온 파일로 현재 진행 상황을 덮어쓸까요?')) return;
+    setProgress(game.normalize(p)); ui.toast('가져오기 완료', 'Lv ' + A.map.level.level + ' · ' + A.map.level.total + ' XP');
+  }
+  function resetProgress() {
+    if (!confirm('모든 진행 상황을 지울까요? 먼저 내보내기를 해 두면 되돌릴 수 있습니다.')) return;
+    setProgress(game.empty()); ui.toast('초기화했습니다');
+  }
+  Object.assign(A, { openBook, openField, flyToBook, flyToField, closePanel, toggleStage, clearNext, start, setTitle, exportProgress, resetProgress, setProgress });
+
+  // ---- search ----
+  function search() {
+    const q = $('search').value, box = $('results'), hits = game.search(A.cat, q, 30);
+    if (!q.trim()) { box.hidden = true; box.replaceChildren(); return }
+    box.hidden = false;
+    if (!hits.length) { box.replaceChildren(h('p', { style: 'padding:6px' }, '찾는 책이나 분야가 없습니다.')); return }
+    box.replaceChildren(...hits.map(x => {
+      if (x.kind === 'field') { const r = A.map.region(x.key); return h('button', { class: 'result', role: 'option', type: 'button', onclick: () => pick(() => openField(x.key, { fly: true })) }, h('div', null, '분야 · ' + r.ko, h('small', null, r.en))) }
+      const b = A.map.books.get(x.id), s = x.stage && A.cat.byId.get(x.id).stages.find(t => t.n === x.stage);
+      return h('button', { class: 'result', role: 'option', type: 'button', onclick: () => pick(() => openBook(x.id, { fly: true })) }, ui.coverOf(A, x.id),
+        h('div', null, b.title, h('small', null, [b.author, s ? (s.label || s.n) + '. ' + s.title : ''].filter(Boolean).join(' · '))));
+    }));
+  }
+  function pick(go) { $('results').hidden = true; go() }
+
+  // ---- map hooks ----
+  function roadTip(road) {
+    const a = A.map.books.get(road.from), b = A.map.books.get(road.to), r = A.map.roads.find(x => x.from === road.from && x.to === road.to && x.kind === road.kind);
+    return [h('b', null, ui.KIND[road.kind] + (r && r.ahead ? ' · 앞길' : '')), h('div', null, (a.author ? a.author + ' 『' : '『') + a.title + '』'), h('div', null, '→ ' + (b.author ? b.author + ' 『' : '『') + b.title + '』'), road.why ? h('small', null, road.why) : null].filter(Boolean);
+  }
+  const hooks = {
+    onTap(hit, road, p) {
+      ui.hideTip();
+      if (hit.book) openBook(hit.book);
+      else if (road) ui.tip(roadTip(road), p[0], p[1]);
+      else if (hit.province) openField(hit.province);
+      else closePanel();
+    },
+    onHover(hit, road, p) {
+      if (hit.book) { const b = A.map.books.get(hit.book); ui.tip([h('b', null, b.title), h('div', null, [b.author, ui.STATUS[b.status], b.scored ? b.earnedXP + '/' + b.totalXP + ' XP' : ''].filter(Boolean).join(' · '))], p[0], p[1]) }
+      else if (road) ui.tip(roadTip(road), p[0], p[1]);
+      else ui.hideTip();
+    },
+    onCamera() { scaleBar() },
+  };
+
+  // Start near the frontier: a book in progress, else the next challenge's starter book.
+  function home() {
+    const v = A.view.v, going = [...A.map.books.values()].filter(b => b.status === 'in-progress').sort((a, b) => b.done - a.done)[0];
+    const c = A.map.game.challenges.find(x => x.starter && x.reason !== 'closest') || A.map.game.challenges.find(x => x.starter), id = going ? going.id : c && c.starter;
+    const st = id && A.world.books.get(id);
+    v.cam = st ? { x: st.x, y: st.y, z: 2 } : { x: A.world.W / 2, y: A.world.H / 2, z: 2 };
+    A.view.resize(); scaleBar();
+  }
+
+  async function boot() {
+    ui.chrome(A.night);
+    if (!window.CATALOG) return fail('catalog.js를 불러오지 못했습니다.');
+    A.cat = game.prepare(window.CATALOG);
+    MA.covers.init(A.cat, () => A.view && A.view.redraw());
+    const loaded = game.load();
+    A.map = game.summarize(A.cat, loaded);
+    const first = game.announce(loaded, A.map); A.progress = first.progress;
+    try { game.save(A.progress) } catch { }
+    await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))); // let the loading card paint
+    A.world = MA.world.generate(A.cat);
+    try { await Promise.all([document.fonts.load('11px Galmuri11'), document.fonts.load('11px "Galmuri11 Bold"')]) } catch { }
+    A.view = MA.view.create($('map'), $('minimap'), hooks);
+    Object.assign(A.view.v, { covers: MA.covers, reduce: still.matches, night: A.night });
+    A.view.setWorld(A.world);
+    paint(); home(); hud();
+    $('loading').hidden = true;
+    for (const x of first.fresh) ui.toast(x.text);
+    wire();
+    document.body.dataset.ready = '1';
+  }
+
+  function wire() {
+    $('zoomIn').onclick = () => A.view.zoomBy(1.5);
+    $('zoomOut').onclick = () => A.view.zoomBy(1 / 1.5);
+    $('zoomFit').onclick = () => A.view.fit();
+    $('btnQuests').onclick = () => openPanel(() => ui.panels.quests(A));
+    $('btnShelf').onclick = () => openPanel(() => ui.panels.shelf(A));
+    $('btnList').onclick = () => openPanel(() => ui.panels.list(A));
+    $('btnData').onclick = () => openPanel(() => ui.panels.data(A));
+    $('panelClose').onclick = closePanel;
+    $('panelBack').onclick = () => { A.stack.pop(); renderPanel(true) };
+    $('importFile').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) importProgress(f) };
+    const s = $('search');
+    s.addEventListener('input', search);
+    s.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { const first = $('results').querySelector('.result'); if (first) first.click() }
+      if (e.key === 'ArrowDown') { const first = $('results').querySelector('.result'); if (first) { e.preventDefault(); first.focus() } }
+    });
+    $('results').addEventListener('keydown', e => {
+      const items = [...$('results').querySelectorAll('.result')], i = items.indexOf(document.activeElement);
+      if (e.key === 'ArrowDown' && i < items.length - 1) { e.preventDefault(); items[i + 1].focus() }
+      if (e.key === 'ArrowUp') { e.preventDefault(); (i > 0 ? items[i - 1] : s).focus() }
+    });
+    $('map').addEventListener('pointerleave', ui.hideTip);
+    window.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        if (!$('results').hidden) { $('results').hidden = true; s.focus() }
+        else if (!$('tip').hidden) ui.hideTip();
+        else if (!$('panel').hidden) { closePanel(); $('map').focus() }
+        return;
+      }
+      if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input,textarea,select')) return;
+      if (e.key === '/') { e.preventDefault(); s.focus(); return }
+      const k = e.key.toLowerCase();
+      if (k === 'q') return $('btnQuests').click();
+      if (k === 'b') return $('btnShelf').click();
+      if (k === 'l') return $('btnList').click();
+      if (e.key.startsWith('Arrow') && e.target.closest('#panel,#results')) return;
+      A.view.key(e);
+    });
+    dark.addEventListener('change', () => { A.night = dark.matches; ui.chrome(A.night); paint() });
+    still.addEventListener('change', () => { A.view.v.reduce = still.matches });
+    window.addEventListener('resize', scaleBar);
+  }
+
+  boot().catch(err => { console.error(err); fail('지도를 그리지 못했습니다: ' + err.message) });
+})();

@@ -164,12 +164,12 @@ MA.world = (() => {
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const i = y * W + x, c = coast[i];
       if (c < 0) { const d = -c; cls[i] = d <= 2 && hash(x, y, 3) % 3 === 0 ? T.FOAM : d <= 7 ? T.SHALLOW : d <= 26 ? T.SEA : T.DEEP; continue }
-      const e = nf1(x, y) * 0.75 + Math.min(c, 50) / 50 * 0.35;
+      const e = nf1(x, y) * 0.8 + Math.min(c, 80) / 80 * 0.15;
       elev[i] = e;
       if (c <= 2 + (nf8(x, y) > 0.55 ? 2 : 0)) { cls[i] = T.SAND; continue }
       if (!protect[i] && c > 12 && nf4(x, y) > 0.70) { cls[i] = T.LAKE; continue }
-      if (!protect[i] && e > 0.66) cls[i] = T.ROCK;
-      else if (!protect[i] && e > 0.58) cls[i] = T.HILL_FLOOR;
+      if (!protect[i] && e > 0.7) cls[i] = T.ROCK;
+      else if (!protect[i] && e > 0.62) cls[i] = T.HILL_FLOOR;
       else if (nf3(x, y) > 0.6 && !protect[i]) cls[i] = T.FOREST_FLOOR;
       else if (nf6(x, y) < 0.3 && c < 14 && !protect[i]) cls[i] = T.MARSH;
       else cls[i] = nf5(x, y) > 0.5 ? T.GRASS2 : T.GRASS;
@@ -211,7 +211,7 @@ MA.world = (() => {
     const decor = { mountains: [], hills: [], trees: [], ships: [], monsters: [], waves: [] };
     for (let y = 8; y < H - 8; y += 9) for (let x = 6; x < W - 6; x += 11) {
       const jx = x + (hash(x, y, 51) % 6), jy = y + (hash(x, y, 52) % 5), i = jy * W + jx, c = cls[i];
-      if (c === T.ROCK) decor.mountains.push({ x: jx, y: jy, big: elev[i] > 0.74 });
+      if (c === T.ROCK) decor.mountains.push({ x: jx, y: jy, big: elev[i] > 0.77 });
       else if (c === T.HILL_FLOOR && hash(x, y, 53) % 2 === 0) decor.hills.push({ x: jx, y: jy });
     }
     for (let y = 4; y < H - 4; y += 5) for (let x = 3; x < W - 3; x += 6) {

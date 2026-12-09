@@ -142,7 +142,7 @@ MA.art = (() => {
     for (let y = fr; y < H - fr; y += 8) { s.set(2, y, P.frameLight); s.set(3, y + 1, P.frameLight); s.set(W - 3, y, P.frameLight); s.set(W - 4, y + 1, P.frameLight) }
     for (const [cx, cy] of [[0, 0], [W - 14, 0], [0, H - 14], [W - 14, H - 14]]) { s.rect(cx, cy, 14, 14, P.frame); s.rect(cx + 3, cy + 3, 8, 8, P.frameLight); s.rect(cx + 5, cy + 5, 4, 4, P.frame) }
     // Cartouche with the pixel title, and the compass rose.
-    const title = 'MATH ATLAS', tw = title.length * 12 - 2, cw = tw + 28, cx = 40, cy = 34;
+    const title = 'MATH ATLAS', tw = title.length * 12 - 2, cw = tw + 28, cx = Math.round(W / 2 - cw / 2), cy = 22;
     s.rect(cx - 8, cy + 8, 10, 16, P.paperDark); s.rect(cx + cw - 2, cy + 8, 10, 16, P.paperDark);
     s.outline(cx - 8, cy + 8, 10, 16, P.ink); s.outline(cx + cw - 2, cy + 8, 10, 16, P.ink);
     s.rect(cx, cy, cw, 30, P.paper); s.outline(cx, cy, cw, 30, P.ink); s.outline(cx + 2, cy + 2, cw - 4, 26, P.paperDark);
@@ -190,7 +190,7 @@ MA.art = (() => {
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
         const i = y * W + x; if (!locked.has(prov[i])) continue;
         const n = MA.util.noise(x, y, 14, 991) * 0.6 + MA.util.noise(x, y, 5, 992) * 0.4;
-        if (n > 0.55) s.px[i] = mix(s.px[i], P.fog, 0.85); else if (n > 0.38) s.px[i] = mix(s.px[i], P.fog, 0.55); else if ((x + y) % 2 === 0) s.px[i] = mix(s.px[i], P.fogShade, 0.35);
+        if (n > 0.62) s.px[i] = mix(s.px[i], P.fog, 0.72); else if (n > 0.48) s.px[i] = mix(s.px[i], P.fog, 0.42); else s.px[i] = mix(s.px[i], (x + y) % 2 ? P.fog : P.fogShade, 0.22);
       }
       for (const i of locked) {
         const p = world.provinces[i - 1], cx = Math.round(p.x + p.w / 2), cy = Math.round(p.y + p.h / 2);

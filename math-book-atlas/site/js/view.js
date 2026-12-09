@@ -77,10 +77,9 @@ MA.view = (() => {
     function font(px, bold) { return (bold ? '' : '') + (px * v.dpr) + 'px ' + (bold ? '"Galmuri11 Bold", Galmuri11' : 'Galmuri11') + ', sans-serif' }
     function plaque(text, x, y, opt = {}) {
       const d = v.dpr, size = opt.size || 11;
-      ctx.font = font(size, opt.bold);
-      const lines = Array.isArray(text) ? text : [text];
-      const widths = lines.map(t => Math.ceil(ctx.measureText(t).width));
-      const w = Math.max(...widths) + 8 * d, lh = Math.round(size * 1.35) * d, h = lines.length * lh + 4 * d;
+      const lines = Array.isArray(text) ? text : [text], sizes = lines.map((t, i) => i === 0 ? size : opt.sub || size);
+      const widths = lines.map((t, i) => { ctx.font = font(sizes[i], i === 0 && opt.bold); return Math.ceil(ctx.measureText(t).width) });
+      const lhs = sizes.map(z => Math.round(z * 1.35) * d), w = Math.max(...widths) + 8 * d, h = lhs.reduce((a, b) => a + b, 0) + 4 * d;
       let px = Math.round(x * d - (opt.align === 'left' ? 0 : w / 2)), py = Math.round(y * d);
       if (opt.maxWidth && w > opt.maxWidth * d) { /* trimmed below */ }
       const P = v.night ? { bg: '#3a3226', fg: '#f0e4c8', edge: '#e8dcc0', shadow: '#00000080' } : { bg: '#fff6d8', fg: '#2e2218', edge: '#2e2218', shadow: '#2e221840' };
@@ -89,7 +88,7 @@ MA.view = (() => {
       ctx.fillStyle = edge; ctx.fillRect(px, py, w, h);
       ctx.fillStyle = bg; ctx.fillRect(px + d, py + d, w - 2 * d, h - 2 * d);
       ctx.fillStyle = fg; ctx.textBaseline = 'top';
-      lines.forEach((t, i) => { ctx.font = font(i === 0 ? size : opt.sub || size, i === 0 && opt.bold); ctx.fillText(t, px + 4 * d, py + 2 * d + i * lh + d) });
+      let ly = py + 3 * d; lines.forEach((t, i) => { ctx.font = font(sizes[i], i === 0 && opt.bold); ctx.fillText(t, px + 4 * d, ly); ly += lhs[i] });
       return { x: px / d, y: py / d, w: w / d, h: h / d };
     }
     const shortAuthor = b => (b.author || '').split(/[,&]/)[0].trim();
@@ -115,7 +114,7 @@ MA.view = (() => {
       }
       // Level of detail: continents far out, field names in the middle, book labels close in.
       if (z < LOD.far) {
-        for (const c of world.conts) { const [x, y] = at(c.x + c.w / 2, c.y + c.h / 2); plaque([c.ko, c.en], x, y - 18, { size: 22, sub: 11, bold: true }) }
+        for (const c of world.conts) { const [x, y] = at(c.x + c.w / 2, c.y); plaque([c.ko, c.en], x, Math.max(4, y - 46), { size: 22, sub: 11, bold: true }) }
         for (const p of world.provinces) { const [x, y] = at(p.x + p.w / 2, p.y + 8); if (inView(x, y)) plaque(map.region(p.key).ko, x, y, { size: 11 }) }
       } else {
         for (const p of world.provinces) {
