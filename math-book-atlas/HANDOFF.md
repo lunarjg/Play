@@ -44,7 +44,7 @@ Last updated: 2026-12-09. Update this file whenever you stop working.
 ## Next
 
 1. Finish and test the website; show screenshots (desktop + phone, light + dark, zoom levels).
-2. Review pixel covers with the user; fix wrong editions by hand-picking images.
+2. Covers: replace only ones the user points out as clearly wrong (exact editions not needed).
 3. Tune unlock thresholds and quest conditions after real use.
 4. Score `silver`, `weil`, `cartan` once full TOCs are found (`weil`: ask the user which book).
 5. Later (user's plan): bring the website's map/UI back into the phone and Mac apps.
