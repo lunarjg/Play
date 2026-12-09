@@ -53,6 +53,20 @@ Last updated: 2026-12-09. Update this file whenever you stop working.
   tutorial island to the core fields, and make linear algebra / basic analysis / elementary number
   theory / set theory recommend tutorial XP first (soft locks).
 
+## arXiv field expansion (added 2026-12-09)
+
+- User: "전공 서적도 더 서칭해보고 없는 책들 더 채워" with the arXiv math category list.
+- 18 new fields added (categories.txt, unlocks.txt with soft unlocks and special titles):
+  classical-ode, combinatorics, dynamical, general-math, history, info-theory, logic, math-phys,
+  metric-geom, analytic-nt, numerical, operator-alg, optimization, quantum-alg, spectral, statistics,
+  symplectic, geom-top. arXiv categories already covered map to existing keys (AG→alg-geom,
+  AT→alg-top, AP→pde, CT→category, AC→commutative, CV→complex/scv/riemann-surfaces, DG→diff-geom,
+  FA→functional, GN→point-set, GR→group-theory/finite-groups, KT→k-theory/homological,
+  NT→elem-nt/alg-nt/modular/analytic-nt, PR→probability, RT→rep-*, RA→rings).
+- Research in progress (staging/toc): one agent on the 18 new fields, one on the tutorial books and
+  then on more books for the existing fields. Then score into additions-5+, map categories, add roads,
+  and revisit the new fields' unlock rules once they have books.
+
 ## Next
 
 1. Finish and test the website; show screenshots (desktop + phone, light + dark, zoom levels).

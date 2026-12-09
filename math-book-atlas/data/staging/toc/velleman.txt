@@ -1,0 +1,9 @@
+@book velleman | How to Prove It: A Structured Approach | Daniel J. Velleman | 3판, CUP 2019 | proofs | https://assets.cambridge.org/97811084/39534/toc/9781108439534_toc.pdf | 3판(2019, 보급판 ISBN 9781108439534). CUP 목차 PDF로 대조. 번호 없는 Introduction(소수 예제로 증명 맛보기, 7쪽), 부록(선택 연습문제 풀이), 권장 도서, 증명 기법 요약, 색인 제외. 장 1–8 수록.
+1 | Sentential Logic
+2 | Quantificational Logic
+3 | Proofs
+4 | Relations
+5 | Functions
+6 | Mathematical Induction
+7 | Number Theory
+8 | Infinite Sets

@@ -1,0 +1,16 @@
+@book apostol-c2 | Calculus, Volume 2: Multi-Variable Calculus and Linear Algebra with Applications to Differential Equations and Probability | Tom M. Apostol | 2판, Wiley 1969 | calculus, linear-algebra, ode | https://proofwiki.org/wiki/Book:Tom_M._Apostol/Calculus_Volume_2 | 2판(1969; ProofWiki는 출판사를 Xerox College Publishing으로 표기, 이후 Wiley 판매). ProofWiki 목차로 대조. 장 1–15 수록. 부제는 기억에 따름. 답·색인 제외.
+1 | Linear Spaces
+2 | Linear Transformations and Matrices
+3 | Determinants
+4 | Eigenvalues and Eigenvectors
+5 | Eigenvalues of Operators Acting on Euclidean Spaces
+6 | Linear Differential Equations
+7 | Systems of Differential Equations
+8 | Differential Calculus of Scalar and Vector Fields
+9 | Applications of Differential Calculus
+10 | Line Integrals
+11 | Multiple Integrals
+12 | Surface Integrals
+13 | Set Functions and Elementary Probability
+14 | Calculus of Probabilities
+15 | Introduction to Numerical Analysis

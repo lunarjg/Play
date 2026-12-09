@@ -1,0 +1,20 @@
+@book apostol-c1 | Calculus, Volume 1: One-Variable Calculus, with an Introduction to Linear Algebra | Tom M. Apostol | 2판, Wiley 1967 | calculus, linear-algebra | https://proofwiki.org/wiki/Book:Tom_M._Apostol/Calculus_Volume_1 | 2판(1967, Wiley). ProofWiki 목차로 대조. 번호 붙은 서론 장(I)의 Part 2–4(집합, 실수 공리, 귀납법)는 수학 예비 내용이라 'I 2'–'I 4'로 넣고, Part 1 'Historical Introduction'은 제외. 이어서 1–16장 수록. 6장 제목의 ProofWiki 표기 'Trigonometrical'은 'Trigonometric'으로 적음(기억에 따름). 부록·답·색인 제외. 부제는 책 표지 표기에 대한 기억에 따름(ProofWiki는 'Calculus Volume 1'로만 표기).
+I 2 | Some Basic Concepts of the Theory of Sets
+I 3 | A Set of Axioms for the Real-Number System
+I 4 | Mathematical Induction, Summation Notation, and Related Topics
+1 | The Concepts of Integral Calculus
+2 | Some Applications of Integration
+3 | Continuous Functions
+4 | Differential Calculus
+5 | The Relation between Integration and Differentiation
+6 | The Logarithm, the Exponential, and the Inverse Trigonometric Functions
+7 | Polynomial Approximations to Functions
+8 | Introduction to Differential Equations
+9 | Complex Numbers
+10 | Sequences, Infinite Series, and Improper Integrals
+11 | Sequences and Series of Functions
+12 | Vector Algebra
+13 | Applications of Vector Algebra to Analytic Geometry
+14 | Calculus of Vector-Valued Functions
+15 | Linear Spaces
+16 | Linear Transformations and Matrices

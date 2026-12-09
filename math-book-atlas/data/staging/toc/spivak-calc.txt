@@ -1,0 +1,31 @@
+@book spivak-calc | Calculus | Michael Spivak | 4판, Publish or Perish 2008 | calculus, basic-analysis | https://proofwiki.org/wiki/Book:Michael_Spivak/Calculus/Fourth_Edition | 4판(2008, ISBN 0914098918). ProofWiki 4판 목차로 대조. Part I–V 아래 일련번호 장 1–30 수록. 장 뒤에 붙은 부록(Ordered Pairs, Vectors, Conic Sections, Polar Coordinates, Uniform Continuity, Convexity and Concavity, Parametric Representation of Curves, Riemann Sums, The Cosmopolitan Integral), 권장 도서, 답, 기호표, 색인 제외. 1967년 초판에는 17장 'Planetary Motion'이 없어 장 번호가 다름.
+1 | Basic Properties of Numbers
+2 | Numbers of Various Sorts
+3 | Functions
+4 | Graphs
+5 | Limits
+6 | Continuous Functions
+7 | Three Hard Theorems
+8 | Least Upper Bounds
+9 | Derivatives
+10 | Differentiation
+11 | Significance of the Derivative
+12 | Inverse Functions
+13 | Integrals
+14 | The Fundamental Theorem of Calculus
+15 | The Trigonometric Functions
+16 | π is irrational
+17 | Planetary Motion
+18 | The Logarithm and Exponential Functions
+19 | Integration in Elementary Terms
+20 | Approximation by Polynomial Functions
+21 | e is Transcendental
+22 | Infinite Sequences
+23 | Infinite Series
+24 | Uniform Convergence and Power Series
+25 | Complex Numbers
+26 | Complex Functions
+27 | Complex Power Series
+28 | Fields
+29 | Construction of the Real Numbers
+30 | Uniqueness of the Real Numbers

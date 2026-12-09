@@ -1,0 +1,36 @@
+@book houston | How to Think Like a Mathematician: A Companion to Undergraduate Mathematics | Kevin Houston | CUP 2009 | proofs | https://assets.cambridge.org/97805217/19780/toc/9780521719780_toc.pdf | 2009년판(ISBN 9780521719780). CUP 목차 PDF로 대조. Part I–VI 아래 짧은 장 1–35를 모두 수록(대부분 5–10쪽). 2–4장(읽기·쓰기)과 32–35장(맺음말)은 수학 내용보다 공부 방법에 가까움. 부록 A–C·색인 제외.
+1 | Sets and functions
+2 | Reading mathematics
+3 | Writing mathematics I
+4 | Writing mathematics II
+5 | How to solve problems
+6 | Making a statement
+7 | Implications
+8 | Finer points concerning implications
+9 | Converse and equivalence
+10 | Quantifiers – For all and There exists
+11 | Complexity and negation of quantifiers
+12 | Examples and counterexamples
+13 | Summary of logic
+14 | Definitions, theorems and proofs
+15 | How to read a definition
+16 | How to read a theorem
+17 | Proof
+18 | How to read a proof
+19 | A study of Pythagoras' Theorem
+20 | Techniques of proof I: Direct method
+21 | Some common mistakes
+22 | Techniques of proof II: Proof by cases
+23 | Techniques of proof III: Contradiction
+24 | Techniques of proof IV: Induction
+25 | More sophisticated induction techniques
+26 | Techniques of proof V: Contrapositive method
+27 | Divisors
+28 | The Euclidean Algorithm
+29 | Modular arithmetic
+30 | Injective, surjective, bijective – and a bit about infinity
+31 | Equivalence relations
+32 | Putting it all together
+33 | Generalization and specialization
+34 | True understanding
+35 | The biggest secret
