@@ -1,0 +1,13 @@
+@book humph-lag | Linear Algebraic Groups | James E. Humphreys | GTM 21, Springer 1975 | alg-groups | https://api.crossref.org/works?filter=isbn:9781468494433,type:book-chapter | 1975년판(GTM 21, eISBN 9781468494433). Crossref 장 목록 12개. 마지막 장 'Survey of Rationality Properties'는 개관 성격이지만 번호 붙은 장이라 포함. 장 번호를 로마 숫자로 적은 것은 기억에 따른 것이고 확인하지 못함(Crossref는 순서만 제공). 부록·참고문헌·색인 제외.
+I | Algebraic Geometry
+II | Affine Algebraic Groups
+III | Lie Algebras
+IV | Homogeneous Spaces
+V | Characteristic 0 Theory
+VI | Semisimple and Unipotent Elements
+VII | Solvable Groups
+VIII | Borel Subgroups
+IX | Centralizers of Tori
+X | Structure of Reductive Groups
+XI | Representations and Classification of Semisimple Groups
+XII | Survey of Rationality Properties

@@ -1,0 +1,8 @@
+@book milnor-tdv | Topology from the Differentiable Viewpoint | John W. Milnor | 개정판, Princeton Landmarks in Mathematics 1997 | diff-top | https://www.gbv.de/dms/goettingen/233916806.pdf | Princeton 개정판(ISBN 9780691048338) 목차 스캔(괴팅겐 대학 도서관 GBV)으로 대조. §1–§7 수록, §8 Exercises와 부록(1차원 다양체 분류)·참고문헌·색인 제외.
+1 | Smooth manifolds and smooth maps
+2 | The theorem of Sard and Brown
+3 | Proof of Sard's theorem
+4 | The degree modulo 2 of a mapping
+5 | Oriented manifolds
+6 | Vector fields and the Euler number
+7 | Framed cobordism; the Pontryagin construction

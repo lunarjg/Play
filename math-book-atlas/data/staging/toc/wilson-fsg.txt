@@ -1,0 +1,5 @@
+@book wilson-fsg | The Finite Simple Groups | Robert A. Wilson | GTM 251, Springer 2009 | finite-groups | https://api.crossref.org/works?filter=isbn:9781848009882,type:book-chapter | 2009년판(GTM 251, eISBN 9781848009882). Crossref 5개 장 중 1장 'Introduction'(분류 정리의 역사·개관, 10쪽)은 제외하고 2–5장 수록. 장 하나가 40–100쪽으로 큼. 참고문헌·색인 제외.
+2 | The alternating groups
+3 | The classical groups
+4 | The exceptional groups
+5 | The sporadic groups

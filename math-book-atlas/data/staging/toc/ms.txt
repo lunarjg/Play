@@ -1,0 +1,21 @@
+@book ms | Characteristic Classes | John W. Milnor, James D. Stasheff | Annals of Mathematics Studies 76, Princeton University Press 1974 | diff-top, alg-top | https://api.crossref.org/works?filter=isbn:9781400881826,type:book-chapter | 1974년판(AMS 76; De Gruyter 전자판 ISBN 9781400881826). Crossref 장 목록의 §1–§20 수록. 7장·17장 제목의 HTML 첨자 표기를 정리. Epilogue, 부록 A–C, 참고문헌, 색인 제외.
+1 | Smooth Manifolds
+2 | Vector Bundles
+3 | Constructing New Vector Bundles Out of Old
+4 | Stiefel-Whitney Classes
+5 | Grassmann Manifolds and Universal Bundles
+6 | A Cell Structure for Grassmann Manifolds
+7 | The Cohomology Ring H*(G_n; Z/2)
+8 | Existence of Stiefel-Whitney Classes
+9 | Oriented Bundles and the Euler Class
+10 | The Thom Isomorphism Theorem
+11 | Computations in a Smooth Manifold
+12 | Obstructions
+13 | Complex Vector Bundles and Complex Manifolds
+14 | Chern Classes
+15 | Pontrjagin Classes
+16 | Chern Numbers and Pontrjagin Numbers
+17 | The Oriented Cobordism Ring Ω_*
+18 | Thom Spaces and Transversality
+19 | Multiplicative Sequences and the Signature Theorem
+20 | Combinatorial Pontrjagin Classes

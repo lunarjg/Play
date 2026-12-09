@@ -1,0 +1,9 @@
+@book loh | Geometric Group Theory: An Introduction | Clara Löh | Universitext, Springer 2017 | group-theory | https://api.crossref.org/works?filter=isbn:9783319722542,type:book-chapter | 2017년판(Universitext, eISBN 9783319722542). Crossref 9개 장 중 1장 'Introduction'(5쪽 개관)은 제외하고 2–9장 수록. 부록, 참고문헌, 색인 제외.
+2 | Generating groups
+3 | Cayley graphs
+4 | Group actions
+5 | Quasi-isometry
+6 | Growth types of groups
+7 | Hyperbolic groups
+8 | Ends and boundaries
+9 | Amenable groups

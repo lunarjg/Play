@@ -1,0 +1,7 @@
+@book simmons | An Introduction to Category Theory | Harold Simmons | CUP 2011 | category | https://assets.cambridge.org/97811070/10871/toc/9781107010871_toc.pdf | 2011년판(양장 ISBN 9781107010871, 보급판 9780521283045). CUP 목차 PDF로 대조. 서문·참고문헌·색인 제외.
+1 | Categories
+2 | Basic gadgetry
+3 | Functors and natural transformations
+4 | Limits and colimits in general
+5 | Adjunctions
+6 | Posets and monoid sets

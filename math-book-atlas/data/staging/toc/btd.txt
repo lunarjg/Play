@@ -1,0 +1,7 @@
+@book btd | Representations of Compact Lie Groups | Theodor Bröcker, Tammo tom Dieck | GTM 98, Springer 1985 | rep-compact | https://api.crossref.org/works?filter=isbn:9783662129180,type:book-chapter | 1985년판(GTM 98, eISBN 9783662129180). Crossref 장 목록 6개. 로마 숫자 장 번호는 책 표기에 대한 기억에 따름(Crossref는 순서만 제공). 참고문헌·기호표·색인 제외.
+I | Lie Groups and Lie Algebras
+II | Elementary Representation Theory
+III | Representative Functions
+IV | The Maximal Torus of a Compact Lie Group
+V | Root Systems
+VI | Irreducible Characters and Weights

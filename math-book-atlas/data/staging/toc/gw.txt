@@ -1,0 +1,18 @@
+@book gw | An Introduction to Noncommutative Noetherian Rings | K. R. Goodearl, R. B. Warfield Jr. | 2판, LMS Student Texts 61, CUP 2004 | rings | https://assets.cambridge.org/97805215/45372/toc/9780521545372_toc.pdf | 2판(2004, ISBN 9780521545372). CUP 목차 PDF로 대조. Prologue(번호 없는 개관), 부록 'Some Test Problems for Noetherian Rings', 참고문헌, 색인 제외.
+1 | A Few Noetherian Rings
+2 | Skew Polynomial Rings
+3 | Prime Ideals
+4 | Semisimple Modules, Artinian Modules, and Torsionfree Modules
+5 | Injective Hulls
+6 | Semisimple Rings of Fractions
+7 | Modules over Semiprime Goldie Rings
+8 | Bimodules and Affiliated Prime Ideals
+9 | Fully Bounded Rings
+10 | Rings and Modules of Fractions
+11 | Artinian Quotient Rings
+12 | Links Between Prime Ideals
+13 | The Artin-Rees Property
+14 | Rings Satisfying the Second Layer Condition
+15 | Krull Dimension
+16 | Numbers of Generators of Modules
+17 | Transcendental Division Algebras

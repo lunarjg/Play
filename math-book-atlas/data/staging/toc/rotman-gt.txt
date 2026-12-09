@@ -1,0 +1,13 @@
+@book rotman-gt | An Introduction to the Theory of Groups | Joseph J. Rotman | 4판, GTM 148, Springer 1995 | group-theory | https://api.crossref.org/works?filter=isbn:9781461241768,type:book-chapter | 4판(1995, GTM 148, eISBN 9781461241768). Crossref 장 목록 13개 중 마지막 'Epilogue'(4쪽 분량의 맺음말)는 제외하고 1–12장만 수록. 참고문헌·색인 제외.
+1 | Groups and Homomorphisms
+2 | The Isomorphism Theorems
+3 | Symmetric Groups and G-Sets
+4 | The Sylow Theorems
+5 | Normal Series
+6 | Finite Direct Products
+7 | Extensions and Cohomology
+8 | Some Simple Linear Groups
+9 | Permutations and the Mathieu Groups
+10 | Abelian Groups
+11 | Free Groups and Free Products
+12 | The Word Problem

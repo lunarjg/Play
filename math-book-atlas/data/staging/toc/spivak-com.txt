@@ -1,0 +1,6 @@
+@book spivak-com | Calculus on Manifolds: A Modern Approach to Classical Theorems of Advanced Calculus | Michael Spivak | 1965 (W. A. Benjamin; Addison-Wesley 재간 ISBN 0805390219) | basic-analysis, diff-geom | https://proofwiki.org/wiki/Book:Michael_Spivak/Calculus_on_Manifolds | 1965년판과 그 재간(Addison-Wesley, Perseus) 기준. ProofWiki 목차로 대조. 장 1–5 수록. 편집자 서문·서문·참고문헌·색인 제외. 2018년 CRC Press 재간과는 대조하지 않음.
+1 | Functions on Euclidean Space
+2 | Differentiation
+3 | Integration
+4 | Integration on Chains
+5 | Integration on Manifolds

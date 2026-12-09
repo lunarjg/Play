@@ -1,0 +1,8 @@
+@book lam2 | Lectures on Modules and Rings | T. Y. Lam | GTM 189, Springer 1999 | rings | https://api.crossref.org/works?filter=isbn:9781461205258,type:book-chapter | 1999년판(GTM 189, eISBN 9781461205258). Crossref 장 목록 7개. 각 장 안의 §2–§19 절은 넣지 않고 장 단위로 수록. 참고문헌·색인 제외.
+1 | Free Modules, Projective, and Injective Modules
+2 | Flat Modules and Homological Dimensions
+3 | More Theory of Modules
+4 | Rings of Quotients
+5 | More Rings of Quotients
+6 | Frobenius and Quasi-Frobenius Rings
+7 | Matrix Rings, Categories of Modules, and Morita Theory

@@ -1,0 +1,6 @@
+@book morandi | Field and Galois Theory | Patrick Morandi | GTM 167, Springer 1996 | fields | https://api.crossref.org/works?filter=isbn:9781461240402,type:book-chapter | 1996년판(GTM 167, eISBN 9781461240402). Crossref에는 5개 장만 등록됨. 책은 장 안에 일련번호 절(§)이 있으나 절 제목은 검증하지 못해 장 단위(I–V)로만 수록. 장 번호를 로마 숫자로 적은 것은 책 표기에 대한 기억에 따른 것이며 Crossref는 순서만 확인해 줌. 부록·참고문헌·색인 제외.
+I | Galois Theory
+II | Some Galois Extensions
+III | Applications of Galois Theory
+IV | Infinite Algebraic Extensions
+V | Transcendental Extensions

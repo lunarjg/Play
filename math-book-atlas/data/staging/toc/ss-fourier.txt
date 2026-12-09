@@ -1,0 +1,9 @@
+@book ss-fourier | Fourier Analysis: An Introduction | Elias M. Stein, Rami Shakarchi | Princeton Lectures in Analysis I, Princeton University Press 2003 | fourier | https://press.princeton.edu/books/hardcover/9780691113845/fourier-analysis | 2003년판(ISBN 9780691113845). Princeton University Press 책 페이지의 목차로 대조. 1장 'The Genesis of Fourier Analysis'는 파동·열 방정식에서 출발하는 수학 내용이 있어 포함. 부록 'Integration', 주석·참고문헌·색인 제외. 기존 stein-h(Harmonic Analysis)와 다른 책.
+1 | The Genesis of Fourier Analysis
+2 | Basic Properties of Fourier Series
+3 | Convergence of Fourier Series
+4 | Some Applications of Fourier Series
+5 | The Fourier Transform on R
+6 | The Fourier Transform on R^d
+7 | Finite Fourier Analysis
+8 | Dirichlet's Theorem

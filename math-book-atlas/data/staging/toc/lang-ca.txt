@@ -1,0 +1,17 @@
+@book lang-ca | Complex Analysis | Serge Lang | 3판, GTM 103, Springer 1993 | complex | https://api.crossref.org/works?filter=isbn:9781475730838,type:book-chapter | 3판(1993, GTM 103, eISBN 9781475730838; zbMATH에서 3판으로 확인). Crossref 장 목록 16개(Part I 1–8, Part II 9–12, Part III 13–16). 1999년 4판은 대조하지 않음. 부록·참고문헌·색인 제외.
+1 | Complex Numbers and Functions
+2 | Power Series
+3 | Cauchy's Theorem, First Part
+4 | Winding Numbers and Cauchy's Theorem
+5 | Applications of Cauchy's Integral Formula
+6 | Calculus of Residues
+7 | Conformal Mappings
+8 | Harmonic Functions
+9 | Schwarz Reflection
+10 | The Riemann Mapping Theorem
+11 | Analytic Continuation Along Curves
+12 | Applications of the Maximum Modulus Principle and Jensen's Formula
+13 | Entire and Meromorphic Functions
+14 | Elliptic Functions
+15 | The Gamma and Zeta Functions
+16 | The Prime Number Theorem

@@ -1,0 +1,32 @@
+@book forster | Lectures on Riemann Surfaces | Otto Forster | GTM 81, Springer 1981 | riemann-surfaces | https://www.math.lmu.de/~forster/books/riem/riemsurf.html | GTM 81(영문판 1981, 저자 페이지는 1999년 4쇄 기준이며 내용 동일). 장은 3개(1 Covering Spaces §1–11, 2 Compact Riemann Surfaces §12–21, 3 Non-Compact Riemann Surfaces §22–31)뿐이어서 책 전체에 이어지는 절 번호 §1–§31을 단위로 사용. 장 구성은 Crossref(eISBN 9781461259619)와도 일치. 부록 A·B, 참고문헌, 색인 제외. 저자 페이지 원문 18절 제목의 줄바꿈만 이어 붙임.
+1 | The Definition of Riemann Surfaces
+2 | Elementary Properties of Holomorphic Mappings
+3 | Homotopy of Curves. The Fundamental Group
+4 | Branched and Unbranched Coverings
+5 | The Universal Covering and Covering Transformations
+6 | Sheaves
+7 | Analytic Continuation
+8 | Algebraic Functions
+9 | Differential Forms
+10 | The Integration of Differential Forms
+11 | Linear Differential Equations
+12 | Cohomology Groups
+13 | Dolbeault's Lemma
+14 | A Finiteness Theorem
+15 | The Exact Cohomology Sequence
+16 | The Riemann-Roch Theorem
+17 | The Serre Duality Theorem
+18 | Functions and Differential Forms with Prescribed Principal Parts
+19 | Harmonic Differential Forms
+20 | Abel's Theorem
+21 | The Jacobi Inversion Problem
+22 | The Dirichlet Boundary Value Problem
+23 | Countable Topology
+24 | Weyl's Lemma
+25 | The Runge Approximation Theorem
+26 | The Theorems of Mittag-Leffler and Weierstrass
+27 | The Riemann Mapping Theorem
+28 | Functions with Prescribed Summands of Automorphy
+29 | Line and Vector Bundles
+30 | The Triviality of Vector Bundles
+31 | The Riemann-Hilbert Problem

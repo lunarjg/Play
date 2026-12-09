@@ -1,0 +1,8 @@
+@book neukirch | Algebraic Number Theory | Jürgen Neukirch | Grundlehren 322, Springer 1999 | alg-nt | https://api.crossref.org/works?filter=isbn:9783642084737,type:book-chapter | 1999년 영문판(Grundlehren 322, 번역 N. Schappacher; 장 DOI 10.1007/978-3-662-03983-0_n). 9783662039834로는 Crossref 결과가 없어 같은 책의 보급판 ISBN 9783642084737로 조회. 로마 숫자 장 번호는 책 표기에 대한 기억에 따름. 참고문헌·색인 제외.
+I | Algebraic Integers
+II | The Theory of Valuations
+III | Riemann-Roch Theory
+IV | Abstract Class Field Theory
+V | Local Class Field Theory
+VI | Global Class Field Theory
+VII | Zeta Functions and L-series

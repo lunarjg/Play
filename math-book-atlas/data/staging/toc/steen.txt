@@ -1,0 +1,8 @@
+@book steen | Counterexamples in Topology | Lynn Arthur Steen, J. Arthur Seebach Jr. | 2판, Springer 1978 | point-set | https://proofwiki.org/wiki/Book:Lynn_Arthur_Steen/Counterexamples_in_Topology/Second_Edition | 2판(Springer 1978; Dover 1995 재판과 내용 동일). Part I의 번호 붙은 절 1–5와 Part II(반례 143개 전체를 한 단계로), Part III(Metrization Theory: Conjectures and Counterexamples)를 수록. 장 구성은 Crossref(eISBN 9781461262909)와 일치. Part IV 부록(참조표·문제·주석)·참고문헌·색인 제외. 반례 143개를 하나로 묶은 Part II는 분량이 매우 큼.
+1 | General Introduction
+2 | Separation Axioms
+3 | Compactness
+4 | Connectedness
+5 | Metric Spaces
+II | Counterexamples
+III | Metrization Theory: Conjectures and Counterexamples

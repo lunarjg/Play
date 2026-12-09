@@ -1,0 +1,17 @@
+@book aschbacher | Finite Group Theory | Michael Aschbacher | 2판, Cambridge Studies in Advanced Mathematics 10, CUP 2000 | finite-groups | https://assets.cambridge.org/97805217/86751/toc/9780521786751_toc.pdf | 2판(2000, ISBN 9780521786751). CUP 목차 PDF(스캔 이미지)를 직접 읽어 대조. 굵은 글씨 장 1–16을 수록하고, 장 안에 이어 붙은 절 번호 1–48은 넣지 않음. 부록·참고문헌·기호표·색인 제외.
+1 | Preliminary results
+2 | Permutation representations
+3 | Representations of groups on groups
+4 | Linear representations
+5 | Permutation groups
+6 | Extensions of groups and modules
+7 | Spaces with forms
+8 | p-groups
+9 | Change of field of a linear representation
+10 | Presentations of groups
+11 | The generalized Fitting subgroup
+12 | Linear representations of finite groups
+13 | Transfer and fusion
+14 | The geometry of groups of Lie type
+15 | Signalizer functors
+16 | Finite simple groups

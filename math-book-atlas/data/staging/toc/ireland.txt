@@ -1,0 +1,21 @@
+@book ireland | A Classical Introduction to Modern Number Theory | Kenneth Ireland, Michael Rosen | 2판, GTM 84, Springer 1990 | elem-nt, alg-nt | https://api.crossref.org/works?filter=isbn:9781475721034,type:book-chapter | 2판(1990, GTM 84, eISBN 9781475721034). Crossref 장 목록 20개. 20장 'New Progress in Arithmetic Geometry'는 2판에서 추가된 개관 장. 참고문헌·색인 제외.
+1 | Unique Factorization
+2 | Applications of Unique Factorization
+3 | Congruence
+4 | The Structure of U(Z/nZ)
+5 | Quadratic Reciprocity
+6 | Quadratic Gauss Sums
+7 | Finite Fields
+8 | Gauss and Jacobi Sums
+9 | Cubic and Biquadratic Reciprocity
+10 | Equations over Finite Fields
+11 | The Zeta Function
+12 | Algebraic Number Theory
+13 | Quadratic and Cyclotomic Fields
+14 | The Stickelberger Relation and the Eisenstein Reciprocity Law
+15 | Bernoulli Numbers
+16 | Dirichlet L-functions
+17 | Diophantine Equations
+18 | Elliptic Curves
+19 | The Mordell-Weil Theorem
+20 | New Progress in Arithmetic Geometry

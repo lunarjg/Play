@@ -1,0 +1,5 @@
+@book shaf | Basic Algebraic Geometry 1: Varieties in Projective Space | Igor R. Shafarevich (trans. Miles Reid) | 3판, Springer 2013 | alg-geom | https://api.crossref.org/works?filter=isbn:9783642379567,type:book-chapter | 3판 1권(2013, eISBN 9783642379567). Crossref 장 목록 4개(Book 1의 1–4장). 장 하나가 50–85쪽으로 큼. 2권(Schemes and Complex Manifolds)은 별도 책. 'alg-geom'은 categories.txt에 없는 신규 분야 제안 키. 부록·역사 개관·참고문헌·색인 제외.
+1 | Basic Notions
+2 | Local Properties
+3 | Divisors and Differential Forms
+4 | Intersection Numbers

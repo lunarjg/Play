@@ -1,0 +1,27 @@
+@book fh | Representation Theory: A First Course | William Fulton, Joe Harris | GTM 129, Springer 1991 | rep-general | https://api.crossref.org/works?filter=isbn:9781461209799,type:book-chapter | 1991년판(GTM 129, eISBN 9781461209799). 책의 단위인 Lecture 1–26 수록. Crossref 제목의 수식 표기가 깨져 있어 5강의 군을 A_d(교대군)로, 20강의 대수를 so_m C로 정리함(이 두 기호는 책 본문 표기 기억에 따른 보정). 부록 A–F, 힌트, 참고문헌, 색인 제외.
+1 | Representations of Finite Groups
+2 | Characters
+3 | Examples; Induced Representations; Group Algebras; Real Representations
+4 | Representations of S_d: Young Diagrams and Frobenius's Character Formula
+5 | Representations of A_d and GL_2(F_q)
+6 | Weyl's Construction
+7 | Lie Groups
+8 | Lie Algebras and Lie Groups
+9 | Initial Classification of Lie Algebras
+10 | Lie Algebras in Dimensions One, Two, and Three
+11 | Representations of sl_2 C
+12 | Representations of sl_3 C, Part I
+13 | Representations of sl_3 C, Part II: Mainly Lots of Examples
+14 | The General Setup: Analyzing the Structure and Representations of an Arbitrary Semisimple Lie Algebra
+15 | sl_4 C and sl_n C
+16 | Symplectic Lie Algebras
+17 | sp_6 C and sp_2n C
+18 | Orthogonal Lie Algebras
+19 | so_6 C, so_7 C, and so_m C
+20 | Spin Representations of so_m C
+21 | The Classification of Complex Simple Lie Algebras
+22 | g_2 and Other Exceptional Lie Algebras
+23 | Complex Lie Groups; Characters
+24 | Weyl Character Formula
+25 | More Character Formulas
+26 | Real Lie Algebras and Lie Groups

@@ -1,0 +1,13 @@
+@book petersen | Riemannian Geometry | Peter Petersen | 3판, GTM 171, Springer 2016 | diff-geom | https://api.crossref.org/works?filter=isbn:9783319266541,type:book-chapter | 3판(2016, GTM 171, eISBN 9783319266541). Crossref 장 목록 12개. 참고문헌·색인 제외.
+1 | Riemannian Metrics
+2 | Derivatives
+3 | Curvature
+4 | Examples
+5 | Geodesics and Distance
+6 | Sectional Curvature Comparison I
+7 | Ricci Curvature Comparison
+8 | Killing Fields
+9 | The Bochner Technique
+10 | Symmetric Spaces and Holonomy
+11 | Convergence
+12 | Sectional Curvature Comparison II

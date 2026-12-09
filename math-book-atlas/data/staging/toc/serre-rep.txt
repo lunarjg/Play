@@ -1,0 +1,20 @@
+@book serre-rep | Linear Representations of Finite Groups | Jean-Pierre Serre | GTM 42, Springer 1977 | rep-finite | https://api.crossref.org/works?filter=isbn:9781468494587,type:book-chapter | 1977년 영문판(GTM 42, eISBN 9781468494587). Crossref 장 목록 19개(Part I 1–5, Part II 6–13, Part III 14–19). 14장 제목의 첨자 표기를 R_K(G), R_k(G), P_k(G)로 정리. 참고문헌·색인 제외.
+1 | Generalities on linear representations
+2 | Character theory
+3 | Subgroups, products, induced representations
+4 | Compact groups
+5 | Examples
+6 | The group algebra
+7 | Induced representations; Mackey's criterion
+8 | Examples of induced representations
+9 | Artin's theorem
+10 | A theorem of Brauer
+11 | Applications of Brauer's theorem
+12 | Rationality questions
+13 | Rationality questions: examples
+14 | The groups R_K(G), R_k(G), and P_k(G)
+15 | The cde triangle
+16 | Theorems
+17 | Proofs
+18 | Modular characters
+19 | Applications to Artin representations

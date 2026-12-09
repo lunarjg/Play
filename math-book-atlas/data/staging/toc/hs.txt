@@ -1,0 +1,11 @@
+@book hs | A Course in Homological Algebra | Peter J. Hilton, Urs Stammbach | 2판, GTM 4, Springer 1997 | homological | https://api.crossref.org/works?filter=isbn:9781441985668,type:book-chapter | 2판(1997, GTM 4, eISBN 9781441985668). Crossref 11개 항목 중 번호 없는 'Introduction'(9쪽)은 제외하고 10개 장 수록. 장 번호 I–X의 로마 숫자 표기는 기억에 따름. 참고문헌·색인 제외.
+I | Modules
+II | Categories and Functors
+III | Extensions of Modules
+IV | Derived Functors
+V | The Künneth Formula
+VI | Cohomology of Groups
+VII | Cohomology of Lie Algebras
+VIII | Exact Couples and Spectral Sequences
+IX | Satellites and Homology
+X | Some Applications and Recent Developments

@@ -1,0 +1,10 @@
+@book durrett | Probability: Theory and Examples | Rick Durrett | 5판, Cambridge Series in Statistical and Probabilistic Mathematics 49, CUP 2019 | probability | https://assets.cambridge.org/97811084/73682/toc/9781108473682_toc.pdf | 5판(2019, ISBN 9781108473682). CUP 목차 PDF로 대조. 부록 A(Measure Theory Details)·참고문헌·색인 제외. 'probability'는 categories.txt에 없는 신규 분야 제안 키.
+1 | Measure Theory
+2 | Laws of Large Numbers
+3 | Central Limit Theorems
+4 | Martingales
+5 | Markov Chains
+6 | Ergodic Theorems
+7 | Brownian Motion
+8 | Applications to Random Walk
+9 | Multidimensional Brownian Motion

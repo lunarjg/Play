@@ -1,0 +1,8 @@
+@book bredon | Topology and Geometry | Glen E. Bredon | GTM 139, Springer 1993 | alg-top, diff-top | https://api.crossref.org/works?filter=isbn:9781475768480,type:book-chapter | 1993년판(GTM 139, eISBN 9781475768480; 1997년 수정 3쇄와 내용 동일). Crossref 장 목록 7개. 장 번호를 로마 숫자로 적은 것은 책 표기에 대한 기억에 따른 것이며 Crossref는 순서만 확인해 줌. 부록·참고문헌·색인 제외.
+I | General Topology
+II | Differentiable Manifolds
+III | Fundamental Group
+IV | Homology Theory
+V | Cohomology
+VI | Products and Duality
+VII | Homotopy Theory

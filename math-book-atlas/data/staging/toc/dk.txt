@@ -1,0 +1,12 @@
+@book dk | Lecture Notes in Algebraic Topology | James F. Davis, Paul Kirk | Graduate Studies in Mathematics 35, AMS 2001 | alg-top | https://api.crossref.org/works?filter=isbn:9780821821602,type:book-chapter | 2001년판(GSM 35, ISBN 9780821821602). Crossref 장 목록 11개(10.1090/gsm/035/01–11). 장 번호는 DOI 순번(01–11)에 따름. 기초 호몰로지 이후의 두 번째 대수적 위상 과정용. 참고문헌·색인 제외.
+1 | Chain complexes, homology, and cohomology
+2 | Homological algebra
+3 | Products
+4 | Fiber bundles
+5 | Homology with local coefficients
+6 | Fibrations, cofibrations and homotopy groups
+7 | Obstruction theory and Eilenberg-MacLane spaces
+8 | Bordism, spectra, and generalized homology
+9 | Spectral sequences
+10 | Further applications of spectral sequences
+11 | Simple-homotopy theory

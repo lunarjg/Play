@@ -1,0 +1,15 @@
+@book carmo-rg | Riemannian Geometry | Manfredo P. do Carmo (trans. Francis Flaherty) | Mathematics: Theory & Applications, Birkhäuser 1992 | diff-geom | https://api.crossref.org/works?filter=isbn:9780817634902,type:book-chapter | 1992년 영역판(포르투갈어 2판 번역, ISBN 9780817634902, DOI 10.1007/978-1-4757-2201-7). Crossref 장 목록 14개. 장 번호를 0–13으로 붙인 것(첫 장 'Differentiable Manifolds'를 0장으로 봄)은 책 표기에 대한 기억에 따른 것이며 Crossref는 순서만 제공. 참고문헌·색인 제외.
+0 | Differentiable Manifolds
+1 | Riemannian Metrics
+2 | Affine Connections; Riemannian Connections
+3 | Geodesics; Convex Neighborhoods
+4 | Curvature
+5 | Jacobi Fields
+6 | Isometric Immersions
+7 | Complete Manifolds; Hopf-Rinow and Hadamard Theorems
+8 | Spaces of Constant Curvature
+9 | Variations of Energy
+10 | The Rauch Comparison Theorem
+11 | The Morse Index Theorem
+12 | The Fundamental Group of Manifolds of Negative Curvature
+13 | The Sphere Theorem

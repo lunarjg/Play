@@ -1,0 +1,12 @@
+@book matsumura | Commutative Ring Theory | Hideyuki Matsumura (trans. Miles Reid) | Cambridge Studies in Advanced Mathematics 8, CUP 1986 (보급판 1989) | commutative | https://assets.cambridge.org/97805213/67646/toc/9780521367646_toc.pdf | 1986년 영역판(보급판 ISBN 9780521367646). CUP 목차 PDF(스캔 이미지)를 직접 읽어 대조. 장 1–11 수록(장 안의 §1–§33은 넣지 않음; 정리 번호는 § 단위). 서론, 용어 규약, 부록 A–C, 연습문제 풀이, 참고문헌, 색인 제외.
+1 | Commutative rings and modules
+2 | Prime ideals
+3 | Properties of extension rings
+4 | Valuation rings
+5 | Dimension theory
+6 | Regular sequences
+7 | Regular rings
+8 | Flatness revisited
+9 | Derivations
+10 | I-smoothness
+11 | Applications of complete local rings

@@ -1,0 +1,13 @@
+@book kurzweil | The Theory of Finite Groups: An Introduction | Hans Kurzweil, Bernd Stellmacher | Universitext, Springer 2004 | finite-groups | https://api.crossref.org/works?filter=isbn:9780387217680,type:book-chapter | 2004년 Springer Universitext 영문판(독일어판 1998의 번역, eISBN 9780387217680). Crossref 장 목록 12개를 그대로 사용. 장 번호는 Crossref DOI 순서(_1–_12)에 따름. 참고문헌·색인 제외.
+1 | Basic Concepts
+2 | Abelian Groups
+3 | Action and Conjugation
+4 | Permutation Groups
+5 | p-Groups and Nilpotent Groups
+6 | Normal and Subnormal Structure
+7 | Transfer and p-Factor Groups
+8 | Groups Acting on Groups
+9 | Quadratic Action
+10 | The Embedding of p-Local Subgroups
+11 | Signalizer Functors
+12 | N-Groups

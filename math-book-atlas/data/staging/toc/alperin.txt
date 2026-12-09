@@ -1,0 +1,25 @@
+@book alperin | Local Representation Theory: Modular Representations as an Introduction to the Local Representation Theory of Finite Groups | J. L. Alperin | Cambridge Studies in Advanced Mathematics 11, CUP 1986 (보급판 1993) | rep-finite | https://assets.cambridge.org/97805214/49267/toc/9780521449267_toc.pdf | 1986년판(보급판 ISBN 9780521449267). CUP 목차 PDF(스캔 이미지)를 직접 읽어 대조. Part I–V 아래 일련번호 장 1–24 수록. 문헌 안내·참고문헌·색인 제외.
+1 | Simple modules
+2 | Simple algebras
+3 | Group algebras
+4 | Indecomposable modules
+5 | Free modules
+6 | Duality
+7 | Tensor products
+8 | Induced modules
+9 | Vertices and sources
+10 | Trivial intersections
+11 | Green correspondence
+12 | Maps
+13 | Defect groups
+14 | Brauer correspondence
+15 | Canonical module
+16 | Subpairs
+17 | Brauer trees
+18 | Nilpotent blocks
+19 | Local case
+20 | Projective covers
+21 | Simple modules
+22 | Brauer graph
+23 | Trees
+24 | Multiplicity

@@ -1,0 +1,7 @@
+@book pugh | Real Mathematical Analysis | Charles C. Pugh | 2판, Undergraduate Texts in Mathematics, Springer 2015 | basic-analysis, measure | https://api.crossref.org/works?filter=isbn:9783319177717,type:book-chapter | 2판(2015, UTM, eISBN 9783319177717). Crossref 장 목록 6개. 장마다 분량이 크다(50–110쪽). 참고문헌·색인 제외.
+1 | Real Numbers
+2 | A Taste of Topology
+3 | Functions of a Real Variable
+4 | Function Spaces
+5 | Multivariable Calculus
+6 | Lebesgue Theory

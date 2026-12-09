@@ -1,0 +1,23 @@
+@book eisenbud | Commutative Algebra with a View Toward Algebraic Geometry | David Eisenbud | GTM 150, Springer 1995 | commutative | https://api.crossref.org/works?filter=isbn:9781461253501,type:book-chapter | 1995년판(GTM 150, eISBN 9781461253501). Crossref 23개 항목 중 첫 'Introduction'(공부 안내·역사 개관)은 제외하고, 0장 'Elementary Definitions'부터 21장까지 수록. 장 번호 0–21은 책의 번호 체계(0장 다음 Part I–III)를 따랐고 Crossref는 순서만 제공. 부록, 힌트, 참고문헌, 색인 제외.
+0 | Elementary Definitions
+1 | Roots of Commutative Algebra
+2 | Localization
+3 | Associated Primes and Primary Decomposition
+4 | Integral Dependence and the Nullstellensatz
+5 | Filtrations and the Artin-Rees Lemma
+6 | Flat Families
+7 | Completions and Hensel's Lemma
+8 | Introduction to Dimension Theory
+9 | Fundamental Definitions of Dimension Theory
+10 | The Principal Ideal Theorem and Systems of Parameters
+11 | Dimension and Codimension One
+12 | Dimension and Hilbert-Samuel Polynomials
+13 | The Dimension of Affine Rings
+14 | Elimination Theory, Generic Freeness, and the Dimension of Fibers
+15 | Gröbner Bases
+16 | Modules of Differentials
+17 | Regular Sequences and the Koszul Complex
+18 | Depth, Codimension, and Cohen-Macaulay Rings
+19 | Homological Theory of Regular Local Rings
+20 | Free Resolutions and Fitting Invariants
+21 | Duality, Canonical Modules, and Gorenstein Rings

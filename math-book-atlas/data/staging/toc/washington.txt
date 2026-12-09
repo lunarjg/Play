@@ -1,0 +1,17 @@
+@book washington | Introduction to Cyclotomic Fields | Lawrence C. Washington | 2판, GTM 83, Springer 1997 | alg-nt | https://api.crossref.org/works?filter=isbn:9781461219347,type:book-chapter | 2판(1997, GTM 83, eISBN 9781461219347). Crossref 장 목록 16개. 1장 'Fermat's Last Theorem'은 동기 부여 장이지만 수학 내용이 있어 포함. 13장 제목의 Crossref 표기 ℤ-extensions를 Z_p-extensions로 보정(책 표기 기억에 따름). 부록, 표, 참고문헌, 색인 제외.
+1 | Fermat's Last Theorem
+2 | Basic Results
+3 | Dirichlet Characters
+4 | Dirichlet L-series and Class Number Formulas
+5 | p-adic L-functions and Bernoulli Numbers
+6 | Stickelberger's Theorem
+7 | Iwasawa's Construction of p-adic L-functions
+8 | Cyclotomic Units
+9 | The Second Case of Fermat's Last Theorem
+10 | Galois Groups Acting on Ideal Class Groups
+11 | Cyclotomic Fields of Class Number One
+12 | Measures and Distributions
+13 | Iwasawa's Theory of Z_p-extensions
+14 | The Kronecker-Weber Theorem
+15 | The Main Conjecture and Annihilation of Class Groups
+16 | Miscellany

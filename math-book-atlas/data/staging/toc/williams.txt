@@ -1,0 +1,20 @@
+@book williams | Probability with Martingales | David Williams | CUP 1991 | probability, measure | https://assets.cambridge.org/97805214/06055/toc/9780521406055_toc.pdf | 1991년판(보급판 ISBN 9780521406055). CUP 목차 PDF(스캔 이미지)를 직접 읽어 대조. 0장(예제 장)부터 18장까지 수록. 부록 장(A1–A16), 'Chapter E: Exercises', 참고문헌, 색인 제외. 'probability'는 신규 분야 제안 키.
+0 | A Branching-Process Example
+1 | Measure Spaces
+2 | Events
+3 | Random Variables
+4 | Independence
+5 | Integration
+6 | Expectation
+7 | An Easy Strong Law
+8 | Product Measure
+9 | Conditional Expectation
+10 | Martingales
+11 | The Convergence Theorem
+12 | Martingales bounded in L^2
+13 | Uniform Integrability
+14 | UI Martingales
+15 | Applications
+16 | Basic Properties of CFs
+17 | Weak Convergence
+18 | The Central Limit Theorem

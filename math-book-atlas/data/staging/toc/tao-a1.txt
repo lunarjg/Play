@@ -1,0 +1,11 @@
+@book tao-a1 | Analysis I | Terence Tao | 3판, Texts and Readings in Mathematics 37, Springer/Hindustan Book Agency 2016 | basic-analysis | https://api.crossref.org/works?filter=isbn:9789811017896,type:book-chapter | 3판(2016 Springer 공동판, eISBN 9789811017896). Crossref 장 목록 11개 중 1장 'Introduction'(해석학이 무엇인지에 대한 동기 설명)은 제외하고 2–11장 수록. 부록 A(수리논리)·B(십진법), 색인 제외. 2022년 4판(Hindustan Book Agency)과는 대조하지 않음.
+2 | Starting at the beginning: The natural numbers
+3 | Set theory
+4 | Integers and Rationals
+5 | The real numbers
+6 | Limits of sequences
+7 | Series
+8 | Infinite sets
+9 | Continuous functions on R
+10 | Differentiation of functions
+11 | The Riemann integral

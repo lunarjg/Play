@@ -1,0 +1,10 @@
+@book af | Rings and Categories of Modules | Frank W. Anderson, Kent R. Fuller | 2판, GTM 13, Springer 1992 | rings | https://api.crossref.org/works?filter=isbn:9781461244189,type:book-chapter | 2판(1992, GTM 13, eISBN 9781461244189). Crossref 장 목록 9개. 첫 항목 'Preliminaries'(9쪽, 집합·사상·범주 기초)는 0장으로 넣고 나머지를 1–8로 붙임. 이 번호는 Crossref 순서에 따른 것으로 책의 장 번호와 일치하는지 확인하지 못함. 참고문헌·색인 제외.
+0 | Preliminaries
+1 | Rings, Modules and Homomorphisms
+2 | Direct Sums and Products
+3 | Finiteness Conditions for Modules
+4 | Classical Ring-Structure Theorems
+5 | Functors Between Module Categories
+6 | Equivalence and Duality for Module Categories
+7 | Injective Modules, Projective Modules, and Their Decompositions
+8 | Classical Artinian Rings

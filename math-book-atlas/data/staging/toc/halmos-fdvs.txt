@@ -1,0 +1,5 @@
+@book halmos-fdvs | Finite-Dimensional Vector Spaces | Paul R. Halmos | 2판, Undergraduate Texts in Mathematics, Springer 1974 (1958년판 재간) | linear-algebra | https://api.crossref.org/works?filter=isbn:9781461263876,type:book-chapter | 2판(1958)의 Springer UTM 재간(1974, eISBN 9781461263876). Crossref 장 목록 4개. 책 전체에 이어지는 절 번호 §1–§88이 있으나 절 제목은 검증하지 않아 장 단위로만 씀. 장 번호의 로마 숫자 표기는 기억에 따름. 4장 'Analysis'는 14쪽으로 짧음. 부록·참고문헌·색인 제외.
+I | Spaces
+II | Transformations
+III | Orthogonality
+IV | Analysis

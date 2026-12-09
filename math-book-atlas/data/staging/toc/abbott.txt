@@ -1,0 +1,9 @@
+@book abbott | Understanding Analysis | Stephen Abbott | 2판, Undergraduate Texts in Mathematics, Springer 2015 | basic-analysis | https://api.crossref.org/works?filter=isbn:9781493927128,type:book-chapter | 2판(2015, UTM, eISBN 9781493927128). Crossref 장 목록 8개. 3장 제목의 수식 중복 표기를 'Basic Topology of R'로 정리. 8장 'Additional Topics'는 여러 주제를 모은 장. 참고문헌·색인 제외.
+1 | The Real Numbers
+2 | Sequences and Series
+3 | Basic Topology of R
+4 | Functional Limits and Continuity
+5 | The Derivative
+6 | Sequences and Series of Functions
+7 | The Riemann Integral
+8 | Additional Topics

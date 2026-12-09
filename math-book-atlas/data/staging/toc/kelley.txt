@@ -1,0 +1,9 @@
+@book kelley | General Topology | John L. Kelley | GTM 27, Springer 1975 (1955년 Van Nostrand판 재간) | point-set | https://proofwiki.org/wiki/Book:John_L._Kelley/General_Topology | ProofWiki 목차는 1955년 Van Nostrand판 기준이며 GTM 27(1975)은 그 재간이라 장 구성이 같다고 봄(GTM판 자체 목차와는 직접 대조하지 못함). 0장 Preliminaries 포함. 부록 'Elementary Set Theory', 참고문헌, 색인 제외.
+0 | Preliminaries
+1 | Topological Spaces
+2 | Moore-Smith Convergence
+3 | Product and Quotient Spaces
+4 | Embedding and Metrization
+5 | Compact Spaces
+6 | Uniform Spaces
+7 | Function Spaces

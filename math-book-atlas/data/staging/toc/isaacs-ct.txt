@@ -1,0 +1,16 @@
+@book isaacs-ct | Character Theory of Finite Groups | I. Martin Isaacs | Pure and Applied Mathematics 69, Academic Press 1976 | rep-finite | https://api.crossref.org/works?filter=isbn:9780123745507,type:book-chapter | 1976년 Academic Press판(Elsevier 전자판 ISBN 9780123745507). 1–15장은 Dover 1994판·AMS Chelsea 2006판(Crossref ISBN 9780821842294)과 제목·쪽수가 같음. 부록 'Some character tables', 참고문헌 주석·참고문헌·색인 제외.
+1 | Algebras, modules, and representations
+2 | Group representations and characters
+3 | Characters and integrality
+4 | Products of characters
+5 | Induced characters
+6 | Normal subgroups
+7 | T.I. sets and exceptional characters
+8 | Brauer's theorem
+9 | Changing the field
+10 | The Schur index
+11 | Projective representations
+12 | Character degrees
+13 | Character correspondence
+14 | Linear groups
+15 | Changing the characteristic

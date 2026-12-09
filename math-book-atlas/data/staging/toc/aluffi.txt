@@ -1,0 +1,10 @@
+@book aluffi | Algebra: Chapter 0 | Paolo Aluffi | Graduate Studies in Mathematics 104, AMS 2009 | general-algebra, category, homological | https://api.crossref.org/works?filter=isbn:9780821847817,type:book-chapter | 2009년판(GSM 104, ISBN 9780821847817). Crossref 장 목록 9개(10.1090/gsm/104/01–09). 장 번호를 로마 숫자 I–IX로 적은 것은 책 표기에 대한 기억에 따른 것이며 Crossref는 순서만 확인해 줌. 장마다 분량이 크다(40–140쪽). 서론, 참고문헌, 색인 제외.
+I | Preliminaries: Set theory and categories
+II | Groups, first encounter
+III | Rings and modules
+IV | Groups, second encounter
+V | Irreducibility and factorization in integral domains
+VI | Linear algebra
+VII | Fields
+VIII | Linear algebra, reprise
+IX | Homological algebra

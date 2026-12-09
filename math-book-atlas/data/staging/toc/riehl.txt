@@ -1,0 +1,7 @@
+@book riehl | Category Theory in Context | Emily Riehl | Aurora: Dover Modern Math Originals, Dover 2016 | category | https://emilyriehl.github.io/files/context.pdf | Dover 2016년판 기준. 저자가 직접 공개한 PDF(2판 원고, Dover 1판을 바탕으로 수정)의 목차로 대조. 1–6장 제목은 1판과 같다고 보았으나 1판 인쇄본 목차와 직접 대조하지는 못함. 번호 없는 Epilogue('Theorems in Category Theory'), 참고문헌, 색인 제외.
+1 | Categories, Functors, Natural Transformations
+2 | Universal Properties, Representability, and the Yoneda Lemma
+3 | Limits and Colimits
+4 | Adjunctions
+5 | Monads and their Algebras
+6 | All Concepts are Kan Extensions

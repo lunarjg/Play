@@ -1,0 +1,7 @@
+@book kbook | The K-book: An Introduction to Algebraic K-theory | Charles A. Weibel | Graduate Studies in Mathematics 145, AMS 2013 | k-theory | https://api.crossref.org/works?filter=isbn:9780821891322,type:book-chapter | 2013년판(GSM 145, ISBN 9780821891322). Crossref 장 목록 6개(10.1090/gsm/145/01–06). 장 번호 I–VI의 로마 숫자 표기는 기억에 따름. 장 하나가 70–120쪽으로 매우 큼. 참고문헌·색인 제외. 저자 웹사이트에 무료 원고도 있음.
+I | Projective modules and vector bundles
+II | The Grothendieck group K_0
+III | K_1 and K_2 of a ring
+IV | Definitions of higher K-theory
+V | The Fundamental Theorems of higher K-theory
+VI | The higher K-theory of fields

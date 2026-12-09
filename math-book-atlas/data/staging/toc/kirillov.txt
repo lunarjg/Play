@@ -1,0 +1,8 @@
+@book kirillov | An Introduction to Lie Groups and Lie Algebras | Alexander Kirillov Jr. | Cambridge Studies in Advanced Mathematics 113, CUP 2008 | rep-general, rep-compact | https://assets.cambridge.org/97805218/89698/toc/9780521889698_toc.pdf | 2008년판(ISBN 9780521889698). CUP 목차 PDF로 대조. 1장 'Introduction'(3쪽 분량의 동기 설명)은 제외하고 2–8장 수록. 문헌 안내, 부록 A(Root systems and simple Lie algebras)·B(강의 계획 예시), 기호표, 참고문헌, 색인 제외.
+2 | Lie groups: basic definitions
+3 | Lie groups and Lie algebras
+4 | Representations of Lie groups and Lie algebras
+5 | Structure theory of Lie algebras
+6 | Complex semisimple Lie algebras
+7 | Root systems
+8 | Representations of semisimple Lie algebras

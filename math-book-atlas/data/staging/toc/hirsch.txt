@@ -1,0 +1,10 @@
+@book hirsch | Differential Topology | Morris W. Hirsch | GTM 33, Springer 1976 | diff-top | https://api.crossref.org/works?filter=isbn:9781468494495,type:book-chapter | 1976년판(GTM 33, eISBN 9781468494495). Crossref 10개 항목 중 번호 없는 'Introduction'(6쪽)은 제외하고 1–9장 수록. 장 번호는 Crossref 순서에서 Introduction을 뺀 순번이며 책의 장 번호와 같다고 봄. 참고문헌·색인 제외.
+1 | Manifolds and Maps
+2 | Function Spaces
+3 | Transversality
+4 | Vector Bundles and Tubular Neighborhoods
+5 | Degrees, Intersection Numbers, and the Euler Characteristic
+6 | Morse Theory
+7 | Cobordism
+8 | Isotopy
+9 | Surfaces

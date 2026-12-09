@@ -1,0 +1,6 @@
+@book lyndon | Combinatorial Group Theory | Roger C. Lyndon, Paul E. Schupp | Classics in Mathematics, Springer 2001 (1977년 Ergebnisse 89판 재간) | group-theory | https://api.crossref.org/works?filter=isbn:9783642618963,type:book-chapter | 1977년 Ergebnisse 89판과 그 재간(Classics in Mathematics 2001). Crossref 장 목록 5개(eISBN 9783642618963). 장 하나가 30–90쪽으로 큼. 장 번호의 로마 숫자 표기는 기억에 따름. 참고문헌·색인 제외.
+I | Free Groups and Their Subgroups
+II | Generators and Relations
+III | Geometric Methods
+IV | Free Products and HNN Extensions
+V | Small Cancellation Theory

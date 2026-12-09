@@ -1,0 +1,16 @@
+@book robinson | A Course in the Theory of Groups | Derek J. S. Robinson | 2판, GTM 80, Springer 1996 | group-theory | https://api.crossref.org/works?filter=isbn:9781441985941,type:book-chapter | 2판(1996, GTM 80, eISBN 9781441985941). Crossref 장 목록 15개. 장 번호는 DOI 순서(_1–_15)에 따름. 참고문헌·색인 제외.
+1 | Fundamental Concepts of Group Theory
+2 | Free Groups and Presentations
+3 | Decompositions of a Group
+4 | Abelian Groups
+5 | Soluble and Nilpotent Groups
+6 | Free Groups and Free Products
+7 | Finite Permutation Groups
+8 | Representations of Groups
+9 | Finite Soluble Groups
+10 | The Transfer and Its Applications
+11 | The Theory of Group Extensions
+12 | Generalizations of Nilpotent and Soluble Groups
+13 | Subnormal Subgroups
+14 | Finiteness Properties
+15 | Infinite Soluble Groups

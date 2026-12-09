@@ -1,0 +1,5 @@
+@book botttu | Differential Forms in Algebraic Topology | Raoul Bott, Loring W. Tu | GTM 82, Springer 1982 | alg-top, diff-geom | https://api.crossref.org/works?filter=isbn:9781475739510,type:book-chapter | 1982년판(GTM 82, eISBN 9781475739510). Crossref 5개 항목 중 번호 없는 'Introduction'(11쪽 개관)은 제외하고 4개 장 수록. 책에는 장을 가로지르는 절 번호 §1–§23이 있으나 절 제목은 검증하지 않아 장 단위로만 씀. 로마 숫자 장 번호는 책 표기에 대한 기억에 따름. 참고문헌·색인 제외.
+I | de Rham Theory
+II | The Čech-de Rham Complex
+III | Spectral Sequences and Applications
+IV | Characteristic Classes

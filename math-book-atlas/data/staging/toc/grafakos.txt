@@ -1,0 +1,8 @@
+@book grafakos | Classical Fourier Analysis | Loukas Grafakos | 3판, GTM 249, Springer 2014 | fourier | https://api.crossref.org/works?filter=isbn:9781493911943,type:book-chapter | 3판(2014, GTM 249, eISBN 9781493911943). Crossref 장 목록 7개. 장 하나가 60–110쪽으로 큼. 부록, 용어집, 참고문헌, 색인 제외. 속편 Modern Fourier Analysis(GTM 250)는 별도 책.
+1 | L^p Spaces and Interpolation
+2 | Maximal Functions, Fourier Transform, and Distributions
+3 | Fourier Series
+4 | Topics on Fourier Series
+5 | Singular Integrals of Convolution Type
+6 | Littlewood–Paley Theory and Multipliers
+7 | Weighted Inequalities

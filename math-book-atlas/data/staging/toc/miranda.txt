@@ -1,0 +1,12 @@
+@book miranda | Algebraic Curves and Riemann Surfaces | Rick Miranda | Graduate Studies in Mathematics 5, AMS 1995 | riemann-surfaces, alg-geom | https://api.crossref.org/works?filter=isbn:9780821802687,type:book-chapter | 1995년판(GSM 5, ISBN 9780821802687). Crossref 장 목록 11개(10.1090/gsm/005/01–11). 장 번호 I–XI의 로마 숫자 표기는 기억에 따름. 11장 제목의 Čech 표기를 'Ȟ^1'로 정리. 참고문헌·색인 제외. alg-geom은 신규 분야 제안 키.
+I | Riemann surfaces: Basic definitions
+II | Functions and maps
+III | More examples of Riemann surfaces
+IV | Integration on Riemann surfaces
+V | Divisors and meromorphic functions
+VI | Algebraic curves and the Riemann-Roch theorem
+VII | Applications of Riemann-Roch
+VIII | Abel's Theorem
+IX | Sheaves and Čech cohomology
+X | Algebraic sheaves
+XI | Invertible sheaves, line bundles, and Ȟ^1

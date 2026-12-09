@@ -1,0 +1,11 @@
+@book mitchell | Theory of Categories | Barry Mitchell | Pure and Applied Mathematics 17, Academic Press 1965 | category | https://api.crossref.org/works?filter=isbn:9780124992504,type:book-chapter | 1965년 Academic Press판(Elsevier 전자판 ISBN 9780124992504). Crossref의 'Chapter I'–'Chapter X' 10개 장. Crossref 제목의 오타 세 곳('Group Values', 'Adoint', 'Statellites')을 'Group Valued', 'Adjoint', 'Satellites'로 바로잡음. 서문·참고문헌·색인 제외.
+I | Preliminaries
+II | Diagrams and Functors
+III | Complete Categories
+IV | Group Valued Functors
+V | Adjoint Functors
+VI | Applications of Adjoint Functors
+VII | Extensions
+VIII | Satellites
+IX | Global Dimension
+X | Sheaves

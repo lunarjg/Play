@@ -1,0 +1,10 @@
+@book axler-ladr | Linear Algebra Done Right | Sheldon Axler | 4판, Undergraduate Texts in Mathematics, Springer 2024 | linear-algebra | https://api.crossref.org/works?filter=isbn:9783031410260,type:book-chapter | 4판(2024, UTM, 오픈 액세스, eISBN 9783031410260). Crossref 장 목록 9개. 4판은 3판과 달리 9장이 'Multilinear Algebra and Determinants'. 기호표·색인 제외.
+1 | Vector Spaces
+2 | Finite-Dimensional Vector Spaces
+3 | Linear Maps
+4 | Polynomials
+5 | Eigenvalues and Eigenvectors
+6 | Inner Product Spaces
+7 | Operators on Inner Product Spaces
+8 | Operators on Complex Vector Spaces
+9 | Multilinear Algebra and Determinants

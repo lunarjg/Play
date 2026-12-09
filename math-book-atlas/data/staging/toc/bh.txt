@@ -1,0 +1,11 @@
+@book bh | Cohen-Macaulay Rings | Winfried Bruns, Jürgen Herzog | 개정판, Cambridge Studies in Advanced Mathematics 39, CUP 1998 | commutative, homological | https://assets.cambridge.org/97805215/66742/toc/9780521566742_toc.pdf | 개정판(1998, ISBN 9780521566742). CUP 목차 PDF(스캔 이미지)를 직접 읽어 대조. Part I–III 아래 장 1–10 수록. 부록 'A summary of dimension theory', 참고문헌, 기호표, 색인 제외.
+1 | Regular sequences and depth
+2 | Cohen-Macaulay rings
+3 | The canonical module. Gorenstein rings
+4 | Hilbert functions and multiplicities
+5 | Stanley-Reisner rings
+6 | Semigroup rings and invariant theory
+7 | Determinantal rings
+8 | Big Cohen-Macaulay modules
+9 | Homological theorems
+10 | Tight closure
