@@ -19165,5 +19165,660 @@
    "kind": "next",
    "why": "조화해석 입문 뒤에 특이적분으로 간다."
   }
+ ],
+ "unlocks": [
+  {
+   "field": "linear-algebra",
+   "requires": [],
+   "why": "전공의 첫걸음. 처음부터 열려 있다."
+  },
+  {
+   "field": "basic-analysis",
+   "requires": [],
+   "why": "전공의 첫걸음. 처음부터 열려 있다."
+  },
+  {
+   "field": "elem-nt",
+   "requires": [],
+   "why": "정수만 있으면 시작할 수 있다."
+  },
+  {
+   "field": "set-theory",
+   "requires": [],
+   "why": "논리와 집합만 있으면 시작할 수 있다."
+  },
+  {
+   "field": "general-algebra",
+   "requires": [
+    [
+     {
+      "field": "linear-algebra",
+      "xp": 200
+     }
+    ]
+   ],
+   "why": "벡터공간과 선형사상에 익숙해지면 군·환·체로 넘어갈 수 있다."
+  },
+  {
+   "field": "group-theory",
+   "requires": [
+    [
+     {
+      "field": "general-algebra",
+      "xp": 250
+     }
+    ]
+   ],
+   "why": "추상대수에서 군의 기초를 익히면 군론 자체로 들어간다."
+  },
+  {
+   "field": "finite-groups",
+   "requires": [
+    [
+     {
+      "field": "general-algebra",
+      "xp": 300
+     }
+    ]
+   ],
+   "why": "쉴로브 정리까지 익히면 유한군의 구조로 들어간다."
+  },
+  {
+   "field": "rings",
+   "requires": [
+    [
+     {
+      "field": "general-algebra",
+      "xp": 300
+     }
+    ]
+   ],
+   "why": "환과 가군의 기초 뒤에 환론으로 간다."
+  },
+  {
+   "field": "fields",
+   "requires": [
+    [
+     {
+      "field": "general-algebra",
+      "xp": 300
+     }
+    ]
+   ],
+   "why": "다항식환과 체 확장의 기초 뒤에 갈루아 이론으로 간다."
+  },
+  {
+   "field": "commutative",
+   "requires": [
+    [
+     {
+      "field": "general-algebra",
+      "xp": 400
+     }
+    ]
+   ],
+   "why": "이데알과 가군을 충분히 다룬 뒤 가환대수로 간다."
+  },
+  {
+   "field": "category",
+   "requires": [
+    [
+     {
+      "field": "general-algebra",
+      "xp": 300
+     }
+    ]
+   ],
+   "why": "군·환·가군의 예를 알아야 범주의 정의가 살아난다."
+  },
+  {
+   "field": "homological",
+   "requires": [
+    [
+     {
+      "field": "commutative",
+      "xp": 250
+     },
+     {
+      "field": "rings",
+      "xp": 250
+     }
+    ]
+   ],
+   "why": "가군을 깊이 다뤄 봐야 Tor와 Ext가 필요해진다."
+  },
+  {
+   "field": "k-theory",
+   "requires": [
+    [
+     {
+      "field": "homological",
+      "xp": 300
+     }
+    ]
+   ],
+   "why": "유도함자와 완전열에 익숙해야 K이론을 읽을 수 있다."
+  },
+  {
+   "field": "point-set",
+   "requires": [
+    [
+     {
+      "field": "basic-analysis",
+      "xp": 250
+     }
+    ]
+   ],
+   "why": "거리공간을 겪어 봐야 일반위상의 동기가 보인다."
+  },
+  {
+   "field": "measure",
+   "requires": [
+    [
+     {
+      "field": "basic-analysis",
+      "xp": 400
+     }
+    ]
+   ],
+   "why": "리만 적분의 한계를 알아야 르베그 적분이 필요해진다."
+  },
+  {
+   "field": "complex",
+   "requires": [
+    [
+     {
+      "field": "basic-analysis",
+      "xp": 300
+     }
+    ]
+   ],
+   "why": "수렴과 연속, 급수를 알면 복소함수로 넘어간다."
+  },
+  {
+   "field": "fourier",
+   "requires": [
+    [
+     {
+      "field": "measure",
+      "xp": 300
+     }
+    ]
+   ],
+   "why": "르베그 적분과 Lp 공간이 푸리에 해석의 바탕이다."
+  },
+  {
+   "field": "functional",
+   "requires": [
+    [
+     {
+      "field": "measure",
+      "xp": 400
+     }
+    ],
+    [
+     {
+      "field": "linear-algebra",
+      "xp": 300
+     }
+    ]
+   ],
+   "why": "측도론과 선형대수가 만나는 곳이 함수해석이다."
+  },
+  {
+   "field": "pde",
+   "requires": [
+    [
+     {
+      "field": "measure",
+      "xp": 300
+     }
+    ]
+   ],
+   "why": "약미분과 소볼레프 공간은 르베그 적분 위에 선다."
+  },
+  {
+   "field": "probability",
+   "requires": [
+    [
+     {
+      "field": "measure",
+      "xp": 300
+     }
+    ]
+   ],
+   "why": "현대 확률론은 측도론의 언어로 쓰인다."
+  },
+  {
+   "field": "scv",
+   "requires": [
+    [
+     {
+      "field": "complex",
+      "xp": 400
+     }
+    ]
+   ],
+   "why": "일변수 복소해석을 충분히 익힌 뒤 다변수로 간다."
+  },
+  {
+   "field": "riemann-surfaces",
+   "requires": [
+    [
+     {
+      "field": "complex",
+      "xp": 300
+     }
+    ],
+    [
+     {
+      "field": "point-set",
+      "xp": 200
+     }
+    ]
+   ],
+   "why": "해석적 연속과 위상공간을 알면 리만 곡면으로 간다."
+  },
+  {
+   "field": "alg-top",
+   "requires": [
+    [
+     {
+      "field": "point-set",
+      "xp": 300
+     }
+    ],
+    [
+     {
+      "field": "general-algebra",
+      "xp": 250
+     }
+    ]
+   ],
+   "why": "위상공간과 군을 알아야 기본군과 호몰로지를 다룰 수 있다."
+  },
+  {
+   "field": "diff-top",
+   "requires": [
+    [
+     {
+      "field": "basic-analysis",
+      "xp": 400
+     }
+    ],
+    [
+     {
+      "field": "point-set",
+      "xp": 200
+     }
+    ]
+   ],
+   "why": "역함수 정리와 위상공간이 다양체의 재료다."
+  },
+  {
+   "field": "diff-geom",
+   "requires": [
+    [
+     {
+      "field": "basic-analysis",
+      "xp": 300
+     }
+    ],
+    [
+     {
+      "field": "linear-algebra",
+      "xp": 200
+     }
+    ]
+   ],
+   "why": "다변수 미적분과 선형대수로 곡선과 곡면을 시작한다."
+  },
+  {
+   "field": "alg-geom",
+   "requires": [
+    [
+     {
+      "field": "commutative",
+      "xp": 300
+     }
+    ]
+   ],
+   "why": "가환대수가 대수다양체와 스킴의 언어다."
+  },
+  {
+   "field": "rep-finite",
+   "requires": [
+    [
+     {
+      "field": "general-algebra",
+      "xp": 300
+     }
+    ],
+    [
+     {
+      "field": "linear-algebra",
+      "xp": 300
+     }
+    ]
+   ],
+   "why": "군과 선형대수를 함께 써야 표현론이 시작된다."
+  },
+  {
+   "field": "rep-general",
+   "requires": [
+    [
+     {
+      "field": "linear-algebra",
+      "xp": 400
+     }
+    ],
+    [
+     {
+      "field": "general-algebra",
+      "xp": 300
+     }
+    ]
+   ],
+   "why": "리 대수의 표현은 선형대수를 깊이 쓴다."
+  },
+  {
+   "field": "rep-compact",
+   "requires": [
+    [
+     {
+      "field": "rep-finite",
+      "xp": 200
+     }
+    ],
+    [
+     {
+      "field": "diff-top",
+      "xp": 200
+     }
+    ]
+   ],
+   "why": "유한군 표현을 리 군 위로 옮긴다."
+  },
+  {
+   "field": "alg-groups",
+   "requires": [
+    [
+     {
+      "field": "commutative",
+      "xp": 300
+     }
+    ],
+    [
+     {
+      "field": "rep-general",
+      "xp": 200
+     }
+    ]
+   ],
+   "why": "가환대수와 리 이론이 만나는 곳이 대수군이다."
+  },
+  {
+   "field": "alg-nt",
+   "requires": [
+    [
+     {
+      "field": "elem-nt",
+      "xp": 200
+     }
+    ],
+    [
+     {
+      "field": "fields",
+      "xp": 250
+     }
+    ]
+   ],
+   "why": "합동식과 체 확장을 알면 수체로 들어간다."
+  },
+  {
+   "field": "modular",
+   "requires": [
+    [
+     {
+      "field": "complex",
+      "xp": 300
+     }
+    ],
+    [
+     {
+      "field": "elem-nt",
+      "xp": 200
+     }
+    ]
+   ],
+   "why": "복소해석과 정수론이 만나는 곳이 모듈러 형식이다."
+  }
+ ],
+ "quests": [
+  {
+   "id": "first-steps",
+   "name": "첫걸음",
+   "requires": [
+    [
+     {
+      "xp": 100
+     }
+    ]
+   ],
+   "title": "견습 탐험가",
+   "why": "어느 책이든 100 XP를 모은다."
+  },
+  {
+   "id": "first-book",
+   "name": "첫 정복",
+   "requires": [
+    [
+     {
+      "any": 200
+     }
+    ]
+   ],
+   "title": "정착민",
+   "why": "한 분야에서 200 XP를 넘긴다."
+  },
+  {
+   "id": "trivium",
+   "name": "세 갈래 길",
+   "requires": [
+    [
+     {
+      "field": "general-algebra",
+      "xp": 300
+     }
+    ],
+    [
+     {
+      "field": "basic-analysis",
+      "xp": 300
+     }
+    ],
+    [
+     {
+      "field": "point-set",
+      "xp": 300
+     }
+    ]
+   ],
+   "title": "학사",
+   "why": "대수·해석·위상에서 각각 300 XP를 모은다."
+  },
+  {
+   "id": "rudin-trilogy",
+   "name": "루딘의 길",
+   "requires": [
+    [
+     {
+      "book": "pma"
+     }
+    ],
+    [
+     {
+      "book": "rca"
+     }
+    ]
+   ],
+   "title": "루딘의 제자",
+   "why": "루딘의 해석학 두 권을 완주한다."
+  },
+  {
+   "id": "galois",
+   "name": "갈루아의 유산",
+   "requires": [
+    [
+     {
+      "field": "fields",
+      "xp": 250
+     }
+    ],
+    [
+     {
+      "field": "group-theory",
+      "xp": 200
+     }
+    ]
+   ],
+   "title": "갈루아의 후예",
+   "why": "체론과 군론을 함께 익힌다."
+  },
+  {
+   "id": "bourbaki",
+   "name": "부르바키",
+   "requires": [
+    [
+     {
+      "field": "general-algebra",
+      "xp": 300
+     }
+    ],
+    [
+     {
+      "field": "point-set",
+      "xp": 300
+     }
+    ],
+    [
+     {
+      "field": "measure",
+      "xp": 300
+     }
+    ],
+    [
+     {
+      "field": "category",
+      "xp": 200
+     }
+    ],
+    [
+     {
+      "field": "set-theory",
+      "xp": 200
+     }
+    ]
+   ],
+   "title": "부르바키 회원",
+   "why": "구조의 기초 다섯 분야를 모두 밟는다."
+  },
+  {
+   "id": "grothendieck",
+   "name": "떠오르는 바다",
+   "requires": [
+    [
+     {
+      "field": "commutative",
+      "xp": 400
+     }
+    ],
+    [
+     {
+      "field": "homological",
+      "xp": 300
+     }
+    ],
+    [
+     {
+      "field": "category",
+      "xp": 300
+     }
+    ],
+    [
+     {
+      "field": "alg-geom",
+      "xp": 300
+     }
+    ]
+   ],
+   "title": "스킴의 항해자",
+   "why": "가환대수·호몰로지·범주론·대수기하를 잇는다."
+  },
+  {
+   "id": "langlands",
+   "name": "랭글랜즈의 다리",
+   "requires": [
+    [
+     {
+      "field": "alg-nt",
+      "xp": 400
+     }
+    ],
+    [
+     {
+      "field": "rep-general",
+      "xp": 300
+     }
+    ],
+    [
+     {
+      "field": "modular",
+      "xp": 300
+     }
+    ]
+   ],
+   "title": "다리를 놓는 자",
+   "why": "정수론·표현론·모듈러 형식을 모두 건넌다."
+  },
+  {
+   "id": "wanderer",
+   "name": "방랑자",
+   "requires": [
+    [
+     {
+      "regions": 10
+     }
+    ]
+   ],
+   "title": "방랑자",
+   "why": "열 개 분야에서 XP를 얻는다."
+  },
+  {
+   "id": "cartographer",
+   "name": "지도 제작자",
+   "requires": [
+    [
+     {
+      "regions": 24
+     }
+    ]
+   ],
+   "title": "지도 제작자",
+   "why": "스물네 개 분야에 발자국을 남긴다."
+  },
+  {
+   "id": "scholar",
+   "name": "대학자",
+   "requires": [
+    [
+     {
+      "xp": 10000
+     }
+    ]
+   ],
+   "title": "대학자",
+   "why": "총 10,000 XP를 모은다."
+  }
  ]
 }

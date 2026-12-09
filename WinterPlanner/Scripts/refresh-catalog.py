@@ -31,6 +31,15 @@ def validate(c):
     for k in c["categories"]:
         if k.get("era") and k["era"] not in eras:
             print(f"note: field {k['key']} names unknown era {k['era']}; it gets the default style")
+    for u in c.get("unlocks", []):
+        if u.get("field") not in keys:
+            print(f"note: unlock for unknown field {u.get('field')} is ignored")
+    quests = [q.get("id") for q in c.get("quests", [])]
+    assert len(quests) == len(set(quests)), "duplicate quest ids"
+    for item in c.get("unlocks", []) + c.get("quests", []):
+        assert isinstance(item.get("requires", []), list), f"requires must be a list in {item}"
+        for group in item.get("requires", []):
+            assert isinstance(group, list), f"each requirement group must be a list in {item}"
     for b in c["books"]:
         assert all(k in keys for k in b["categories"]), f"unknown category in {b['id']}"
         ns = [s["n"] for s in b["stages"]]
@@ -49,6 +58,8 @@ def compact(c):
         "eras": [{key: e[key] for key in ("key", "en", "ko", "years", "style") if e.get(key)}
                  for e in c.get("eras", [])],
         "roads": [[r["from"], r["to"], r["kind"], r.get("why") or ""] for r in c.get("roads", [])],
+        "unlocks": c.get("unlocks", []),
+        "quests": c.get("quests", []),
         "books": [
             {
                 "id": b["id"], "title": b["title"], "author": b["author"],
