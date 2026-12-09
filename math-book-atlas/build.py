@@ -344,6 +344,13 @@ def main():
     (ROOT / "catalog.json").write_text(json.dumps(catalog, ensure_ascii=False, separators=(",", ":")),
                                        encoding="utf-8")
 
+    # The game site loads the catalog as a script so it also works from file://.
+    site = ROOT / "site"
+    site.mkdir(exist_ok=True)
+    (site / "catalog.js").write_text(
+        "window.CATALOG=" + json.dumps(catalog, ensure_ascii=False, separators=(",", ":")) + ";\n",
+        encoding="utf-8")
+
     template = (ROOT / "page.html").read_text(encoding="utf-8")
     payload = json.dumps(catalog, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     (ROOT / "index.html").write_text(template.replace("/*CATALOG*/null", payload), encoding="utf-8")
