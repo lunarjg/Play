@@ -18,8 +18,9 @@ def configurations(key, settings):
 sources = sorted(str(p) for p in Path("Sources").rglob("*.swift"))
 test_files = sorted(str(p) for p in Path("Tests").glob("*.swift"))
 files = {}
-for path in sources+test_files+["Resources/Info.plist","Resources/Planner.entitlements","Resources/Planner.icns"]:
-    typ = "sourcecode.swift" if path.endswith(".swift") else ("image.icns" if path.endswith(".icns") else "text.plist.xml")
+bundled = ["Resources/Planner.icns","Resources/catalog.json"]
+for path in sources+test_files+["Resources/Info.plist","Resources/Planner.entitlements"]+bundled:
+    typ = "sourcecode.swift" if path.endswith(".swift") else ("image.icns" if path.endswith(".icns") else ("text.json" if path.endswith(".json") else "text.plist.xml"))
     if Path(path).exists():
         files[path] = obj(path,"PBXFileReference",lastKnownFileType=typ,path=path,sourceTree="<group>")
 
@@ -36,8 +37,9 @@ for name, paths, is_app in [("WinterPlanner",sources,True),("CoreChecks",[p for 
     settings = dict(PRODUCT_NAME="Winter Planner" if is_app else name,CODE_SIGN_IDENTITY="-",CODE_SIGN_STYLE="Manual")
     if is_app:
         settings.update(EXECUTABLE_NAME="WinterPlanner",INFOPLIST_FILE="Resources/Info.plist",PRODUCT_BUNDLE_IDENTIFIER="io.github.lunarjg.WinterPlanner",ENABLE_HARDENED_RUNTIME="YES",CODE_SIGN_ENTITLEMENTS="Resources/Planner.entitlements")
-        icons = [obj("bundleicon","PBXBuildFile",fileRef=files["Resources/Planner.icns"])] if "Resources/Planner.icns" in files else []
-        phases += [obj("resources","PBXResourcesBuildPhase",buildActionMask="2147483647",files=icons,runOnlyForDeploymentPostprocessing="0")]
+        # The icon keeps its original build-file key so existing identifiers stay stable.
+        resources = [obj("bundleicon" if p.endswith(".icns") else "bundle"+p,"PBXBuildFile",fileRef=files[p]) for p in bundled if p in files]
+        phases += [obj("resources","PBXResourcesBuildPhase",buildActionMask="2147483647",files=resources,runOnlyForDeploymentPostprocessing="0")]
     target = obj(name+"target","PBXNativeTarget",name=name,productName=name,productReference=product_id,productType="com.apple.product-type."+("application" if is_app else "tool"),buildConfigurationList=configurations(name,settings),buildPhases=phases,buildRules=[],dependencies=[])
     targets.append(target)
     scheme = ET.Element("Scheme",LastUpgradeVersion="1600",version="1.7")

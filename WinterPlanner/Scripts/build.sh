@@ -13,6 +13,7 @@ while IFS= read -r f; do sources+=("$f"); done < <(find Sources -name '*.swift' 
 xcrun swiftc -swift-version 5 -warnings-as-errors -O -parse-as-library -module-cache-path "$out/modules" -target arm64-apple-macosx14.0 "${sources[@]}" -o "$app/Contents/MacOS/WinterPlanner"
 cp Resources/Info.plist "$app/Contents/Info.plist"
 if [ -f Resources/Planner.icns ]; then cp Resources/Planner.icns "$app/Contents/Resources/"; fi
+cp Resources/catalog.json "$app/Contents/Resources/"
 xattr -cr "$app"
 codesign --force --sign - --options runtime --entitlements Resources/Planner.entitlements "$app"
 codesign --verify --strict "$app"
