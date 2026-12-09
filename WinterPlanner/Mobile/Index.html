@@ -4,12 +4,16 @@
 <style>
 :root{color-scheme:light dark;--bg:#f5f6f2;--paper:#fff;--ink:#192622;--sub:#58655f;--line:#d6ded7;--green:#246b56;--soft:#e5efe8;--warn:#994515}
 @media(prefers-color-scheme:dark){:root{--bg:#151c19;--paper:#1d2722;--ink:#e0eae4;--sub:#b2bfb7;--line:#37473e;--green:#93d6b5;--soft:#253d32;--warn:#ffc093}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}main{max-width:720px;margin:auto;padding:24px clamp(14px,4vw,32px) 60px}header,.row,nav{display:flex;gap:10px;align-items:center;flex-wrap:wrap}header{justify-content:space-between;margin-bottom:14px}h1{margin:0;font:600 clamp(27px,6vw,38px)/1.2 Georgia,serif;letter-spacing:-.04em}h2{font-size:21px;margin:4px 0 13px}h3{margin:0;font-size:16px}.muted,small{color:var(--sub)}small{display:block}button,.file{background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:9px 13px;font:inherit;cursor:pointer;min-height:44px}button:disabled{opacity:.5}.primary,nav button[aria-current=true]{background:var(--green);color:var(--paper);border-color:var(--green)}nav{gap:5px;border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:16px}nav button{border:0;background:transparent;padding:6px 12px}.block{padding:16px;background:var(--paper);border:1px solid var(--line);border-radius:14px;margin-top:12px}.item{padding:10px 0;border-top:1px solid var(--line);display:flex;align-items:center;gap:11px}.item>div{flex:1;min-width:0;overflow-wrap:anywhere}.stripe{width:4px;min-height:33px;border-radius:4px}.done{text-decoration:line-through;color:var(--sub)}input,select{font:inherit;background:var(--paper);border:1px solid var(--line);border-radius:7px;padding:9px;color:var(--ink);max-width:100%;min-height:42px}label.field{display:grid;gap:3px;margin:8px 0;color:var(--sub);font-size:14px}output{display:block;color:var(--green);font-variant-numeric:tabular-nums}#timer{font-size:38px;font-weight:600}#notice{color:var(--warn);white-space:pre-line;overflow-wrap:anywhere}section[hidden],div[hidden]{display:none}progress{width:100%;accent-color:var(--green)}.file input{position:absolute;width:1px;height:1px;opacity:0}button:focus-visible,.file:focus-within{outline:3px solid var(--green)}#level{color:var(--green);font-weight:650}label.check{display:flex;gap:8px;align-items:center;margin:8px 0}label.check input{min-height:0;width:20px;height:20px}.result{text-align:left;width:100%;display:block;margin-top:8px}.result small{display:block}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}main{max-width:720px;margin:auto;padding:24px clamp(14px,4vw,32px) 60px}header,.row,nav{display:flex;gap:10px;align-items:center;flex-wrap:wrap}header{justify-content:space-between;margin-bottom:14px}h1{margin:0;font:600 clamp(27px,6vw,38px)/1.2 Georgia,serif;letter-spacing:-.04em}h2{font-size:21px;margin:4px 0 13px}h3{margin:0;font-size:16px}.muted,small{color:var(--sub)}small{display:block}button,.file{background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:9px 13px;font:inherit;cursor:pointer;min-height:44px}button:disabled{opacity:.5}.primary,nav button[aria-current=true]{background:var(--green);color:var(--paper);border-color:var(--green)}nav{gap:5px;border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:16px}nav button{border:0;background:transparent;padding:6px 12px}.block{padding:16px;background:var(--paper);border:1px solid var(--line);border-radius:14px;margin-top:12px}.item{padding:10px 0;border-top:1px solid var(--line);display:flex;align-items:center;gap:11px}.item>div{flex:1;min-width:0;overflow-wrap:anywhere}.stripe{width:4px;min-height:33px;border-radius:4px}.done{text-decoration:line-through;color:var(--sub)}input,select{font:inherit;background:var(--paper);border:1px solid var(--line);border-radius:7px;padding:9px;color:var(--ink);max-width:100%;min-height:42px}label.field{display:grid;gap:3px;margin:8px 0;color:var(--sub);font-size:14px}output{display:block;color:var(--green);font-variant-numeric:tabular-nums}#timer{font-size:38px;font-weight:600}#notice{color:var(--warn);white-space:pre-line;overflow-wrap:anywhere}section[hidden],div[hidden]{display:none}progress{width:100%;accent-color:var(--green)}.file input{position:absolute;width:1px;height:1px;opacity:0}button:focus-visible,.file:focus-within{outline:3px solid var(--green)}#level{color:var(--green);font-weight:650}#atlasMap{overflow:auto;max-height:70vh;border:1px solid var(--line);border-radius:12px;margin-top:8px;-webkit-overflow-scrolling:touch}#atlasMap svg{display:block}.settlement,.region{cursor:pointer}#regions{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.region-tile{text-align:left;display:block;width:100%;min-height:0;padding:9px 10px}.region-tile small{display:block;font-size:12px}.era-label{font-family:Georgia,"Noto Serif",serif}[data-era="ancient"] .era-label,.era-label[data-era="ancient"]{letter-spacing:.06em;text-transform:uppercase}[data-era="early-modern"] .era-label{font-style:italic}[data-era="c19"] .era-label{font-variant:small-caps;font-weight:700}[data-era="belle-epoque"] .era-label{font-style:italic;font-weight:400}[data-era="mid-c20"] .era-label{font-family:system-ui,Roboto,sans-serif;font-weight:700}.region-tile[data-era="ancient"]{border-color:#C2693B;border-width:2px}.region-tile[data-era="early-modern"]{border-color:#9A7A3A;border-style:double;border-width:3px}.region-tile[data-era="c19"]{border-color:#5B6E80}.region-tile[data-era="belle-epoque"]{border-color:#6F9460;border-radius:18px}.region-tile[data-era="mid-c20"]{border-color:#B6503A;border-width:2px;border-radius:0}.era-note{padding:8px;border-radius:8px;background:var(--soft);margin:8px 0}.era-note small{display:block}.ahead-text{color:var(--warn);font-weight:600}.stages small{padding:2px 0}label.check{display:flex;gap:8px;align-items:center;margin:8px 0}label.check input{min-height:0;width:20px;height:20px}.result{text-align:left;width:100%;display:block;margin-top:8px}.result small{display:block}
 </style></head><body><main>
 <header><h1>Math Atlas</h1><span id="level"></span></header>
-<nav aria-label="Views"><button data-tab="agenda">Agenda</button><button data-tab="focus">Focus</button><button data-tab="goals">Goals</button><button data-tab="sync">Sync</button></nav>
+<nav aria-label="Views"><button data-tab="atlas">Atlas</button><button data-tab="agenda">Agenda</button><button data-tab="focus">Focus</button><button data-tab="goals">Goals</button><button data-tab="sync">Sync</button></nav>
 <p id="storageNote" hidden></p><p id="notice" role="status" aria-live="polite"></p>
-<section id="agenda"><div class="row"><h2>Agenda</h2><input type="date" id="day" aria-label="Agenda date"><button id="today">Today</button></div><small id="range"></small>
+<section id="atlas" hidden><div class="row"><h2>Atlas</h2><small id="atlasStats"></small></div>
+<div class="row"><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomIn" aria-label="Zoom in">+</button><button id="zoomFit">Fit</button><small>Tap a region or a book. Scroll to explore.</small></div>
+<div id="atlasMap" aria-label="Map of fields and textbooks"></div><div id="atlasDetail" class="block" hidden></div>
+<div class="block"><h2>Fields</h2><div id="regions"></div></div></section>
+<section id="agenda" hidden><div class="row"><h2>Agenda</h2><input type="date" id="day" aria-label="Agenda date"><button id="today">Today</button></div><small id="range"></small>
 <div class="block" id="dated"></div><div class="block"><h2>Plans without dates</h2><div id="plans"></div></div>
 <form id="add" class="block"><h2>New item</h2><label class="field">Title<input id="title" required maxlength="500"></label><label class="field">Date · optional<input type="date" id="when" min="1900-01-01" max="2200-12-31"></label><label class="field">Category<select id="category"></select></label><button class="primary">Add item</button></form></section>
 <section id="focus" hidden><div class="block"><h2>Focus session</h2><label class="field">Project<select id="project"></select></label><output id="timer">00:00:00</output><div class="row"><button id="start" class="primary">Start</button><button id="finish">Finish &amp; log</button><button id="discard">Discard session</button></div>
@@ -169,6 +173,276 @@ function linkOperation(b,project,from,through,finished){
   if(!(Number.isInteger(from)&&Number.isInteger(through)&&from>=1&&through>=from&&through<=b.stages.length))throw Error('Choose a chapter range inside the book.');
   return {action:'link',project:project||null,title:b.title,book:b.id,stages:b.stages.length,from,through,finished:!!finished&&from>1};
 }
+// Atlas: mirrors Sources/Core/Atlas.swift (summary and layout) and Sources/Atlas/AtlasStyle.swift (look).
+const ATLAS_AREAS=[
+ {key:'foundations',en:'Logic, Sets & Categories',ko:'논리·집합·범주',fields:['set-theory','category'],col:0,row:0},
+ {key:'algebra',en:'Algebra',ko:'대수학',fields:['linear-algebra','general-algebra','group-theory','finite-groups','rings','fields','commutative','homological','k-theory'],col:1,row:0},
+ {key:'representations',en:'Representation Theory',ko:'표현론',fields:['rep-finite','rep-general','rep-compact','alg-groups'],col:2,row:0},
+ {key:'analysis',en:'Analysis',ko:'해석학',fields:['basic-analysis','measure','complex','scv','fourier'],col:0,row:1},
+ {key:'geometry',en:'Geometry & Topology',ko:'기하·위상',fields:['point-set','alg-top','diff-top','diff-geom','riemann-surfaces'],col:1,row:1},
+ {key:'numbers',en:'Number Theory',ko:'정수론',fields:['elem-nt','alg-nt','modular'],col:2,row:1}];
+const ATLAS_OTHER={key:'other',en:'Uncharted Fields',ko:'기타 분야',fields:[],col:0,row:2};
+const AL={cellW:150,cellH:78,header:46,pad:14,gap:16,areaHeader:44,areaPad:18,areaGap:40,margin:80,top:130,maxRows:4};
+const ROAD_KINDS=['prereq','next','bridge'];
+const cmp=(a,b)=>{for(let i=0;i<a.length;i++){if(a[i]<b[i])return -1;if(a[i]>b[i])return 1}return 0};
+const sum=xs=>xs.reduce((s,x)=>s+x,0);
+function usableRoads(c){
+  const ids=new Set(c.books.map(b=>b.id)),seen=new Set();
+  return (c.roads||[]).map(r=>Array.isArray(r)?{from:r[0],to:r[1],kind:r[2],why:r[3]||''}:{from:r.from,to:r.to,kind:r.kind,why:r.why||''})
+    .filter(r=>ids.has(r.from)&&ids.has(r.to)&&r.from!==r.to&&ROAD_KINDS.includes(r.kind)&&!seen.has(r.from+'\u0001'+r.to+'\u0001'+r.kind)&&seen.add(r.from+'\u0001'+r.to+'\u0001'+r.kind));
+}
+function eraOf(c,key){const k=c.categories.find(x=>x.key===key);return k&&k.era?(c.eras||[]).find(e=>e.key===k.era)||null:null}
+function projectXP(p){const d=new Set(p.done);return [...d].filter(n=>n>p.baseline).reduce((s,n)=>s+(Array.isArray(p.chapterXP)&&Number.isFinite(p.chapterXP[n-1])?p.chapterXP[n-1]:25),0)}
+function nextStage(p){
+  const done=new Set(p.done);let n=null;
+  for(let i=p.baseline+1;i<=p.chapters;i++)if(!done.has(i)){n=i;break}
+  if(n===null)for(let i=1;i<=Math.max(1,p.chapters);i++)if(!done.has(i)){n=i;break}
+  if(n===null)return null;
+  const info=chapterInfo(p);return {n,name:info.titled?info.name(n):'Ch. '+n,xp:n>p.baseline?info.xp(n):0};
+}
+function tierOf(b){if(!b.scored)return 0;return b.totalXP<300?1:b.totalXP<600?2:b.totalXP<1000?3:4}
+function atlasSummary(snapshot,c,ops=[]){
+  const books=new Map(),order=[],pending=new Map();let xp=0,unplacedXP=0;
+  const add=b=>{books.set(b.id,b);order.push(b.id)};
+  for(const b of c.books)add({id:b.id,title:b.title,author:b.author,edition:b.edition||'',categories:b.categories,chapters:b.stages.length,totalXP:sum(b.stages.map(s=>s[2])),scored:b.stages.length>0,inCatalog:true,status:'unexplored',projectID:null,done:0,earnedXP:0,next:null});
+  const rank=s=>s==='cleared'?2:s==='in-progress'?1:0;
+  for(const raw of (snapshot?.projects||[])){
+    if(raw.kind!=='Study'||!raw.book||!Array.isArray(raw.done))continue;
+    const p={...raw,done:raw.done.slice()};
+    for(const op of ops)if(op.action==='chapter'&&op.project===p.id){if(op.marked){if(!p.done.includes(op.chapter))p.done.push(op.chapter)}else p.done=p.done.filter(n=>n!==op.chapter)}
+    const link=p.book,xpHere=projectXP(p);
+    if(!books.has(link.id))add({id:link.id,title:link.title,author:link.author||'',edition:link.edition||'',categories:Array.isArray(link.categories)?link.categories:[],chapters:p.chapters,totalXP:sum(p.chapterXP||[]),scored:true,inCatalog:false,status:'unexplored',projectID:null,done:0,earnedXP:0,next:null});
+    const b=books.get(link.id),count=p.chapters,doneCount=new Set(p.done.filter(n=>n>=1&&n<=count)).size;
+    const cand=count>0&&doneCount===count?'cleared':'in-progress';
+    if(b.projectID===null||rank(cand)>rank(b.status)||(cand===b.status&&doneCount>b.done)){b.status=cand;b.projectID=p.id;b.done=doneCount;b.next=cand==='cleared'?null:nextStage(p)}
+    b.earnedXP+=xpHere;xp+=xpHere;
+    const cat=(Array.isArray(link.categories)&&link.categories.length)?link.categories[0]:c.books.find(x=>x.id===link.id)?.categories[0];
+    if(cat&&c.categories.some(k=>k.key===cat))pending.set(cat,(pending.get(cat)||0)+xpHere);else unplacedXP+=xpHere;
+  }
+  const roads=usableRoads(c).map(r=>({...r,ahead:false}));
+  for(const r of roads){const f=books.get(r.from),t=books.get(r.to);r.ahead=f.status==='cleared'&&t.status==='unexplored'&&t.scored}
+  // Regions.
+  const regions=[],placed=new Set();
+  for(const area of ATLAS_AREAS)for(const key of area.fields){const k=c.categories.find(x=>x.key===key);if(k){regions.push({key,en:k.en,ko:k.ko,area:area.key,era:eraOf(c,key),origin:k.origin||''});placed.add(key)}}
+  for(const k of c.categories)if(!placed.has(k.key))regions.push({key:k.key,en:k.en,ko:k.ko,area:'other',era:eraOf(c,k.key),origin:k.origin||''});
+  const kindRank={prereq:0,next:1,bridge:2};
+  for(const r of regions){
+    Object.assign(r,{members:[],settled:[],inProgress:0,cleared:0,unexplored:0,scored:0,xp:pending.get(r.key)||0,progress:0,suggestions:[],suggestedByRoad:false});
+    let chapters=0,finished=0;
+    for(const id of order){const b=books.get(id);if(!b.categories.includes(r.key))continue;r.members.push(id);if(b.categories[0]===r.key)r.settled.push(id);
+      if(b.status==='cleared')r.cleared++;else if(b.status==='in-progress')r.inProgress++;else r.unexplored++;
+      if(b.scored){r.scored++;chapters+=b.chapters;finished+=Math.min(b.done,b.chapters)}}
+    r.progress=chapters>0?finished/chapters:0;
+    const open=r.members.filter(id=>books.get(id).status==='unexplored'&&books.get(id).scored);
+    const by=new Map();
+    for(const road of roads)if(road.ahead&&open.includes(road.to))by.set(road.to,Math.min(by.has(road.to)?by.get(road.to):9,kindRank[road.kind]??9));
+    if(by.size){r.suggestedByRoad=true;r.suggestions=[...by.keys()].sort((a,b)=>cmp([by.get(a),books.get(a).totalXP,a],[by.get(b),books.get(b).totalXP,b])).slice(0,3)}
+    else{const blocked=id=>roads.some(x=>x.kind==='prereq'&&x.to===id&&books.get(x.from).status!=='cleared')?1:0;
+      r.suggestions=open.slice().sort((a,b)=>cmp([blocked(a),books.get(a).totalXP,a],[blocked(b),books.get(b).totalXP,b])).slice(0,3)}
+  }
+  // Layout.
+  const cols=new Map(),size=new Map();
+  for(const r of regions){
+    const here=new Set(r.settled),inner=roads.filter(x=>x.kind!=='bridge'&&here.has(x.from)&&here.has(x.to)),n=r.settled.length,depth=new Map(r.settled.map(id=>[id,0]));
+    for(let i=0;i<n;i++){let changed=false;for(const x of inner){const d=Math.min(depth.get(x.from)+1,n);if(depth.get(x.to)<d){depth.set(x.to,d);changed=true}}if(!changed)break}
+    const list=[];
+    for(const d of [...new Set(depth.values())].sort((a,b)=>a-b)){
+      const layer=r.settled.filter(id=>depth.get(id)===d).sort((a,b)=>cmp([books.get(a).totalXP,a],[books.get(b).totalXP,b]));
+      for(let i=0;i<layer.length;i+=AL.maxRows)list.push(layer.slice(i,i+AL.maxRows));
+    }
+    cols.set(r.key,list);const rows=Math.max(0,...list.map(x=>x.length));
+    size.set(r.key,{w:AL.pad*2+Math.max(1,list.length)*AL.cellW,h:AL.header+AL.pad+Math.max(1,rows)*AL.cellH});
+  }
+  const areaList=ATLAS_AREAS.concat(regions.some(r=>r.area==='other')?[ATLAS_OTHER]:[]),inside=new Map();
+  for(const area of areaList){
+    const keys=regions.filter(r=>r.area===area.key).map(r=>r.key);if(!keys.length)continue;
+    const n=Math.min(3,keys.length),colW=Array(n).fill(0),rowH=Array(Math.ceil(keys.length/n)).fill(0);
+    keys.forEach((k,i)=>{colW[i%n]=Math.max(colW[i%n],size.get(k).w);rowH[Math.floor(i/n)]=Math.max(rowH[Math.floor(i/n)],size.get(k).h)});
+    const place=new Map();
+    keys.forEach((k,i)=>place.set(k,{x:AL.areaPad+sum(colW.slice(0,i%n))+(i%n)*AL.gap,y:AL.areaHeader+sum(rowH.slice(0,Math.floor(i/n)))+Math.floor(i/n)*AL.gap,w:colW[i%n],h:rowH[Math.floor(i/n)]}));
+    inside.set(area.key,{w:AL.areaPad*2+sum(colW)+(n-1)*AL.gap,h:AL.areaHeader+AL.areaPad+sum(rowH)+(rowH.length-1)*AL.gap,place});
+  }
+  const used=areaList.filter(a=>inside.has(a.key)),ncol=Math.max(0,...used.map(a=>a.col))+1,nrow=Math.max(0,...used.map(a=>a.row))+1;
+  const colW=Array(ncol).fill(0),rowH=Array(nrow).fill(0);
+  for(const a of used){colW[a.col]=Math.max(colW[a.col],inside.get(a.key).w);rowH[a.row]=Math.max(rowH[a.row],inside.get(a.key).h)}
+  const areaFrames=[];
+  for(const a of used){
+    const x=AL.margin+sum(colW.slice(0,a.col))+a.col*AL.areaGap,y=AL.top+sum(rowH.slice(0,a.row))+a.row*AL.areaGap,box=inside.get(a.key);
+    areaFrames.push({area:a,frame:{x,y,w:box.w,h:box.h}});
+    for(const r of regions.filter(r=>r.area===a.key)){
+      const f={...box.place.get(r.key)};f.x+=x;f.y+=y;r.frame=f;
+      cols.get(r.key).forEach((column,ci)=>column.forEach((id,row)=>{const b=books.get(id);b.x=f.x+AL.pad+ci*AL.cellW+AL.cellW/2+(row%2===0?-8:8);b.y=f.y+AL.header+row*AL.cellH+AL.cellH/2}));
+    }
+  }
+  const settled=new Set(regions.flatMap(r=>r.settled));
+  for(const b of books.values())b.tier=tierOf(b);
+  return {books,order,regions,areaFrames,roads,drawnRoads:roads.filter(r=>settled.has(r.from)&&settled.has(r.to)),xp,unplacedXP,
+    width:AL.margin*2+sum(colW)+Math.max(0,ncol-1)*AL.areaGap,height:AL.top+AL.margin+sum(rowH)+Math.max(0,nrow-1)*AL.areaGap};
+}
+// ---- Drawing (SVG) ----
+const ERA_TINT={'ancient':'#C2693B','early-modern':'#9A7A3A','c19':'#5B6E80','belle-epoque':'#6F9460','mid-c20':'#B6503A'};
+const ERA_LABEL={'ancient':'font-family:Georgia,"Noto Serif",serif;font-weight:600;letter-spacing:.08em;text-transform:uppercase',
+ 'early-modern':'font-family:Georgia,"Noto Serif",serif;font-style:italic','c19':'font-family:Georgia,"Noto Serif",serif;font-weight:700;font-variant:small-caps',
+ 'belle-epoque':'font-family:Georgia,"Noto Serif",serif;font-style:italic;font-weight:300','mid-c20':'font-family:system-ui,"Roboto",sans-serif;font-weight:700;letter-spacing:.02em'};
+const DEFAULT_LABEL='font-family:Georgia,"Noto Serif",serif;font-weight:600;font-variant:small-caps';
+const ERA_WIDTH={'c19':0.7,'mid-c20':2.2,'belle-epoque':1.3};
+function mapPalette(){const dark=typeof matchMedia==='function'&&matchMedia('(prefers-color-scheme: dark)').matches;
+  return dark?{paper:'#2B241B',deep:'#1F1A13',ink:'#EADBBC',faint:'#B9A886',sea:'#1C2826',ahead:'#F0B44C',banner:'#E0674F',marker:'#F0B44C',dark}
+             :{paper:'#F1E4C5',deep:'#DCC69A',ink:'#3B2A17',faint:'#6E5838',sea:'#C8D3C6',ahead:'#B5361F',banner:'#A8321F',marker:'#B07A12',dark}}
+function eraBorder(era,x,y,w,h){
+  const R=(a,b,c,d)=>`M${a} ${b}h${c}v${d}h${-c}Z`,X=x+w,Y=y+h;let d='';
+  switch(era){
+  case 'ancient':d=R(x+3,y+3,w-6,h-6);for(const yy of [y+7,Y-19])for(let xx=x+10;xx+14<=X-10;xx+=14)d+=`M${xx} ${yy+12}V${yy}H${xx+10}V${yy+8}H${xx+4}V${yy+4}`;break;
+  case 'early-modern':d=R(x+2,y+2,w-4,h-4)+R(x+6,y+6,w-12,h-12);for(let xx=x+8;xx<X-8;xx+=6)d+=`M${xx} ${y+6}L${xx+4} ${y+2}M${xx} ${Y-2}L${xx+4} ${Y-6}`;
+    for(const [cx,cy,sx,sy] of [[x,y,1,1],[X,y,-1,1],[x,Y,1,-1],[X,Y,-1,-1]])d+=`M${cx+sx*6} ${cy+sy*22}C${cx+sx*6} ${cy+sy*8} ${cx+sx*14} ${cy+sy*16} ${cx+sx*22} ${cy+sy*6}M${cx+sx*12+3} ${cy+sy*12}a3 3 0 1 0 -6 0a3 3 0 1 0 6 0`;break;
+  case 'c19':d=R(x+2,y+2,w-4,h-4)+R(x+4.5,y+4.5,w-9,h-9);for(let xx=x+10;xx+12<=X-10;xx+=12)d+=`M${xx} ${y+16}Q${xx} ${y+9} ${xx+6} ${y+7}Q${xx+12} ${y+9} ${xx+12} ${y+16}`;break;
+  case 'belle-epoque':{const r=22,a=x+3,b=y+3,c=X-3,e=Y-3;d=`M${a+r} ${b}H${c-r}Q${c} ${b} ${c} ${b+r}V${e-r}Q${c} ${e} ${c-r} ${e}H${a+r}Q${a} ${e} ${a} ${e-r}V${b+r}Q${a} ${b} ${a+r} ${b}Z`;
+    d+=`M${x+8} ${Y-30}C${x+6} ${Y-2} ${x+40} ${Y-22} ${x+60} ${Y-8}M${X-8} ${y+30}C${X-6} ${y+2} ${X-40} ${y+22} ${X-60} ${y+8}`;
+    for(const [cx,cy] of [[x+34,Y-13],[X-34,y+13]])d+=`M${cx-6} ${cy}Q${cx} ${cy-7} ${cx+6} ${cy}Q${cx} ${cy+7} ${cx-6} ${cy}`;break}
+  case 'mid-c20':d=R(x+2,y+2,w-4,h-4)+`M${x+18} ${y+13}a5 5 0 1 0 -10 0a5 5 0 1 0 10 0`+R(X-18,y+8,10,10)+`M${x+8} ${Y-8}H${x+18}L${x+13} ${Y-17}Z`;break;
+  default:d=R(x+2,y+2,w-4,h-4)+R(x+5,y+5,w-10,h-10)}
+  return d;
+}
+function settlementPath(era,ruin,s){
+  const w=s,h=s,x=-s/2,y=-s;
+  if(ruin)return `M${x+w*.1} ${y+h}V${y+h*.45}L${x+w*.3} ${y+h*.6}M${x+w*.55} ${y+h}V${y+h*.3}L${x+w*.75} ${y+h*.5}M${x} ${y+h}H${x+w}`;
+  switch(era){
+  case 'ancient':{let d=`M${x} ${y+h*.35}L${x+w/2} ${y}L${x+w} ${y+h*.35}Z`;for(let i=0;i<4;i++){const cx=x+w*(.15+.233*i);d+=`M${cx-w*.05} ${y+h*.4}h${w*.1}v${h*.5}h${-w*.1}Z`}return d+`M${x} ${y+h*.9}h${w}v${h*.1}h${-w}Z`}
+  case 'early-modern':return `M${x+w*.15} ${y+h*.5}h${w*.7}v${h*.5}h${-w*.7}ZM${x+w*.15} ${y+h*.5}A${w*.35} ${w*.35} 0 0 1 ${x+w*.85} ${y+h*.5}ZM${x+w*.5} ${y+h*.3}L${x+w*.85} ${y+h*.05}`;
+  case 'c19':return `M${x+w*.1} ${y+h*.45}h${w*.8}v${h*.55}h${-w*.8}ZM${x+w*.38} ${y+h*.45}V${y+h*.15}L${x+w*.5} ${y}L${x+w*.62} ${y+h*.15}V${y+h*.45}M${x+w*.42} ${y+h}Q${x+w*.5} ${y+h*.55} ${x+w*.58} ${y+h}`;
+  case 'belle-epoque':return `M${x+w*.05} ${y+h*.5}h${w*.9}v${h*.5}h${-w*.9}ZM${x+w*.05} ${y+h*.5}Q${x+w*.5} ${y-h*.15} ${x+w*.95} ${y+h*.5}M${x+w*.6} ${y+h*.72}a${w*.1} ${w*.1} 0 1 0 ${-w*.2} 0a${w*.1} ${w*.1} 0 1 0 ${w*.2} 0`;
+  case 'mid-c20':{let d=`M${x} ${y+h*.25}h${w}v${h*.75}h${-w}Z`;for(let i=0;i<3;i++)for(let j=0;j<2;j++)d+=`M${x+w*(.12+.3*i)} ${y+h*(.38+.3*j)}h${w*.16}v${h*.16}h${-w*.16}Z`;return d}
+  default:{let d=`M${x+w*.15} ${y+h}V${y+h*.2}`;for(let i=0;i<3;i++){const bx=x+w*(.15+.233*i);d+=`H${bx+w*.117}V${y+h*.32}H${bx+w*.233}V${y+h*.2}`}return d+`L${x+w*.85} ${y+h}Z`}}
+}
+const NS='http://www.w3.org/2000/svg';
+function sv(tag,attrs,parent,text){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(text!=null)e.textContent=text;if(parent)parent.append(e);return e}
+function wrapTitle(t,max=22){const words=String(t).split(/\s+/),lines=[''];for(const w of words){const cur=lines[lines.length-1];if(!cur)lines[lines.length-1]=w;else if((cur+' '+w).length<=max)lines[lines.length-1]=cur+' '+w;else lines.push(w)}
+  if(lines.length>2){lines.length=2;lines[1]=lines[1].slice(0,max-1)+'…'}return lines.map(l=>l.length>max+4?l.slice(0,max+3)+'…':l)}
+function drawAtlas(map,pal,selected,onRegion,onBook){
+  const W=map.width,H=map.height,svg=sv('svg',{viewBox:`0 0 ${W} ${H}`,width:W,height:H,role:'img','aria-label':'Math Atlas map'});
+  const defs=sv('defs',{},svg),g=sv('radialGradient',{id:'paperGrad',cx:'50%',cy:'50%',r:'75%'},defs);
+  sv('stop',{offset:'0%','stop-color':pal.paper},g);sv('stop',{offset:'100%','stop-color':pal.deep},g);
+  const f=sv('filter',{id:'grain',x:0,y:0,width:'100%',height:'100%'},defs);
+  sv('feTurbulence',{type:'fractalNoise',baseFrequency:'0.9',numOctaves:'2',seed:'7',result:'n'},f);
+  sv('feColorMatrix',{type:'matrix',values:pal.dark?'0 0 0 0 1  0 0 0 0 .9  0 0 0 0 .75  0 0 0 .10 0':'0 0 0 0 .35  0 0 0 0 .25  0 0 0 0 .12  0 0 0 .16 0'},f);
+  sv('rect',{width:W,height:H,fill:pal.sea},svg);
+  let waves='';for(let y=18;y<H;y+=18)for(let x=12+(y%36===0?0:18);x<W;x+=46)waves+=`M${x} ${y}Q${x+8} ${y-5} ${x+16} ${y}`;
+  sv('path',{d:waves,fill:'none',stroke:pal.faint,'stroke-opacity':.35,'stroke-width':.8},svg);
+  sv('rect',{x:26,y:26,width:W-52,height:H-52,rx:10,fill:'url(#paperGrad)'},svg);
+  sv('rect',{x:26,y:26,width:W-52,height:H-52,rx:10,filter:'url(#grain)',fill:'#000'},svg);
+  sv('rect',{x:26,y:26,width:W-52,height:H-52,rx:10,fill:'none',stroke:pal.ink,'stroke-opacity':.7,'stroke-width':2},svg);
+  sv('rect',{x:33,y:33,width:W-66,height:H-66,rx:6,fill:'none',stroke:pal.ink,'stroke-opacity':.5,'stroke-width':.8},svg);
+  // Cartouche and compass.
+  const cx=66,cy=50,cw=380,ch=70;
+  sv('rect',{x:cx,y:cy,width:cw,height:ch,rx:14,fill:pal.paper,stroke:pal.ink,'stroke-width':1.6},svg);
+  sv('rect',{x:cx+5,y:cy+5,width:cw-10,height:ch-10,rx:10,fill:'none',stroke:pal.ink,'stroke-opacity':.5,'stroke-width':.7},svg);
+  sv('path',{d:`M${cx} ${cy+ch/2}C${cx-22} ${cy+ch/2} ${cx-4} ${cy+ch+10} ${cx-18} ${cy+ch}M${cx+cw} ${cy+ch/2}C${cx+cw+22} ${cy+ch/2} ${cx+cw+4} ${cy-10} ${cx+cw+18} ${cy}`,fill:'none',stroke:pal.ink,'stroke-width':1.6},svg);
+  sv('text',{x:cx+cw/2,y:cy+40,'text-anchor':'middle',fill:pal.ink,style:'font:600 34px Georgia,"Noto Serif",serif;font-variant:small-caps'},svg,'Math Atlas');
+  sv('text',{x:cx+cw/2,y:cy+61,'text-anchor':'middle',fill:pal.faint,style:'font:12px Georgia,"Noto Serif",serif'},svg,'수학 전공서 지도');
+  const kx=W-106,ky=88,ks=44;let star='';
+  for(let i=0;i<8;i++){const a=i*Math.PI/4-Math.PI/2,len=i%2===0?ks:ks*.55,s=a+Math.PI/8,b=a-Math.PI/8;
+    star+=`M${kx} ${ky}L${kx+Math.cos(b)*ks*.18} ${ky+Math.sin(b)*ks*.18}L${kx+Math.cos(a)*len} ${ky+Math.sin(a)*len}L${kx+Math.cos(s)*ks*.18} ${ky+Math.sin(s)*ks*.18}Z`}
+  sv('circle',{cx:kx,cy:ky,r:ks*.7,fill:'none',stroke:pal.ink,'stroke-opacity':.6,'stroke-width':.8},svg);
+  sv('path',{d:star,fill:pal.deep,stroke:pal.ink,'stroke-width':1},svg);
+  sv('text',{x:kx,y:ky-ks-4,'text-anchor':'middle',fill:pal.ink,style:'font:700 13px Georgia,serif'},svg,'N');
+  for(const {area,frame} of map.areaFrames)sv('text',{x:frame.x+18,y:frame.y+27,fill:pal.ink,'fill-opacity':.85,style:'font:600 20px Georgia,"Noto Serif",serif;font-variant:small-caps'},svg,area.en+'  ·  '+area.ko);
+  // Regions.
+  for(const r of map.regions){
+    const era=r.era?.key,F=r.frame,grp=sv('g',{class:'region','data-key':r.key,'data-era':era||''},svg);
+    const shape=era==='belle-epoque'?sv('rect',{x:F.x+3,y:F.y+3,width:F.w-6,height:F.h-6,rx:22},grp):sv('rect',{x:F.x,y:F.y,width:F.w,height:F.h},grp);
+    shape.setAttribute('fill',ERA_TINT[era]||'#8C7A5A');shape.setAttribute('fill-opacity',.10+.22*r.progress);
+    const sel=selected.region===r.key;
+    sv('path',{d:eraBorder(era,F.x,F.y,F.w,F.h),fill:'none',stroke:sel?pal.ahead:pal.ink,'stroke-opacity':.75,'stroke-width':(ERA_WIDTH[era]||1.1)*(sel?1.8:1)},grp);
+    sv('text',{x:F.x+14,y:F.y+25,fill:pal.ink,style:(ERA_LABEL[era]||DEFAULT_LABEL)+';font-size:15px'},grp,r.en);
+    sv('text',{x:F.x+14,y:F.y+40,fill:pal.faint,style:'font:10px Georgia,"Noto Serif",serif'},grp,`${r.ko} · ${r.members.length} books · ${r.cleared} cleared · ${r.xp} XP`);
+    sv('rect',{x:F.x+F.w-70,y:F.y+14,width:54,height:5,fill:'none',stroke:pal.ink,'stroke-opacity':.6,'stroke-width':.7},grp);
+    sv('rect',{x:F.x+F.w-70,y:F.y+14,width:54*r.progress,height:5,fill:pal.ink,'fill-opacity':.7},grp);
+    grp.addEventListener('click',()=>onRegion(r.key));
+  }
+  // Roads.
+  for(const road of map.drawnRoads){
+    const a=map.books.get(road.from),b=map.books.get(road.to),p0=[a.x,a.y+6],p1=[b.x,b.y+6],dx=p1[0]-p0[0],dy=p1[1]-p0[1],bend=road.kind==='bridge'?.25:.12;
+    const d=`M${p0[0]} ${p0[1]}Q${(p0[0]+p1[0])/2-dy*bend} ${(p0[1]+p1[1])/2+dx*bend} ${p1[0]} ${p1[1]}`;
+    if(road.ahead){sv('path',{d,fill:'none',stroke:pal.ahead,'stroke-opacity':.25,'stroke-width':7,class:'road ahead-glow'},svg);
+      sv('path',{d,fill:'none',stroke:pal.ahead,'stroke-width':2.4,'stroke-linecap':'round','stroke-dasharray':'8 4',class:'road ahead'},svg)}
+    else sv('path',{d,fill:'none',stroke:pal.ink,'stroke-opacity':road.kind==='bridge'?.45:.6,'stroke-width':road.kind==='prereq'?1.4:1,'stroke-linecap':'round','stroke-dasharray':road.kind==='prereq'?'7 4':road.kind==='next'?'4 4':'1.5 4',class:'road '+road.kind},svg);
+  }
+  // Settlements.
+  for(const r of map.regions)for(const id of r.settled){
+    const b=map.books.get(id),era=r.era?.key,s=[20,22,26,31,36][b.tier];
+    const g2=sv('g',{class:'settlement '+b.status,'data-id':id,transform:`translate(${b.x} ${b.y+8})`,opacity:b.status==='unexplored'?(b.scored?.55:.4):1,tabindex:0,role:'button','aria-label':b.title},svg);
+    if(selected.book===id)sv('rect',{x:-72,y:-s-8,width:144,height:s+40,rx:6,fill:pal.ahead,'fill-opacity':.18},g2);
+    const icon=settlementPath(era,!b.scored,s);
+    sv('path',{d:icon,fill:pal.paper,stroke:'none'},g2);sv('path',{d:icon,fill:'none',stroke:pal.ink,'stroke-width':1.2},g2);
+    if(b.status==='cleared'){sv('line',{x1:s/2-2,y1:-s,x2:s/2-2,y2:-s-20,stroke:pal.ink,'stroke-width':1.2},g2);
+      sv('path',{d:`M${s/2-1} ${-s-20}L${s/2+12} ${-s-17}L${s/2+4} ${-s-14}L${s/2+12} ${-s-11}L${s/2-1} ${-s-10}Z`,fill:pal.banner,class:'banner'},g2)}
+    if(b.status==='in-progress'){sv('circle',{cx:-s/2-6,cy:-s+2,r:6,fill:'none',stroke:pal.marker,'stroke-width':2.4,class:'marker'},g2);sv('circle',{cx:-s/2-6,cy:-s+2,r:2,fill:pal.marker},g2)}
+    wrapTitle(b.title).forEach((line,i)=>sv('text',{x:0,y:13+i*12,'text-anchor':'middle',fill:pal.ink,style:`font:${b.status==='unexplored'?400:600} 10px Georgia,"Noto Serif",serif`},g2,line));
+    g2.addEventListener('click',e=>{e.stopPropagation();onBook(id)});
+  }
+  return svg;
+}
+let atlasZoom=0.4,atlasSel={region:null,book:null},atlasCache=null;
+function renderAtlas(){
+  const s=state.snapshot,c=catalog();
+  if(!c.books.length){$('atlasMap').textContent='Textbook catalog unavailable in this page.';return}
+  const map=atlasSummary(s,c,state.ops);atlasCache=map;
+  const pal=mapPalette(),box=$('atlasMap'),left=box.scrollLeft,top=box.scrollTop;
+  const svg=drawAtlas(map,pal,atlasSel,key=>{atlasSel={region:key,book:null};renderAtlas();$('atlasDetail').scrollIntoView({block:'nearest'})},id=>{atlasSel={region:atlasSel.region,book:id};renderAtlas();$('atlasDetail').scrollIntoView({block:'nearest'})});
+  svg.setAttribute('width',Math.round(map.width*atlasZoom));svg.setAttribute('height',Math.round(map.height*atlasZoom));
+  box.replaceChildren(svg);box.scrollLeft=left;box.scrollTop=top;box.style.background=pal.sea;
+  const cleared=[...map.books.values()].filter(b=>b.status==='cleared').length,going=[...map.books.values()].filter(b=>b.status==='in-progress').length;
+  $('atlasStats').textContent=(s?'Level '+s.level+' · '+s.xp+' XP · ':'')+cleared+' cleared · '+going+' in progress'+(s?'':' · Open a Mac snapshot in Sync to see your progress.');
+  $('regions').replaceChildren(...map.regions.map(r=>{
+    const b=element('button');b.type='button';b.className='region-tile';b.dataset.era=r.era?.key||'';
+    const name=element('strong',r.en);name.className='era-label';b.append(name,element('small',r.ko+(r.era?' · '+r.era.en:'')),
+      element('small',r.members.length+' books · '+r.inProgress+' in progress · '+r.cleared+' cleared · '+r.xp+' XP'));
+    const p=element('progress');p.max=1;p.value=r.progress;b.append(p);
+    b.onclick=()=>{atlasSel={region:r.key,book:null};renderAtlas();$('atlasDetail').scrollIntoView({block:'nearest'})};return b}));
+  renderAtlasDetail(map,c);
+}
+function bookLine(b,detail,actions){
+  const row=element('div');row.className='item';const copy=element('div');copy.append(element('h3',b.title),element('small',detail));row.append(copy);
+  const open=element('button','Details');open.onclick=()=>{atlasSel={region:atlasSel.region,book:b.id};renderAtlas()};row.append(open);
+  if(actions)row.append(actions);return row;
+}
+function startButton(id){
+  const b=catalog().books.find(x=>x.id===id);if(!b||!b.stages.length)return null;
+  const btn=element('button','Start');btn.className='primary';
+  btn.onclick=()=>{picked=b;tab('goals');renderLink(true);$('linkBook').scrollIntoView({block:'start'})};return btn;
+}
+function renderAtlasDetail(map,c){
+  const box=$('atlasDetail');box.dataset.era='';box.hidden=!atlasSel.region&&!atlasSel.book;if(box.hidden){box.replaceChildren();return}
+  const close=element('button','Close');close.onclick=()=>{atlasSel={region:null,book:null};renderAtlas()};
+  const parts=[close];
+  if(atlasSel.book&&map.books.has(atlasSel.book)){
+    const b=map.books.get(atlasSel.book),cb=c.books.find(x=>x.id===b.id);
+    if(atlasSel.region){const back=element('button','Back to region');back.onclick=()=>{atlasSel={region:atlasSel.region,book:null};renderAtlas()};parts.push(back)}
+    parts.push(element('h2',b.title),element('small',[b.author,b.edition].filter(Boolean).join(' · ')),
+      element('small',b.categories.map(k=>{const x=c.categories.find(y=>y.key===k);return x?x.en+' ('+x.ko+')':k}).join(', ')),
+      element('p',b.status==='cleared'?'Cleared · '+b.earnedXP+' XP earned':b.status==='in-progress'?'In progress · '+b.done+'/'+b.chapters+' chapters'+(b.next?' · next '+b.next.name+(b.next.xp?' (+'+b.next.xp+' XP)':''):''):b.scored?'Unexplored · '+b.chapters+' chapters · '+b.totalXP+' XP':'Not yet scored'));
+    if(b.status==='unexplored'){const st=startButton(b.id);if(st)parts.push(st)}
+    const roads=map.roads.filter(r=>r.from===b.id||r.to===b.id);
+    if(roads.length){parts.push(element('h3','Roads'));for(const r of roads){const o=map.books.get(r.from===b.id?r.to:r.from);const line=element('small',(r.from===b.id?'→ ':'← ')+o.title+' · '+r.kind+(r.ahead?' · road ahead':'')+(r.why?' — '+r.why:''));if(r.ahead)line.className='ahead-text';parts.push(line)}}
+    if(cb&&cb.stages.length){parts.push(element('h3','Stages'));const ol=element('div');ol.className='stages';cb.stages.forEach((st,i)=>ol.append(element('small',stageName(st,i+1)+' · '+st[2]+' XP')));parts.push(ol)}
+  }else{
+    const r=map.regions.find(x=>x.key===atlasSel.region);if(!r){box.hidden=true;return}
+    const title=element('h2',r.en);title.className='era-label';box.dataset.era=r.era?.key||'';parts.push(title,element('small',r.ko));
+    if(r.era){const era=element('div');era.className='era-note';era.append(element('strong',r.era.en+' · '+r.era.ko+(r.era.years?' · '+r.era.years:'')));
+      if(r.origin)era.append(element('small',r.origin));if(r.era.style)era.append(element('small',r.era.style));parts.push(era)}
+    else if(r.origin)parts.push(element('small',r.origin));
+    const p=element('progress');p.max=1;p.value=r.progress;
+    parts.push(element('p',r.members.length+' books ('+r.scored+' scored) · '+r.inProgress+' in progress · '+r.cleared+' cleared · '+r.xp+' XP earned here'),p);
+    const list=r.members.map(id=>map.books.get(id));
+    const cleared=list.filter(b=>b.status==='cleared'),going=list.filter(b=>b.status==='in-progress'),open=list.filter(b=>b.status==='unexplored');
+    if(cleared.length){parts.push(element('h3','Cleared'));for(const b of cleared)parts.push(bookLine(b,b.chapters+' chapters · '+b.earnedXP+' XP earned'))}
+    if(going.length){parts.push(element('h3','In progress'));for(const b of going)parts.push(bookLine(b,b.next?'Next: '+b.next.name+(b.next.xp?' · +'+b.next.xp+' XP':''):b.done+'/'+b.chapters+' chapters'))}
+    if(r.suggestions.length){parts.push(element('h3','Suggested next'),element('small',r.suggestedByRoad?'Suggestion: roads lead here from books you cleared.':'Suggestion: lighter books whose prerequisites are met come first.'));
+      for(const id of r.suggestions){const b=map.books.get(id);parts.push(bookLine(b,b.chapters+' chapters · '+b.totalXP+' XP',startButton(id)))}}
+    if(open.length){parts.push(element('h3','Unexplored'));for(const b of open)parts.push(bookLine(b,b.scored?b.chapters+' chapters · '+b.totalXP+' XP':'Not yet scored',b.scored?startButton(b.id):null))}
+  }
+  box.replaceChildren(...parts.filter(Boolean));
+}
 function render(){
   const s=state.snapshot;const {items,agenda}=projected(),m=new Map(items.map(i=>[i.id,i]));
   $('level').textContent=s?'Level '+s.level+' · '+s.xp+' XP':'';
@@ -205,7 +479,7 @@ function render(){
     return box;
   }),...state.ops.filter(op=>op.action==='link'&&!op.project).map(op=>{const box=element('div');box.className='item';const content=element('div');box.append(content);
     content.append(element('h3',op.title),element('small','New study project awaiting Mac · chapters '+op.from+'–'+op.through));return box}));
-  renderLibrary();
+  renderLibrary();renderAtlas();
   $('goalList').replaceChildren(...(s?.goals||[]).concat(state.ops.filter(o=>o.action==='goal').map(o=>({title:o.title,current:0,target:o.hours,metric:'Focus time'}))).map(g=>{const d=element('div'),p=element('progress'),unit=g.metric==='Focus time'?' h':'';
     p.max=g.target||1;p.value=g.current;d.append(element('h3',g.title),p,element('small',Number(g.current.toFixed(2))+' / '+g.target+unit));return d}));
   if(!$('goalList').children.length)$('goalList').textContent='No goals in the latest snapshot.';
@@ -227,6 +501,9 @@ $('newGoal').onsubmit=e=>{e.preventDefault();run(async()=>{const title=$('goalTi
 if(!title||!Number.isFinite(hours)||hours<0.01||hours>100000)throw Error('Enter a title and target hours.');
 await change(s=>enqueue(s,{action:'goal',title,hours,project:$('goalProject').value||null,time:Math.floor(Date.now()/1000)}));
 $('goalTitle').value='';$('hours').value='';notice('Focus goal saved.');exchange()})};
+$('zoomIn').onclick=()=>{atlasZoom=Math.min(1.6,atlasZoom*1.25);renderAtlas()};$('zoomOut').onclick=()=>{atlasZoom=Math.max(0.12,atlasZoom/1.25);renderAtlas()};
+$('zoomFit').onclick=()=>{const box=$('atlasMap');atlasZoom=Math.max(0.12,(box.clientWidth-2)/(atlasCache?.width||1000));renderAtlas()};
+if(typeof matchMedia==='function')matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>render());
 $('bookQuery').oninput=renderLibrary;$('bookField').onchange=renderLibrary;
 $('linkFrom').onchange=()=>renderLink(false);$('linkThrough').onchange=()=>renderLink(false);
 $('linkCancel').onclick=()=>{picked=null;renderLink(false)};
@@ -270,7 +547,7 @@ $('portable').onclick=()=>run(async()=>{const s=await load();if(!s.snapshot)thro
 saveFile('MathAtlas-Session.json',{kind:'mobile-session',format:1,snapshot:s.snapshot,ops:s.ops,clock:s.clock})});
 $('syncNow').onclick=exchange;setInterval(()=>{if(!document.hidden&&view==='focus'&&state.clock?.since)tick()},1000);
 (async()=>{try{try{db=await openDB();state=await load()}catch(e){db=null;$('storageNote').hidden=false;
-$('storageNote').textContent='Browser storage is unavailable. Before closing this page, use Sync → Save mobile session; reopen that file to resume.'}render();tab(state.snapshot?'agenda':'sync');await exchange();
+$('storageNote').textContent='Browser storage is unavailable. Before closing this page, use Sync → Save mobile session; reopen that file to resume.'}render();tab(state.snapshot?'atlas':'sync');await exchange();
 setInterval(()=>{if(!document.hidden)exchange()},60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)run(async()=>{state=await load();render();exchange()})})}
 catch(e){notice('Local storage is unavailable. Open in Chrome with storage enabled. '+e.message)}})();
 </script></body></html>

@@ -47,6 +47,38 @@ check(ev("linkOp.stages===sample.stages.length && linkOp.from===2 && linkOp.fini
 assert.throws(()=>ev("linkOperation(catalog().books.find(b=>b.id===sample.id),'',3,2,true)"));assert.throws(()=>ev("linkOperation({stages:[]},'',1,1,false)"));console.log('PASS  Invalid textbook ranges and unscored books rejected');
 check(ev("const linked=s.projects.find(p=>p.book);const plain=s.projects.find(p=>Array.isArray(p.done)&&!p.book);const li=chapterInfo(linked),pi=chapterInfo(plain);li.titled&&li.name(1)===(linked.chapterLabels[0]+'. '+linked.chapterTitles[0])&&li.xp(1)===linked.chapterXP[0]&&!pi.titled&&pi.xp(1)===25&&pi.name(3)==='Chapter 3'"),'Linked chapters show catalog titles and XP; others 25 XP');
 check(ev("validSnapshot({...s,projects:s.projects.map(({book,chapterTitles,chapterXP,chapterLabels,...rest})=>rest)})"),'Snapshots from Mac 1.1 without textbook fields still load');
+// Atlas: the phone computes the same map as Swift (AtlasSummary) from the snapshot and catalog.
+if(process.env.PLANNER_ATLAS_FIXTURE){
+  ctx.swift=JSON.parse(fs.readFileSync(process.env.PLANNER_ATLAS_FIXTURE,'utf8'));
+  ev("var js=atlasSummary(s,catalog())");
+  const close=(a,b)=>Math.abs(a-b)<1e-6,plain=v=>JSON.parse(JSON.stringify(v??null));
+  const sw=ctx.swift,js=ctx.js;
+  assert(close(sw.width,js.width)&&close(sw.height,js.height)&&sw.xp===js.xp&&sw.unplacedXP===js.unplacedXP,'map size and XP');
+  assert.deepEqual(plain(js.roads.filter(r=>r.ahead).map(r=>r.from+'>'+r.to)),sw.ahead);
+  for(const r of sw.regions){const j=js.regions.find(x=>x.key===r.key);
+    for(const k of ['members','settled','suggestions'])assert.deepEqual(plain(j[k]),r[k],r.key+' '+k);
+    for(const k of ['inProgress','cleared','unexplored','scored','xp','suggestedByRoad'])assert.equal(j[k],r[k],r.key+' '+k);
+    assert(Math.abs(j.progress-r.progress)<1e-4&&(j.era?.key||'')===r.era&&[j.frame.x,j.frame.y,j.frame.w,j.frame.h].every((v,i)=>close(v,r.frame[i])),r.key+' frame/era/progress')}
+  for(const [id,b] of Object.entries(sw.books)){const j=js.books.get(id);
+    assert(j,id);if(j.x!==undefined||b[0]!==0)assert(close(j.x??0,b[0])&&close(j.y??0,b[1]),id+' position');
+    assert.deepEqual(plain([j.status,j.tier,j.done,j.next?.name??'',j.next?.xp??-1]),b.slice(2),id+' status')}
+  console.log('PASS  Phone atlas matches Swift: '+sw.regions.length+' regions, '+Object.keys(sw.books).length+' books, layout and suggestions');
+}
+ev(`var toy={version:2,eras:[{key:'ancient',en:'Ancient Greece',ko:'고대 그리스',years:'BC',style:'메안더'}],
+ categories:[{key:'elem-nt',en:'Elementary Number Theory',ko:'초등 정수론',era:'ancient',origin:'유클리드'},{key:'alg-nt',en:'Algebraic Number Theory',ko:'대수적 정수론',era:'nowhere'},{key:'odd',en:'Odd Field',ko:'기타'}],
+ books:[{id:'e1',title:'Euclid',author:'E',edition:'',categories:['elem-nt'],stages:[['1','Primes',20],['2','Congruences',30]]},
+  {id:'e2',title:'Heavy Numbers',author:'H',edition:'',categories:['elem-nt','alg-nt'],stages:[['1','Ideals',400],['2','Class groups',500]]},
+  {id:'e3',title:'Light Numbers',author:'L',edition:'',categories:['elem-nt'],stages:[['1','Parity',10]]},
+  {id:'ruin',title:'Ruin',author:'R',edition:'',categories:['odd'],stages:[]}],
+ roads:[['e1','e2','prereq','먼저'],['e1','ghost','next',''],['e2','e2','next',''],['e1','e3','teleport','']]};
+var toyEmpty=atlasSummary(null,toy);
+var toySnap={projects:[{id:'P1',kind:'Study',title:'Euclid',chapters:2,baseline:0,target:2,done:[1,2],book:{id:'e1',title:'Euclid',author:'E',categories:['elem-nt']},chapterXP:[20,30],chapterTitles:['Primes','Congruences'],chapterLabels:['1','2']},
+ {id:'P2',kind:'Study',title:'Heavy',chapters:2,baseline:0,target:2,done:[1],book:{id:'e2',title:'Heavy Numbers',author:'H',categories:['elem-nt','alg-nt']},chapterXP:[400,500],chapterTitles:['Ideals','Class groups'],chapterLabels:['1','2']}]};
+var toyMap=atlasSummary(toySnap,toy);`);
+check(ev("usableRoads(toy).length===1 && toyEmpty.regions.find(r=>r.key==='elem-nt').suggestions.join()==='e3,e1,e2' && !toyEmpty.regions[0].suggestedByRoad && toyEmpty.regions.find(r=>r.key==='odd').area==='other'"),'Phone atlas ignores bad roads and falls back to light unblocked books');
+check(ev("toyMap.regions.find(r=>r.key==='elem-nt').xp===50+400 && toyMap.regions.find(r=>r.key==='alg-nt').xp===0 && toyMap.regions.find(r=>r.key==='alg-nt').inProgress===1 && toyMap.books.get('e1').status==='cleared' && toyMap.books.get('e2').next.name==='2. Class groups'"),'Phone atlas: primary-field XP, counts in every field, next stage');
+check(ev("toyEmpty.regions.find(r=>r.key==='elem-nt').era.en==='Ancient Greece' && toyEmpty.regions.find(r=>r.key==='alg-nt').era===null && toyEmpty.regions.find(r=>r.key==='odd').era===null && catalog().categories.every(k=>!k.era||eraOf(catalog(),k.key))"),'Every field era resolves or falls back to the default style');
+check(ev("var toyAhead=atlasSummary({projects:[toySnap.projects[0]]},toy);toyAhead.roads.find(r=>r.ahead).to==='e2' && toyAhead.regions.find(r=>r.key==='elem-nt').suggestedByRoad && toyAhead.regions.find(r=>r.key==='elem-nt').suggestions.join()==='e2'"),'Road ahead from a cleared book becomes the suggestion');
 const setup=JSON.parse(fs.readFileSync(new URL('Mobile/appsscript.json',root),'utf8'));
 check(setup.webapp.access==='MYSELF'&&setup.oauthScopes.length===1&&setup.oauthScopes[0].endsWith('/drive.file'),'Deployment defaults to owner-only per-file Drive access');
 if(process.argv[3]){
@@ -76,7 +108,16 @@ if(process.argv[3]){
     await new Promise(r=>setTimeout(r,200)); await saveChain;
     const after=await load();if(!after.ops.some(o=>o.action==='link'&&o.from===2))throw Error('link not persisted');
     if(!$('projects').textContent.includes('awaiting Mac'))throw Error('pending link not shown');
-    tab('sync');stamp('PASS — browser add, complete, focus, textbook search and link, IndexedDB reload');
+    tab('atlas');renderAtlas();
+    const map=atlasCache,svg=$('atlasMap').querySelector('svg');
+    if(!svg||svg.querySelectorAll('.settlement').length!==map.regions.reduce((n,r)=>n+r.settled.length,0))throw Error('settlements missing');
+    if(!svg.querySelector('.settlement.cleared .banner')||!svg.querySelector('.settlement.in-progress .marker'))throw Error('status marks missing');
+    if(map.roads.some(r=>r.ahead)&&!svg.querySelector('.road.ahead'))throw Error('road ahead not drawn');
+    $('regions').querySelector('.region-tile').click();
+    if($('atlasDetail').hidden||!$('atlasDetail').textContent.includes('books'))throw Error('region detail not shown');
+    const start=$('atlasDetail').querySelector('button.primary');
+    if(start){start.click();if($('linkBook').hidden||$('goals').hidden)throw Error('Start does not open linking')}
+    tab('sync');stamp('PASS — browser add, complete, focus, textbook search and link, atlas map and region, IndexedDB reload');
   } catch(e){stamp('FAIL — '+e.message)}
  })()`;
  // Isolate the test database from all actual mobile data.
