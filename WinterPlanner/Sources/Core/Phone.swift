@@ -1,0 +1,169 @@
+import Foundation
+
+struct PhoneHistory: Codable, Equatable {
+  var pair = UUID()
+  var revision: Int? = 0
+  // An empty message means the edit was accepted. Receipts and data commit together.
+  var receipts: [String: String] = [:]
+}
+
+struct PhoneOperation: Codable {
+  let id: UUID
+  let action: String
+  var item: UUID?
+  var before: Status?
+  var title: String?
+  var category: Category?
+  var day: String?
+  var zone: String?
+  var project: UUID?
+  var seconds: Double?
+  var time: Double?
+  var hours: Double?
+  var chapter: Int?
+  var marked: Bool?
+}
+
+struct PhoneQueue: Codable {
+  var kind = "phone-edits"
+  var format = 1
+  let pair: UUID
+  var operations: [PhoneOperation]
+}
+
+enum PhoneLink {
+  static let snapshotName = "WinterPlanner-Mac.json"
+  static let queueName = "WinterPlanner-Android.json"
+
+  static func civil(_ date: Date, _ c: Calendar) -> String {
+    let p = c.dateComponents([.year, .month, .day], from: date)
+    return String(format: "%04d-%02d-%02d", p.year!, p.month!, p.day!)
+  }
+
+  static func merge(_ q: PhoneQueue, into a: inout Archive) throws {
+    guard var history = a.phone, q.kind == "phone-edits", q.format == 1,
+      q.pair == history.pair, q.operations.count <= 1000
+    else { throw PlannerError("Choose an Android changes file paired with this planner (up to 1,000 edits).") }
+    for op in q.operations where history.receipts[op.id.uuidString] == nil {
+      guard history.receipts.count < 40000 else { throw PlannerError("Mobile receipt limit reached. Export a backup.") }
+      do {
+        try apply(op, to: &a)
+        history.receipts[op.id.uuidString] = ""
+      } catch {
+        history.receipts[op.id.uuidString] = String(error.localizedDescription.prefix(500))
+      }
+    }
+    a.phone = history
+  }
+
+  private static func apply(_ op: PhoneOperation, to a: inout Archive) throws {
+    switch op.action {
+    case "complete", "reopen":
+      guard let i = a.entries.firstIndex(where: { $0.id == op.item }) else {
+        throw PlannerError("This item was deleted on Mac.")
+      }
+      let current = a.entries[i].status
+      if op.action == "complete", current == .completed { return }
+      guard let before = op.before, before == current else {
+        throw PlannerError("Status changed on Mac. Review the latest item before trying again.")
+      }
+      if op.action == "complete", current != .cancelled {
+        a.entries[i].beforeCompletion = current
+        a.entries[i].status = .completed
+      } else if op.action == "reopen", current == .completed {
+        a.entries[i].status = a.entries[i].beforeCompletion ?? (a.entries[i].start == nil ? .unscheduled : .confirmed)
+        a.entries[i].beforeCompletion = nil
+      } else { throw PlannerError("This status change is unavailable.") }
+    case "add":
+      let title = (op.title ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+      guard !title.isEmpty, title.count <= 500, a.entries.count < 15000,
+        !a.entries.contains(where: { $0.id == op.id }) else { throw PlannerError("Invalid or duplicate planner item.") }
+      var e = Entry()
+      e.id = op.id
+      e.title = title
+      e.category = op.category ?? .personal
+      e.status = .unscheduled
+      if let day = op.day {
+        guard let zone = op.zone.flatMap(TimeZone.init(identifier:)), day.count == 10 else {
+          throw PlannerError("Invalid date or time zone.")
+        }
+        let p = day.split(separator: "-").compactMap { Int($0) }
+        let c = Dates.calendar(zone)
+        guard p.count == 3, (1900...2200).contains(p[0]), (1...12).contains(p[1]), (1...31).contains(p[2]),
+          let date = c.date(from: DateComponents(year: p[0], month: p[1], day: p[2])), civil(date, c) == day
+        else { throw PlannerError("Invalid calendar day.") }
+        e.start = date; e.end = date; e.zone = zone.identifier; e.status = .confirmed
+      }
+      a.entries.append(e)
+    case "goal":
+      let title = (op.title ?? "").trimmingCharacters(in:.whitespacesAndNewlines)
+      guard !title.isEmpty, title.count <= 500, let hours = op.hours, hours.isFinite,
+        (0.01...100000).contains(hours), let time = op.time, time.isFinite,
+        (-2_000_000_000...7_000_000_000).contains(time),
+        op.project.map({ id in a.projects.contains { $0.id == id } }) ?? true,
+        (a.goals ?? []).count < 1500, !(a.goals ?? []).contains(where: { $0.id == op.id })
+      else { throw PlannerError("Check the goal title, target hours and project.") }
+      var goal = Goal()
+      goal.id = op.id; goal.title = title; goal.hours = hours; goal.projectID = op.project
+      goal.start = Dates.local.startOfDay(for: Date(timeIntervalSince1970:time))
+      if a.goals == nil { a.goals = [] }
+      a.goals?.append(goal)
+    case "chapter":
+      guard let i = a.projects.firstIndex(where: { $0.id == op.project }),
+        a.projects[i].kind == .study, a.projects[i].tracksChapters != false,
+        let n = op.chapter, n > a.projects[i].baseline, n <= a.projects[i].chapters,
+        let marked = op.marked
+      else { throw PlannerError("The book or chapter range changed on Mac.") }
+      if marked { a.projects[i].done.insert(n) } else { a.projects[i].done.remove(n) }
+    case "focus":
+      guard let sec = op.seconds, sec.isFinite, (1...86400).contains(sec),
+        let time = op.time, time.isFinite, (-2_000_000_000...7_000_000_000).contains(time),
+        op.project.map({ id in a.projects.contains { $0.id == id } }) ?? true,
+        a.logs.count < 80000, !a.logs.contains(where: { $0.id == op.id })
+      else { throw PlannerError("Check the focus duration and linked project.") }
+      a.logs.append(WorkLog(id: op.id, date: Date(timeIntervalSince1970: time), seconds: sec, projectID: op.project))
+    default: throw PlannerError("Unknown mobile edit. Update the planner.")
+    }
+  }
+
+  static func snapshot(_ a: Archive, now: Date = Date()) throws -> Data {
+    guard let history = a.phone else { throw PlannerError("Enable mobile sharing first.") }
+    let c = Dates.local
+    let today = c.startOfDay(for: now)
+    let lo = Dates.add(-45, to: today), hi = Dates.add(181, to: today)
+    var agenda: [[String: Any]] = []
+    var items: [[String: Any]] = []
+    for e in a.entries {
+      var row: [String: Any] = ["id": e.id.uuidString, "title": e.title, "category": e.category.rawValue,
+        "status": e.status.rawValue, "frequency": e.frequency.rawValue, "color": e.color ?? a.palette?[e.category.rawValue] ?? e.category.hex]
+      if let before = e.beforeCompletion { row["restoreStatus"] = before.rawValue }
+      if let start = e.start { row["startDay"] = civil(start, e.allDay ? Dates.calendar(TimeZone(identifier: e.zone) ?? .current) : c) }
+      items.append(row)
+      for o in Layout.occurrences(e, from: lo, to: hi, in: c) {
+        guard agenda.count < 65000 else { throw PlannerError("Too many occurrences in the mobile date range.") }
+        var line: [String: Any] = ["item": e.id.uuidString, "first": civil(o.start, c), "last": civil(o.lastDay(in: c), c)]
+        if !e.allDay { line["time"] = o.start.timeIntervalSince1970 }
+        agenda.append(line)
+      }
+    }
+    let projects: [[String: Any]] = a.projects.map { book in
+      var row: [String: Any] = ["id": book.id.uuidString, "title": book.title, "kind": book.kind.rawValue]
+      if book.kind == .study && book.tracksChapters != false {
+        row["chapters"] = book.chapters; row["baseline"] = book.baseline
+        row["target"] = book.target; row["done"] = book.done.sorted()
+      }
+      return row
+    }
+    let goals: [[String: Any]] = (a.goals ?? []).map { goal in
+      let (n, target) = goal.progress(a, now: now, in: c)
+      return ["title": goal.title, "current": n, "target": target, "metric": goal.metric.rawValue]
+    }
+    let xp = Achievement(a)
+    let json: [String: Any] = ["kind": "mobile-snapshot", "format": 1, "pair": history.pair.uuidString, "receipts": history.receipts,
+      "revision": history.revision ?? 0, "from": civil(lo, c), "until": civil(Dates.add(-1, to: hi), c), "zone": c.timeZone.identifier,
+      "items": items, "agenda": agenda, "projects": projects, "goals": goals, "xp": xp.total, "level": xp.level]
+    let bytes = try JSONSerialization.data(withJSONObject: json, options: [.sortedKeys])
+    guard bytes.count <= Files.limit else { throw PlannerError("Mobile snapshot exceeds 12 MB.") }
+    return bytes
+  }
+}

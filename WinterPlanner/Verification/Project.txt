@@ -1,0 +1,4 @@
+WinterPlanner: 19 Swift files; all inputs exist, target and shared scheme references match.
+CoreChecks: 6 Swift files; all inputs exist, target and shared scheme references match.
+Verified project deployment target 14.0.
+All app Swift sources also passed swiftc -typecheck -warnings-as-errors with the macOS 15.2 SDK and an arm64 macOS 14.0 deployment target. No diagnostics were emitted.

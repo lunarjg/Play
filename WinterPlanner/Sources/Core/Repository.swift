@@ -1,0 +1,282 @@
+import Combine
+import Foundation
+
+enum Files {
+  static let limit = 12 * 1024 * 1024
+  static func read(_ url: URL) throws -> Data {
+    let values = try url.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey])
+    guard values.isRegularFile == true, let size = values.fileSize, size <= limit else {
+      throw PlannerError("Choose a JSON file smaller than 12 MB.")
+    }
+    let f = try FileHandle(forReadingFrom: url)
+    defer { try? f.close() }
+    let bytes = try f.read(upToCount: limit + 1) ?? Data()
+    guard bytes.count <= limit else { throw PlannerError("File exceeds 12 MB.") }
+    return bytes
+  }
+  static func decode(_ data: Data) throws -> Archive {
+    struct Header: Decodable { let version: Int }
+    let d = JSONDecoder()
+    let version = try d.decode(Header.self, from: data).version
+    guard (1...3).contains(version) else {
+      throw PlannerError("Unsupported backup version \(version).")
+    }
+    var a = try d.decode(Archive.self, from: data)
+    if version == 1 {
+      a.palette = a.palette ?? [:]
+      a.version = 2
+    }
+    if version < 3 {
+      a.goals = a.goals ?? []
+      a.version = 3
+    }
+    try validate(a)
+    return a
+  }
+  static func validate(_ a: Archive) throws {
+    func require(_ yes: Bool, _ detail: String) throws { if !yes { throw PlannerError(detail) } }
+    func dateOK(_ d: Date?) -> Bool {
+      d.map { (-4_000_000_000...7_000_000_000).contains($0.timeIntervalSinceReferenceDate) } ?? true
+    }
+    func amount(_ v: Double) -> Bool { v.isFinite && (0...1_000_000).contains(v) }
+    func name(_ s: String) -> Bool {
+      !s.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && s.count <= 500
+    }
+    func hex(_ s: String) -> Bool {
+      s.utf8.count == 6
+        && s.utf8.allSatisfy {
+          (48...57).contains($0) || (65...70).contains($0) || (97...102).contains($0)
+        }
+    }
+    try require(
+      a.entries.count <= 15000 && a.projects.count <= 1500 && a.logs.count <= 80000,
+      "This archive exceeds the item limit.")
+    let entries = Set(a.entries.map(\.id))
+    let projects = Set(a.projects.map(\.id))
+    try require(
+      entries.count == a.entries.count && projects.count == a.projects.count
+        && Set(a.logs.map(\.id)).count == a.logs.count, "Duplicate identifiers in archive.")
+    func links(_ p: UUID?, _ e: UUID?) -> Bool {
+      (p.map(projects.contains) ?? true) && (e.map(entries.contains) ?? true)
+    }
+    for (k, v) in a.palette ?? [:] {
+      try require(Category(rawValue: k) != nil && hex(v), "Invalid category color.")
+    }
+    if let phone = a.phone {
+      try require((0...1_000_000_000_000).contains(phone.revision ?? 0) && phone.receipts.count <= 40000 && phone.receipts.allSatisfy { UUID(uuidString: $0.key) != nil && $0.value.count <= 500 }, "Invalid mobile receipts.")
+    }
+    var expansionBudget = 0
+    for e in a.entries {
+      try require(
+        name(e.title) && e.notes.count <= 100000 && amount(e.estimate),
+        "Enter an event title (up to 500 characters) and a valid estimate.")
+      try require(
+        links(e.projectID, nil) && (e.color.map(hex) ?? true)
+          && TimeZone(identifier: e.zone) != nil, "Invalid project, color or time zone.")
+      try require(
+        dateOK(e.start) && dateOK(e.end) && dateOK(e.repeatUntil),
+        "Date is outside the supported range.")
+      if e.status == .unscheduled
+        || ([Status.completed, .cancelled].contains(e.status) && e.start == nil)
+      {
+        try require(
+          e.start == nil && e.end == nil && e.frequency == .none && e.repeatUntil == nil,
+          "Unscheduled plans cannot carry calendar dates.")
+      } else {
+        guard let s = e.start, let t = e.end else {
+          throw PlannerError("Set both dates or choose Unscheduled.")
+        }
+        try require(
+          (e.allDay ? t >= s : t > s) && t.timeIntervalSince(s) <= 3660 * 86400,
+          "Check the event end date (maximum span is ten years).")
+        let spacing: Double
+        switch e.frequency {
+        case .daily: spacing = 1
+        case .weekly: spacing = 7
+        case .monthly: spacing = 28
+        case .yearly: spacing = 365
+        case .none: spacing = .infinity
+        }
+        expansionBudget += 1 + Int((42 + t.timeIntervalSince(s) / 86400) / spacing)
+        try require(
+          expansionBudget <= 30000,
+          "Too many overlapping recurrences for a monthly calendar. Shorten long series or split the archive."
+        )
+        try require(
+          e.repeatUntil.map {
+            Dates.calendar(TimeZone(identifier: e.zone)!).compare($0, to: s, toGranularity: .day)
+              != .orderedAscending
+          } ?? true, "Repeat end precedes the start.")
+      }
+      try require(e.reminder.map { (0...40320).contains($0) } ?? true, "Invalid reminder interval.")
+    }
+    let goals = a.goals ?? []
+    try require(
+      goals.count <= 1500 && Set(goals.map(\.id)).count == goals.count,
+      "Invalid or duplicate goals.")
+    for g in goals {
+      try require(
+        name(g.title) && dateOK(g.start) && dateOK(g.due) && links(g.projectID, nil)
+          && g.steps.isSubset(of: entries) && g.steps.count <= 500,
+        "Check the goal title and linked items.")
+      try require(
+        g.hours.isFinite && (0.01...100000).contains(g.hours)
+          && (g.due.map { Dates.local.startOfDay(for: $0) >= Dates.local.startOfDay(for: g.start) }
+            ?? true),
+        "Check the target hours and end date.")
+    }
+    for p in a.projects {
+      try require(
+        name(p.title) && (1...1000).contains(p.chapters) && (0...p.chapters).contains(p.baseline)
+          && (1...p.chapters).contains(p.target) && p.target >= p.baseline
+          && p.done.allSatisfy { (1...p.chapters).contains($0) },
+        "Check the project title, chapters and target.")
+      try require(
+        dateOK(p.due) && dateOK(p.weeklyFrom) && amount(p.estimate) && (0...168).contains(p.weekly)
+          && [p.goal, p.notes, p.progress, p.weeklyGoal, p.questions, p.ideas, p.stage, p.paper]
+            .allSatisfy { $0.count <= 100000 },
+        "Check project hours and notes.")
+    }
+    for l in a.logs {
+      try require(
+        dateOK(l.date) && l.seconds.isFinite && (0...86400 * 366).contains(l.seconds)
+          && links(l.projectID, l.entryID), "Invalid time record.")
+    }
+    if let t = a.clock {
+      try require(
+        (t.elapsed.map { $0.isFinite && (0...1e12).contains($0) } ?? true) && dateOK(t.started)
+          && links(t.projectID, t.entryID), "Invalid running timer.")
+    }
+  }
+  static func encode(_ a: Archive) throws -> Data {
+    try validate(a)
+    let e = JSONEncoder()
+    e.outputFormatting = [.sortedKeys]
+    let b = try e.encode(a)
+    guard b.count <= limit else { throw PlannerError("Archive is larger than 12 MB.") }
+    return b
+  }
+}
+
+final class Store: ObservableObject {
+  @Published private(set) var data = Archive()
+  @Published var message: String?
+  private(set) var blocked = false
+  let folder: URL
+  var primary: URL { folder.appendingPathComponent("planner.json") }
+  var backup: URL { folder.appendingPathComponent("previous.json") }
+  init(folder: URL) {
+    self.folder = folder
+    do {
+      try FileManager.default.createDirectory(
+        at: folder, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+      if FileManager.default.fileExists(atPath: primary.path) {
+        data = try Files.decode(Files.read(primary))
+      } else if FileManager.default.fileExists(atPath: backup.path) {
+        throw PlannerError("Primary file is missing.")
+      }
+    } catch {
+      blocked = true
+      message =
+        "Storage needs recovery. Your files are preserved. Use Settings → Restore previous save or Import JSON. \(error.localizedDescription)"
+    }
+  }
+  @discardableResult func change(_ edit: (inout Archive) throws -> Void) -> Bool {
+    do {
+      guard !blocked else { throw PlannerError("Restore a valid backup in Settings first.") }
+      var proposed = data
+      try edit(&proposed)
+      try commit(proposed)
+      return true
+    } catch {
+      message = error.localizedDescription
+      return false
+    }
+  }
+  private func commit(_ proposed: Archive) throws {
+    var a = proposed
+    if let phone = a.phone {
+      let previous = data.phone?.pair == phone.pair ? data.phone?.revision ?? 0 : 0
+      let revision = max(previous, phone.revision ?? 0)
+      guard revision < 1_000_000_000_000 else { throw PlannerError("Invalid mobile revision.") }
+      a.phone?.revision = revision + 1
+    }
+    let bytes = try Files.encode(a)
+    if FileManager.default.fileExists(atPath: primary.path) {
+      if blocked {
+        try FileManager.default.copyItem(
+          at: primary, to: folder.appendingPathComponent("recovered-\(UUID()).json"))
+      } else {
+        let old = try Files.read(primary)
+        _ = try Files.decode(old)
+        try old.write(to: backup, options: .atomic)
+      }
+    }
+    try bytes.write(to: primary, options: .atomic)
+    blocked = false
+    data = a
+  }
+  func restore(_ url: URL) throws {
+    var recovered = try Files.decode(Files.read(url))
+    if let old = data.phone, recovered.phone?.pair == old.pair {
+      recovered.phone?.receipts.merge(old.receipts) { _, current in current }
+    }
+    try commit(recovered)
+  }
+  func export(_ url: URL) throws {
+    guard !blocked else { throw PlannerError("Recover the store first.") }
+    try Files.encode(data).write(to: url, options: .atomic)
+  }
+  func save(_ item: Entry) -> Bool {
+    change { a in
+      if let i = a.entries.firstIndex(where: { $0.id == item.id }) {
+        a.entries[i] = item
+      } else {
+        a.entries.append(item)
+      }
+    }
+  }
+  func delete(_ id: UUID) {
+    change { a in
+      a.entries.removeAll { $0.id == id }
+      for i in (a.goals ?? []).indices { a.goals?[i].steps.remove(id) }
+      for i in a.logs.indices where a.logs[i].entryID == id { a.logs[i].entryID = nil }
+      if a.clock?.entryID == id { a.clock?.entryID = nil }
+    }
+  }
+  static func flushClock(_ a: inout Archive, now: Date, in c: Calendar = Dates.local) {
+    guard let clock = a.clock, var cursor = clock.started else { return }
+    a.clock?.elapsed = (clock.elapsed ?? 0) + max(0, now.timeIntervalSince(cursor))
+    while cursor < now {
+      let next = min(now, Dates.add(1, to: c.startOfDay(for: cursor), in: c))
+      a.logs.append(
+        WorkLog(
+          date: cursor, seconds: next.timeIntervalSince(cursor), projectID: clock.projectID,
+          entryID: clock.entryID))
+      cursor = next
+    }
+    a.clock?.started = nil
+  }
+  func start(project: UUID?, entry: UUID?) {
+    change { a in
+      guard a.clock == nil else { throw PlannerError("Stop the current session first.") }
+      a.clock = ClockState(projectID: project, entryID: entry, started: Date())
+    }
+  }
+  func pauseResume() {
+    change { a in
+      guard a.clock != nil else { return }
+      if a.clock?.started == nil {
+        a.clock?.started = Date()
+      } else {
+        Self.flushClock(&a, now: Date())
+      }
+    }
+  }
+  func stop() {
+    change { a in
+      Self.flushClock(&a, now: Date())
+      a.clock = nil
+    }
+  }
+}

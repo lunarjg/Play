@@ -1,0 +1,134 @@
+import SwiftUI
+
+struct EventEditor: View {
+  @EnvironmentObject var store: Store
+  @Environment(\.dismiss) var dismiss
+  @LocalState var e: Entry
+  @LocalState private var deleting = false
+  @LocalState private var error = ""
+  var exists: Bool { store.data.entries.contains { $0.id == e.id } }
+  var c: Calendar { Dates.calendar(TimeZone(identifier: e.zone) ?? .current) }
+  func dateBinding(_ path: WritableKeyPath<Entry, Date?>) -> Binding<Date> {
+    Binding(
+      get: { e[keyPath: path] ?? Date() },
+      set: { d in
+        if path == \Entry.start, let a = e.start, let b = e.end {
+          e.end = d.addingTimeInterval(b.timeIntervalSince(a))
+        }
+        e[keyPath: path] = d
+      })
+  }
+  var body: some View {
+    VStack(alignment: .leading, spacing: 0) {
+      sectionTitle(exists ? "Event details" : "New event").padding(20)
+      Form {
+        TextField("Title", text: $e.title)
+        TextField("Notes", text: $e.notes, axis: .vertical).lineLimit(2...5)
+        menu("Status", $e.status).onChange(of: e.status) { _, s in
+          if s == .unscheduled {
+            e.start = nil
+            e.end = nil
+            e.frequency = .none
+            e.repeatUntil = nil
+            e.reminder = nil
+          } else if e.start == nil && [Status.tentative, .confirmed].contains(s) {
+            e.start = c.startOfDay(for: Date())
+            e.end = e.start
+            e.allDay = true
+          }
+        }
+        if e.start != nil && e.status != .unscheduled {
+          Toggle("All day", isOn: $e.allDay).onChange(of: e.allDay) { _, v in
+            if let a = e.start, let b = e.end {
+              if v {
+                e.start = c.startOfDay(for: a)
+                e.end = c.startOfDay(for: max(a, b.addingTimeInterval(-0.001)))
+              } else if b <= a {
+                e.end = a.addingTimeInterval(3600)
+              }
+            }
+          }
+          DatePicker(
+            "Start", selection: dateBinding(\.start),
+            displayedComponents: e.allDay ? [.date] : [.date, .hourAndMinute])
+          DatePicker(
+            "End", selection: dateBinding(\.end),
+            displayedComponents: e.allDay ? [.date] : [.date, .hourAndMinute])
+          if !e.allDay { LabeledContent("Time zone", value: e.zone) }
+          menu("Repeat", $e.frequency)
+          if e.frequency != .none {
+            Toggle(
+              "End repeat on a date",
+              isOn: Binding(
+                get: { e.repeatUntil != nil }, set: { e.repeatUntil = $0 ? e.end : nil }))
+            if e.repeatUntil != nil {
+              DatePicker(
+                "Repeat until", selection: dateBinding(\.repeatUntil), displayedComponents: .date)
+            }
+            Text("Edits, completion and moves apply to the entire series.").font(.caption)
+              .foregroundStyle(.secondary)
+          }
+          Picker("Reminder", selection: $e.reminder) {
+            Text("None").tag(nil as Int?)
+            ForEach([0, 5, 15, 30, 60, 1440], id: \.self) { n in
+              Text(n == 0 ? "At start" : "\(n) minutes before").tag(Optional(n))
+            }
+          }
+        }
+        menu("Category", $e.category)
+        HStack {
+          ColorPicker(
+            "Event color",
+            selection: Binding(
+              get: {
+                Color(hex: e.color ?? store.data.palette?[e.category.rawValue] ?? e.category.hex)
+              }, set: { e.color = rgb($0) }), supportsOpacity: false)
+          if e.color != nil { Button("Use category") { e.color = nil } }
+        }
+        menu("Priority", $e.priority)
+        Picker("Project", selection: $e.projectID) {
+          Text("None").tag(nil as UUID?)
+          ForEach(store.data.projects) { p in Text(p.title).tag(Optional(p.id)) }
+        }
+        TextField("Estimated hours", value: $e.estimate, format: .number)
+        LabeledContent(
+          "Logged time",
+          value: duration(
+            store.data.logs.filter { $0.entryID == e.id }.reduce(0) { $0 + $1.seconds }))
+      }.formStyle(.grouped).environment(\.timeZone, c.timeZone)
+      if !error.isEmpty { Text(error).foregroundStyle(.red).padding(.horizontal) }
+      Divider()
+      HStack {
+        if exists { Button("Delete", role: .destructive) { deleting = true } }
+        Spacer()
+        Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
+        Button("Save") {
+          if e.frequency == .none { e.repeatUntil = nil }
+          if e.allDay {
+            e.start = e.start.map(c.startOfDay)
+            e.end = e.end.map(c.startOfDay)
+          }
+          if store.save(e) {
+            dismiss()
+          } else {
+            error = store.message ?? "Save failed"
+            store.message = nil
+          }
+        }.keyboardShortcut(.defaultAction).disabled(
+          e.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+      }.padding()
+    }.frame(width: 520, height: 600)
+      .confirmationDialog("Delete this event and its entire series?", isPresented: $deleting) {
+        Button("Delete event", role: .destructive) {
+          store.delete(e.id)
+          dismiss()
+        }
+      }
+  }
+}
+func rgb(_ color: Color) -> String {
+  guard let c = NSColor(color).usingColorSpace(.sRGB) else { return "44885F" }
+  return String(
+    format: "%02X%02X%02X", Int(round(c.redComponent * 255)), Int(round(c.greenComponent * 255)),
+    Int(round(c.blueComponent * 255)))
+}

@@ -1,0 +1,6 @@
+PASS  Fresh settings default to disconnected and read-only
+PASS  Browsing an offline month does not access calendars
+PASS  External edit rejected without opt-in
+PASS  Calendar source selection persists independently
+PASS  Disconnect clears selected sources and write opt-in
+Passed 5 calendar gate checks. No permission request or EventKit write performed.

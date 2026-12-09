@@ -1,0 +1,12 @@
+PASS  Swift mobile projection accepted by JavaScript
+PASS  Offline add and completion appear immediately
+PASS  Google queue retry deduplicates the two changes
+PASS  Repeated operation retains identity
+PASS  Foreign Google pairing rejected
+PASS  Queued identifier collision rejected
+PASS  Acknowledgment clears accepted edits and surfaces conflicts
+PASS  Focus time splits at midnight
+PASS  Paused time excluded from focus total
+PASS  Stale manual snapshot rejected
+PASS  Goal and chapter changes join the pending queue
+PASS  Deployment defaults to owner-only per-file Drive access

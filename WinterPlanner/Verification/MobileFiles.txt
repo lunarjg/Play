@@ -1,0 +1,5 @@
+PASS  Shared folder publishes first Mac snapshot
+PASS  Shared file becomes a saved focus record
+PASS  Mac writes acknowledgment and ignores repeated queue
+PASS  Foreign snapshot preserved
+PASS  Incomplete cloud update preserves local data

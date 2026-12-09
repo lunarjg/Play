@@ -1,0 +1,34 @@
+/var/folders/4g/cjrt9ql515j3b980hp_f860m0000gn/T/tmp.IG5piEiDA7/Winter Planner.app: valid on disk
+/var/folders/4g/cjrt9ql515j3b980hp_f860m0000gn/T/tmp.IG5piEiDA7/Winter Planner.app: satisfies its Designated Requirement
+Executable=/private/var/folders/4g/cjrt9ql515j3b980hp_f860m0000gn/T/tmp.IG5piEiDA7/Winter Planner.app/Contents/MacOS/WinterPlanner
+Identifier=io.github.lunarjg.WinterPlanner
+Format=app bundle with Mach-O thin (arm64)
+CodeDirectory v=20500 size=5376 flags=0x10002(adhoc,runtime) hashes=157+7 location=embedded
+Hash type=sha256 size=32
+CandidateCDHash sha256=4fb4154b2fc32aef040f56cdcbc40667b769dbee
+CandidateCDHashFull sha256=4fb4154b2fc32aef040f56cdcbc40667b769dbeea1ec7542f8f5a6813c4c871a
+Hash choices=sha256
+CMSDigest=4fb4154b2fc32aef040f56cdcbc40667b769dbeea1ec7542f8f5a6813c4c871a
+CMSDigestType=2
+CDHash=4fb4154b2fc32aef040f56cdcbc40667b769dbee
+Signature=adhoc
+Info.plist entries=11
+TeamIdentifier=not set
+Runtime Version=27.0.0
+Sealed Resources version=2 rules=13 files=1
+Internal requirements count=0 size=12
+Total signatures=1
+Chosen signature=1
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "https://www.apple.com/DTDs/PropertyList-1.0.dtd"><plist version="1.0"><dict><key>com.apple.security.personal-information.calendars</key><true/></dict></plist>
+/var/folders/4g/cjrt9ql515j3b980hp_f860m0000gn/T/tmp.IG5piEiDA7/Winter Planner.app/Contents/MacOS/WinterPlanner: Mach-O 64-bit executable arm64
+/var/folders/4g/cjrt9ql515j3b980hp_f860m0000gn/T/tmp.IG5piEiDA7/Winter Planner.app/Contents/MacOS/WinterPlanner:
+Load command 11
+      cmd LC_BUILD_VERSION
+  cmdsize 32
+ platform MACOS
+    minos 14.0
+      sdk 27.0
+   ntools 1
+     tool LD
+  version 27037.1
+9b67d0e0bd7e2fd4d9a2d5c9fec42abc69fe63c5209e487be5afb2a5c506c01e  outputs/WinterPlanner-Mac-arm64.zip

@@ -1,0 +1,93 @@
+import Foundation
+
+protocol Choice: RawRepresentable, CaseIterable, Identifiable, Codable where RawValue == String {}
+extension Choice { var id: String { rawValue } }
+
+enum Category: String, Choice {
+  case coursework = "Coursework"
+  case group = "Study Group"
+  case study = "Self Study"
+  case research = "Research"
+  case academic = "Academic Event"
+  case deadline = "Deadline"
+  case travel = "Travel"
+  case personal = "Personal"
+  case rest = "Rest"
+  var hex: String {
+    switch self {
+    case .coursework: return "4879D1"
+    case .group: return "9169BC"
+    case .study: return "44885F"
+    case .research: return "288C89"
+    case .academic: return "C77D32"
+    case .deadline: return "C85C59"
+    case .travel: return "B59226"
+    case .personal: return "C46B92"
+    case .rest: return "75818A"
+    }
+  }
+}
+enum Status: String, Choice {
+  case confirmed = "Confirmed"
+  case tentative = "Tentative"
+  case unscheduled = "Unscheduled"
+  case completed = "Completed"
+  case cancelled = "Cancelled"
+}
+enum Frequency: String, Choice {
+  case none = "None"
+  case daily = "Daily"
+  case weekly = "Weekly"
+  case monthly = "Monthly"
+  case yearly = "Yearly"
+}
+enum Priority: String, Choice {
+  case normal = "Normal"
+  case high = "High"
+  case low = "Low"
+}
+struct Entry: Codable, Identifiable, Equatable {
+  var id = UUID(), title = "", notes = ""
+  // All-day ends are inclusive. Timed ends are exclusive. Unscheduled entries have neither date.
+  var start: Date?, end: Date?, allDay = true, zone = TimeZone.current.identifier
+  var category = Category.personal, color: String?, status = Status.confirmed,
+    priority = Priority.normal
+  var beforeCompletion: Status?
+  var frequency = Frequency.none, repeatUntil: Date?, reminder: Int?, projectID: UUID?,
+    estimate = 0.0
+}
+enum ProjectKind: String, Choice {
+  case study = "Study"
+  case research = "Research"
+}
+struct Project: Codable, Identifiable, Equatable {
+  var id = UUID(), title = "", kind = ProjectKind.study, goal = "", notes = ""
+  var chapters = 1, baseline = 0, target = 1, done: Set<Int> = []
+  var weeklyFrom: Date?, tracksChapters: Bool?, due: Date?, estimate = 0.0, weekly = 0.0
+  var progress = "", weeklyGoal = "", questions = "", ideas = "", stage = "Exploring",
+    paper = "Not started"
+  var currentChapter: Int {
+    (1...max(1, chapters)).first(where: { !done.contains($0) }) ?? chapters
+  }
+  var fraction: Double {
+    guard target > baseline else { return 1 }
+    return Double(done.filter { $0 > baseline && $0 <= target }.count) / Double(target - baseline)
+  }
+}
+struct WorkLog: Codable, Identifiable, Equatable {
+  var id = UUID(), date = Date(), seconds = 0.0, projectID: UUID?, entryID: UUID?
+}
+struct ClockState: Codable, Equatable {
+  var projectID: UUID?, entryID: UUID?, started: Date?, elapsed: Double?
+}
+struct Archive: Codable, Equatable {
+  var phone: PhoneHistory?
+  var goals: [Goal]? = []
+  var version = 3, entries: [Entry] = [], projects: [Project] = [], logs: [WorkLog] = []
+  var clock: ClockState?, winterLoaded = false, palette: [String: String]? = [:]
+}
+struct PlannerError: LocalizedError {
+  let message: String
+  init(_ message: String) { self.message = message }
+  var errorDescription: String? { message }
+}

@@ -1,0 +1,67 @@
+PASS  Leap February grid
+PASS  Four-week February
+PASS  Six-week August
+PASS  Monday start across New Year
+PASS  Monthly 31st skips February
+PASS  Leap-day yearly recurrence
+PASS  Weekly wall time and duration across DST
+PASS  Inclusive repeat end
+PASS  Continuous multiday bars split at week/year boundary
+PASS  Overlapping spans occupy separate lanes
+PASS  All-day civil date preserved when traveling
+PASS  Timed midnight end is exclusive
+PASS  Scheduling a plan preserves uncertainty
+PASS  Optional winter seed is idempotent and undated plans stay unscheduled
+PASS  70 days and 34 proposed weekly hours
+PASS  Commit seed to isolated store
+PASS  Atomic JSON round trip
+PASS  Reject future schema
+PASS  Reject duplicate identifiers
+PASS  Reject dangling references
+PASS  Migrate version 1 without palette
+PASS  Damaged store is write-protected
+PASS  Restore previous snapshot
+PASS  Invalid import leaves current data intact
+PASS  Focus accounting splits local days across DST
+PASS  Paused clock survives restart
+PASS  Winter seed awards zero XP for previously studied chapters
+PASS  90 minutes of Jones research gives 50% of a 3 h goal and 18 XP
+PASS  Overlapping goals share the same underlying XP
+PASS  Completing the 3 h goal yields exactly 36 XP
+PASS  Goals ignore other projects and out-of-period sessions
+PASS  Active time contributes to goal progress; XP is banked on pause or stop
+PASS  Undated completed checklist item round-trips and earns 10 XP
+PASS  Unchecking reverses progress without duplicate XP
+PASS  Chapters 7–11 earn 125 XP plus the 50 XP target bonus
+PASS  Level boundary at 0 XP
+PASS  Level boundary at 99 XP
+PASS  Level boundary at 100 XP
+PASS  Level boundary at 249 XP
+PASS  Level boundary at 250 XP
+PASS  Level boundary at 450 XP
+PASS  Oversized import rejected before decoding
+PASS  Recover oversized damaged primary from a valid backup
+PASS  Migrate v2 to goals schema with intact time records
+PASS  Persist goal references
+PASS  Deleting a linked event cleans checklist references
+PASS  Reject archives with excessive recurrence expansion
+PASS  Moving an occurrence shifts the series and cutoff while retaining wall time
+PASS  Timed events preserve their absolute instants in another time zone
+PASS  Running timer restores its anchor and prior elapsed time
+PASS  Resume appends only the new interval
+PASS  Export and import into another store survive relaunch
+PASS  Reject orphaned checklist references
+PASS  Unknown time zone rejected atomically
+PASS  Dense overlapping spans do not share a lane
+PASS  Phone creates and completes an undated Korean plan
+PASS  Phone focus and completion use the Mac XP formula
+PASS  Receipts survive disk reload and replay without duplicate XP
+PASS  Reject another planner's edits atomically
+PASS  Reopening preserves unscheduled status
+PASS  Conflicting desktop status is preserved and reported
+PASS  Invalid day isolated from valid adjacent command
+PASS  Phone creates a project focus goal
+PASS  Phone chapter completion updates the Mac book
+PASS  Projection contains receipts and XP and excludes raw focus history
+PASS  Private research notes excluded from snapshot
+Passed 66 checks.

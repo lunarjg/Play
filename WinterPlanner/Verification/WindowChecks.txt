@@ -1,0 +1,12 @@
+PASS AppKit window ordered on screen
+PASS Menu bar item created
+PASS Desktop level and Spaces behavior
+PASS Interactive window restored
+PASS Click-through active in Desktop Mode
+PASS Interactive Mode accepts clicks after click-through
+PASS Hide
+PASS Show
+PASS Create event
+PASS Update event
+PASS Reopen stored Korean event
+PASS Delete event

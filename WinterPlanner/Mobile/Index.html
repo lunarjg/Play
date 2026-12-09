@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark"><title>Winter Planner</title>
+<style>
+:root{color-scheme:light dark;--bg:#f5f6f2;--paper:#fff;--ink:#192622;--sub:#58655f;--line:#d6ded7;--green:#246b56;--soft:#e5efe8;--warn:#994515}
+@media(prefers-color-scheme:dark){:root{--bg:#151c19;--paper:#1d2722;--ink:#e0eae4;--sub:#b2bfb7;--line:#37473e;--green:#93d6b5;--soft:#253d32;--warn:#ffc093}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}main{max-width:720px;margin:auto;padding:24px clamp(14px,4vw,32px) 60px}header,.row,nav{display:flex;gap:10px;align-items:center;flex-wrap:wrap}header{justify-content:space-between;margin-bottom:14px}h1{margin:0;font:600 clamp(27px,6vw,38px)/1.2 Georgia,serif;letter-spacing:-.04em}h2{font-size:21px;margin:4px 0 13px}h3{margin:0;font-size:16px}.muted,small{color:var(--sub)}small{display:block}button,.file{background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:9px 13px;font:inherit;cursor:pointer;min-height:44px}button:disabled{opacity:.5}.primary,nav button[aria-current=true]{background:var(--green);color:var(--paper);border-color:var(--green)}nav{gap:5px;border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:16px}nav button{border:0;background:transparent;padding:6px 12px}.block{padding:16px;background:var(--paper);border:1px solid var(--line);border-radius:14px;margin-top:12px}.item{padding:10px 0;border-top:1px solid var(--line);display:flex;align-items:center;gap:11px}.item>div{flex:1;min-width:0;overflow-wrap:anywhere}.stripe{width:4px;min-height:33px;border-radius:4px}.done{text-decoration:line-through;color:var(--sub)}input,select{font:inherit;background:var(--paper);border:1px solid var(--line);border-radius:7px;padding:9px;color:var(--ink);max-width:100%;min-height:42px}label.field{display:grid;gap:3px;margin:8px 0;color:var(--sub);font-size:14px}output{display:block;color:var(--green);font-variant-numeric:tabular-nums}#timer{font-size:38px;font-weight:600}#notice{color:var(--warn);white-space:pre-line;overflow-wrap:anywhere}section[hidden],div[hidden]{display:none}progress{width:100%;accent-color:var(--green)}.file input{position:absolute;width:1px;height:1px;opacity:0}button:focus-visible,.file:focus-within{outline:3px solid var(--green)}#level{color:var(--green);font-weight:650}
+</style></head><body><main>
+<header><h1>Winter Planner</h1><span id="level"></span></header>
+<nav aria-label="Views"><button data-tab="agenda">Agenda</button><button data-tab="focus">Focus</button><button data-tab="goals">Goals</button><button data-tab="sync">Sync</button></nav>
+<p id="storageNote" hidden></p><p id="notice" role="status" aria-live="polite"></p>
+<section id="agenda"><div class="row"><h2>Agenda</h2><input type="date" id="day" aria-label="Agenda date"><button id="today">Today</button></div><small id="range"></small>
+<div class="block" id="dated"></div><div class="block"><h2>Plans without dates</h2><div id="plans"></div></div>
+<form id="add" class="block"><h2>New item</h2><label class="field">Title<input id="title" required maxlength="500"></label><label class="field">Date · optional<input type="date" id="when" min="1900-01-01" max="2200-12-31"></label><label class="field">Category<select id="category"></select></label><button class="primary">Add item</button></form></section>
+<section id="focus" hidden><div class="block"><h2>Focus session</h2><label class="field">Project<select id="project"></select></label><output id="timer">00:00:00</output><div class="row"><button id="start" class="primary">Start</button><button id="finish">Finish &amp; log</button><button id="discard">Discard session</button></div>
+<form id="manual"><label class="field">Log minutes manually<input id="minutes" type="number" min="1" max="1440" step="1" placeholder="25" required></label><button>Save time</button></form></div></section>
+<section id="goals" hidden><div class="block"><h2>Goals</h2><div id="goalList"></div></div>
+<form id="newGoal" class="block"><h2>New focus goal</h2><label class="field">Goal title<input id="goalTitle" maxlength="500" required></label><label class="field">Project<select id="goalProject"></select></label><label class="field">Target hours<input type="number" min="0.01" max="100000" step="0.01" required id="hours" placeholder="3"></label><button>Save goal</button></form><div class="block"><h2>Projects</h2><div id="projects"></div></div></section>
+<section id="sync" hidden><div class="block"><h2>Device sync</h2><p id="connection"></p><p id="pending"></p><button id="syncNow" class="primary">Sync now</button>
+<p id="issues"></p></div><div class="block"><h2>File transfer</h2><p class="muted">On Mac, open Settings → Android and export a mobile snapshot. Import it here to start or refresh.</p><div class="row"><label class="file" tabindex="0">Open snapshot or session<input type="file" id="snapshot" accept="application/json,.json"></label><button id="download">Save Android changes</button><button id="portable">Save mobile session</button></div></div></section>
+</main><script>
+'use strict';
+const $=id=>document.getElementById(id);
+const cloud=typeof google!=='undefined' && !!google.script?.run;
+const groups=['Coursework','Study Group','Self Study','Research','Academic Event','Deadline','Travel','Personal','Rest'];
+const initial={snapshot:null,ops:[],issues:[],clock:null,rev:0};
+let state=structuredClone(initial),db,busy=false,view='agenda',saveChain=Promise.resolve();
+const civil=(date=new Date())=>[date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
+const uuid=()=>{const b=crypto.getRandomValues(new Uint8Array(16));b[6]=b[6]&15|64;b[8]=b[8]&63|128;const h=Array.from(b,n=>n.toString(16).padStart(2,'0')).join('').toUpperCase();return [h.slice(0,8),h.slice(8,12),h.slice(12,16),h.slice(16,20),h.slice(20)].join('-')};
+const notice=m=>{$('notice').textContent=m};
+const element=(tag,txt)=>{const e=document.createElement(tag);if(txt!=null)e.textContent=txt;return e};
+function openDB(){return new Promise((ok,no)=>{const r=indexedDB.open('winter-planner-mobile-v1',1);r.onupgradeneeded=()=>r.result.createObjectStore('planner');r.onerror=()=>no(r.error);r.onsuccess=()=>ok(r.result)})}
+function load(){if(!db)return Promise.resolve(structuredClone(state));return new Promise((ok,no)=>{const r=db.transaction('planner').objectStore('planner').get('local');r.onsuccess=()=>ok(r.result||structuredClone(initial));r.onerror=()=>no(r.error)})}
+function change(fn){
+  const job=saveChain.then(()=>new Promise((ok,no)=>{
+    if(!db){try{const next=structuredClone(state);fn(next);next.rev++;state=next;render();ok()}catch(e){no(e)}return}
+    const tx=db.transaction('planner','readwrite'),box=tx.objectStore('planner'),r=box.get('local');let next,problem;
+    r.onsuccess=()=>{try{next=r.result||structuredClone(initial);fn(next);next.rev++;box.put(next,'local')}catch(e){problem=e;tx.abort()}};
+    tx.oncomplete=()=>{state=next;render();ok()};tx.onabort=()=>no(problem||tx.error||Error('Could not save on this device.'));
+  }));
+  saveChain=job.catch(()=>{});return job;
+}
+function validSnapshot(s){
+  const numeric=n=>Number.isFinite(n)&&n>=0;
+  return s && s.kind==='mobile-snapshot' && s.format===1 && /^[0-9A-F-]{36}$/.test(s.pair) &&
+    s.receipts && typeof s.receipts==='object' && !Array.isArray(s.receipts) &&
+    Object.values(s.receipts).every(x=>typeof x==='string') &&
+    Array.isArray(s.items)&&s.items.every(x=>x&&typeof x.id==='string'&&typeof x.title==='string') &&
+    Array.isArray(s.agenda)&&s.agenda.every(x=>x&&typeof x.item==='string'&&typeof x.first==='string'&&typeof x.last==='string') &&
+    Array.isArray(s.projects)&&s.projects.every(x=>x&&typeof x.title==='string'&&typeof x.id==='string') &&
+    Array.isArray(s.goals)&&s.goals.every(x=>x&&typeof x.title==='string'&&numeric(x.current)&&numeric(x.target)) &&
+    numeric(s.level)&&numeric(s.xp);
+}
+function receive(local,s){
+  if(!validSnapshot(s))throw Error('Choose a valid Winter Planner mobile snapshot.');
+  if(local.snapshot && local.snapshot.pair!==s.pair)throw Error('This file belongs to a different planner.');
+  if(local.snapshot && (local.snapshot.revision||0)>(s.revision||0))throw Error('A newer Mac snapshot is already loaded.');
+  local.ops=local.ops.filter(op=>{
+    if(!Object.hasOwn(s.receipts,op.id))return true;
+    if(s.receipts[op.id])local.issues.push((op.title||local.snapshot?.items.find(i=>i.id===op.item)?.title||op.action)+' — '+s.receipts[op.id]);
+    return false;
+  });
+  local.snapshot=s;local.issues=local.issues.slice(-30);
+}
+function enqueue(local,op){
+  if(!local.snapshot)throw Error('Connect a Mac snapshot first.');
+  if(local.ops.length>=1000)throw Error('Sync pending changes before adding more.');
+  local.ops.push(Object.assign({id:uuid()},op));
+}
+function run(fn){Promise.resolve().then(fn).catch(e=>notice(e.message||String(e)))}
+async function exchange(){
+  if(!cloud||busy)return;busy=true;
+  try{
+    const local=await load();
+    const response=await new Promise((ok,no)=>google.script.run.withSuccessHandler(ok).withFailureHandler(no).exchange(local.snapshot?.pair||'',local.ops));
+    if(response.waiting){notice('Open Winter Planner on Mac and connect the Winter Planner Sync folder.');return}
+    await change(s=>receive(s,response.snapshot));notice('');
+  }catch(e){notice('Sync paused. Your pending edits stay on this device. '+(e.message||e))}
+  finally{busy=false}
+}
+function tab(name){view=name;for(const b of document.querySelectorAll('nav button')){const active=b.dataset.tab===name;$(b.dataset.tab).hidden=!active;b.setAttribute('aria-current',String(active))}}
+function projected(){
+  const s=state.snapshot;if(!s)return {items:[],agenda:[]};
+  const items=new Map(s.items.map(x=>[x.id,{...x}])),agenda=s.agenda.slice();
+  for(const op of state.ops){
+    if(op.action==='add'){items.set(op.id,{id:op.id,title:op.title,category:op.category,status:op.day?'Confirmed':'Unscheduled',startDay:op.day});if(op.day)agenda.push({item:op.id,first:op.day,last:op.day})}
+    const e=items.get(op.item);if(e&&op.action==='complete'){e.previous=e.status;e.status='Completed'}else if(e&&op.action==='reopen')e.status=e.previous||e.restoreStatus||(e.startDay?'Confirmed':'Unscheduled');
+  }
+  return {items:[...items.values()],agenda};
+}
+function itemRow(item,time){
+  const r=element('div');r.className='item';
+  const stripe=element('span');stripe.className='stripe';if(/^[0-9a-f]{6}$/i.test(item.color||''))stripe.style.background='#'+item.color;
+  const copy=element('div'),title=element('h3',item.title);if(item.status==='Completed')title.className='done';copy.append(title,element('small',[time,item.category,item.status,item.frequency&&item.frequency!=='None'?item.frequency+' series':''].filter(Boolean).join(' · ')));
+  r.append(stripe,copy);
+  if(item.status!=='Cancelled'){const done=item.status==='Completed',b=element('button',done?'Reopen':'Complete');
+    b.onclick=()=>run(async()=>{if(item.frequency&&item.frequency!=='None'&&!confirm('Change the status of the entire series?'))return;await change(s=>enqueue(s,{action:done?'reopen':'complete',item:item.id,before:item.status}));exchange()});r.append(b)}
+  return r;
+}
+function render(){
+  const s=state.snapshot;const {items,agenda}=projected(),m=new Map(items.map(i=>[i.id,i]));
+  $('level').textContent=s?'Level '+s.level+' · '+s.xp+' XP':'';
+  const day=$('day').value;
+  $('range').textContent=s?'Agenda in '+s.zone+' · '+s.from+' – '+s.until:'';
+  const rows=agenda.filter(x=>x.first<=day&&x.last>=day&&m.has(x.item)).sort((a,b)=>(a.time??0)-(b.time??0));
+  $('dated').replaceChildren(...rows.map(x=>itemRow(m.get(x.item),x.time!=null?new Date(x.time*1000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',timeZone:s.zone}):'All day')));
+  if(!rows.length)$('dated').textContent=!s?'Open a Mac snapshot in Sync.':(day<s.from||day>s.until)?'Outside the exported agenda range.':'No scheduled items.';
+  $('plans').replaceChildren(...items.filter(i=>!i.startDay).map(i=>itemRow(i)));if(!$('plans').children.length)$('plans').textContent='No undated plans.';
+  const selected=state.clock?.project||$('project').value;
+  $('project').replaceChildren(new Option('General focus',''),...(s?.projects||[]).map(p=>new Option(p.title,p.id)));
+  $('project').value=selected||'';$('project').disabled=!!state.clock;
+  const goalProject=$('goalProject').value;
+  $('goalProject').replaceChildren(new Option('All projects',''),...(s?.projects||[]).map(p=>new Option(p.title,p.id)));
+  $('goalProject').value=goalProject;
+  $('projects').replaceChildren(...(s?.projects||[]).map(p=>{
+    const box=element('div');box.className='item';const content=element('div');box.append(content);content.append(element('h3',p.title),element('small',p.kind));
+    if(Array.isArray(p.done)&&p.chapters>p.baseline){
+      const done=new Set(p.done),select=element('input');select.type='number';select.min=p.baseline+1;select.max=p.chapters;select.step=1;select.setAttribute('aria-label','Chapter for '+p.title);
+      for(const op of state.ops)if(op.action==='chapter'&&op.project===p.id){if(op.marked)done.add(op.chapter);else done.delete(op.chapter)}
+      let next=p.baseline+1;while(next<p.chapters&&done.has(next))next++;select.value=next;
+      const toggle=element('button');const label=()=>{const n=Number(select.value);toggle.disabled=!Number.isInteger(n)||n<=p.baseline||n>p.chapters;toggle.textContent=done.has(n)?'Reopen chapter':'Complete chapter'};select.oninput=label;label();
+      content.append(element('small','Chapter · target '+p.target+' · completed '+[...done].filter(n=>n>p.baseline&&n<=p.target).length+' / '+(p.target-p.baseline)));
+      toggle.onclick=()=>run(async()=>{const chapter=Number(select.value);await change(local=>enqueue(local,{action:'chapter',project:p.id,chapter,marked:!done.has(chapter)}));exchange()});
+      const controls=element('div');controls.className='row';controls.append(select,toggle);content.append(controls)
+    }
+    return box;
+  }));
+  $('goalList').replaceChildren(...(s?.goals||[]).concat(state.ops.filter(o=>o.action==='goal').map(o=>({title:o.title,current:0,target:o.hours,metric:'Focus time'}))).map(g=>{const d=element('div'),p=element('progress'),unit=g.metric==='Focus time'?' h':'';
+    p.max=g.target||1;p.value=g.current;d.append(element('h3',g.title),p,element('small',Number(g.current.toFixed(2))+' / '+g.target+unit));return d}));
+  if(!$('goalList').children.length)$('goalList').textContent='No goals in the latest snapshot.';
+  $('pending').textContent=state.ops.length+' edits awaiting Mac confirmation.';
+  $('issues').textContent=state.issues.length?'Review on Mac: '+state.issues.join(' • '):'';
+  $('connection').textContent=cloud?'Private Google Drive sync is enabled while this page is open.':'File transfer mode. Save changes, then import them on your Mac.';
+  $('syncNow').hidden=!cloud;$('download').disabled=!s;$('start').disabled=!s;$('finish').disabled=!state.clock;$('discard').hidden=!state.clock;
+  $('start').textContent=state.clock?(state.clock.since?'Pause':'Resume'):'Start';tick();
+}
+const elapsed=c=>c?Math.floor(c.elapsed+ (c.since?Math.max(0,Date.now()-c.since)/1000:0)):0;
+function tick(){const n=elapsed(state.clock);$('timer').textContent=[Math.floor(n/3600),Math.floor(n/60)%60,n%60].map(x=>String(x).padStart(2,'0')).join(':')}
+for(const b of document.querySelectorAll('nav button'))b.onclick=()=>tab(b.dataset.tab);
+$('day').value=civil();$('day').onchange=render;$('today').onclick=()=>{$('day').value=civil();render()};
+for(const k of groups)$('category').add(new Option(k));$('category').value='Self Study';
+$('add').onsubmit=e=>{e.preventDefault();run(async()=>{const title=$('title').value.trim();if(!title)throw Error('Enter a title.');
+const op={action:'add',title,category:$('category').value};if($('when').value){op.day=$('when').value;op.zone=Intl.DateTimeFormat().resolvedOptions().timeZone}
+await change(s=>enqueue(s,op));$('title').value='';if(op.day){$('day').value=op.day;render()}exchange()})};
+$('newGoal').onsubmit=e=>{e.preventDefault();run(async()=>{const title=$('goalTitle').value.trim(),hours=Number($('hours').value);
+if(!title||!Number.isFinite(hours)||hours<0.01||hours>100000)throw Error('Enter a title and target hours.');
+await change(s=>enqueue(s,{action:'goal',title,hours,project:$('goalProject').value||null,time:Math.floor(Date.now()/1000)}));
+$('goalTitle').value='';$('hours').value='';notice('Focus goal saved.');exchange()})};
+$('manual').onsubmit=e=>{e.preventDefault();run(async()=>{const sec=Number($('minutes').value)*60,project=$('project').value;if(!Number.isInteger(sec)||sec<60||sec>86400)throw Error('Enter 1–1440 minutes.');
+await change(s=>enqueue(s,{action:'focus',seconds:sec,time:Math.floor(Date.now()/1000),project:project||null}));$('minutes').value='';notice('Time saved on this device.');exchange()})};
+function collect(c,now){
+  if(!c.since)return;
+  const stop=Math.floor(now/1000),start=Math.floor(c.since/1000);
+  if(stop-start>86400*7)throw Error('This session exceeds one week. Discard it and enter the minutes manually.');
+  for(let t=start;t<stop;){
+    const midnight=new Date(t*1000);midnight.setHours(24,0,0,0);
+    const next=Math.min(stop,t+86400,midnight.getTime()/1000),seconds=next-t;
+    c.parts.push({time:t,seconds});c.elapsed+=seconds;t=next;
+  }
+  c.since=null;
+}
+$('start').onclick=()=>run(()=>change(s=>{if(!s.snapshot)throw Error('Connect a Mac snapshot first.');
+if(!s.clock)s.clock={since:Date.now(),elapsed:0,project:$('project').value||null,parts:[]};
+else if(s.clock.since){collect(s.clock,Date.now())}else s.clock.since=Date.now()}));
+$('finish').onclick=()=>run(async()=>{await change(s=>{const c=s.clock;if(!c)return;collect(c,Date.now());
+if(!c.parts.length)throw Error('Record at least one second.');
+for(const part of c.parts)enqueue(s,{action:'focus',...part,project:c.project});s.clock=null});notice('Session saved.');exchange()});
+$('discard').onclick=()=>run(async()=>{if(confirm('Discard this unfinished session?'))await change(s=>{s.clock=null})});
+$('snapshot').onchange=e=>run(async()=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(f.size>12*1024*1024)throw Error('File exceeds 12 MB.');
+const data=JSON.parse(await f.text());await change(s=>{
+if(data.kind!=='mobile-session'){receive(s,data);return}
+if(data.format!==1||!validSnapshot(data.snapshot)||!Array.isArray(data.ops)||data.ops.length>1000||
+  !data.ops.every(o=>o&&/^[A-F0-9-]{36}$/.test(o.id)&&['add','complete','reopen','focus','goal','chapter'].includes(o.action)))throw Error('Invalid mobile session.');
+if(s.snapshot&&s.snapshot.pair!==data.snapshot.pair)throw Error('This session belongs to another planner.');
+if(!s.snapshot)receive(s,data.snapshot);
+for(const op of data.ops)if(!Object.hasOwn(s.snapshot.receipts,op.id)&&!s.ops.some(x=>x.id===op.id))enqueue(s,op);
+if(data.clock&&!s.clock){const c=data.clock;if(!Array.isArray(c.parts)||c.parts.length>1000||!Number.isFinite(c.elapsed)||c.elapsed<0||
+!(c.since===null||Number.isFinite(c.since))||!c.parts.every(x=>x&&Number.isFinite(x.time)&&Number.isFinite(x.seconds)&&x.seconds>=1&&x.seconds<=86400))throw Error('Invalid saved timer.');s.clock=c}
+});notice('Mobile data loaded.');tab('agenda')});
+$('download').onclick=()=>run(async()=>{const s=await load();if(!s.snapshot)return;saveFile('WinterPlanner-Android.json',{format:1,kind:'phone-edits',pair:s.snapshot.pair,operations:s.ops})});
+function saveFile(name,data){const a=element('a'),url=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000)}
+$('portable').onclick=()=>run(async()=>{const s=await load();if(!s.snapshot)throw Error('Open a Mac snapshot first.');
+saveFile('WinterPlanner-Session.json',{kind:'mobile-session',format:1,snapshot:s.snapshot,ops:s.ops,clock:s.clock})});
+$('syncNow').onclick=exchange;setInterval(()=>{if(!document.hidden&&view==='focus'&&state.clock?.since)tick()},1000);
+(async()=>{try{try{db=await openDB();state=await load()}catch(e){db=null;$('storageNote').hidden=false;
+$('storageNote').textContent='Browser storage is unavailable. Before closing this page, use Sync → Save mobile session; reopen that file to resume.'}render();tab(state.snapshot?'agenda':'sync');await exchange();
+setInterval(()=>{if(!document.hidden)exchange()},60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)run(async()=>{state=await load();render();exchange()})})}
+catch(e){notice('Local storage is unavailable. Open in Chrome with storage enabled. '+e.message)}})();
+</script></body></html>

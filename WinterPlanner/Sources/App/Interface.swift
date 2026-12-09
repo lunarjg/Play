@@ -1,0 +1,84 @@
+import AppKit
+import SwiftUI
+
+typealias LocalState<Value> = SwiftUI.State<Value>
+
+extension Color {
+  init(hex: String) {
+    let n = Int(hex, radix: 16) ?? 0x44885F
+    self.init(
+      red: Double(n >> 16 & 255) / 255, green: Double(n >> 8 & 255) / 255,
+      blue: Double(n & 255) / 255)
+  }
+}
+enum Ink {
+  static let green = Color(
+    nsColor: NSColor(name: nil) {
+      $0.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+        ? NSColor(red: 0.54, green: 0.80, blue: 0.68, alpha: 1)
+        : NSColor(red: 0.13, green: 0.38, blue: 0.30, alpha: 1)
+    })
+  static let paper = Color(
+    nsColor: NSColor(name: nil) {
+      $0.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+        ? NSColor(white: 0.13, alpha: 1) : NSColor(red: 0.983, green: 0.980, blue: 0.964, alpha: 1)
+    })
+  static let rule = Color.secondary.opacity(0.20)
+}
+enum Page: String, CaseIterable {
+  case calendar = "Calendar"
+  case plans = "Plans"
+  case goals = "Goals"
+  case projects = "Projects"
+  case focus = "Focus"
+  case stats = "Statistics"
+}
+enum Sheet: Identifiable {
+  case goal(Goal)
+  case event(Entry)
+  case settings
+  case day(Date)
+  case project(Project)
+  case external(Occurrence)
+  var id: String {
+    switch self {
+    case .goal(let g): return "goal" + g.id.uuidString
+    case .event(let e): return "event" + e.id.uuidString
+    case .project(let p): return "project" + p.id.uuidString
+    case .day(let d): return "day" + String(d.timeIntervalSinceReferenceDate)
+    case .external(let o): return o.id
+    case .settings: return "settings"
+    }
+  }
+}
+final class Navigation: ObservableObject {
+  var weekFrames: [Date: CGRect] = [:]
+  var viewport = CGRect.zero
+  @Published var dragDay: Date?
+  @Published var page = Page.calendar
+  @Published var date = Date()
+  @Published var weekly = false
+  @Published var sheet: Sheet?
+  func new(_ date: Date? = nil) {
+    var e = Entry()
+    e.start = date.map { Dates.local.startOfDay(for: $0) }
+    e.end = e.start
+    if date == nil { e.status = .unscheduled }
+    sheet = .event(e)
+  }
+}
+func menu<T: Choice & Hashable>(_ name: String, _ value: Binding<T>) -> some View {
+  Picker(name, selection: value) { ForEach(Array(T.allCases)) { v in Text(v.rawValue).tag(v) } }
+}
+func addButton(_ title: String, _ action: @escaping () -> Void) -> some View {
+  Button(action: action) { Label(title, systemImage: "plus").padding(.horizontal, 4) }.buttonStyle(
+    .borderedProminent
+  ).tint(Ink.green)
+}
+func sectionTitle(_ title: String) -> some View {
+  Text(title).font(.system(size: 31, weight: .medium, design: .serif))
+}
+func duration(_ seconds: Double) -> String {
+  let minutes = max(0, Int(seconds) / 60)
+  return minutes < 60 ? "\(minutes)m" : String(format: "%dh %02dm", minutes / 60, minutes % 60)
+}

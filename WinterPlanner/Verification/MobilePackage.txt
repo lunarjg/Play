@@ -1,0 +1,3 @@
+PASS  Embedded Google web app matches standalone HTML
+PASS  Simulated first connection creates the two documents and folder
+PASS  Simulated Drive exchange preserves edits until Mac confirmation

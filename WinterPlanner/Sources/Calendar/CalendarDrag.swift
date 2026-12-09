@@ -1,0 +1,45 @@
+import SwiftUI
+
+// The shelf and the scrolled calendar share this window coordinate space.
+struct WeekFrames: PreferenceKey {
+  static let defaultValue: [Date: CGRect] = [:]
+  static func reduce(value: inout [Date: CGRect], nextValue: () -> [Date: CGRect]) {
+    value.merge(nextValue()) { _, new in new }
+  }
+}
+
+extension Navigation {
+  func day(at point: CGPoint) -> Date? {
+    guard viewport.contains(point),
+      let (week, frame) = weekFrames.first(where: { $0.value.contains(point) }),
+      frame.width > 0
+    else { return nil }
+    let column = min(6, max(0, Int((point.x - frame.minX) * 7 / frame.width)))
+    return Dates.add(column, to: week)
+  }
+}
+
+struct MoveEntry: ViewModifier {
+  @EnvironmentObject var nav: Navigation
+  @EnvironmentObject var store: Store
+  let entry: Entry
+
+  func body(content: Content) -> some View {
+    content.highPriorityGesture(
+      DragGesture(minimumDistance: 5, coordinateSpace: .named("planner"))
+        .onChanged { value in
+          let day = nav.day(at: value.location)
+          if nav.dragDay != day { nav.dragDay = day }
+        }
+        .onEnded { value in
+          defer { nav.dragDay = nil }
+          guard let destination = nav.day(at: value.location),
+            var latest = store.data.entries.first(where: { $0.id == entry.id })
+          else { return }
+          let source = nav.day(at: value.startLocation)
+          Layout.move(&latest, from: source, to: destination)
+          _ = store.save(latest)
+        }
+    )
+  }
+}
