@@ -741,3 +741,369 @@ ash,Dover 재판 (2010),A Course in Algebraic Number Theory,Ash,alg-nt,6,6,The D
 ash,Dover 재판 (2010),A Course in Algebraic Number Theory,Ash,alg-nt,7,7,Cyclotomic Extensions,45,원분체의 정수환과 판별식을 계산한다.,https://faculty.math.illinois.edu/~r-ash/ANT.html
 ash,Dover 재판 (2010),A Course in Algebraic Number Theory,Ash,alg-nt,8,8,Factoring of Prime Ideals in Galois Extensions,55,분해군·관성군과 프로베니우스 자기동형을 다룬다.,https://faculty.math.illinois.edu/~r-ash/ANT.html
 ash,Dover 재판 (2010),A Course in Algebraic Number Theory,Ash,alg-nt,9,9,Local Fields,60,완비화와 국소체에서 분해 이론을 다시 본다.,https://faculty.math.illinois.edu/~r-ash/ANT.html
+rotman-ama,2판 (2010),Advanced Modern Algebra,Rotman,general-algebra,1,1,Groups I,45,"라그랑주 정리와 대칭군, 몫군과 동형정리까지 군론의 첫 과정을 한 장에서 증명한다.",https://doi.org/10.1090/gsm/114
+rotman-ama,2판 (2010),Advanced Modern Algebra,Rotman,general-algebra,2,2,Commutative Rings I,45,다항식환에서 유클리드 정역·PID·UFD의 관계를 증명하고 유한체를 구성한다.,https://doi.org/10.1090/gsm/114
+rotman-ama,2판 (2010),Advanced Modern Algebra,Rotman,general-algebra,3,3,Galois Theory,55,갈루아 대응의 기본정리를 증명하고 5차 방정식의 근호 해가 없음을 보인다.,https://doi.org/10.1090/gsm/114
+rotman-ama,2판 (2010),Advanced Modern Algebra,Rotman,general-algebra,4,4,Groups II,60,"유한 아벨군의 기본정리와 실로 정리, 자유군과 표시를 증명한다.",https://doi.org/10.1090/gsm/114
+rotman-ama,2판 (2010),Advanced Modern Algebra,Rotman,general-algebra,5,5,Commutative Rings II,65,"뇌터환과 힐베르트 영점정리, 그뢰브너 기저로 아핀 다양체와 아이디얼을 잇는다.",https://doi.org/10.1090/gsm/114
+rotman-ama,2판 (2010),Advanced Modern Algebra,Rotman,general-algebra,6,6,Rings,70,"비가환환과 가군, 사슬 조건과 반단순성을 130쪽 넘게 다루는 환론 일반의 장이다.",https://doi.org/10.1090/gsm/114
+rotman-ama,2판 (2010),Advanced Modern Algebra,Rotman,general-algebra,7,7,Representation Theory,70,웨더번-아르틴 이론으로 군 대수를 분해하고 지표 이론을 버언사이드 정리에 쓴다.,https://doi.org/10.1090/gsm/114
+rotman-ama,2판 (2010),Advanced Modern Algebra,Rotman,general-algebra,8,8,Advanced Linear Algebra,65,PID 위 가군으로 유리·조르당 표준형을 얻고 쌍선형 형식과 텐서·외대수를 다룬다.,https://doi.org/10.1090/gsm/114
+rotman-ama,2판 (2010),Advanced Modern Algebra,Rotman,general-algebra,9,9,Homology,75,"범주와 함자에서 출발해 사슬 복합체, 유도 함자 Ext·Tor까지 세운다.",https://doi.org/10.1090/gsm/114
+rotman-ama,2판 (2010),Advanced Modern Algebra,Rotman,general-algebra,10,10,Commutative Rings III,75,국소화·정수적 확장·데데킨트 정역과 차원 이론 등 가환대수 심화를 한데 묶는다.,https://doi.org/10.1090/gsm/114
+grillet,2판 (2007),Abstract Algebra,Grillet,general-algebra,1,I,Groups,30,"부분군·준동형·몫군과 순환군, 대칭군의 기초 구조를 증명한다.",https://doi.org/10.1007/978-0-387-71568-1
+grillet,2판 (2007),Abstract Algebra,Grillet,general-algebra,2,II,Structure of Groups,50,"실로 정리와 직곱·반직곱, 자유군과 표시, 가해군·멱영군을 다룬다.",https://doi.org/10.1007/978-0-387-71568-1
+grillet,2판 (2007),Abstract Algebra,Grillet,general-algebra,3,III,Rings,35,"아이디얼과 다항식환, 유일 인수분해 정역의 성질을 증명한다.",https://doi.org/10.1007/978-0-387-71568-1
+grillet,2판 (2007),Abstract Algebra,Grillet,general-algebra,4,IV,Field Extensions,40,대수적 확대와 분해체·대수적 폐포를 구성하고 분리성을 판정한다.,https://doi.org/10.1007/978-0-387-71568-1
+grillet,2판 (2007),Abstract Algebra,Grillet,general-algebra,5,V,Galois Theory,50,갈루아 대응을 증명하고 원분체와 근호 풀이 가능성에 적용한다.,https://doi.org/10.1007/978-0-387-71568-1
+grillet,2판 (2007),Abstract Algebra,Grillet,general-algebra,6,VI,Fields with Orders or Valuations,55,"순서체와 실폐체, 값매김과 완비화를 다루는 이 책 특유의 긴 장이다.",https://doi.org/10.1007/978-0-387-71568-1
+grillet,2판 (2007),Abstract Algebra,Grillet,general-algebra,7,VII,Commutative Rings,50,국소화·정수적 확장·뇌터환과 영점정리를 증명한다.,https://doi.org/10.1007/978-0-387-71568-1
+grillet,2판 (2007),Abstract Algebra,Grillet,general-algebra,8,VIII,Modules,45,완전열과 자유가군을 다루고 PID 위 유한생성 가군의 구조 정리를 증명한다.,https://doi.org/10.1007/978-0-387-71568-1
+grillet,2판 (2007),Abstract Algebra,Grillet,general-algebra,9,IX,Semisimple Rings and Modules,50,"반단순 가군과 웨더번-아르틴 정리, 제이콥슨 근기를 다룬다.",https://doi.org/10.1007/978-0-387-71568-1
+grillet,2판 (2007),Abstract Algebra,Grillet,general-algebra,10,X,Projectives and Injectives,45,사영·단사 가군을 특징짓고 단사 껍질의 존재를 증명한다.,https://doi.org/10.1007/978-0-387-71568-1
+grillet,2판 (2007),Abstract Algebra,Grillet,general-algebra,11,XI,Constructions,50,Hom·텐서곱과 직접극한·역극한을 보편성질로 구성한다.,https://doi.org/10.1007/978-0-387-71568-1
+grillet,2판 (2007),Abstract Algebra,Grillet,general-algebra,12,XII,Ext and Tor,60,분해로 Ext와 Tor를 정의하고 긴 완전열과 호몰로지 차원을 다룬다.,https://doi.org/10.1007/978-0-387-71568-1
+grillet,2판 (2007),Abstract Algebra,Grillet,general-algebra,13,XIII,Algebras,45,"환 위의 대수와 텐서 대수·외대수, 단순 대수의 기본 성질을 다룬다.",https://doi.org/10.1007/978-0-387-71568-1
+grillet,2판 (2007),Abstract Algebra,Grillet,general-algebra,14,XIV,Lattices,35,분배 격자·모듈러 격자와 불 대수를 다룬다.,https://doi.org/10.1007/978-0-387-71568-1
+grillet,2판 (2007),Abstract Algebra,Grillet,general-algebra,15,XV,Universal Algebra,40,대수 구조의 다양체와 자유 대수를 세우고 버코프 정리를 증명한다.,https://doi.org/10.1007/978-0-387-71568-1
+grillet,2판 (2007),Abstract Algebra,Grillet,general-algebra,16,XVI,Categories,50,"함자와 극한, 수반 함자를 다루고 아벨 범주의 기초를 세운다.",https://doi.org/10.1007/978-0-387-71568-1
+isaacs-fgt,2008,Finite Group Theory,Isaacs,finite-groups,1,1,Sylow theory,40,실로 정리를 여러 방식으로 증명하고 프라티니 논법과 융합에 응용한다.,https://doi.org/10.1090/gsm/092
+isaacs-fgt,2008,Finite Group Theory,Isaacs,finite-groups,2,2,Subnormality,40,준정규 부분군의 기본 성질과 피팅 부분군을 다룬다.,https://doi.org/10.1090/gsm/092
+isaacs-fgt,2008,Finite Group Theory,Isaacs,finite-groups,3,3,Split extensions,55,슈어-차센하우스 정리를 증명하고 보수 부분군의 공액을 다룬다.,https://doi.org/10.1090/gsm/092
+isaacs-fgt,2008,Finite Group Theory,Isaacs,finite-groups,4,4,Commutators,50,교환자 항등식과 세 부분군 보조정리로 멱영군과 p-군의 구조를 분석한다.,https://doi.org/10.1090/gsm/092
+isaacs-fgt,2008,Finite Group Theory,Isaacs,finite-groups,5,5,Transfer,50,전이 준동형을 계산하고 버언사이드 정규 p-보수 정리를 증명한다.,https://doi.org/10.1090/gsm/092
+isaacs-fgt,2008,Finite Group Theory,Isaacs,finite-groups,6,6,Frobenius actions,55,고정점 없는 작용과 프로베니우스 군의 구조를 다룬다.,https://doi.org/10.1090/gsm/092
+isaacs-fgt,2008,Finite Group Theory,Isaacs,finite-groups,7,7,The Thompson subgroup,60,톰슨 부분군을 정의하고 톰슨 정규 p-보수 정리와 글라우버만 ZJ 정리를 다룬다.,https://doi.org/10.1090/gsm/092
+isaacs-fgt,2008,Finite Group Theory,Isaacs,finite-groups,8,8,Permutation groups,55,"원시군과 다중 추이군, 교대군의 단순성을 증명한다.",https://doi.org/10.1090/gsm/092
+isaacs-fgt,2008,Finite Group Theory,Isaacs,finite-groups,9,9,More on subnormality,60,위란트 지퍼 보조정리와 일반화 피팅 부분군으로 준정규성을 다시 다룬다.,https://doi.org/10.1090/gsm/092
+isaacs-fgt,2008,Finite Group Theory,Isaacs,finite-groups,10,10,More transfer theory,65,전이 평가와 초점 부분군 정리로 융합 제어를 깊이 다룬다.,https://doi.org/10.1090/gsm/092
+lam1,2판 (2001),A First Course in Noncommutative Rings,Lam,rings,1,1,Wedderburn-Artin Theory,50,반단순 환을 정의하고 웨더번-아르틴 정리를 증명한다.,https://doi.org/10.1007/978-1-4419-8616-0
+lam1,2판 (2001),A First Course in Noncommutative Rings,Lam,rings,2,2,Jacobson Radical Theory,55,"제이콥슨 근기와 나카야마 보조정리, 다항식환·군환의 근기를 다룬다.",https://doi.org/10.1007/978-1-4419-8616-0
+lam1,2판 (2001),A First Course in Noncommutative Rings,Lam,rings,3,3,Introduction to Representation Theory,55,군환의 반단순성과 지표 이론으로 유한군 표현을 환론 관점에서 다룬다.,https://doi.org/10.1007/978-1-4419-8616-0
+lam1,2판 (2001),A First Course in Noncommutative Rings,Lam,rings,4,4,Prime and Primitive Rings,55,소환·원시환과 제이콥슨 조밀성 정리를 증명한다.,https://doi.org/10.1007/978-1-4419-8616-0
+lam1,2판 (2001),A First Course in Noncommutative Rings,Lam,rings,5,5,Introduction to Division Rings,60,웨더번 소정리와 카르탕-브라우어-화 정리 등 나눗셈환의 구조를 다룬다.,https://doi.org/10.1007/978-1-4419-8616-0
+lam1,2판 (2001),A First Course in Noncommutative Rings,Lam,rings,6,6,Ordered Structures in Rings,45,순서환과 순서 나눗셈환을 다룬다.,https://doi.org/10.1007/978-1-4419-8616-0
+lam1,2판 (2001),A First Course in Noncommutative Rings,Lam,rings,7,7,"Local Rings, Semilocal Rings, and Idempotents",55,"국소·반국소 환과 멱등원 올림, 크룰-슈미트 정리를 다룬다.",https://doi.org/10.1007/978-1-4419-8616-0
+lam1,2판 (2001),A First Course in Noncommutative Rings,Lam,rings,8,8,Perfect and Semiperfect Rings,60,반완전환과 완전환을 특징짓는 바스 정리를 증명한다.,https://doi.org/10.1007/978-1-4419-8616-0
+reid,1995,Undergraduate Commutative Algebra,Reid,commutative,0,0,Hello!,15,환과 아핀 다양체의 대응을 예로 들며 가환대수를 배우는 동기를 세운다.,https://doi.org/10.1017/CBO9781139172721
+reid,1995,Undergraduate Commutative Algebra,Reid,commutative,1,1,Basics,25,소 아이디얼·극대 아이디얼을 정의하고 초른 보조정리로 존재를 증명한다.,https://doi.org/10.1017/CBO9781139172721
+reid,1995,Undergraduate Commutative Algebra,Reid,commutative,2,2,Modules,25,"가군의 기본 성질과 나카야마 보조정리, 케일리-해밀턴 정리의 가군판을 다룬다.",https://doi.org/10.1017/CBO9781139172721
+reid,1995,Undergraduate Commutative Algebra,Reid,commutative,3,3,Noetherian rings,30,뇌터환을 정의하고 힐베르트 기저정리를 증명한다.,https://doi.org/10.1017/CBO9781139172721
+reid,1995,Undergraduate Commutative Algebra,Reid,commutative,4,4,Finite extensions and Noether normalisation,35,정수적 확장의 성질과 뇌터 정규화 보조정리를 증명한다.,https://doi.org/10.1017/CBO9781139172721
+reid,1995,Undergraduate Commutative Algebra,Reid,commutative,5,5,The Nullstellensatz and Spec A,40,힐베르트 영점정리를 증명하고 Spec A의 자리스키 위상을 다룬다.,https://doi.org/10.1017/CBO9781139172721
+reid,1995,Undergraduate Commutative Algebra,Reid,commutative,6,6,Rings of fractions S⁻¹A and localisation,30,분수환을 구성하고 국소화와 소 아이디얼의 대응을 증명한다.,https://doi.org/10.1017/CBO9781139172721
+reid,1995,Undergraduate Commutative Algebra,Reid,commutative,7,7,Primary decomposition,35,뇌터환에서 준소분해의 존재와 연관 소 아이디얼의 유일성을 증명한다.,https://doi.org/10.1017/CBO9781139172721
+reid,1995,Undergraduate Commutative Algebra,Reid,commutative,8,8,DVRs and normal integral domains,40,이산값매김환을 여러 조건으로 특징짓고 정규 정역의 성질을 증명한다.,https://doi.org/10.1017/CBO9781139172721
+reid,1995,Undergraduate Commutative Algebra,Reid,commutative,9,9,Goodbye!,25,차원 이론 등 이 책 너머의 주제를 맛보기로 다루며 다음 공부로 잇는다.,https://doi.org/10.1017/CBO9781139172721
+rotman-ha,2판 (2009),An Introduction to Homological Algebra,Rotman,homological,1,1,Introduction,30,단체 호몰로지와 범주·함자를 예로 호몰로지 대수가 왜 필요한지 보인다.,https://doi.org/10.1007/978-0-387-68324-9
+rotman-ha,2판 (2009),An Introduction to Homological Algebra,Rotman,homological,2,2,Hom and Tensor,45,Hom과 텐서곱 함자를 정의하고 수반 동형과 완전성을 증명한다.,https://doi.org/10.1007/978-0-387-68324-9
+rotman-ha,2판 (2009),An Introduction to Homological Algebra,Rotman,homological,3,3,Special Modules,50,사영·단사·평탄 가군을 특징짓고 베어 판정법을 증명한다.,https://doi.org/10.1007/978-0-387-68324-9
+rotman-ha,2판 (2009),An Introduction to Homological Algebra,Rotman,homological,4,4,Specific Rings,50,아르틴환·뇌터환·데데킨트환 같은 구체적 환에서 앞 장의 특수 가군을 분석한다.,https://doi.org/10.1007/978-0-387-68324-9
+rotman-ha,2판 (2009),An Introduction to Homological Algebra,Rotman,homological,5,5,Setting the Stage,60,"아벨 범주와 극한, 수반 함자 등 유도 함자에 필요한 범주론 바탕을 110쪽에 걸쳐 세운다.",https://doi.org/10.1007/978-0-387-68324-9
+rotman-ha,2판 (2009),An Introduction to Homological Algebra,Rotman,homological,6,6,Homology,60,사슬 복합체의 호몰로지와 유도 함자를 정의하고 긴 완전열을 증명한다.,https://doi.org/10.1007/978-0-387-68324-9
+rotman-ha,2판 (2009),An Introduction to Homological Algebra,Rotman,homological,7,7,Tor and Ext,55,Tor와 Ext를 계산하고 Ext로 확대를 분류한다.,https://doi.org/10.1007/978-0-387-68324-9
+rotman-ha,2판 (2009),An Introduction to Homological Algebra,Rotman,homological,8,8,Homology and Rings,60,호몰로지 차원과 대역 차원을 정의하고 힐베르트 시저지 정리를 증명한다.,https://doi.org/10.1007/978-0-387-68324-9
+rotman-ha,2판 (2009),An Introduction to Homological Algebra,Rotman,homological,9,9,Homology and Groups,65,군 호몰로지·코호몰로지를 확대와 전이에 연결하고 슈어-차센하우스 정리를 다룬다.,https://doi.org/10.1007/978-0-387-68324-9
+rotman-ha,2판 (2009),An Introduction to Homological Algebra,Rotman,homological,10,10,Spectral Sequences,75,스펙트럼 열을 구성해 그로텐디크 스펙트럼 열 같은 계산 도구로 쓴다.,https://doi.org/10.1007/978-0-387-68324-9
+vermani,2003,An Elementary Approach to Homological Algebra,Vermani,homological,1,1,Modules,25,"가군과 준동형, 직합·자유가군 등 호몰로지 대수의 재료를 정리한다.",https://doi.org/10.1201/9780203484081
+vermani,2003,An Elementary Approach to Homological Algebra,Vermani,homological,2,2,Categories and Functors,30,"범주와 함자, 자연변환과 가법 함자를 정의한다.",https://doi.org/10.1201/9780203484081
+vermani,2003,An Elementary Approach to Homological Algebra,Vermani,homological,3,3,Projective and Injective Modules,40,사영·단사 가군을 특징짓고 베어 판정법과 단사 껍질을 다룬다.,https://doi.org/10.1201/9780203484081
+vermani,2003,An Elementary Approach to Homological Algebra,Vermani,homological,4,4,Homology of Complexes,40,사슬 복합체의 호몰로지와 연결 준동형으로 긴 완전열을 증명한다.,https://doi.org/10.1201/9780203484081
+vermani,2003,An Elementary Approach to Homological Algebra,Vermani,homological,5,5,Derived Functors,45,사영·단사 분해로 유도 함자를 정의하고 분해의 선택에 무관함을 증명한다.,https://doi.org/10.1201/9780203484081
+vermani,2003,An Elementary Approach to Homological Algebra,Vermani,homological,6,6,Torsion and Extension Functors,45,Tor와 Ext를 계산하고 두 변수 중 어느 쪽으로 분해해도 같음을 보인다.,https://doi.org/10.1201/9780203484081
+vermani,2003,An Elementary Approach to Homological Algebra,Vermani,homological,7,7,The Functor Extⁿ_R,45,Extⁿ을 n-확대의 동치류로 해석하고 유도 함자로서의 Ext와 맞춘다.,https://doi.org/10.1201/9780203484081
+vermani,2003,An Elementary Approach to Homological Algebra,Vermani,homological,8,8,Hereditary and Semihereditary Rings,40,유전환·반유전환을 부분가군의 사영성과 호몰로지 차원으로 특징짓는다.,https://doi.org/10.1201/9780203484081
+vermani,2003,An Elementary Approach to Homological Algebra,Vermani,homological,9,9,Universal Coefficient Theorem,40,사슬 복합체의 보편계수정리와 퀴네트 공식을 증명한다.,https://doi.org/10.1201/9780203484081
+vermani,2003,An Elementary Approach to Homological Algebra,Vermani,homological,10,10,Dimensions of Modules and Rings,45,사영·단사 차원과 대역 차원을 정의하고 구체적인 환에서 계산한다.,https://doi.org/10.1201/9780203484081
+vermani,2003,An Elementary Approach to Homological Algebra,Vermani,homological,11,11,Cohomology of Groups,50,군 코호몰로지를 정의하고 저차원 코호몰로지를 군 확대와 연결한다.,https://doi.org/10.1201/9780203484081
+vermani,2003,An Elementary Approach to Homological Algebra,Vermani,homological,12,12,Some Applications,45,앞에서 세운 Ext와 군 코호몰로지를 구체적인 대수 문제에 적용한다.,https://doi.org/10.1201/9780203484081
+berrick,2000,Categories and Modules with K-Theory in View,"Berrick, Keating",category,1,1,Categories,45,범주·함자·자연변환과 수반을 가군 범주의 예로 67쪽에 걸쳐 익힌다.,"https://api.crossref.org/works?filter=isbn:9780521632768,type:book-chapter"
+berrick,2000,Categories and Modules with K-Theory in View,"Berrick, Keating",category,2,2,Categories and Exact Sequences,50,가법 범주에서 완전열을 다루고 K이론 불변량을 정의할 틀을 세운다.,"https://api.crossref.org/works?filter=isbn:9780521632768,type:book-chapter"
+berrick,2000,Categories and Modules with K-Theory in View,"Berrick, Keating",category,3,3,Change of Rings,50,환 준동형에 따른 스칼라 제한·확장과 텐서곱의 수반을 증명한다.,"https://api.crossref.org/works?filter=isbn:9780521632768,type:book-chapter"
+berrick,2000,Categories and Modules with K-Theory in View,"Berrick, Keating",category,4,4,The Morita Theory,55,가군 범주의 동치를 진생성자로 특징짓는 모리타 정리를 증명한다.,"https://api.crossref.org/works?filter=isbn:9780521632768,type:book-chapter"
+berrick,2000,Categories and Modules with K-Theory in View,"Berrick, Keating",category,5,5,Limits in Categories,45,극한·여극한을 가군 범주에서 구성하고 직접극한의 완전성을 다룬다.,"https://api.crossref.org/works?filter=isbn:9780521632768,type:book-chapter"
+berrick,2000,Categories and Modules with K-Theory in View,"Berrick, Keating",category,6,6,Localization,50,환과 가군의 국소화를 범주의 언어로 구성하고 국소화 함자의 성질을 증명한다.,"https://api.crossref.org/works?filter=isbn:9780521632768,type:book-chapter"
+berrick,2000,Categories and Modules with K-Theory in View,"Berrick, Keating",category,7,7,Local-Global Methods,60,국소 정보로 사영가군 같은 전역 대상을 판정하는 국소-전역 원리를 다룬다.,"https://api.crossref.org/works?filter=isbn:9780521632768,type:book-chapter"
+awodey,1판 (2006),Category Theory,Awodey,category,1,1,Categories,25,"범주를 정의하고 집합·순서집합·모노이드 같은 예와 동형사상, 자유 범주를 다룬다.",https://doi.org/10.1093/acprof:oso/9780198568612.001.0001
+awodey,1판 (2006),Category Theory,Awodey,category,2,2,Abstract Structures,30,"단사·전사 사상과 시작·끝 대상, 곱을 원소 없이 사상만으로 정의한다.",https://doi.org/10.1093/acprof:oso/9780198568612.001.0001
+awodey,1판 (2006),Category Theory,Awodey,category,3,3,Duality,30,쌍대성 원리로 여곱·이퀄라이저·여이퀄라이저를 얻고 불 대수의 예에 쓴다.,https://doi.org/10.1093/acprof:oso/9780198568612.001.0001
+awodey,1판 (2006),Category Theory,Awodey,category,4,4,Groups and Categories,30,"범주 안의 군과 군을 범주로 보는 관점, 유한 표시 범주를 다룬다.",https://doi.org/10.1093/acprof:oso/9780198568612.001.0001
+awodey,1판 (2006),Category Theory,Awodey,category,5,5,Limits and Colimits,40,극한이 곱과 이퀄라이저로 만들어짐을 증명하고 함자의 극한 보존을 다룬다.,https://doi.org/10.1093/acprof:oso/9780198568612.001.0001
+awodey,1판 (2006),Category Theory,Awodey,category,6,6,Exponentials,40,데카르트 닫힌 범주와 지수 대상을 정의하고 람다 계산과의 대응을 본다.,https://doi.org/10.1093/acprof:oso/9780198568612.001.0001
+awodey,1판 (2006),Category Theory,Awodey,category,7,7,Functors and Naturality,45,"자연변환과 함자 범주, 범주의 동치를 다룬다.",https://doi.org/10.1093/acprof:oso/9780198568612.001.0001
+awodey,1판 (2006),Category Theory,Awodey,category,8,8,Categories of Diagrams,50,요네다 보조정리를 증명하고 준층 범주에서 극한·지수를 계산한다.,https://doi.org/10.1093/acprof:oso/9780198568612.001.0001
+awodey,1판 (2006),Category Theory,Awodey,category,9,9,Adjoints,55,수반의 동치 정의를 증명하고 극한 보존과 수반 함자 정리를 다룬다.,https://doi.org/10.1093/acprof:oso/9780198568612.001.0001
+awodey,1판 (2006),Category Theory,Awodey,category,10,10,Monads and Algebras,50,수반에서 모나드를 얻고 에일렌베르크-무어 대수와 비교 함자를 다룬다.,https://doi.org/10.1093/acprof:oso/9780198568612.001.0001
+roman-ala,3판 (2008),Advanced Linear Algebra,Roman,linear-algebra,1,1,Vector Spaces,25,"임의 차원 벡터공간에서 기저의 존재와 차원의 유일성, 직합을 증명한다.",https://doi.org/10.1007/978-0-387-72831-5
+roman-ala,3판 (2008),Advanced Linear Algebra,Roman,linear-algebra,2,2,Linear Transformations,35,"선형사상의 핵·상과 행렬 표현, 기저 변환과 불변 부분공간을 다룬다.",https://doi.org/10.1007/978-0-387-72831-5
+roman-ala,3판 (2008),Advanced Linear Algebra,Roman,linear-algebra,3,3,The Isomorphism Theorems,40,몫공간과 동형정리를 증명하고 쌍대공간과 소멸자를 다룬다.,https://doi.org/10.1007/978-0-387-72831-5
+roman-ala,3판 (2008),Advanced Linear Algebra,Roman,linear-algebra,4,4,Modules I: Basic Properties,35,"가군과 부분가군, 직합과 자유가군의 기본 성질을 벡터공간과 비교한다.",https://doi.org/10.1007/978-0-387-72831-5
+roman-ala,3판 (2008),Advanced Linear Algebra,Roman,linear-algebra,5,5,Modules II: Free and Noetherian Modules,40,자유가군의 계수와 뇌터 가군의 성질을 증명한다.,https://doi.org/10.1007/978-0-387-72831-5
+roman-ala,3판 (2008),Advanced Linear Algebra,Roman,linear-algebra,6,6,Modules over a Principal Ideal Domain,50,PID 위 유한생성 가군의 구조 정리를 증명한다.,https://doi.org/10.1007/978-0-387-72831-5
+roman-ala,3판 (2008),Advanced Linear Algebra,Roman,linear-algebra,7,7,The Structure of a Linear Operator,50,구조 정리를 F[x]-가군에 적용해 유리 표준형을 얻는다.,https://doi.org/10.1007/978-0-387-72831-5
+roman-ala,3판 (2008),Advanced Linear Algebra,Roman,linear-algebra,8,8,Eigenvalues and Eigenvectors,45,"고유공간과 조르당 표준형, 삼각화·대각화 조건을 다룬다.",https://doi.org/10.1007/978-0-387-72831-5
+roman-ala,3판 (2008),Advanced Linear Algebra,Roman,linear-algebra,9,9,Real and Complex Inner Product Spaces,40,내적공간의 직교 사영과 리스 표현 정리를 증명한다.,https://doi.org/10.1007/978-0-387-72831-5
+roman-ala,3판 (2008),Advanced Linear Algebra,Roman,linear-algebra,10,10,Structure Theory for Normal Operators,55,"정규 연산자의 스펙트럼 정리와 함수 계산, 극분해를 증명한다.",https://doi.org/10.1007/978-0-387-72831-5
+roman-ala,3판 (2008),Advanced Linear Algebra,Roman,linear-algebra,11,11,Metric Vector Spaces: The Theory of Bilinear Forms,60,쌍선형 형식으로 직교·심플렉틱 기하를 다루고 위트 정리를 증명한다.,https://doi.org/10.1007/978-0-387-72831-5
+roman-ala,3판 (2008),Advanced Linear Algebra,Roman,linear-algebra,12,12,Metric Spaces,35,거리공간의 완비성과 완비화를 다룬다.,https://doi.org/10.1007/978-0-387-72831-5
+roman-ala,3판 (2008),Advanced Linear Algebra,Roman,linear-algebra,13,13,Hilbert Spaces,50,힐베르트 공간의 정규직교 기저와 리스 표현 정리를 다룬다.,https://doi.org/10.1007/978-0-387-72831-5
+roman-ala,3판 (2008),Advanced Linear Algebra,Roman,linear-algebra,14,14,Tensor Products,60,텐서곱을 보편성질로 구성하고 텐서 대수·외대수까지 55쪽에 걸쳐 다룬다.,https://doi.org/10.1007/978-0-387-72831-5
+roman-ala,3판 (2008),Advanced Linear Algebra,Roman,linear-algebra,15,15,Positive Solutions to Linear Systems: Convexity and Separation,35,볼록 집합의 분리 정리로 연립방정식의 양의 해가 있을 조건을 판정한다.,https://doi.org/10.1007/978-0-387-72831-5
+roman-ala,3판 (2008),Advanced Linear Algebra,Roman,linear-algebra,16,16,Affine Geometry,25,"아핀 부분공간과 아핀 사상, 아핀 독립을 다룬다.",https://doi.org/10.1007/978-0-387-72831-5
+roman-ala,3판 (2008),Advanced Linear Algebra,Roman,linear-algebra,17,17,Singular Values and the Moore–Penrose Inverse,25,특잇값 분해와 무어-펜로즈 역을 계산한다.,https://doi.org/10.1007/978-0-387-72831-5
+roman-ala,3판 (2008),Advanced Linear Algebra,Roman,linear-algebra,18,18,An Introduction to Algebras,40,"체 위 대수와 대수 원소의 최소다항식, 사원수 같은 나눗셈 대수를 다룬다.",https://doi.org/10.1007/978-0-387-72831-5
+roman-ala,3판 (2008),Advanced Linear Algebra,Roman,linear-algebra,19,19,The Umbral Calculus,50,다항식 수열과 선형 범함수로 엄브랄 계산을 전개한다.,https://doi.org/10.1007/978-0-387-72831-5
+golan,3판 (2012),The Linear Algebra a Beginning Graduate Student Ought to Know,Golan,linear-algebra,1,1,Fields,20,체의 공리를 확인하고 유한체·복소수 같은 예를 다룬다.,https://doi.org/10.1007/978-94-007-2636-9
+golan,3판 (2012),The Linear Algebra a Beginning Graduate Student Ought to Know,Golan,linear-algebra,2,2,Vector Spaces Over a Field,25,임의의 체 위 벡터공간과 부분공간의 기본 성질을 증명한다.,https://doi.org/10.1007/978-94-007-2636-9
+golan,3판 (2012),The Linear Algebra a Beginning Graduate Student Ought to Know,Golan,linear-algebra,3,3,Algebras Over a Field,25,"체 위의 대수와 준동형, 다항식 대수를 다룬다.",https://doi.org/10.1007/978-94-007-2636-9
+golan,3판 (2012),The Linear Algebra a Beginning Graduate Student Ought to Know,Golan,linear-algebra,4,4,Linear Independence and Dimension,30,"일차독립과 기저, 차원의 불변성을 무한차원까지 포함해 증명한다.",https://doi.org/10.1007/978-94-007-2636-9
+golan,3판 (2012),The Linear Algebra a Beginning Graduate Student Ought to Know,Golan,linear-algebra,5,5,Linear Transformations,30,선형사상의 핵·상과 차원 정리를 증명한다.,https://doi.org/10.1007/978-94-007-2636-9
+golan,3판 (2012),The Linear Algebra a Beginning Graduate Student Ought to Know,Golan,linear-algebra,6,6,The Endomorphism Algebra of a Vector Space,30,자기사상 대수의 구조와 가역원·멱등원을 다룬다.,https://doi.org/10.1007/978-94-007-2636-9
+golan,3판 (2012),The Linear Algebra a Beginning Graduate Student Ought to Know,Golan,linear-algebra,7,7,Representation of Linear Transformations by Matrices,25,기저에 따른 행렬 표현과 기저 변환을 계산한다.,https://doi.org/10.1007/978-94-007-2636-9
+golan,3판 (2012),The Linear Algebra a Beginning Graduate Student Ought to Know,Golan,linear-algebra,8,8,The Algebra of Square Matrices,30,정사각행렬 대수에서 대각합·전치와 특수한 행렬류의 성질을 다룬다.,https://doi.org/10.1007/978-94-007-2636-9
+golan,3판 (2012),The Linear Algebra a Beginning Graduate Student Ought to Know,Golan,linear-algebra,9,9,Systems of Linear Equations,25,소거법과 계수로 연립방정식의 해 구조를 판정한다.,https://doi.org/10.1007/978-94-007-2636-9
+golan,3판 (2012),The Linear Algebra a Beginning Graduate Student Ought to Know,Golan,linear-algebra,10,10,Determinants,35,"행렬식의 곱셈성과 여인수 전개, 크라메르 공식을 증명한다.",https://doi.org/10.1007/978-94-007-2636-9
+golan,3판 (2012),The Linear Algebra a Beginning Graduate Student Ought to Know,Golan,linear-algebra,11,11,Eigenvalues and Eigenvectors,45,"특성다항식과 고유공간, 케일리-해밀턴 정리와 대각화 조건을 다룬다.",https://doi.org/10.1007/978-94-007-2636-9
+golan,3판 (2012),The Linear Algebra a Beginning Graduate Student Ought to Know,Golan,linear-algebra,12,12,Krylov Subspaces,30,크릴로프 부분공간으로 자기사상을 순환 부분공간들로 분해한다.,https://doi.org/10.1007/978-94-007-2636-9
+golan,3판 (2012),The Linear Algebra a Beginning Graduate Student Ought to Know,Golan,linear-algebra,13,13,The Dual Space,30,"쌍대공간과 쌍대사상, 소멸자를 다룬다.",https://doi.org/10.1007/978-94-007-2636-9
+golan,3판 (2012),The Linear Algebra a Beginning Graduate Student Ought to Know,Golan,linear-algebra,14,14,Inner Product Spaces,35,"내적과 노름, 코시-슈바르츠 부등식과 수반사상을 다룬다.",https://doi.org/10.1007/978-94-007-2636-9
+golan,3판 (2012),The Linear Algebra a Beginning Graduate Student Ought to Know,Golan,linear-algebra,15,15,Orthogonality,35,"그람-슈미트 직교화와 직교 여공간, 정사영을 다룬다.",https://doi.org/10.1007/978-94-007-2636-9
+golan,3판 (2012),The Linear Algebra a Beginning Graduate Student Ought to Know,Golan,linear-algebra,16,16,Selfadjoint Endomorphisms,40,자기수반 자기사상의 스펙트럼 정리와 양정치성을 증명한다.,https://doi.org/10.1007/978-94-007-2636-9
+golan,3판 (2012),The Linear Algebra a Beginning Graduate Student Ought to Know,Golan,linear-algebra,17,17,Unitary and Normal Endomorphisms,40,유니터리·정규 자기사상의 대각화와 슈어 정리를 증명한다.,https://doi.org/10.1007/978-94-007-2636-9
+golan,3판 (2012),The Linear Algebra a Beginning Graduate Student Ought to Know,Golan,linear-algebra,18,18,Moore–Penrose Pseudoinverses,30,무어-펜로즈 유사역행렬을 정의하고 최소제곱 해에 쓴다.,https://doi.org/10.1007/978-94-007-2636-9
+golan,3판 (2012),The Linear Algebra a Beginning Graduate Student Ought to Know,Golan,linear-algebra,19,19,Bilinear Transformations and Forms,40,쌍선형 형식과 이차형식을 분류하고 실베스터 관성 법칙을 다룬다.,https://doi.org/10.1007/978-94-007-2636-9
+roman-ft,2판 (2006),Field Theory,Roman,fields,0,0,Preliminaries,15,군·환·벡터공간 등 체론에 쓸 대수 기초를 정리한다.,https://doi.org/10.1007/0-387-27678-5
+roman-ft,2판 (2006),Field Theory,Roman,fields,1,1,Polynomials,25,"다항식의 기약성 판정과 대칭다항식, 판별식을 다룬다.",https://doi.org/10.1007/0-387-27678-5
+roman-ft,2판 (2006),Field Theory,Roman,fields,2,2,Field Extensions,35,"대수적·초월적 확대와 차수, 분해체와 대수적 폐포를 다룬다.",https://doi.org/10.1007/0-387-27678-5
+roman-ft,2판 (2006),Field Theory,Roman,fields,3,3,Embeddings and Separability,40,매장의 개수로 분리 차수를 정의하고 순수 비분리 확대를 다룬다.,https://doi.org/10.1007/0-387-27678-5
+roman-ft,2판 (2006),Field Theory,Roman,fields,4,4,Algebraic Independence,40,대수적 독립과 초월 기저를 정의하고 초월 차수가 잘 정의됨을 증명한다.,https://doi.org/10.1007/0-387-27678-5
+roman-ft,2판 (2006),Field Theory,Roman,fields,5,5,Galois Theory I: An Historical Perspective,25,라그랑주에서 갈루아로 이어진 방정식 풀이의 흐름을 따라 갈루아 이론의 동기를 잡는다.,https://doi.org/10.1007/0-387-27678-5
+roman-ft,2판 (2006),Field Theory,Roman,fields,6,6,Galois Theory II: The Theory,50,갈루아 대응의 기본정리를 증명하고 정규·분리 확대의 성질을 정리한다.,https://doi.org/10.1007/0-387-27678-5
+roman-ft,2판 (2006),Field Theory,Roman,fields,7,7,Galois Theory III: The Galois Group of a Polynomial,45,판별식과 분해식으로 3·4차 다항식의 갈루아 군을 계산한다.,https://doi.org/10.1007/0-387-27678-5
+roman-ft,2판 (2006),Field Theory,Roman,fields,8,8,A Field Extension as a Vector Space,35,노름·대각합을 다루고 정규 기저 정리를 증명한다.,https://doi.org/10.1007/0-387-27678-5
+roman-ft,2판 (2006),Field Theory,Roman,fields,9,9,Finite Fields I: Basic Properties,30,유한체의 존재·유일성과 부분체 구조를 증명한다.,https://doi.org/10.1007/0-387-27678-5
+roman-ft,2판 (2006),Field Theory,Roman,fields,10,10,Finite Fields II: Additional Properties,35,유한체 위 기약다항식의 개수를 세고 정규 기저를 다룬다.,https://doi.org/10.1007/0-387-27678-5
+roman-ft,2판 (2006),Field Theory,Roman,fields,11,11,The Roots of Unity,40,원분 다항식의 기약성과 원분 확대의 갈루아 군을 다룬다.,https://doi.org/10.1007/0-387-27678-5
+roman-ft,2판 (2006),Field Theory,Roman,fields,12,12,Cyclic Extensions,35,힐베르트 정리 90으로 순환 확대를 특징짓는다.,https://doi.org/10.1007/0-387-27678-5
+roman-ft,2판 (2006),Field Theory,Roman,fields,13,13,Solvable Extensions,45,근호에 의한 풀이 가능성과 갈루아 군의 가해성이 같음을 증명한다.,https://doi.org/10.1007/0-387-27678-5
+roman-ft,2판 (2006),Field Theory,Roman,fields,14,14,Binomials,45,이항식 xⁿ−a의 기약성과 분해체의 갈루아 군을 다룬다.,https://doi.org/10.1007/0-387-27678-5
+roman-ft,2판 (2006),Field Theory,Roman,fields,15,15,Families of Binomials,40,쿰머 이론으로 이항식 족이 만드는 확대를 분류한다.,https://doi.org/10.1007/0-387-27678-5
+freitag1,2판 (2009),Complex Analysis,"Freitag, Busam",complex,1,I,Differential Calculus in the Complex Plane ℂ,30,"복소수의 위상과 복소미분, 코시-리만 방정식과 멱급수를 다룬다.",https://doi.org/10.1007/978-3-540-93983-2
+freitag1,2판 (2009),Complex Analysis,"Freitag, Busam",complex,2,II,Integral Calculus in the Complex Plane ℂ,40,복소 선적분을 정의하고 코시 적분 정리와 적분 공식을 증명한다.,https://doi.org/10.1007/978-3-540-93983-2
+freitag1,2판 (2009),Complex Analysis,"Freitag, Busam",complex,3,III,"Sequences and Series of Analytic Functions, the Residue Theorem",50,"해석함수열의 수렴과 로랑 전개, 유수 정리로 정적분을 계산한다.",https://doi.org/10.1007/978-3-540-93983-2
+freitag1,2판 (2009),Complex Analysis,"Freitag, Busam",complex,4,IV,Construction of Analytic Functions,55,"감마함수와 바이어슈트라스·미타그-레플러 정리, 리만 사상 정리를 증명한다.",https://doi.org/10.1007/978-3-540-93983-2
+freitag1,2판 (2009),Complex Analysis,"Freitag, Busam",complex,5,V,Elliptic Functions,55,"리우빌 정리들과 바이어슈트라스 ℘함수, 타원곡선의 덧셈 정리를 다룬다.",https://doi.org/10.1007/978-3-540-93983-2
+freitag1,2판 (2009),Complex Analysis,"Freitag, Busam",complex,6,VI,Elliptic Modular Forms,60,모듈러 군의 기본영역을 구하고 모듈러 형식 대수의 구조와 세타 급수를 다룬다.,https://doi.org/10.1007/978-3-540-93983-2
+freitag1,2판 (2009),Complex Analysis,"Freitag, Busam",complex,7,VII,Analytic Number Theory,65,디리클레 급수와 제타함수로 소수 정리와 등차수열의 소수 정리를 증명한다.,https://doi.org/10.1007/978-3-540-93983-2
+varolin,2011,Riemann Surfaces by Way of Complex Analytic Geometry,Varolin,riemann-surfaces,1,1,Complex analysis,15,리만 곡면 공부에 필요한 복소함수론을 압축해 되짚는다.,https://doi.org/10.1090/gsm/125
+varolin,2011,Riemann Surfaces by Way of Complex Analytic Geometry,Varolin,riemann-surfaces,2,2,Riemann surfaces,25,리만 곡면을 정의하고 기본 예와 정칙사상을 다룬다.,https://doi.org/10.1090/gsm/125
+varolin,2011,Riemann Surfaces by Way of Complex Analytic Geometry,Varolin,riemann-surfaces,3,3,Functions on Riemann surfaces,30,"정칙·유리형 함수와 인자, 분기 사상과 리만-후르비츠 공식을 다룬다.",https://doi.org/10.1090/gsm/125
+varolin,2011,Riemann Surfaces by Way of Complex Analytic Geometry,Varolin,riemann-surfaces,4,4,Complex line bundles,35,복소 선다발과 단면을 정의하고 인자에서 선다발을 만든다.,https://doi.org/10.1090/gsm/125
+varolin,2011,Riemann Surfaces by Way of Complex Analytic Geometry,Varolin,riemann-surfaces,5,5,Complex differential forms,30,"(p,q)-형식과 ∂·∂̄ 연산자, 형식의 적분을 다룬다.",https://doi.org/10.1090/gsm/125
+varolin,2011,Riemann Surfaces by Way of Complex Analytic Geometry,Varolin,riemann-surfaces,6,6,Calculus on line bundles,35,"선다발 위의 에르미트 계량과 접속, 곡률을 계산한다.",https://doi.org/10.1090/gsm/125
+varolin,2011,Riemann Surfaces by Way of Complex Analytic Geometry,Varolin,riemann-surfaces,7,7,Potential theory,35,열조화 함수와 그린 함수로 리만 곡면 위의 퍼텐셜 이론을 세운다.,https://doi.org/10.1090/gsm/125
+varolin,2011,Riemann Surfaces by Way of Complex Analytic Geometry,Varolin,riemann-surfaces,8,8,Solving ∂̄ with smooth data,40,"매끄러운 자료에 대해 ∂̄ 방정식을 국소적으로, 이어서 전역적으로 푼다.",https://doi.org/10.1090/gsm/125
+varolin,2011,Riemann Surfaces by Way of Complex Analytic Geometry,Varolin,riemann-surfaces,9,9,Harmonic forms,45,콤팩트 리만 곡면에서 호지 분해를 증명하고 조화형식을 다룬다.,https://doi.org/10.1090/gsm/125
+varolin,2011,Riemann Surfaces by Way of Complex Analytic Geometry,Varolin,riemann-surfaces,10,10,Uniformization,45,단순연결 리만 곡면의 균일화 정리를 증명한다.,https://doi.org/10.1090/gsm/125
+varolin,2011,Riemann Surfaces by Way of Complex Analytic Geometry,Varolin,riemann-surfaces,11,11,Hörmander's Theorem,55,회르만더의 L² 추정으로 선다발 값 ∂̄ 방정식을 푼다.,https://doi.org/10.1090/gsm/125
+varolin,2011,Riemann Surfaces by Way of Complex Analytic Geometry,Varolin,riemann-surfaces,12,12,Embedding Riemann surfaces,50,L² 방법으로 충분한 단면을 만들어 콤팩트 리만 곡면을 사영공간에 매장한다.,https://doi.org/10.1090/gsm/125
+varolin,2011,Riemann Surfaces by Way of Complex Analytic Geometry,Varolin,riemann-surfaces,13,13,The Riemann-Roch Theorem,45,세르 쌍대성과 함께 리만-로흐 정리를 증명한다.,https://doi.org/10.1090/gsm/125
+varolin,2011,Riemann Surfaces by Way of Complex Analytic Geometry,Varolin,riemann-surfaces,14,14,Abel's Theorem,45,아벨 정리를 증명하고 야코비 다양체와의 관계를 다룬다.,https://doi.org/10.1090/gsm/125
+freitag2,2011,"Complex Analysis 2: Riemann Surfaces, Several Complex Variables, Abelian Functions, Higher Modular Functions",Freitag,riemann-surfaces,1,I,Riemann Surfaces,45,"리만 곡면과 해석적 연속, 덮개 이론을 정리한다.",https://doi.org/10.1007/978-3-642-20554-5
+freitag2,2011,"Complex Analysis 2: Riemann Surfaces, Several Complex Variables, Abelian Functions, Higher Modular Functions",Freitag,riemann-surfaces,2,II,Harmonic Functions on Riemann Surfaces,60,리만 곡면 위 디리클레 문제를 풀어 조화함수와 유리형 함수의 존재를 증명한다.,https://doi.org/10.1007/978-3-642-20554-5
+freitag2,2011,"Complex Analysis 2: Riemann Surfaces, Several Complex Variables, Abelian Functions, Higher Modular Functions",Freitag,riemann-surfaces,3,III,Uniformization,60,단순연결 리만 곡면의 균일화 정리를 증명한다.,https://doi.org/10.1007/978-3-642-20554-5
+freitag2,2011,"Complex Analysis 2: Riemann Surfaces, Several Complex Variables, Abelian Functions, Higher Modular Functions",Freitag,riemann-surfaces,4,IV,Compact Riemann Surfaces,70,"콤팩트 리만 곡면에서 리만-로흐 정리와 아벨 정리, 야코비 역문제를 116쪽에 걸쳐 다룬다.",https://doi.org/10.1007/978-3-642-20554-5
+freitag2,2011,"Complex Analysis 2: Riemann Surfaces, Several Complex Variables, Abelian Functions, Higher Modular Functions",Freitag,riemann-surfaces,5,V,Analytic Functions of Several Complex Variables,55,"다변수 정칙함수의 기본 성질과 하르톡스 현상, 바이어슈트라스 예비정리를 다룬다.",https://doi.org/10.1007/978-3-642-20554-5
+freitag2,2011,"Complex Analysis 2: Riemann Surfaces, Several Complex Variables, Abelian Functions, Higher Modular Functions",Freitag,riemann-surfaces,6,VI,Abelian Functions,70,세타 함수로 복소 토러스의 사영 매장을 다루고 아벨 함수체를 분석한다.,https://doi.org/10.1007/978-3-642-20554-5
+freitag2,2011,"Complex Analysis 2: Riemann Surfaces, Several Complex Variables, Abelian Functions, Higher Modular Functions",Freitag,riemann-surfaces,7,VII,Modular Forms of Several Variables,70,지겔 모듈러 형식 같은 다변수 모듈러 형식과 그 환의 구조를 다룬다.,https://doi.org/10.1007/978-3-642-20554-5
+donaldson,2011,Riemann Surfaces,Donaldson,riemann-surfaces,1,1,Holomorphic functions,15,복소해석의 기본 결과를 이후 장에서 쓸 형태로 되짚는다.,"https://api.crossref.org/works?filter=isbn:9780198526391,type:book-chapter"
+donaldson,2011,Riemann Surfaces,Donaldson,riemann-surfaces,2,2,Surface topology,25,"곡면의 분류와 오일러 지표, 호몰로지를 직관적으로 정리한다.","https://api.crossref.org/works?filter=isbn:9780198526391,type:book-chapter"
+donaldson,2011,Riemann Surfaces,Donaldson,riemann-surfaces,3,3,Basic definitions,30,리만 곡면을 정의하고 리만 구면·복소 토러스·대수곡선 같은 기본 예를 다룬다.,"https://api.crossref.org/works?filter=isbn:9780198526391,type:book-chapter"
+donaldson,2011,Riemann Surfaces,Donaldson,riemann-surfaces,4,4,Maps between Riemann surfaces,35,정칙사상의 국소 형태와 분기를 다루고 리만-후르비츠 공식을 증명한다.,"https://api.crossref.org/works?filter=isbn:9780198526391,type:book-chapter"
+donaldson,2011,Riemann Surfaces,Donaldson,riemann-surfaces,5,5,Calculus on surfaces,40,"곡면 위 미분형식과 적분, 드람 코호몰로지와 라플라스 연산자를 다룬다.","https://api.crossref.org/works?filter=isbn:9780198526391,type:book-chapter"
+donaldson,2011,Riemann Surfaces,Donaldson,riemann-surfaces,6,6,Elliptic functions and integrals,35,타원함수와 타원적분을 격자와 복소 토러스로 해석한다.,"https://api.crossref.org/works?filter=isbn:9780198526391,type:book-chapter"
+donaldson,2011,Riemann Surfaces,Donaldson,riemann-surfaces,7,7,Applications of the Euler characteristic,30,오일러 지표를 리만 곡면 사이 사상과 미분형식의 영점 계산에 적용한다.,"https://api.crossref.org/works?filter=isbn:9780198526391,type:book-chapter"
+donaldson,2011,Riemann Surfaces,Donaldson,riemann-surfaces,8,8,Meromorphic functions and the Main Theorem for compact Riemann surfaces,35,콤팩트 리만 곡면의 주정리를 진술하고 유리형 함수의 존재 같은 귀결을 끌어낸다.,"https://api.crossref.org/works?filter=isbn:9780198526391,type:book-chapter"
+donaldson,2011,Riemann Surfaces,Donaldson,riemann-surfaces,9,9,Proof of the Main Theorem,55,디리클레 에너지와 함수공간의 해석으로 주정리를 증명한다.,"https://api.crossref.org/works?filter=isbn:9780198526391,type:book-chapter"
+donaldson,2011,Riemann Surfaces,Donaldson,riemann-surfaces,10,10,The Uniformisation Theorem,55,단순연결 리만 곡면이 원판·평면·구면 중 하나임을 증명한다.,"https://api.crossref.org/works?filter=isbn:9780198526391,type:book-chapter"
+donaldson,2011,Riemann Surfaces,Donaldson,riemann-surfaces,11,11,Contrasts in Riemann surface theory,50,대수곡선·쌍곡기하·평탄 구조 등 리만 곡면을 보는 서로 다른 관점을 비교한다.,"https://api.crossref.org/works?filter=isbn:9780198526391,type:book-chapter"
+donaldson,2011,Riemann Surfaces,Donaldson,riemann-surfaces,12,12,"Divisors, line bundles and Jacobians",60,인자와 선다발로 리만-로흐 정리와 아벨-야코비 정리를 다룬다.,"https://api.crossref.org/works?filter=isbn:9780198526391,type:book-chapter"
+donaldson,2011,Riemann Surfaces,Donaldson,riemann-surfaces,13,13,Moduli and deformations,50,변형 이론으로 리만 곡면 모듈라이의 차원을 계산한다.,"https://api.crossref.org/works?filter=isbn:9780198526391,type:book-chapter"
+donaldson,2011,Riemann Surfaces,Donaldson,riemann-surfaces,14,14,Mappings and moduli,60,사상류군과 타이히뮐러 공간의 관점에서 모듈라이 공간을 다룬다.,"https://api.crossref.org/works?filter=isbn:9780198526391,type:book-chapter"
+donaldson,2011,Riemann Surfaces,Donaldson,riemann-surfaces,15,15,Ordinary differential equations,50,"리만 곡면 위 선형 미분방정식과 모노드로미, 슈바르츠 미분을 다룬다.","https://api.crossref.org/works?filter=isbn:9780198526391,type:book-chapter"
+gunning,AMS Chelsea 재판 (2009),Analytic Functions of Several Complex Variables,"Gunning, Rossi",scv,1,I,Holomorphic Functions,45,"다변수 코시 적분과 하르톡스 정리, 정칙 영역과 정칙 볼록성을 다룬다.",https://doi.org/10.1090/chel/368
+gunning,AMS Chelsea 재판 (2009),Analytic Functions of Several Complex Variables,"Gunning, Rossi",scv,2,II,Local Rings of Holomorphic Functions,50,바이어슈트라스 예비정리로 정칙함수 배아의 환이 뇌터 UFD임을 증명한다.,https://doi.org/10.1090/chel/368
+gunning,AMS Chelsea 재판 (2009),Analytic Functions of Several Complex Variables,"Gunning, Rossi",scv,3,III,Varieties,55,해석적 다양체의 국소 매개화와 기약 분해를 다룬다.,https://doi.org/10.1090/chel/368
+gunning,AMS Chelsea 재판 (2009),Analytic Functions of Several Complex Variables,"Gunning, Rossi",scv,4,IV,Analytic Sheaves,60,해석적 층을 정의하고 오카 연접 정리를 증명한다.,https://doi.org/10.1090/chel/368
+gunning,AMS Chelsea 재판 (2009),Analytic Functions of Several Complex Variables,"Gunning, Rossi",scv,5,V,Analytic Spaces,60,해석 공간을 정의하고 정규화와 국소 구조를 다룬다.,https://doi.org/10.1090/chel/368
+gunning,AMS Chelsea 재판 (2009),Analytic Functions of Several Complex Variables,"Gunning, Rossi",scv,6,VI,Cohomology Theory,60,층 코호몰로지를 정의하고 미세층 분해로 계산한다.,https://doi.org/10.1090/chel/368
+gunning,AMS Chelsea 재판 (2009),Analytic Functions of Several Complex Variables,"Gunning, Rossi",scv,7,VII,"Stein Spaces, Geometric Theory",65,슈타인 공간의 정칙 볼록성과 근사 정리 같은 기하적 성질을 다룬다.,https://doi.org/10.1090/chel/368
+gunning,AMS Chelsea 재판 (2009),Analytic Functions of Several Complex Variables,"Gunning, Rossi",scv,8,VIII,"Stein Spaces, Sheaf Theory",70,슈타인 공간에서 카르탕 정리 A·B를 증명한다.,https://doi.org/10.1090/chel/368
+gunning,AMS Chelsea 재판 (2009),Analytic Functions of Several Complex Variables,"Gunning, Rossi",scv,9,IX,Pseudoconvexity,70,다중열조화 함수와 의볼록성으로 레비 문제를 다룬다.,https://doi.org/10.1090/chel/368
+ebeling,2007,Functions of Several Complex Variables and Their Singularities,Ebeling,scv,1,1,Riemann surfaces,45,"리만 곡면과 분기 덮개, 대수곡선의 종수를 정리한다.",https://doi.org/10.1090/gsm/083
+ebeling,2007,Functions of Several Complex Variables and Their Singularities,Ebeling,scv,2,2,Holomorphic functions of several variables,60,"바이어슈트라스 예비정리와 해석적 집합, 정칙함수 배아의 환을 70쪽에 걸쳐 다룬다.",https://doi.org/10.1090/gsm/083
+ebeling,2007,Functions of Several Complex Variables and Their Singularities,Ebeling,scv,3,3,Isolated singularities of holomorphic functions,65,모스 보조정리와 밀너 수로 정칙함수의 고립 특이점을 분석하고 분류한다.,https://doi.org/10.1090/gsm/083
+ebeling,2007,Functions of Several Complex Variables and Their Singularities,Ebeling,scv,4,4,Fundamentals of differential topology,45,다양체·벡터다발·호몰로지 등 특이점의 위상에 필요한 미분위상을 정리한다.,https://doi.org/10.1090/gsm/083
+ebeling,2007,Functions of Several Complex Variables and Their Singularities,Ebeling,scv,5,5,Topology of singularities,75,"밀너 올뭉치와 소멸 사이클, 피카르-레프셰츠 공식을 다룬다.",https://doi.org/10.1090/gsm/083
+gp,AMS Chelsea 재판 (2010),Differential Topology,"Guillemin, Pollack",diff-top,1,1,Manifolds and Smooth Maps,55,역함수 정리로 몰입·잠김의 국소 표준형을 얻고 사드 정리와 휘트니 매장을 다룬다.,https://doi.org/10.1090/chel/370
+gp,AMS Chelsea 재판 (2010),Differential Topology,"Guillemin, Pollack",diff-top,2,2,Transversality and Intersection,50,횡단성으로 mod 2 교차수와 차수를 정의해 조르당-브라우어 분리 정리와 보르수크-울람 정리를 증명한다.,https://doi.org/10.1090/chel/370
+gp,AMS Chelsea 재판 (2010),Differential Topology,"Guillemin, Pollack",diff-top,3,3,Oriented Intersection Theory,65,"방향 교차수로 레프셰츠 고정점 정리와 푸앵카레-호프 정리, 호프 차수 정리를 증명한다.",https://doi.org/10.1090/chel/370
+gp,AMS Chelsea 재판 (2010),Differential Topology,"Guillemin, Pollack",diff-top,4,4,Integration on Manifolds,60,미분형식의 적분과 스토크스 정리를 세우고 드람 코호몰로지와 가우스-보네 정리를 다룬다.,https://doi.org/10.1090/chel/370
+massey,GTM 127 (1991),A Basic Course in Algebraic Topology,Massey,alg-top,1,I,Two-Dimensional Manifolds,30,다각형 표시로 콤팩트 곡면을 분류하고 오일러 지표와 방향성으로 구별한다.,https://doi.org/10.1007/978-1-4939-9063-4
+massey,GTM 127 (1991),A Basic Course in Algebraic Topology,Massey,alg-top,2,II,The Fundamental Group,35,기본군을 정의하고 원의 기본군과 호모토피 불변성을 증명한다.,https://doi.org/10.1007/978-1-4939-9063-4
+massey,GTM 127 (1991),A Basic Course in Algebraic Topology,Massey,alg-top,3,III,Free Groups and Free Products of Groups,35,자유군·자유곱과 생성원·관계식 표시를 다룬다.,https://doi.org/10.1007/978-1-4939-9063-4
+massey,GTM 127 (1991),A Basic Course in Algebraic Topology,Massey,alg-top,4,IV,Seifert and Van Kampen Theorem on the Fundamental Group of the Union of Two Spaces. Applications,45,자이페르트-판 캄펀 정리를 증명하고 곡면과 매듭 여공간의 기본군을 계산한다.,https://doi.org/10.1007/978-1-4939-9063-4
+massey,GTM 127 (1991),A Basic Course in Algebraic Topology,Massey,alg-top,5,V,Covering Spaces,45,"올림 판정법과 덮개공간의 분류, 덮개 변환군을 다룬다.",https://doi.org/10.1007/978-1-4939-9063-4
+massey,GTM 127 (1991),A Basic Course in Algebraic Topology,Massey,alg-top,6,VI,Background and Motivation for Homology Theory,15,기본군으로 풀리지 않는 문제를 예로 호몰로지 이론의 필요성을 정리한다.,https://doi.org/10.1007/978-1-4939-9063-4
+massey,GTM 127 (1991),A Basic Course in Algebraic Topology,Massey,alg-top,7,VII,Definitions and Basic Properties of Homology Theory,45,정육면체 특이 호몰로지를 정의하고 호모토피 불변성·긴 완전열·절제를 증명한다.,https://doi.org/10.1007/978-1-4939-9063-4
+massey,GTM 127 (1991),A Basic Course in Algebraic Topology,Massey,alg-top,8,VIII,Determination of the Homology Groups of Certain Spaces: Applications and Further Properties of Homology Theory,50,마이어-비토리스 열로 구면·곡면의 호몰로지를 계산하고 고정점 정리 등에 적용한다.,https://doi.org/10.1007/978-1-4939-9063-4
+massey,GTM 127 (1991),A Basic Course in Algebraic Topology,Massey,alg-top,9,IX,Homology of CW-Complexes,50,세포 사슬 복합체로 CW 복합체의 호몰로지를 계산한다.,https://doi.org/10.1007/978-1-4939-9063-4
+massey,GTM 127 (1991),A Basic Course in Algebraic Topology,Massey,alg-top,10,X,Homology with Arbitrary Coefficient Groups,45,계수 호몰로지를 정의하고 보편계수정리를 증명한다.,https://doi.org/10.1007/978-1-4939-9063-4
+massey,GTM 127 (1991),A Basic Course in Algebraic Topology,Massey,alg-top,11,XI,The Homology of Product Spaces,55,아일렌베르크-질버 정리와 퀴네트 정리로 곱공간의 호몰로지를 계산한다.,https://doi.org/10.1007/978-1-4939-9063-4
+massey,GTM 127 (1991),A Basic Course in Algebraic Topology,Massey,alg-top,12,XII,Cohomology Theory,45,코호몰로지를 정의하고 Ext를 쓴 보편계수정리를 다룬다.,https://doi.org/10.1007/978-1-4939-9063-4
+massey,GTM 127 (1991),A Basic Course in Algebraic Topology,Massey,alg-top,13,XIII,Products in Homology and Cohomology,55,컵곱·캡곱과 크로스곱을 정의하고 그 성질을 증명한다.,https://doi.org/10.1007/978-1-4939-9063-4
+massey,GTM 127 (1991),A Basic Course in Algebraic Topology,Massey,alg-top,14,XIV,Duality Theorems for the Homology of Manifolds,65,방향 다양체의 푸앵카레 쌍대성과 알렉산더 쌍대성을 증명한다.,https://doi.org/10.1007/978-1-4939-9063-4
+massey,GTM 127 (1991),A Basic Course in Algebraic Topology,Massey,alg-top,15,XV,Cup Products in Projective Spaces and Applications of Cup Products,45,사영공간의 코호몰로지 환을 계산해 보르수크-울람 정리와 호프 불변량에 적용한다.,https://doi.org/10.1007/978-1-4939-9063-4
+jost,7판 (2017),Riemannian Geometry and Geometric Analysis,Jost,diff-geom,1,1,Riemannian Manifolds,45,"리만 계량과 측지선, 지수사상을 다루고 호프-리노프 정리를 증명한다.",https://doi.org/10.1007/978-3-319-61860-9
+jost,7판 (2017),Riemannian Geometry and Geometric Analysis,Jost,diff-geom,2,2,Lie Groups and Vector Bundles,50,벡터다발·주다발과 리 군·리 대수를 기하적 해석에 쓸 형태로 정리한다.,https://doi.org/10.1007/978-3-319-61860-9
+jost,7판 (2017),Riemannian Geometry and Geometric Analysis,Jost,diff-geom,3,3,The Laplace Operator and Harmonic Differential Forms,60,호지 분해를 증명하고 조화형식으로 드람 코호몰로지를 표현한다.,https://doi.org/10.1007/978-3-319-61860-9
+jost,7판 (2017),Riemannian Geometry and Geometric Analysis,Jost,diff-geom,4,4,Connections and Curvature,60,"벡터다발의 접속과 곡률, 레비-치비타 접속과 비앙키 항등식을 다룬다.",https://doi.org/10.1007/978-3-319-61860-9
+jost,7판 (2017),Riemannian Geometry and Geometric Analysis,Jost,diff-geom,5,5,Geometry of Submanifolds,40,"제2기본형식과 가우스·코다치 방정식, 최소 부분다양체를 다룬다.",https://doi.org/10.1007/978-3-319-61860-9
+jost,7판 (2017),Riemannian Geometry and Geometric Analysis,Jost,diff-geom,6,6,Geodesics and Jacobi Fields,60,"야코비장과 공액점, 라우치 비교정리로 곡률의 전역적 결과를 증명한다.",https://doi.org/10.1007/978-3-319-61860-9
+jost,7판 (2017),Riemannian Geometry and Geometric Analysis,Jost,diff-geom,7,7,Symmetric Spaces and Kähler Manifolds,65,대칭공간의 곡률과 켈러 다양체의 기하를 다룬다.,https://doi.org/10.1007/978-3-319-61860-9
+jost,7판 (2017),Riemannian Geometry and Geometric Analysis,Jost,diff-geom,8,8,Morse Theory and Floer Homology,75,기울기 흐름으로 모스 호몰로지를 세우고 플로어 호몰로지로 넘어간다.,https://doi.org/10.1007/978-3-319-61860-9
+jost,7판 (2017),Riemannian Geometry and Geometric Analysis,Jost,diff-geom,9,9,Harmonic Maps Between Riemannian Manifolds,75,열흐름과 변분법으로 조화사상의 존재와 정칙성을 증명한다.,https://doi.org/10.1007/978-3-319-61860-9
+jost,7판 (2017),Riemannian Geometry and Geometric Analysis,Jost,diff-geom,10,10,Harmonic Maps from Riemann Surfaces,70,등각 불변성과 버블링을 분석해 리만 곡면에서 나가는 조화사상의 존재를 증명한다.,https://doi.org/10.1007/978-3-319-61860-9
+jost,7판 (2017),Riemannian Geometry and Geometric Analysis,Jost,diff-geom,11,11,Variational Problems from Quantum Field Theory,65,긴즈부르그-란다우·사이버그-위튼 함수 등 양자장론에서 온 변분 문제를 다룬다.,https://doi.org/10.1007/978-3-319-61860-9
+steinberg,2012,Representation Theory of Finite Groups: An Introductory Approach,Steinberg,rep-finite,2,2,Review of Linear Algebra,10,내적공간과 유니터리 행렬 등 표현론에 쓸 선형대수를 되짚는다.,https://doi.org/10.1007/978-1-4614-0776-8
+steinberg,2012,Representation Theory of Finite Groups: An Introductory Approach,Steinberg,rep-finite,3,3,Group Representations,25,표현의 동치와 기약성을 정의하고 마슈케 정리로 완전가약성을 증명한다.,https://doi.org/10.1007/978-1-4614-0776-8
+steinberg,2012,Representation Theory of Finite Groups: An Introductory Approach,Steinberg,rep-finite,4,4,Character Theory and the Orthogonality Relations,40,슈어 보조정리로 행렬 계수의 직교 관계를 증명하고 지표로 표현을 분해한다.,https://doi.org/10.1007/978-1-4614-0776-8
+steinberg,2012,Representation Theory of Finite Groups: An Introductory Approach,Steinberg,rep-finite,5,5,Fourier Analysis on Finite Groups,35,군 위 함수의 푸리에 변환과 합성곱을 다루고 아벨군·비아벨군에 적용한다.,https://doi.org/10.1007/978-1-4614-0776-8
+steinberg,2012,Representation Theory of Finite Groups: An Introductory Approach,Steinberg,rep-finite,6,6,Burnside's Theorem,40,대수적 정수와 지표값의 성질로 버언사이드 pᵃqᵇ 정리를 증명한다.,https://doi.org/10.1007/978-1-4614-0776-8
+steinberg,2012,Representation Theory of Finite Groups: An Introductory Approach,Steinberg,rep-finite,7,7,Group Actions and Permutation Representations,30,순열 표현의 지표로 궤도 수와 이중 추이성을 판정한다.,https://doi.org/10.1007/978-1-4614-0776-8
+steinberg,2012,Representation Theory of Finite Groups: An Introductory Approach,Steinberg,rep-finite,8,8,Induced Representations,35,유도 표현을 구성하고 프로베니우스 상호법칙과 맥키 판정법을 다룬다.,https://doi.org/10.1007/978-1-4614-0776-8
+steinberg,2012,Representation Theory of Finite Groups: An Introductory Approach,Steinberg,rep-finite,9,9,Another Theorem of Burnside,30,충실한 표현의 텐서 거듭제곱에 모든 기약표현이 나타남을 증명한다.,https://doi.org/10.1007/978-1-4614-0776-8
+steinberg,2012,Representation Theory of Finite Groups: An Introductory Approach,Steinberg,rep-finite,10,10,Representation Theory of the Symmetric Group,40,영 도표와 스페흐트 가군으로 대칭군의 기약표현을 구성한다.,https://doi.org/10.1007/978-1-4614-0776-8
+steinberg,2012,Representation Theory of Finite Groups: An Introductory Approach,Steinberg,rep-finite,11,11,Probability and Random Walks on Groups,35,푸리에 해석으로 군 위 랜덤 워크가 균등분포로 수렴하는 속도를 다룬다.,https://doi.org/10.1007/978-1-4614-0776-8
+jl,2판 (2001),Representations and Characters of Groups,"James, Liebeck",rep-finite,1,1,Groups and homomorphisms,10,군·준동형·직곱 등 이후 쓸 군론 기초를 되짚는다.,https://doi.org/10.1017/CBO9780511814532
+jl,2판 (2001),Representations and Characters of Groups,"James, Liebeck",rep-finite,2,2,Vector spaces and linear transformations,10,기저·선형사상·고유값 등 표현론에 필요한 선형대수를 정리한다.,https://doi.org/10.1017/CBO9780511814532
+jl,2판 (2001),Representations and Characters of Groups,"James, Liebeck",rep-finite,3,3,Group representations,15,군 표현을 행렬 준동형으로 정의하고 표현의 동치를 판정한다.,https://doi.org/10.1017/CBO9780511814532
+jl,2판 (2001),Representations and Characters of Groups,"James, Liebeck",rep-finite,4,4,FG-modules,15,표현을 FG-가군으로 옮기고 순열가군 같은 예를 계산한다.,https://doi.org/10.1017/CBO9780511814532
+jl,2판 (2001),Representations and Characters of Groups,"James, Liebeck",rep-finite,5,5,FG-submodules and reducibility,10,부분가군과 가약성을 정의하고 예에서 판정한다.,https://doi.org/10.1017/CBO9780511814532
+jl,2판 (2001),Representations and Characters of Groups,"James, Liebeck",rep-finite,6,6,Group algebras,15,군 대수 FG를 정의하고 정칙 FG-가군을 다룬다.,https://doi.org/10.1017/CBO9780511814532
+jl,2판 (2001),Representations and Characters of Groups,"James, Liebeck",rep-finite,7,7,FG-homomorphisms,15,"FG-준동형의 핵과 상, 직합 분해를 다룬다.",https://doi.org/10.1017/CBO9780511814532
+jl,2판 (2001),Representations and Characters of Groups,"James, Liebeck",rep-finite,8,8,Maschke's Theorem,20,평균을 낸 사영으로 마슈케 정리를 증명하고 특성 p에서 실패하는 예를 확인한다.,https://doi.org/10.1017/CBO9780511814532
+jl,2판 (2001),Representations and Characters of Groups,"James, Liebeck",rep-finite,9,9,Schur's Lemma,20,슈어 보조정리를 증명하고 아벨군의 기약표현이 1차원임을 보인다.,https://doi.org/10.1017/CBO9780511814532
+jl,2판 (2001),Representations and Characters of Groups,"James, Liebeck",rep-finite,10,10,Irreducible modules and the group algebra,15,정칙가군을 분해하면 모든 기약가군이 나타남을 증명한다.,https://doi.org/10.1017/CBO9780511814532
+jl,2판 (2001),Representations and Characters of Groups,"James, Liebeck",rep-finite,11,11,More on the group algebra,20,기약가군 차원의 제곱합 공식과 FG의 중심을 다룬다.,https://doi.org/10.1017/CBO9780511814532
+jl,2판 (2001),Representations and Characters of Groups,"James, Liebeck",rep-finite,12,12,Conjugacy classes,15,대칭군·이면체군 등에서 켤레류와 중심화군을 계산한다.,https://doi.org/10.1017/CBO9780511814532
+jl,2판 (2001),Representations and Characters of Groups,"James, Liebeck",rep-finite,13,13,Characters,20,지표를 정의하고 켤레류 위에서 상수라는 것 등 기본 성질을 증명한다.,https://doi.org/10.1017/CBO9780511814532
+jl,2판 (2001),Representations and Characters of Groups,"James, Liebeck",rep-finite,14,14,Inner products of characters,25,지표의 내적으로 기약성을 판정하고 분해의 중복도를 계산한다.,https://doi.org/10.1017/CBO9780511814532
+jl,2판 (2001),Representations and Characters of Groups,"James, Liebeck",rep-finite,15,15,The number of irreducible characters,20,기약 지표의 개수가 켤레류의 개수와 같음을 증명한다.,https://doi.org/10.1017/CBO9780511814532
+jl,2판 (2001),Representations and Characters of Groups,"James, Liebeck",rep-finite,16,16,Character tables and orthogonality relations,20,지표표의 행·열 직교 관계를 증명하고 표의 빈칸을 채운다.,https://doi.org/10.1017/CBO9780511814532
+jl,2판 (2001),Representations and Characters of Groups,"James, Liebeck",rep-finite,17,17,Normal subgroups and lifted characters,20,몫군에서 올린 지표로 정규부분군을 찾고 단순성을 판정한다.,https://doi.org/10.1017/CBO9780511814532
+jl,2판 (2001),Representations and Characters of Groups,"James, Liebeck",rep-finite,18,18,Some elementary character tables,15,순환군·이면체군 같은 기본 군의 지표표를 계산한다.,https://doi.org/10.1017/CBO9780511814532
+jl,2판 (2001),Representations and Characters of Groups,"James, Liebeck",rep-finite,19,19,Tensor products,25,"텐서곱 가군과 지표의 곱, 대칭·교대 제곱을 다룬다.",https://doi.org/10.1017/CBO9780511814532
+jl,2판 (2001),Representations and Characters of Groups,"James, Liebeck",rep-finite,20,20,Restriction to a subgroup,20,부분군으로 제한한 지표를 분해해 기약 지표를 찾는다.,https://doi.org/10.1017/CBO9780511814532
+jl,2판 (2001),Representations and Characters of Groups,"James, Liebeck",rep-finite,21,21,Induced modules and characters,25,유도 가군을 정의하고 프로베니우스 상호법칙을 증명한다.,https://doi.org/10.1017/CBO9780511814532
+jl,2판 (2001),Representations and Characters of Groups,"James, Liebeck",rep-finite,22,22,Algebraic integers,25,지표값이 대수적 정수이고 기약 지표의 차수가 군의 위수를 나눔을 증명한다.,https://doi.org/10.1017/CBO9780511814532
+jl,2판 (2001),Representations and Characters of Groups,"James, Liebeck",rep-finite,23,23,Real representations,25,프로베니우스-슈어 지시자로 실표현 가능성을 판정한다.,https://doi.org/10.1017/CBO9780511814532
+jl,2판 (2001),Representations and Characters of Groups,"James, Liebeck",rep-finite,24,24,Summary of properties of character tables,10,지금까지의 지표표 성질을 계산 도구로 묶어 정리한다.,https://doi.org/10.1017/CBO9780511814532
+jl,2판 (2001),Representations and Characters of Groups,"James, Liebeck",rep-finite,25,25,Characters of groups of order pq,20,위수 pq인 비아벨군의 지표표를 구성한다.,https://doi.org/10.1017/CBO9780511814532
+jl,2판 (2001),Representations and Characters of Groups,"James, Liebeck",rep-finite,26,26,Characters of some p-groups,20,위수 p³인 군 등 p-군의 지표표를 계산한다.,https://doi.org/10.1017/CBO9780511814532
+jl,2판 (2001),Representations and Characters of Groups,"James, Liebeck",rep-finite,27,27,Character table of the simple group of order 168,25,위수 168인 단순군의 지표표를 유도 지표와 직교 관계로 완성한다.,https://doi.org/10.1017/CBO9780511814532
+jl,2판 (2001),Representations and Characters of Groups,"James, Liebeck",rep-finite,28,28,"Character table of GL(2, q)",30,"GL(2,q)의 켤레류를 분류하고 지표표를 완성한다.",https://doi.org/10.1017/CBO9780511814532
+jl,2판 (2001),Representations and Characters of Groups,"James, Liebeck",rep-finite,29,29,Permutations and characters,20,순열 지표로 궤도 수와 이중 추이성을 판정한다.,https://doi.org/10.1017/CBO9780511814532
+jl,2판 (2001),Representations and Characters of Groups,"James, Liebeck",rep-finite,30,30,Applications to group theory,20,지표표에서 정규부분군과 중심을 읽어 내 군의 구조에 관한 결과를 증명한다.,https://doi.org/10.1017/CBO9780511814532
+jl,2판 (2001),Representations and Characters of Groups,"James, Liebeck",rep-finite,31,31,Burnside's Theorem,25,지표 이론으로 위수가 pᵃqᵇ인 군이 가해군임을 증명한다.,https://doi.org/10.1017/CBO9780511814532
+jl,2판 (2001),Representations and Characters of Groups,"James, Liebeck",rep-finite,32,32,An application of representation theory to molecular vibration,20,분자의 대칭군 표현으로 진동 모드를 분류한다.,https://doi.org/10.1017/CBO9780511814532
+humph-lie,GTM 9 (1972),Introduction to Lie Algebras and Representation Theory,Humphreys,rep-general,1,I,Basic Concepts,35,"리 대수와 이데알·준동형, 가해·멱영 리 대수를 정의하고 엥겔 정리를 증명한다.",https://doi.org/10.1007/978-1-4612-6398-2
+humph-lie,GTM 9 (1972),Introduction to Lie Algebras and Representation Theory,Humphreys,rep-general,2,II,Semisimple Lie Algebras,55,"리 정리와 카르탕 판정법, 바일의 완전가약성 정리와 근 공간 분해를 증명한다.",https://doi.org/10.1007/978-1-4612-6398-2
+humph-lie,GTM 9 (1972),Introduction to Lie Algebras and Representation Theory,Humphreys,rep-general,3,III,Root Systems,50,근계의 공리와 바일 군을 다루고 딘킨 도형으로 기약 근계를 분류한다.,https://doi.org/10.1007/978-1-4612-6398-2
+humph-lie,GTM 9 (1972),Introduction to Lie Algebras and Representation Theory,Humphreys,rep-general,4,IV,Isomorphism and Conjugacy Theorems,55,근계가 반단순 리 대수를 결정함과 카르탕 부분대수의 공액을 증명한다.,https://doi.org/10.1007/978-1-4612-6398-2
+humph-lie,GTM 9 (1972),Introduction to Lie Algebras and Representation Theory,Humphreys,rep-general,5,V,Existence Theorem,55,보편 포락대수와 세르 관계식으로 각 근계에 대응하는 리 대수의 존재를 증명한다.,https://doi.org/10.1007/978-1-4612-6398-2
+humph-lie,GTM 9 (1972),Introduction to Lie Algebras and Representation Theory,Humphreys,rep-general,6,VI,Representation Theory,65,"최고 가중치 가군과 바일 지표 공식, 코스탄트·프로이덴탈 공식을 다룬다.",https://doi.org/10.1007/978-1-4612-6398-2
+humph-lie,GTM 9 (1972),Introduction to Lie Algebras and Representation Theory,Humphreys,rep-general,7,VII,Chevalley Algebras and Groups,60,슈발레 기저와 정수 형식으로 슈발레 군을 구성한다.,https://doi.org/10.1007/978-1-4612-6398-2
+hall,2판 (2015),"Lie Groups, Lie Algebras, and Representations: An Elementary Introduction",Hall,rep-general,1,1,Matrix Lie Groups,30,행렬 리 군을 정의하고 대표 예의 콤팩트성·연결성을 판정한다.,https://doi.org/10.1007/978-3-319-13467-3
+hall,2판 (2015),"Lie Groups, Lie Algebras, and Representations: An Elementary Introduction",Hall,rep-general,2,2,The Matrix Exponential,30,행렬 지수와 로그의 성질을 증명하고 계산한다.,https://doi.org/10.1007/978-3-319-13467-3
+hall,2판 (2015),"Lie Groups, Lie Algebras, and Representations: An Elementary Introduction",Hall,rep-general,3,3,Lie Algebras,40,행렬 리 군의 리 대수를 정의하고 군 준동형을 리 대수 준동형에 대응시킨다.,https://doi.org/10.1007/978-3-319-13467-3
+hall,2판 (2015),"Lie Groups, Lie Algebras, and Representations: An Elementary Introduction",Hall,rep-general,4,4,Basic Representation Theory,40,"표현과 기약성, 슈어 보조정리를 다루고 sl(2;ℂ)의 표현을 분류한다.",https://doi.org/10.1007/978-3-319-13467-3
+hall,2판 (2015),"Lie Groups, Lie Algebras, and Representations: An Elementary Introduction",Hall,rep-general,5,5,The Baker–Campbell–Hausdorff Formula and Its Consequences,50,BCH 공식을 증명하고 단순연결 군에서 리 대수 준동형이 군 준동형으로 올라감을 보인다.,https://doi.org/10.1007/978-3-319-13467-3
+hall,2판 (2015),"Lie Groups, Lie Algebras, and Representations: An Elementary Introduction",Hall,rep-general,6,6,The Representations of sl(3; ℂ),45,가중치와 최고 가중치로 sl(3;ℂ)의 기약표현을 분류한다.,https://doi.org/10.1007/978-3-319-13467-3
+hall,2판 (2015),"Lie Groups, Lie Algebras, and Representations: An Elementary Introduction",Hall,rep-general,7,7,Semisimple Lie Algebras,50,콤팩트 실형식을 갖는 반단순 리 대수의 카르탕 부분대수와 근을 다룬다.,https://doi.org/10.1007/978-3-319-13467-3
+hall,2판 (2015),"Lie Groups, Lie Algebras, and Representations: An Elementary Introduction",Hall,rep-general,8,8,Root Systems,50,근계와 바일 군을 다루고 딘킨 도형으로 분류한다.,https://doi.org/10.1007/978-3-319-13467-3
+hall,2판 (2015),"Lie Groups, Lie Algebras, and Representations: An Elementary Introduction",Hall,rep-general,9,9,Representations of Semisimple Lie Algebras,55,베르마 가군으로 최고 가중치 정리를 증명한다.,https://doi.org/10.1007/978-3-319-13467-3
+hall,2판 (2015),"Lie Groups, Lie Algebras, and Representations: An Elementary Introduction",Hall,rep-general,10,10,Further Properties of the Representations,60,"가중치의 구조와 바일 지표 공식, 차원 공식을 증명한다.",https://doi.org/10.1007/978-3-319-13467-3
+hall,2판 (2015),"Lie Groups, Lie Algebras, and Representations: An Elementary Introduction",Hall,rep-general,11,11,Compact Lie Groups and Maximal Tori,60,콤팩트 군에서 극대 토러스의 공액 정리와 바일 군을 증명한다.,https://doi.org/10.1007/978-3-319-13467-3
+hall,2판 (2015),"Lie Groups, Lie Algebras, and Representations: An Elementary Introduction",Hall,rep-general,12,12,The Compact Group Approach to Representation Theory,60,바일 적분 공식으로 지표 공식을 해석적으로 다시 증명한다.,https://doi.org/10.1007/978-3-319-13467-3
+hall,2판 (2015),"Lie Groups, Lie Algebras, and Representations: An Elementary Introduction",Hall,rep-general,13,13,Fundamental Groups of Compact Lie Groups,60,콤팩트 리 군의 기본군을 근과 격자로 계산한다.,https://doi.org/10.1007/978-3-319-13467-3
+sepanski,2007,Compact Lie Groups,Sepanski,rep-compact,1,1,Compact Lie Groups,35,콤팩트 리 군을 정의하고 행렬군 예와 기본 위상을 다룬다.,https://doi.org/10.1007/978-0-387-49158-5
+sepanski,2007,Compact Lie Groups,Sepanski,rep-compact,2,2,Representations,40,하르 측도로 완전가약성을 증명하고 슈어 보조정리와 지표를 다룬다.,https://doi.org/10.1007/978-0-387-49158-5
+sepanski,2007,Compact Lie Groups,Sepanski,rep-compact,3,3,Harmonic Analysis,55,피터-바일 정리를 증명하고 L² 공간을 기약표현으로 분해한다.,https://doi.org/10.1007/978-0-387-49158-5
+sepanski,2007,Compact Lie Groups,Sepanski,rep-compact,4,4,Lie Algebras,40,리 대수와 지수사상을 정의하고 리 부분군과의 대응을 다룬다.,https://doi.org/10.1007/978-0-387-49158-5
+sepanski,2007,Compact Lie Groups,Sepanski,rep-compact,5,5,Abelian Lie Subgroups and Structure,50,극대 토러스의 공액 정리를 증명하고 콤팩트 군의 구조를 분석한다.,https://doi.org/10.1007/978-0-387-49158-5
+sepanski,2007,Compact Lie Groups,Sepanski,rep-compact,6,6,Roots and Associated Structures,55,"근과 바일 군, 기본군과 근 데이터를 다룬다.",https://doi.org/10.1007/978-0-387-49158-5
+sepanski,2007,Compact Lie Groups,Sepanski,rep-compact,7,7,Highest Weight Theory,65,최고 가중치로 기약표현을 분류하고 바일 지표 공식을 증명한다.,https://doi.org/10.1007/978-0-387-49158-5
+springer-lag,"2판 (1998), Modern Birkhäuser Classics 재판 (2009)",Linear Algebraic Groups,Springer,alg-groups,1,1,Some Algebraic Geometry,35,"자리스키 위상과 아핀 대수다양체, 사상의 기본 성질을 정리한다.",https://doi.org/10.1007/978-0-8176-4840-4
+springer-lag,"2판 (1998), Modern Birkhäuser Classics 재판 (2009)",Linear Algebraic Groups,Springer,alg-groups,2,2,"Linear Algebraic Groups, First Properties",40,대수군의 연결 성분과 작용을 다루고 아핀 대수군이 선형군임을 증명한다.,https://doi.org/10.1007/978-0-8176-4840-4
+springer-lag,"2판 (1998), Modern Birkhäuser Classics 재판 (2009)",Linear Algebraic Groups,Springer,alg-groups,3,3,Commutative Algebraic Groups,40,"조르당 분해와 대각화 가능 군·토러스, 지표군을 다룬다.",https://doi.org/10.1007/978-0-8176-4840-4
+springer-lag,"2판 (1998), Modern Birkhäuser Classics 재판 (2009)",Linear Algebraic Groups,Springer,alg-groups,4,4,"Derivations, Differentials, Lie Algebras",45,미분과 접공간으로 대수군의 리 대수를 정의한다.,https://doi.org/10.1007/978-0-8176-4840-4
+springer-lag,"2판 (1998), Modern Birkhäuser Classics 재판 (2009)",Linear Algebraic Groups,Springer,alg-groups,5,5,"Topological Properties of Morphisms, Applications",50,사상의 차원과 분리성을 다루고 몫과 동질공간을 구성한다.,https://doi.org/10.1007/978-0-8176-4840-4
+springer-lag,"2판 (1998), Modern Birkhäuser Classics 재판 (2009)",Linear Algebraic Groups,Springer,alg-groups,6,6,"Parabolic Subgroups, Borel Subgroups, Solvable Groups",55,보렐 고정점 정리를 증명하고 보렐 부분군의 공액을 보인다.,https://doi.org/10.1007/978-0-8176-4840-4
+springer-lag,"2판 (1998), Modern Birkhäuser Classics 재판 (2009)",Linear Algebraic Groups,Springer,alg-groups,7,7,"Weyl Group, Roots, Root Datum",55,극대 토러스에서 바일 군과 근 데이터를 끌어낸다.,https://doi.org/10.1007/978-0-8176-4840-4
+springer-lag,"2판 (1998), Modern Birkhäuser Classics 재판 (2009)",Linear Algebraic Groups,Springer,alg-groups,8,8,Reductive Groups,60,환원군의 구조를 분석하고 브뤼아 분해를 증명한다.,https://doi.org/10.1007/978-0-8176-4840-4
+springer-lag,"2판 (1998), Modern Birkhäuser Classics 재판 (2009)",Linear Algebraic Groups,Springer,alg-groups,9,9,The Isomorphism Theorem,65,근 데이터가 환원군을 동형까지 결정함을 증명한다.,https://doi.org/10.1007/978-0-8176-4840-4
+springer-lag,"2판 (1998), Modern Birkhäuser Classics 재판 (2009)",Linear Algebraic Groups,Springer,alg-groups,10,10,The Existence Theorem,60,주어진 근 데이터를 갖는 환원군의 존재를 증명한다.,https://doi.org/10.1007/978-0-8176-4840-4
+springer-lag,"2판 (1998), Modern Birkhäuser Classics 재판 (2009)",Linear Algebraic Groups,Springer,alg-groups,11,11,More Algebraic Geometry,50,정의체 문제를 위해 대수적으로 닫히지 않은 체 위의 대수기하와 갈루아 강하를 정리한다.,https://doi.org/10.1007/978-0-8176-4840-4
+springer-lag,"2판 (1998), Modern Birkhäuser Classics 재판 (2009)",Linear Algebraic Groups,Springer,alg-groups,12,12,F-groups: General Results,50,체 F 위에 정의된 대수군과 몫을 다루고 갈루아 코호몰로지의 기초를 세운다.,https://doi.org/10.1007/978-0-8176-4840-4
+springer-lag,"2판 (1998), Modern Birkhäuser Classics 재판 (2009)",Linear Algebraic Groups,Springer,alg-groups,13,13,F-tori,45,F-토러스의 분해와 비등방성을 다룬다.,https://doi.org/10.1007/978-0-8176-4840-4
+springer-lag,"2판 (1998), Modern Birkhäuser Classics 재판 (2009)",Linear Algebraic Groups,Springer,alg-groups,14,14,Solvable F-groups,50,F 위 가해군의 구조와 분해 조건을 다룬다.,https://doi.org/10.1007/978-0-8176-4840-4
+springer-lag,"2판 (1998), Modern Birkhäuser Classics 재판 (2009)",Linear Algebraic Groups,Springer,alg-groups,15,15,F-reductive Groups,60,F-환원군의 상대 근계와 의포물 부분군을 다룬다.,https://doi.org/10.1007/978-0-8176-4840-4
+springer-lag,"2판 (1998), Modern Birkhäuser Classics 재판 (2009)",Linear Algebraic Groups,Springer,alg-groups,16,16,Reductive F-Groups,60,환원 F-군의 F-구조와 상대 브뤼아 분해를 다룬다.,https://doi.org/10.1007/978-0-8176-4840-4
+springer-lag,"2판 (1998), Modern Birkhäuser Classics 재판 (2009)",Linear Algebraic Groups,Springer,alg-groups,17,17,Classification,70,지수와 갈루아 작용으로 F 위 환원군을 분류하고 구체적인 체에서 예를 다룬다.,https://doi.org/10.1007/978-0-8176-4840-4
+lorenzini,1996,An Invitation to Arithmetic Geometry,Lorenzini,alg-nt,1,1,Integral closure,40,"정수적 폐포와 데데킨트 정역, 대수적 정수환의 기본 성질을 다룬다.",https://doi.org/10.1090/gsm/009
+lorenzini,1996,An Invitation to Arithmetic Geometry,Lorenzini,alg-nt,2,2,Plane curves,45,"평면 아핀 곡선의 특이점과 국소환, 교차수를 다룬다.",https://doi.org/10.1090/gsm/009
+lorenzini,1996,An Invitation to Arithmetic Geometry,Lorenzini,alg-nt,3,3,Factorization of ideals,50,데데킨트 정역에서 아이디얼의 소인수분해와 확대에서의 분해를 증명한다.,https://doi.org/10.1090/gsm/009
+lorenzini,1996,An Invitation to Arithmetic Geometry,Lorenzini,alg-nt,4,4,The discriminants,45,판별식으로 분기하는 소 아이디얼을 판정한다.,https://doi.org/10.1090/gsm/009
+lorenzini,1996,An Invitation to Arithmetic Geometry,Lorenzini,alg-nt,5,5,The ideal class group,50,수체와 곡선의 아이디얼 류군을 비교하고 유한성을 증명한다.,https://doi.org/10.1090/gsm/009
+lorenzini,1996,An Invitation to Arithmetic Geometry,Lorenzini,alg-nt,6,6,Projective curves,45,사영 곡선과 함수체를 다루고 값매김으로 점을 기술한다.,https://doi.org/10.1090/gsm/009
+lorenzini,1996,An Invitation to Arithmetic Geometry,Lorenzini,alg-nt,7,7,Nonsingular complete curves,55,비특이 완비 곡선과 인자를 다루고 함수체와의 대응을 증명한다.,https://doi.org/10.1090/gsm/009
+lorenzini,1996,An Invitation to Arithmetic Geometry,Lorenzini,alg-nt,8,8,Zeta-functions,55,수체와 유한체 위 곡선의 제타함수를 정의하고 성질을 비교한다.,https://doi.org/10.1090/gsm/009
+lorenzini,1996,An Invitation to Arithmetic Geometry,Lorenzini,alg-nt,9,9,The Riemann-Roch Theorem,60,함수체에서 리만-로흐 정리를 증명하고 종수를 계산한다.,https://doi.org/10.1090/gsm/009
+lorenzini,1996,An Invitation to Arithmetic Geometry,Lorenzini,alg-nt,10,10,Frobenius morphisms and the Riemann hypothesis,65,프로베니우스 사상을 써서 유한체 위 곡선의 리만 가설을 다룬다.,https://doi.org/10.1090/gsm/009
+lorenzini,1996,An Invitation to Arithmetic Geometry,Lorenzini,alg-nt,11,11,Further topics,30,수체와 함수체의 유사성을 이어 가는 더 깊은 주제들을 짧게 소개한다.,https://doi.org/10.1090/gsm/009
+marcus,2판 (2018),Number Fields,Marcus,alg-nt,1,1,A Special Case of Fermat's Conjecture,15,원분 정수환의 인수분해로 페르마 방정식의 특수한 경우를 다루며 이후 이론의 동기를 얻는다.,https://doi.org/10.1007/978-3-319-90233-3
+marcus,2판 (2018),Number Fields,Marcus,alg-nt,2,2,Number Fields and Number Rings,40,수체의 정수환과 노름·대각합·판별식을 정의하고 정수 기저를 계산한다.,https://doi.org/10.1007/978-3-319-90233-3
+marcus,2판 (2018),Number Fields,Marcus,alg-nt,3,3,Prime Decomposition in Number Rings,50,아이디얼의 소인수분해를 증명하고 분기 지수와 관성 차수의 관계식을 세운다.,https://doi.org/10.1007/978-3-319-90233-3
+marcus,2판 (2018),Number Fields,Marcus,alg-nt,4,4,Galois Theory Applied to Prime Decomposition,50,분해군·관성군과 프로베니우스 원소로 갈루아 확대에서의 분해를 분석한다.,https://doi.org/10.1007/978-3-319-90233-3
+marcus,2판 (2018),Number Fields,Marcus,alg-nt,5,5,The Ideal Class Group and the Unit Group,55,민코프스키 기하로 류수의 유한성과 디리클레 단수정리를 증명한다.,https://doi.org/10.1007/978-3-319-90233-3
+marcus,2판 (2018),Number Fields,Marcus,alg-nt,6,6,The Distribution of Ideals in a Number Ring,50,노름이 일정 이하인 아이디얼의 개수를 격자점 세기로 추정한다.,https://doi.org/10.1007/978-3-319-90233-3
+marcus,2판 (2018),Number Fields,Marcus,alg-nt,7,7,The Dedekind Zeta Function and the Class Number Formula,60,데데킨트 제타함수의 유수로 류수 공식을 증명하고 등차수열의 소수 정리에 적용한다.,https://doi.org/10.1007/978-3-319-90233-3
+marcus,2판 (2018),Number Fields,Marcus,alg-nt,8,8,The Distribution of Primes and an Introduction to Class Field Theory,60,소 아이디얼의 디리클레 밀도를 다루고 유체론의 주요 정리를 소개한다.,https://doi.org/10.1007/978-3-319-90233-3
+katz,3판 (2004),An Introduction to Harmonic Analysis,Katznelson,fourier,1,I,Fourier Series on T,50,"원 위 함수의 푸리에 계수와 페예르 핵, 동질 바나흐 공간에서의 합가능성을 66쪽에 걸쳐 다룬다.",https://doi.org/10.1017/CBO9781139165372
+katz,3판 (2004),An Introduction to Harmonic Analysis,Katznelson,fourier,2,II,The Convergence of Fourier Series,45,균등유계 원리로 노름·점별 수렴이 실패함을 보이고 발산 예를 구성한다.,https://doi.org/10.1017/CBO9781139165372
+katz,3판 (2004),An Introduction to Harmonic Analysis,Katznelson,fourier,3,III,The Conjugate Function,55,켤레함수의 Lᵖ 유계성에 관한 리스 정리를 증명하고 하디 공간을 다룬다.,https://doi.org/10.1017/CBO9781139165372
+katz,3판 (2004),An Introduction to Harmonic Analysis,Katznelson,fourier,4,IV,Interpolation of Linear Operators,50,리스-토린 보간 정리를 증명하고 하우스도르프-영 부등식에 적용한다.,https://doi.org/10.1017/CBO9781139165372
+katz,3판 (2004),An Introduction to Harmonic Analysis,Katznelson,fourier,5,V,Lacunary Series and Quasi-analytic Classes,50,결손 급수의 성질과 준해석 함수족을 다룬다.,https://doi.org/10.1017/CBO9781139165372
+katz,3판 (2004),An Introduction to Harmonic Analysis,Katznelson,fourier,6,VI,Fourier Transforms on the Line,65,"실수선 위 푸리에 변환과 플랑슈렐 정리, 페일리-위너 정리를 다룬다.",https://doi.org/10.1017/CBO9781139165372
+katz,3판 (2004),An Introduction to Harmonic Analysis,Katznelson,fourier,7,VII,Fourier Analysis on Locally Compact Abelian Groups,40,국소 콤팩트 아벨군의 하르 측도와 쌍대군을 짧게 개관한다.,https://doi.org/10.1017/CBO9781139165372
+katz,3판 (2004),An Introduction to Harmonic Analysis,Katznelson,fourier,8,VIII,Commutative Banach Algebras,65,겔판트 표현과 위너 정리를 증명하고 스펙트럼 합성 문제를 다룬다.,https://doi.org/10.1017/CBO9781139165372
+ds,2005,A First Course in Modular Forms,"Diamond, Shurman",modular,1,1,"Modular Forms, Elliptic Curves, and Modular Curves",45,합동부분군의 모듈러 형식을 정의하고 타원곡선·모듈러 곡선과의 대응을 세운다.,https://doi.org/10.1007/0-387-27226-7
+ds,2005,A First Course in Modular Forms,"Diamond, Shurman",modular,2,2,Modular Curves as Riemann Surfaces,45,모듈러 곡선에 복소 구조를 주고 첨점과 타원점을 붙여 콤팩트화한다.,https://doi.org/10.1007/0-387-27226-7
+ds,2005,A First Course in Modular Forms,"Diamond, Shurman",modular,3,3,Dimension Formulas,55,리만-로흐 정리로 모듈러 형식 공간의 차원 공식을 계산한다.,https://doi.org/10.1007/0-387-27226-7
+ds,2005,A First Course in Modular Forms,"Diamond, Shurman",modular,4,4,Eisenstein Series,55,아이젠슈타인 급수를 구성하고 디리클레 지표로 푸리에 계수를 계산한다.,https://doi.org/10.1007/0-387-27226-7
+ds,2005,A First Course in Modular Forms,"Diamond, Shurman",modular,5,5,Hecke Operators,60,헤케 연산자와 페테르손 내적을 다루고 신형식 이론을 증명한다.,https://doi.org/10.1007/0-387-27226-7
+ds,2005,A First Course in Modular Forms,"Diamond, Shurman",modular,6,6,Jacobians and Abelian Varieties,60,야코비 다양체와 아벨 다양체를 정의하고 신형식에 아벨 다양체를 대응시킨다.,https://doi.org/10.1007/0-387-27226-7
+ds,2005,A First Course in Modular Forms,"Diamond, Shurman",modular,7,7,Modular Curves as Algebraic Curves,70,모듈러 곡선을 유리수체 위 대수곡선으로 보고 함수체와 모듈라이 해석을 다룬다.,https://doi.org/10.1007/0-387-27226-7
+ds,2005,A First Course in Modular Forms,"Diamond, Shurman",modular,8,8,The Eichler-Shimura Relation and L-functions,70,아이클러-시무라 관계를 증명하고 모듈러 형식과 타원곡선의 L-함수를 잇는다.,https://doi.org/10.1007/0-387-27226-7
+ds,2005,A First Course in Modular Forms,"Diamond, Shurman",modular,9,9,Galois Representations,75,타원곡선과 모듈러 형식에 갈루아 표현을 대응시키고 모듈러성 정리의 진술을 이해한다.,https://doi.org/10.1007/0-387-27226-7
+wstein,2007,"Modular Forms, a Computational Approach",Stein,modular,1,1,Modular forms,30,모듈러 형식과 합동부분군을 정의하고 계산의 목표를 세운다.,https://doi.org/10.1090/gsm/079
+wstein,2007,"Modular Forms, a Computational Approach",Stein,modular,2,2,Modular forms of level 1,40,아이젠슈타인 급수와 판별식 함수로 레벨 1 모듈러 형식 공간의 기저를 계산한다.,https://doi.org/10.1090/gsm/079
+wstein,2007,"Modular Forms, a Computational Approach",Stein,modular,3,3,Modular forms of weight 2,45,무게 2 모듈러 형식과 헤케 연산자를 모듈러 기호로 계산한다.,https://doi.org/10.1090/gsm/079
+wstein,2007,"Modular Forms, a Computational Approach",Stein,modular,4,4,Dirichlet characters,30,디리클레 지표를 계산 가능한 형태로 표현하고 다루는 알고리즘을 세운다.,https://doi.org/10.1090/gsm/079
+wstein,2007,"Modular Forms, a Computational Approach",Stein,modular,5,5,Eisenstein series and Bernoulli numbers,30,일반화 베르누이 수로 아이젠슈타인 급수의 q-전개를 계산한다.,https://doi.org/10.1090/gsm/079
+wstein,2007,"Modular Forms, a Computational Approach",Stein,modular,6,6,Dimension formulas,40,합동부분군에 대한 모듈러 형식 공간의 차원 공식을 계산한다.,https://doi.org/10.1090/gsm/079
+wstein,2007,"Modular Forms, a Computational Approach",Stein,modular,7,7,Linear algebra,30,큰 희소 행렬의 핵과 분해처럼 모듈러 기호 계산에 필요한 선형대수 알고리즘을 다룬다.,https://doi.org/10.1090/gsm/079
+wstein,2007,"Modular Forms, a Computational Approach",Stein,modular,8,8,General modular symbols,55,"일반 무게·레벨의 모듈러 기호와 헤케 작용, 경계 기호를 다룬다.",https://doi.org/10.1090/gsm/079
+wstein,2007,"Modular Forms, a Computational Approach",Stein,modular,9,9,Computing with newforms,50,신형식 분해와 q-전개를 계산하는 알고리즘을 다룬다.,https://doi.org/10.1090/gsm/079
+wstein,2007,"Modular Forms, a Computational Approach",Stein,modular,10,10,Computing periods,50,모듈러 기호로 신형식의 주기와 L-값을 계산한다.,https://doi.org/10.1090/gsm/079
