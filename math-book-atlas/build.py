@@ -57,8 +57,9 @@ def parse_additions():
                 kind, rest = line.split(" ", 1)
                 parts = [p.strip() for p in rest.split("|")]
                 if kind == "@book":
-                    bid, edition, source, notes = (parts + [""] * 4)[:4]
-                    cur = {"new": False, "id": bid, "edition": edition, "source": source, "notes": notes}
+                    bid, edition, source, notes, status = (parts + [""] * 5)[:5]
+                    cur = {"new": False, "id": bid, "edition": edition, "source": source,
+                           "notes": notes, "status": status}
                 else:
                     bid, title, author, edition, source, notes = (parts + [""] * 6)[:6]
                     cur = {"new": True, "id": bid, "title": title, "author": author,
@@ -106,6 +107,8 @@ def main():
             books[bid]["edition"] = b["edition"] or books[bid]["edition"]
             books[bid]["source"] = b["source"]
             books[bid]["notes"] = b["notes"]
+            if b.get("status"):
+                books[bid]["status"] = b["status"]
         if b["chapters"]:
             seq = 0
             rows = []

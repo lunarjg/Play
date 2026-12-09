@@ -1,5 +1,5 @@
 # 첫 도감에서 목차 미확인으로 남았던 책 중 목차를 확보한 12권.
-# 형식: @book id | edition | source | notes  (제목·저자는 books-v1.csv 값을 유지)
+# 형식: @book id | edition | source | notes [| status]  (제목·저자는 books-v1.csv 값을 유지)
 #       장번호 | 장 제목 | XP | 산정 근거
 
 @book anton | 2003 | https://www.buecher.de/artikel/buch/contemporary-linear-algebra/11452221 | 장 순서는 서점 목차와 Wiley 소개(1–3장)로 대조. 부록 A·B 제외.
@@ -147,3 +147,7 @@
 9 | Arithmetic of the Ordinal Numbers | 45 | 서수 연산과 알레프, 연속체 가설을 다룬다.
 10 | Transfinite Recursion; Selected Topics in the Theory of Ordinals and Cardinals | 50 | 초한 재귀로 서수 거듭제곱·정규형·접근불가 기수를 다룬다.
 11 | Consistency and Independence in Set Theory | 55 | 모형과 구성가능 우주로 무모순성·독립성을 설명한다.
+
+# 목차를 일부만 확인한 책: 장 없이 판본·출처·상태 메모만 갱신한다.
+@book cartan | Kershaw 영역본 (1971) | https://books.google.com/books/about/Differential_Calculus.html?id=ZFgZAQAAIAAJ | 바나흐 공간의 미분(평균값 정리·역함수 정리·고계도함수·테일러 공식·극값)과 미분방정식의 큰 2개 장만 확인. 절 목록을 확인한 뒤 나눠 채점해야 장당 보상이 다른 책과 맞는다. 2017년 재판 제목은 Differential Calculus on Normed Spaces. | 목차 일부 확인
+@book silver | 1975 (Houghton Mifflin) | https://books.google.com/books/about/Complex_variables.html?id=rh7vAAAAMAAJ | 저자는 Herb Silverman. 앞쪽 단원(Univalent Functions, Topological and Analytic Preliminaries, Bilinear Transformations and Mappings, Elementary Functions)만 확인. 2006년 Ponnusamy–Silverman 책은 다른 책이라 목차로 쓰지 않는다. | 목차 일부 확인
