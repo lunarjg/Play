@@ -47,6 +47,26 @@
 @cat prob-intro | 확률·통계 입문 | Introductory Probability & Statistics | early-modern | 파스칼–페르마 서신(1654)과 베르누이 『추측술』(1713)
 @tutorial calculus, proofs, discrete, ode, prob-intro
 
+# arXiv 수학 분류를 따라 넓힌 분야 (2026-12-09)
+@cat classical-ode | 고전해석·상미분방정식 | Classical Analysis and ODEs | early-modern | 오일러·베르누이의 미분방정식과 특수함수(1730–1800s)
+@cat combinatorics | 조합론 | Combinatorics | mid-c20 | 파스칼과 오일러에서 에르되시·로타의 현대 조합론(1930–1970s)까지
+@cat dynamical | 동역학계 | Dynamical Systems | belle-epoque | 푸앵카레 『천체역학의 새로운 방법』(1892–99)과 버코프(1927)
+@cat general-math | 수학 일반 | General Mathematics | ancient | 탈레스와 피타고라스 이래 수학 전반을 조망하는 책들
+@cat history | 수학사·개관 | History and Overview | ancient | 린드 파피루스(기원전 1650년경)와 유클리드에서 시작하는 수학의 역사
+@cat info-theory | 정보이론 | Information Theory | mid-c20 | 섀넌 「통신의 수학적 이론」(1948)
+@cat logic | 수리논리 | Mathematical Logic | belle-epoque | 프레게(1879)에서 괴델의 불완전성 정리(1931)와 튜링(1936)까지
+@cat math-phys | 수리물리 | Mathematical Physics | early-modern | 뉴턴 『프린키피아』(1687)와 라그랑주 『해석역학』(1788)
+@cat metric-geom | 거리기하 | Metric Geometry | mid-c20 | 알렉산드로프의 곡률 공간(1940–50s)에서 그로모프(1981)까지
+@cat analytic-nt | 해석적 정수론 | Analytic Number Theory | c19 | 디리클레(1837)와 리만의 제타함수 논문(1859)
+@cat numerical | 수치해석 | Numerical Analysis | mid-c20 | 폰 노이만–골드스타인(1947)과 컴퓨터 시대의 수치해석
+@cat operator-alg | 작용소 대수 | Operator Algebras | belle-epoque | 머리–폰 노이만의 작용소 환(1936)과 겔판트–나이마르크(1943)
+@cat optimization | 최적화·제어 | Optimization and Control | mid-c20 | 단치그의 심플렉스법(1947)과 폰트랴긴의 최대원리(1956)
+@cat quantum-alg | 양자대수 | Quantum Algebra | mid-c20 | 드린펠트·짐보의 양자군(1985)과 그 바탕이 된 호프 대수
+@cat spectral | 스펙트럼 이론 | Spectral Theory | belle-epoque | 힐베르트의 적분방정식(1904–10)과 바일의 스펙트럼 이론(1910)
+@cat statistics | 수리통계 | Statistics Theory | belle-epoque | 피셔의 「이론 통계의 수학적 기초」(1922)와 네이만–피어슨(1933)
+@cat symplectic | 사교기하 | Symplectic Geometry | c19 | 해밀턴 역학(1833)에서 아놀드·그로모프의 현대 사교기하까지
+@cat geom-top | 기하적 위상수학 | Geometric Topology | belle-epoque | 매듭과 3차원 다양체: 알렉산더(1928)에서 서스턴(1970s)까지
+
 # 책별 분야: id | 분야 키(첫 번째가 대표 분야)
 leon | linear-algebra
 anton | linear-algebra

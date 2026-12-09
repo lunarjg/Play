@@ -116,3 +116,16 @@ details summary { cursor: pointer; min-height: 32px; font-family: var(--bold) }
 .req-group > small { display: block; font-family: var(--bold) }
 .req small { display: block; opacity: .8 }
 [hidden] { display: none !important }
+.tutorial { margin: 4px 0; padding-left: 18px }
+.tut { padding: 2px 0 }
+.tut.done { opacity: .7 }
+.tut.active { color: var(--ink) }
+.tut.active strong { color: var(--accent); font-family: var(--bold); font-weight: normal }
+.tut.later { opacity: .5 }
+.tut small { display: block }
+details.ranks { border-bottom: 1px dashed var(--shade); padding: 2px 0 }
+details.ranks summary { font-family: var(--font); min-height: 36px; display: list-item; padding-top: 8px }
+#tutorialCard { position: fixed; left: 10px; top: 150px; width: 250px; padding: 0 6px; z-index: 5 }
+#tutorialCard h2 { font: 11px/1.4 var(--bold); margin: 0 }
+#tutorialCard ol { margin: 2px 0 }
+@media (max-width: 700px) { #tutorialCard { top: auto; bottom: 120px; left: 10px; width: calc(100vw - 96px) } body.panel-open #tutorialCard { display: none } }

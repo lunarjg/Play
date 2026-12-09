@@ -183,6 +183,13 @@ MA.art = (() => {
       else { s.sprite(TOWER, x - 15, y - 13, col, opt); s.sprite(TOWER, x + 10, y - 13, col, opt); s.sprite(B, x - 8, y - 13, col, opt); for (let k = x - 10; k < x + 10; k += 3) { s.rect(k, y - 3, 2, 3, fade !== undefined ? mix(col.s, fade, 0.55) : col.s); s.set(k, y - 4, col.k) } }
       if (b.status === 'cleared') s.sprite(FLAG, x + 6, y - (st.tier >= 2 ? 23 : 16), col);
     }
+    // Provinces still waiting for books: a building site (stakes and a signpost).
+    for (const p of world.provinces) if (!p.books.length) {
+      const cx = Math.round(p.x + p.w / 2), cy = Math.round(p.y + p.h / 2);
+      for (let k = -14; k <= 14; k += 7) { s.rect(cx + k, cy - 4, 1, 5, P.trunk); s.set(cx + k, cy - 5, P.ink) }
+      for (let k = -14; k < 14; k++) if (k % 2 === 0) s.set(cx + k, cy - 2, P.gold);
+      s.sprite(SIGNPOST, cx - 3, cy - 14, { k: P.ink, l: P.light });
+    }
     // Locked provinces: drifting fog banks over the land, a padlock tile and a signpost.
     const locked = new Set(world.provinces.map((p, i) => map.game.state(p.key) === 'locked' ? i + 1 : 0).filter(Boolean));
     if (locked.size) {

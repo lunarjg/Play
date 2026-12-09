@@ -5,6 +5,8 @@ MA.game = (() => {
   const { sum, cmp } = MA.util;
   const ROAD_KINDS = ['prereq', 'next', 'bridge'];
   const STORE_KEY = 'math-atlas-progress-v1';
+  const QUEST_KINDS = ['quest', 'tutorial', 'rank', 'field'];
+  const ACHIEVED = { quest: '도전 과제 달성: ', tutorial: '튜토리얼 완료: ', rank: '등급 달성: ', field: '칭호 획득: ' };
 
   // ---- catalog ----
   function prepare(raw) {
@@ -23,7 +25,7 @@ MA.game = (() => {
   }
 
   // ---- progress ----
-  const empty = () => ({ format: 'math-atlas-progress', version: 1, cleared: {}, started: {}, announced: null, title: null, warned: [] });
+  const empty = () => ({ format: 'math-atlas-progress', version: 1, cleared: {}, started: {}, announced: null, title: null, warned: [], tutorial: null });
   function validProgress(p) {
     if (!p || typeof p !== 'object' || p.format !== 'math-atlas-progress' || p.version !== 1) return false;
     if (!p.cleared || typeof p.cleared !== 'object' || Array.isArray(p.cleared)) return false;
@@ -34,9 +36,10 @@ MA.game = (() => {
     if (p.started && (typeof p.started !== 'object' || Array.isArray(p.started))) return false;
     if (p.announced != null && (!Array.isArray(p.announced) || !p.announced.every(x => typeof x === 'string'))) return false;
     if (p.title != null && typeof p.title !== 'string') return false;
+    if (p.tutorial != null && p.tutorial !== 'skipped') return false;
     return true;
   }
-  function normalize(p) { return { ...empty(), ...p, started: p.started || {}, warned: Array.isArray(p.warned) ? p.warned : [] } }
+  function normalize(p) { return { ...empty(), ...p, started: p.started || {}, warned: Array.isArray(p.warned) ? p.warned.filter(x => typeof x === 'string') : [], tutorial: p.tutorial === 'skipped' ? 'skipped' : null } }
   function load(storage = window.localStorage) {
     try { const p = JSON.parse(storage.getItem(STORE_KEY)); return validProgress(p) ? normalize(p) : empty() } catch { return empty() }
   }
@@ -146,7 +149,9 @@ MA.game = (() => {
     for (const q of cat.quests) {
       const id = q && typeof q.id === 'string' ? q.id : ''; if (!id || seen.has(id)) continue; seen.add(id);
       const r = requirement(q.requires);
-      quests.push({ id, name: typeof q.name === 'string' ? q.name : id, title: typeof q.title === 'string' ? q.title : '', why: typeof q.why === 'string' ? q.why : '', requirement: r, done: r.met });
+      const kind = QUEST_KINDS.includes(q.kind) ? q.kind : 'quest';
+      quests.push({ id, kind, name: typeof q.name === 'string' ? q.name : id, title: typeof q.title === 'string' ? q.title : '', why: typeof q.why === 'string' ? q.why : '', requirement: r, done: r.met,
+        step: Number.isInteger(q.step) ? q.step : null, field: typeof q.field === 'string' ? q.field : null, level: Number.isInteger(q.level) ? q.level : null });
     }
     const state = k => fields.get(k)?.state || 'open';
     const order = map.regions.map(r => r.key), challenges = [];
@@ -160,10 +165,15 @@ MA.game = (() => {
       const r = map.region(key);
       if (r.cleared === 0 && r.inProgress === 0) challenges.push({ field: key, reason, starter: starter(key, map) });
     }
-    const titles = quests.filter(q => q.done && q.title).map(q => q.title);
+    const titles = [...new Set(quests.filter(q => q.done && q.title).map(q => q.title))];
     const achieved = [...map.regions.filter(r => state(r.key) === 'unlocked').map(r => ({ id: 'field:' + r.key, kind: 'field', key: r.key, text: '새 지역 개방: ' + r.ko + '!' })),
-      ...quests.filter(q => q.done).map(q => ({ id: 'quest:' + q.id, kind: 'quest', key: q.id, text: '도전 과제 달성: ' + q.name + (q.title ? " — 칭호 '" + q.title + "'" : '') }))];
-    return { fields, quests, challenges, state, titles, achieved };
+      ...quests.filter(q => q.done).map(q => ({ id: 'quest:' + q.id, kind: 'quest', key: q.id, text: ACHIEVED[q.kind] + q.name + (q.title && q.title !== q.name ? " — 칭호 '" + q.title + "'" : q.title ? ' — 칭호 획득' : '') }))];
+    // Tutorial: steps in order; the first unfinished one is active.
+    const steps = quests.filter(q => q.kind === 'tutorial').sort((a, b) => cmp([a.step ?? 99, a.id], [b.step ?? 99, b.id]));
+    const tutorial = { steps, active: steps.find(q => !q.done) || null, done: steps.length > 0 && steps.every(q => q.done) };
+    const ranks = key => quests.filter(q => q.kind === 'rank' && q.field === key).sort((a, b) => (a.level ?? 0) - (b.level ?? 0));
+    const special = key => quests.find(q => q.kind === 'field' && q.field === key) || null;
+    return { fields, quests, challenges, state, titles, achieved, tutorial, ranks, special };
   }
   function starter(key, map) {
     const r = map.region(key); if (!r) return null;

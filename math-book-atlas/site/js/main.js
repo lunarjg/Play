@@ -37,7 +37,9 @@
     btn.hidden = !c;
     if (c) {
       const s = c.starter && A.map.books.get(c.starter);
-      btn.textContent = '다음 도전: ' + A.map.region(c.field).ko + (c.reason === 'closest' ? ' (' + g.fields.get(c.field).requirement.text + ')' : s ? ' — 『' + s.title + '』부터' : '');
+      const need = g.fields.get(c.field).requirement.groups.filter(x => !x.some(a => a.met)).map(x => x.map(a => a.label).join(' 또는 ')).join(' · ');
+      btn.textContent = '다음: ' + A.map.region(c.field).ko + (c.reason === 'closest' ? ' · ' + need : s ? ' · 『' + s.title + '』' : '');
+      btn.title = c.reason === 'closest' ? g.fields.get(c.field).requirement.text : '';
       btn.onclick = () => openField(c.field, { fly: true });
     }
   }
@@ -82,11 +84,10 @@
   }
   function flyToField(key) {
     const p = A.world.provinces.find(q => q.key === key); if (!p) return;
-    const v = A.view.v, phone = innerWidth <= 700, open = !$('panel').hidden;
-    const w = v.w - (open && !phone ? 420 : 0) - 80, hh = v.h * (open && phone ? 0.38 : 1) - 80;
-    let z = Math.min(w / p.w, hh / p.h, 4); const d = z * v.dpr; if (d >= 1) z = Math.floor(d) / v.dpr;
-    const [dx, dy] = offset(z);
-    A.view.flyTo(p.x + p.w / 2 + dx, p.y + p.h / 2 + dy, z);
+    const v = A.view.v, saved = v.insets, phone = innerWidth <= 700, open = !$('panel').hidden;
+    if (open) v.insets = phone ? { ...saved, bottom: innerHeight * 0.62 } : { ...saved, right: 420 };
+    const c = frame(p.x, p.y, p.w, p.h, 4); v.insets = saved;
+    A.view.flyTo(c.x, c.y, c.z);
   }
 
   // ---- progress ----
@@ -95,7 +96,7 @@
     A.progress = next; A.map = game.summarize(A.cat, next);
     const a = game.announce(A.progress, A.map); A.progress = a.progress;
     game.save(A.progress);
-    paint(); hud();
+    paint(); hud(); tutorialCard();
     if (A.stack.length) renderPanel(false);
     if (A.map.level.level > before) ui.toast('레벨 업! Lv ' + A.map.level.level, '총 ' + A.map.level.total + ' XP');
     for (const x of a.fresh) ui.toast(x.text, x.kind === 'field' ? '지도에서 안개가 걷혔습니다' : null, 5200);
@@ -116,6 +117,26 @@
   const clearNext = id => { const b = A.map.books.get(id); if (b.next) toggleStage(id, b.next.n, true) };
   const start = id => { warnLocked(id); setProgress(game.start(A.progress, A.cat.byId.get(id))) };
   const setTitle = t => setProgress({ ...A.progress, title: t });
+  const skipTutorial = on => setProgress({ ...A.progress, tutorial: on ? 'skipped' : null });
+  function tutorialCard() {
+    const card = $('tutorialCard'), body = ui.tutorial(A, true);
+    card.hidden = !body;
+    if (body) { const t = A.map.game.tutorial; card.replaceChildren(h('h2', null, '튜토리얼 ' + (t.steps.indexOf(t.active) + 1) + '/' + t.steps.length), ...[body].flat(Infinity).filter(Boolean)) }
+    measureInsets();
+  }
+  // Screen areas covered by the HUD and toolbars; the fit view and home view stay clear of them.
+  function measureInsets() {
+    if (!A.view) return;
+    const r = id => $(id).hidden ? null : $(id).getBoundingClientRect(), hud = r('hud'), tools = r('tools'), phone = innerWidth <= 700;
+    A.view.v.insets = phone ? { top: hud ? hud.bottom + 4 : 0, bottom: tools ? innerHeight - tools.top + 4 : 0, left: 0, right: 0 }
+      : { top: Math.max(hud ? hud.bottom : 0, tools ? tools.bottom : 0) + 4, bottom: 0, left: 0, right: 0 };
+  }
+  // Camera framing a map rectangle inside the free area, at a whole-pixel zoom when zoomed in.
+  function frame(x, y, w, hh, maxZ = 4) {
+    const v = A.view.v, I = v.insets, fw = v.w - I.left - I.right - 40, fh = v.h - I.top - I.bottom - 40;
+    let z = Math.min(fw / w, fh / hh, maxZ); const d = z * v.dpr; if (d >= 1) z = Math.floor(d) / v.dpr;
+    return { x: x + w / 2 - (I.left - I.right) / 2 / z, y: y + hh / 2 - (I.top - I.bottom) / 2 / z, z };
+  }
   function exportProgress() {
     const blob = new Blob([JSON.stringify(A.progress, null, 2)], { type: 'application/json' }), url = URL.createObjectURL(blob);
     const a = h('a', { href: url, download: 'math-atlas-progress-' + new Date().toISOString().slice(0, 10) + '.json' });
@@ -131,7 +152,7 @@
     if (!confirm('모든 진행 상황을 지울까요? 먼저 내보내기를 해 두면 되돌릴 수 있습니다.')) return;
     setProgress(game.empty()); ui.toast('초기화했습니다');
   }
-  Object.assign(A, { openBook, openField, flyToBook, flyToField, closePanel, toggleStage, clearNext, start, setTitle, exportProgress, resetProgress, setProgress });
+  Object.assign(A, { skipTutorial, openBook, openField, flyToBook, flyToField, closePanel, toggleStage, clearNext, start, setTitle, exportProgress, resetProgress, setProgress });
 
   // ---- search ----
   function search() {
@@ -169,12 +190,21 @@
     onCamera() { scaleBar() },
   };
 
-  // Start near the frontier: a book in progress, else the next challenge's starter book.
+  // Where to start: a new player on the Tutorial Island; a returning one in the region of the
+  // book they are reading (else of their latest progress, else the next challenge).
   function home() {
-    const v = A.view.v, going = [...A.map.books.values()].filter(b => b.status === 'in-progress').sort((a, b) => b.done - a.done)[0];
-    const c = A.map.game.challenges.find(x => x.starter && x.reason !== 'closest') || A.map.game.challenges.find(x => x.starter), id = going ? going.id : c && c.starter;
-    const st = id && A.world.books.get(id);
-    v.cam = st ? { x: st.x, y: st.y, z: 2 } : { x: A.world.W / 2, y: A.world.H / 2, z: 2 };
+    const v = A.view.v, p = A.progress, books = [...A.map.books.values()];
+    const fresh = !Object.keys(p.cleared).length && !Object.keys(p.started).length;
+    const going = books.filter(b => b.status === 'in-progress').sort((a, b) => b.done - a.done || (a.id < b.id ? -1 : 1))[0];
+    const tut = A.world.conts.find(c => c.key === 'tutorial');
+    let cam = null;
+    if (fresh && tut) cam = frame(tut.x, tut.y, tut.w, tut.h, 3);
+    else {
+      const key = going ? going.primary : (books.filter(b => b.earnedXP).sort((a, b) => b.earnedXP - a.earnedXP)[0] || {}).primary || A.map.game.challenges[0]?.field;
+      const pr = key && A.world.provinces.find(q => q.key === key);
+      if (pr) cam = frame(pr.x, pr.y, pr.w, pr.h, 3);
+    }
+    v.cam = cam || { ...A.view.fitView() };
     A.view.resize(); scaleBar();
   }
 
@@ -193,7 +223,7 @@
     A.view = MA.view.create($('map'), $('minimap'), hooks);
     Object.assign(A.view.v, { covers: MA.covers, reduce: still.matches, night: A.night });
     A.view.setWorld(A.world);
-    paint(); home(); hud();
+    paint(); hud(); tutorialCard(); home();
     $('loading').hidden = true;
     for (const x of first.fresh) ui.toast(x.text);
     wire();
@@ -241,7 +271,7 @@
     });
     dark.addEventListener('change', () => { A.night = dark.matches; ui.chrome(A.night); paint() });
     still.addEventListener('change', () => { A.view.v.reduce = still.matches });
-    window.addEventListener('resize', scaleBar);
+    window.addEventListener('resize', () => { measureInsets(); scaleBar() });
   }
 
   boot().catch(err => { console.error(err); fail('지도를 그리지 못했습니다: ' + err.message) });

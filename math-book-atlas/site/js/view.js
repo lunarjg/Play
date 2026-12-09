@@ -7,7 +7,7 @@ MA.view = (() => {
 
   function create(canvas, minimap, hooks) {
     const ctx = canvas.getContext('2d'), mctx = minimap.getContext('2d');
-    const v = { world: null, map: null, image: null, mini: null, cam: { x: 0, y: 0, z: 2 }, target: null, dpr: 1, w: 0, h: 0, dirty: true, hover: null, selected: null, focusProvince: null, night: false, reduce: false, covers: null };
+    const v = { insets: { top: 0, bottom: 0, left: 0, right: 0 }, world: null, map: null, image: null, mini: null, cam: { x: 0, y: 0, z: 2 }, target: null, dpr: 1, w: 0, h: 0, dirty: true, hover: null, selected: null, focusProvince: null, night: false, reduce: false, covers: null };
     const pointers = new Map();
     let drag = null, pinch = null, snapTimer = 0, anchor = null;
 
@@ -17,14 +17,16 @@ MA.view = (() => {
       canvas.width = Math.round(v.w * v.dpr); canvas.height = Math.round(v.h * v.dpr);
       clampCam(); v.dirty = true;
     }
-    const fitZoom = () => v.world ? Math.min(v.w / v.world.W, v.h / v.world.H) : 1;
+    // Fit inside the area the HUD and toolbars leave free.
+    const fitZoom = () => v.world ? Math.min((v.w - v.insets.left - v.insets.right) / v.world.W, (v.h - v.insets.top - v.insets.bottom) / v.world.H) : 1;
     const minZoom = () => Math.min(fitZoom(), 0.25);
     const maxZoom = 8;
     function clampCam() {
       if (!v.world) return;
       const c = v.cam, z = c.z, hw = v.w / (2 * z), hh = v.h / (2 * z);
-      c.x = v.world.W <= 2 * hw ? v.world.W / 2 : clamp(c.x, hw, v.world.W - hw);
-      c.y = v.world.H <= 2 * hh ? v.world.H / 2 : clamp(c.y, hh, v.world.H - hh);
+      // A map smaller than the screen may slide, but never off screen.
+      c.x = v.world.W <= 2 * hw ? clamp(c.x, v.world.W - hw, hw) : clamp(c.x, hw, v.world.W - hw);
+      c.y = v.world.H <= 2 * hh ? clamp(c.y, v.world.H - hh, hh) : clamp(c.y, hh, v.world.H - hh);
     }
     // Rendered scale: whole device pixels per art pixel once zoomed in, so pixels stay square.
     function scale() {
@@ -122,6 +124,7 @@ MA.view = (() => {
           if (!inView(x, y, 300)) continue;
           const name = z >= 1.6 ? [r.ko + ' · ' + r.en] : [r.ko];
           plaque(name, x, y, { bold: true, bg: st === 'locked' ? (v.night ? '#2a2a30' : '#e6eaee') : undefined });
+          if (!p.books.length && z >= 1.2) { const [cx, cy] = at(p.x + p.w / 2, p.y + p.h / 2 + 14); plaque(['곧 도착', 'Coming soon'], cx, cy, { size: 11, bg: '#2e2218', fg: '#fff6d8', edge: '#ffd860' }) }
           if (st === 'locked' && z >= 1.4) {
             const [lx, ly] = at(p.x + p.w / 2, p.y + p.h / 2 + 12), req = map.game.fields.get(p.key).requirement;
             plaque(['도전 조건', ...req.text.split(' · ')], lx, ly, { size: 11, bg: v.night ? '#2e2218' : '#2e2218', fg: '#fff6d8', edge: '#ffd860' });
@@ -230,7 +233,8 @@ MA.view = (() => {
     }
     function zoomBy(k) { const z = v.cam.z * k, d = z * v.dpr, snapped = d >= 1 ? Math.max(1, Math.round(d)) / v.dpr : z; animateTo({ z: clamp(snapped, minZoom(), maxZoom), ax: v.w / 2, ay: v.h / 2 }) }
     function panBy(dx, dy) { animateTo({ x: v.cam.x + dx, y: v.cam.y + dy }) }
-    function fit() { animateTo({ z: fitZoom(), x: v.world.W / 2, y: v.world.H / 2 }) }
+    function fitView() { const z = fitZoom(), I = v.insets; return { z, x: v.world.W / 2 - (I.left - I.right) / 2 / z, y: v.world.H / 2 - (I.top - I.bottom) / 2 / z } }
+    function fit() { animateTo(fitView()) }
     function flyTo(x, y, z) { animateTo({ x, y, z: z === undefined ? v.cam.z : clamp(z, minZoom(), maxZoom) }) }
     function fitRect(x, y, w, h, pad = 40) { const z = Math.min((v.w - pad * 2) / w, (v.h - pad * 2) / h), d = z * v.dpr; flyTo(x + w / 2, y + h / 2, d >= 1 ? Math.floor(d) / v.dpr : z) }
     minimap.addEventListener('pointerdown', e => {
@@ -251,7 +255,7 @@ MA.view = (() => {
     }
     window.addEventListener('resize', resize);
     requestAnimationFrame(loop);
-    return { v, resize, setWorld, setImage, zoomAt, zoomBy, panBy, fit, flyTo, fitRect, key, toWorld, toScreen, scale, LOD, redraw: () => { v.dirty = true } };
+    return { v, fitView, fitZoom, resize, setWorld, setImage, zoomAt, zoomBy, panBy, fit, flyTo, fitRect, key, toWorld, toScreen, scale, LOD, redraw: () => { v.dirty = true } };
   }
   return { create, LOD };
 })();

@@ -134,29 +134,71 @@ MA.ui = (() => {
       h('h3', null, '진행 · Progress'),
       h('p', null, '정착 ' + r.settled.length + '권 · 완주 ' + r.cleared + ' · 진행 ' + r.inProgress + ' · ' + r.xp + ' XP'),
       h('div', { class: 'req' }, bar(Math.round(r.progress * 1000), 1000, '장 진행률')),
+      (() => { const fr = fieldRanks(A, key); if (!fr) return null; return [h('h3', null, '등급 · Rank'), h('p', null, '현재 ' + fr.label + ' (' + fr.got + '/' + fr.total + ')'),
+        fr.next ? h('div', null, h('small', null, '다음 등급: ' + fr.next.name), requirement(A, fr.next.requirement)) : null,
+        fr.special ? h('p', null, "특별 칭호 '" + fr.special.title + "'" + (fr.special.done ? ' — 획득' : ' — ' + fr.special.requirement.text)) : null] })(),
+      r.members.length ? null : h('p', { class: 'notice' }, '곧 도착: 이 분야의 책을 고르는 중입니다.'),
       h('div', { class: 'row', style: 'margin-top:6px' }, h('button', { class: 'px-btn', type: 'button', onclick: () => A.flyToField(key) }, '지도에서 보기')),
       r.suggestions.length ? [h('h3', null, r.suggestedByRoad ? '앞길의 추천 · Suggested' : '추천 출발점 · Suggested'), r.suggestions.map(id => bookLine(A, id, '추천'))] : null,
       h('h3', null, '이 지역의 책 · Books'), r.settled.map(id => bookLine(A, id, STATUS[A.map.books.get(id).status])),
       others.length ? [h('h3', null, '다른 지역에서 걸쳐 온 책'), others.map(id => bookLine(A, id, STATUS[A.map.books.get(id).status]))] : null,
     ];
   }
+  const RANKS = ['입문자', '순례자', '학자', '대가', '정복자'];
+  const KIND_GROUP = { tutorial: '튜토리얼', quest: '도전 과제', rank: '분야 등급', field: '분야 칭호' };
+  function titlePicker(A) {
+    const g = A.map.game, chosen = g.titles.includes(A.progress.title) ? A.progress.title : '', seen = new Set();
+    const groups = ['tutorial', 'quest', 'field', 'rank'].map(kind => {
+      const ts = g.quests.filter(q => q.kind === kind && q.done && q.title && !seen.has(q.title) && seen.add(q.title)).map(q => q.title);
+      return ts.length ? h('optgroup', { label: KIND_GROUP[kind] }, ts.map(t => h('option', { value: t, selected: t === chosen }, t))) : null;
+    });
+    return h('div', { class: 'row' }, h('label', { for: 'titleSelect' }, '칭호'),
+      h('select', { id: 'titleSelect', onchange: e => A.setTitle(e.target.value || null) },
+        h('option', { value: '' }, g.titles.length ? '칭호 없음' : '아직 얻은 칭호가 없습니다'), groups));
+  }
+  // Tutorial checklist: finished steps, the active step with its progress, later steps hidden.
+  function tutorial(A, compact) {
+    const t = A.map.game.tutorial; if (!t.steps.length) return null;
+    const skipped = A.progress.tutorial === 'skipped';
+    if (compact && (skipped || !t.active)) return null;
+    const items = t.steps.map((q, i) => q.done ? h('li', { class: 'tut done' }, '✓ ' + q.name)
+      : q === t.active ? h('li', { class: 'tut active' }, h('strong', null, (i + 1) + '. ' + q.name), q.why ? h('small', null, q.why) : null, compact ? h('small', null, q.requirement.text) : requirement(A, q.requirement))
+      : h('li', { class: 'tut later' }, (i + 1) + '. ???'));
+    return [
+      h('ol', { class: 'tutorial' }, items),
+      t.active ? h('button', { class: 'px-link', type: 'button', onclick: () => A.skipTutorial(!skipped) }, skipped ? '튜토리얼 다시 보기' : '튜토리얼 건너뛰기') : h('p', null, '튜토리얼을 마쳤습니다.'),
+    ];
+  }
+  function fieldRanks(A, key) {
+    const g = A.map.game, ranks = g.ranks(key), sp = g.special(key);
+    if (!ranks.length && !sp) return null;
+    const got = ranks.filter(q => q.done).length, next = ranks.find(q => !q.done);
+    return { got, total: ranks.length, next, special: sp, label: got ? RANKS[got - 1] || ranks[got - 1].name : '등급 없음' };
+  }
   function quests(A) {
-    const g = A.map.game, titles = g.titles, chosen = titles.includes(A.progress.title) ? A.progress.title : '';
+    const g = A.map.game;
     const reason = { closest: '가장 가까운 잠긴 지역', unlocked: '새로 열린 지역', open: '아직 발을 들이지 않은 지역' };
+    const main = g.quests.filter(q => q.kind === 'quest').sort((a, b) => a.done - b.done);
     return [
       heading('퀘스트 · Quests'),
-      h('div', { class: 'row' }, h('label', { for: 'titleSelect' }, '칭호'),
-        h('select', { id: 'titleSelect', onchange: e => A.setTitle(e.target.value || null) },
-          h('option', { value: '' }, titles.length ? '칭호 없음' : '아직 얻은 칭호가 없습니다'), titles.map(t => h('option', { value: t, selected: t === chosen }, t)))),
+      titlePicker(A),
+      g.tutorial.steps.length ? [h('h3', null, '튜토리얼 · Tutorial'), tutorial(A, false)] : null,
       h('h3', null, '다음 도전 · Next challenges'),
       g.challenges.slice(0, 5).map(c => h('div', { class: 'quest' },
         h('h4', null, h('button', { class: 'px-link', type: 'button', onclick: () => A.openField(c.field, { push: true, fly: true }) }, A.map.region(c.field).ko), ' · ', reason[c.reason]),
         c.reason === 'closest' ? requirement(A, g.fields.get(c.field).requirement) : null,
         c.starter ? bookLine(A, c.starter, '시작 추천') : null)),
       h('h3', null, '도전 과제 · Quests'),
-      g.quests.map(q => h('div', { class: 'quest' + (q.done ? ' done' : '') },
+      main.map(q => h('div', { class: 'quest' + (q.done ? ' done' : '') },
         h('h4', null, q.name), q.why ? h('p', null, q.why) : null, q.title ? h('small', null, "칭호 '" + q.title + "'") : null,
         q.done ? null : requirement(A, q.requirement))),
+      h('h3', null, '분야 등급과 칭호 · Field ranks'),
+      A.map.regions.map(r => {
+        const fr = fieldRanks(A, r.key); if (!fr) return null;
+        return h('details', { class: 'ranks' }, h('summary', null, r.ko + ' — ' + fr.label + ' (' + fr.got + '/' + fr.total + ')' + (fr.special && fr.special.done ? ' ★' : '')),
+          g.ranks(r.key).map(q => h('div', { class: 'quest' + (q.done ? ' done' : '') }, h('h4', null, q.name), q.done ? null : requirement(A, q.requirement))),
+          fr.special ? h('div', { class: 'quest' + (fr.special.done ? ' done' : '') }, h('h4', null, "특별 칭호 '" + fr.special.title + "'"), fr.special.why ? h('p', null, fr.special.why) : null, fr.special.done ? null : requirement(A, fr.special.requirement)) : null);
+      }),
     ];
   }
   function shelf(A) {
@@ -169,8 +211,7 @@ MA.ui = (() => {
     ];
   }
   function list(A) {
-    const areas = [...MA.world.AREAS], placed = new Set(areas.flatMap(a => a.fields)), rest = A.cat.categories.map(k => k.key).filter(k => !placed.has(k));
-    if (rest.length) areas.push({ key: 'other', ko: '미지의 섬', en: 'Uncharted Isles', fields: rest });
+    const areas = A.world.conts.map(c => ({ ko: c.ko, en: c.en, fields: c.provinces.map(p => p.key) }));
     return [
       heading('분야 목록 · Fields', '지도 대신 목록으로 둘러보기'),
       areas.map(a => [h('h3', null, a.ko + ' · ' + a.en),
@@ -200,5 +241,5 @@ MA.ui = (() => {
       h('p', null, 'Galmuri (SIL Open Font License 1.1) — fonts/LICENSE.txt'),
     ];
   }
-  return { chrome, h, toast, tip, hideTip, panels: { book, field, quests, shelf, list, data }, KIND, STATUS, coverOf };
+  return { chrome, h, toast, tip, hideTip, panels: { book, field, quests, shelf, list, data }, tutorial, KIND, STATUS, coverOf };
 })();

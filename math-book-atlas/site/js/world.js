@@ -14,7 +14,7 @@ MA.world = (() => {
     { key: 'geometry', en: 'Geometry & Topology', ko: '기하·위상', fields: ['point-set', 'alg-top', 'diff-top', 'diff-geom', 'riemann-surfaces', 'alg-geom'], col: 1, row: 1 },
     { key: 'numbers', en: 'Number Theory', ko: '정수론', fields: ['elem-nt', 'alg-nt', 'modular'], col: 2, row: 1 },
   ];
-  const OTHER = { key: 'other', en: 'Uncharted Isles', ko: '미지의 섬', fields: [], col: 2, row: 2 };
+  const TUTORIAL = { key: 'tutorial', en: 'Tutorial Island', ko: '튜토리얼 섬', fields: [], col: 2, row: 2 };
   const L = { cellW: 60, cellH: 50, padX: 16, padTop: 26, padBottom: 14, gap: 14, sea: 150, margin: 170 };
 
   // Terrain classes (indices into the palettes in art.js).
@@ -26,8 +26,9 @@ MA.world = (() => {
   function layoutProvinces(cat) {
     const areas = AREAS.map(a => ({ ...a, fields: a.fields.filter(k => cat.catByKey.has(k)) }));
     const placed = new Set(areas.flatMap(a => a.fields));
-    const other = { ...OTHER, fields: cat.categories.map(k => k.key).filter(k => !placed.has(k)) };
-    if (other.fields.length) areas.push(other);
+    // Tutorial fields (and any field no area lists) form the Tutorial Island, open from the start.
+    const tutorial = { ...TUTORIAL, fields: cat.categories.filter(k => k.tutorial).map(k => k.key).concat(cat.categories.map(k => k.key).filter(k => !placed.has(k) && !cat.catByKey.get(k).tutorial)) };
+    if (tutorial.fields.length) areas.push(tutorial);
     const provinces = [], books = new Map();
     for (const area of areas) {
       for (const key of area.fields) {
@@ -322,5 +323,5 @@ MA.world = (() => {
     }
     return found;
   }
-  return { AREAS, generate, hit, nearRoad, T, tierOf };
+  return { AREAS, TUTORIAL, generate, hit, nearRoad, T, tierOf };
 })();
