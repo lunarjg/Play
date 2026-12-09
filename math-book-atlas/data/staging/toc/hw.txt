@@ -1,0 +1,26 @@
+@book hw | An Introduction to the Theory of Numbers | G. H. Hardy, E. M. Wright (rev. D. R. Heath-Brown, J. H. Silverman) | 6판, Oxford University Press 2008 | elem-nt | https://api.crossref.org/works?filter=isbn:9780199219858,type:book-chapter | 6판(2008, 양장 ISBN 9780199219858; 보급판 9780199219865로는 Crossref 결과 없음). Crossref 장 목록 25개(DOI .003.0001–.0025). 16장 제목의 HTML 표기를 정리하고 Crossref의 'ς(n)'는 σ(n)으로 보정(책 표기 기억에 따름). Crossref 대소문자 표기는 그대로 둠. 부록·참고문헌·색인 제외.
+1 | The Series Of Primes (1)
+2 | The Series Of Primes (2)
+3 | Farey Series And A Theorem of Minkowski
+4 | Irrational Numbers
+5 | Congruences And Residues
+6 | Fermat's Theorem And Its Consequences
+7 | General Properties of Congruences
+8 | Congruences To Composite Moduli
+9 | The Representation Of Numbers By Decimals
+10 | Continued Fractions
+11 | Approximation Of Irrationals By Rationals
+12 | The Fundamental Theorem Of Arithmetic
+13 | Some Diophantine Equations
+14 | Quadratic Fields (1)
+15 | Quadratic Fields (2)
+16 | The Arithmetical Functions φ(n), μ(n), d(n), σ(n), r(n)
+17 | Generating Functions Of Arithmetical functions
+18 | The Order Of Magnitude Of Arithmetical Functions
+19 | Partitions
+20 | The Representation Of A Number By Two Or Four Squares
+21 | Representation By Cubes And Higher Powers
+22 | The Series Of Primes (3)
+23 | Kronecker's Theorem
+24 | Geometry Of Numbers
+25 | Elliptic Curves

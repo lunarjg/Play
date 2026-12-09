@@ -1,0 +1,10 @@
+@book duo | Fourier Analysis | Javier Duoandikoetxea (trans. David Cruz-Uribe) | Graduate Studies in Mathematics 29, AMS 2001 | fourier | https://api.crossref.org/works?filter=isbn:9780821821725,type:book-chapter | 2001년 영역판(GSM 29, ISBN 9780821821725). Crossref 장 목록 9개(10.1090/gsm/029/01–09). 장 번호는 DOI 순번에 따름. 참고문헌·색인 제외.
+1 | Fourier series and integrals
+2 | The Hardy-Littlewood maximal function
+3 | The Hilbert transform
+4 | Singular integrals (I)
+5 | Singular integrals (II)
+6 | H^1 and BMO
+7 | Weighted inequalities
+8 | Littlewood-Paley theory and multipliers
+9 | The T1 theorem

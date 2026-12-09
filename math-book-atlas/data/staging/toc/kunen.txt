@@ -1,0 +1,9 @@
+@book kunen | Set Theory: An Introduction to Independence Proofs | Kenneth Kunen | Studies in Logic and the Foundations of Mathematics 102, North-Holland 1980 | set-theory | https://api.crossref.org/works?filter=isbn:9780444854018,type:book-chapter | 1980년판(SLFM 102, ISBN 9780444854018). Crossref의 'Chapter I'–'Chapter VIII' 8개 장 수록. 서론(Introduction)·참고문헌·기호표·색인 제외. 2011년 College Publications판(Set Theory, 개정판)은 별도 책으로 봄.
+I | The Foundations of Set Theory
+II | Infinitary Combinatorics
+III | The Well-Founded Sets
+IV | Easy Consistency Proofs
+V | Defining Definability
+VI | The Constructible Sets
+VII | Forcing
+VIII | Iterated Forcing

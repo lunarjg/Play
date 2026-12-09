@@ -1,0 +1,7 @@
+@book borel | Linear Algebraic Groups | Armand Borel | 2판(증보), GTM 126, Springer 1991 | alg-groups | https://api.crossref.org/works?filter=isbn:9781461209416,type:book-chapter | 2판(1991, GTM 126, eISBN 9781461209416). Crossref 장 목록 6개. 첫 장(대수기하 배경)의 라벨 'AG'와 나머지 I–V는 책 표기에 대한 기억에 따른 것이며 Crossref는 순서만 제공. 참고문헌·색인 제외.
+AG | Background Material from Algebraic Geometry
+I | General Notions Associated With Algebraic Groups
+II | Homogeneous Spaces
+III | Solvable Groups
+IV | Borel Subgroups; Reductive Groups
+V | Rationality Questions

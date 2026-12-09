@@ -1,32 +1,39 @@
-# 분야 정의: key | 한국어 이름 | English name
-@cat basic-analysis | 기초 해석학 | Basic Analysis
-@cat measure | 측도론·실해석 | Measure Theory
-@cat general-algebra | 대수학 일반 | General Algebra
-@cat linear-algebra | 선형대수 | Linear Algebra
-@cat finite-groups | 유한군론 | Finite Group Theory
-@cat group-theory | 군론 일반 | General Group Theory
-@cat rings | 환론 | Ring Theory
-@cat commutative | 가환대수 | Commutative Algebra
-@cat homological | 호몰로지 대수 | Homological Algebra
-@cat k-theory | 대수적 K이론 | Algebraic K-Theory
-@cat category | 범주론 | Category Theory
-@cat fields | 체론 | Field Theory
-@cat set-theory | 집합론 | Set Theory
-@cat complex | 복소해석 | Complex Analysis
-@cat riemann-surfaces | 리만 곡면 | Riemann Surfaces
-@cat scv | 다변수 복소해석 | Several Complex Variables
-@cat point-set | 점집합 위상수학 | Point-set Topology
-@cat diff-top | 미분위상수학 | Differential Topology
-@cat alg-top | 대수적 위상수학 | Algebraic Topology
-@cat diff-geom | 미분기하 | Differential Geometry
-@cat rep-finite | 유한군 표현론 | Representation Theory of Finite Groups
-@cat rep-general | 표현론 일반 | General Representation Theory
-@cat rep-compact | 콤팩트군 표현론 | Representation Theory of Compact Groups
-@cat alg-groups | 대수군 | (Linear) Algebraic Groups
-@cat elem-nt | 초등 정수론 | Elementary Number Theory
-@cat alg-nt | 대수적 정수론 | Algebraic Number Theory
-@cat fourier | 푸리에·조화해석 | Fourier Analysis
-@cat modular | 모듈러 형식 | Modular Forms
+# 시대: key | 한국어 | English | 연도 | 지도 그림 양식
+@era ancient | 고대 그리스 | Ancient Greece | 기원전 300–서기 300 | 파피루스와 테라코타, 흑화식 도기 문양, 메안더(그리스 뇌문) 테두리, 기둥과 신전
+@era early-modern | 근세·바로크 | Early Modern / Baroque | 1600–1820 | 동판화 해칭, 바로크 카르투슈, 아칸서스 소용돌이, 관측소와 천구의
+@era c19 | 19세기 | Nineteenth Century | 1820–1895 | 강철 판화의 가는 선, 고딕 리바이벌 장식, 대학 도시와 철도
+@era belle-epoque | 벨 에포크 | Belle Époque / Early 20th c. | 1895–1939 | 아르누보 곡선과 식물 문양, 괴팅겐·파리의 강당, 석판 인쇄 색조
+@era mid-c20 | 20세기 중반 | Mid-20th Century | 1940–1975 | 바우하우스·모더니즘의 기하 도형, 단색 면과 산세리프, 연구소 건물
+
+# 분야 정의: key | 한국어 이름 | English name | 시대 | 시대의 근거
+@cat basic-analysis | 기초 해석학 | Basic Analysis | early-modern | 뉴턴·라이프니츠의 미적분(1660s)에서 코시의 엄밀화(1821)까지
+@cat measure | 측도론·실해석 | Measure Theory | belle-epoque | 르베그 적분(1902)
+@cat general-algebra | 대수학 일반 | General Algebra | belle-epoque | 뇌터·아르틴의 추상대수(1920s), 판데르바르덴 『현대대수학』(1930)
+@cat linear-algebra | 선형대수 | Linear Algebra | c19 | 케일리·그라스만·실베스터의 행렬과 벡터공간(1840–1880s)
+@cat finite-groups | 유한군론 | Finite Group Theory | c19 | 갈루아·조르당·쉴로브(1830–1870s)
+@cat group-theory | 군론 일반 | General Group Theory | c19 | 갈루아의 치환군에서 케일리의 추상군(1854)까지
+@cat rings | 환론 | Ring Theory | belle-epoque | 뇌터·아르틴의 환론(1920s)
+@cat commutative | 가환대수 | Commutative Algebra | belle-epoque | 뇌터(1921)·크룰의 이데알 이론
+@cat homological | 호몰로지 대수 | Homological Algebra | mid-c20 | 카르탕–아일렌베르크 『호몰로지 대수』(1956)
+@cat k-theory | 대수적 K이론 | Algebraic K-Theory | mid-c20 | 그로텐디크(1957)·아티야–히르체브루흐, 퀼런(1972)
+@cat category | 범주론 | Category Theory | mid-c20 | 아일렌베르크–매클레인(1945)
+@cat fields | 체론 | Field Theory | c19 | 갈루아(1832)·데데킨트·슈타이니츠(1910)
+@cat set-theory | 집합론 | Set Theory | c19 | 칸토어(1874–1897)
+@cat complex | 복소해석 | Complex Analysis | c19 | 코시·리만·바이어슈트라스(1820–1870s)
+@cat riemann-surfaces | 리만 곡면 | Riemann Surfaces | c19 | 리만의 학위논문(1851)
+@cat scv | 다변수 복소해석 | Several Complex Variables | belle-epoque | 하르톡스(1906)에서 오카·카르탕(1930–50s)까지
+@cat point-set | 점집합 위상수학 | Point-set Topology | belle-epoque | 하우스도르프 『집합론 개요』(1914)
+@cat diff-top | 미분위상수학 | Differential Topology | mid-c20 | 휘트니(1936)·톰·밀노어의 이국적 구면(1956)
+@cat alg-top | 대수적 위상수학 | Algebraic Topology | belle-epoque | 푸앵카레 『위치해석』(1895)
+@cat diff-geom | 미분기하 | Differential Geometry | c19 | 가우스(1827)·리만의 교수자격 강연(1854)
+@cat rep-finite | 유한군 표현론 | Representation Theory of Finite Groups | belle-epoque | 프로베니우스의 지표(1896)
+@cat rep-general | 표현론 일반 | General Representation Theory | mid-c20 | 하리시찬드라·랭글랜즈(1950–60s)
+@cat rep-compact | 콤팩트군 표현론 | Representation Theory of Compact Groups | belle-epoque | 바일·페터–바일 정리(1927)
+@cat alg-groups | 대수군 | (Linear) Algebraic Groups | mid-c20 | 슈발레·보렐(1950s)
+@cat elem-nt | 초등 정수론 | Elementary Number Theory | ancient | 유클리드 『원론』·디오판토스
+@cat alg-nt | 대수적 정수론 | Algebraic Number Theory | c19 | 쿰머·데데킨트·힐베르트 『수론 보고서』(1897)
+@cat fourier | 푸리에·조화해석 | Fourier Analysis | early-modern | 푸리에의 열 이론(1807)
+@cat modular | 모듈러 형식 | Modular Forms | c19 | 아이젠슈타인·클라인(1870s)에서 헤케(1930s)까지
 
 # 책별 분야: id | 분야 키(첫 번째가 대표 분야)
 leon | linear-algebra

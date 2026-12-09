@@ -1,0 +1,10 @@
+@book milne-ft | Fields and Galois Theory | J. S. Milne | v5.10, Kea Books 2022 | fields | https://www.jmilne.org/math/CourseNotes/FT.pdf | 저자가 CC BY-NC-SA로 공개한 v5.10(2022년 9월) 강의록. 같은 해 Kea Books 인쇄판(ISBN 9798218073992)과 같은 판으로 보았으나 인쇄판 목차와 직접 대조하지는 못함. 장 1–9 수록(1–6장이 표준 과정, 7–9장이 심화). 부록 A(복습 문제)·B(시험)·C(풀이), 색인 제외.
+1 | Basic Definitions and Results
+2 | Splitting Fields; Multiple Roots
+3 | The Fundamental Theorem of Galois Theory
+4 | Computing Galois Groups
+5 | Applications of Galois Theory
+6 | Algebraic Closures
+7 | Infinite Galois Extensions
+8 | The Galois theory of étale algebras
+9 | Transcendental Extensions

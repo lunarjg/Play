@@ -1,0 +1,12 @@
+@book brezis | Functional Analysis, Sobolev Spaces and Partial Differential Equations | Haim Brezis | Universitext, Springer 2011 | functional, pde | https://api.crossref.org/works?filter=isbn:9780387709147,type:book-chapter | 2011년판(Universitext, eISBN 9780387709147). Crossref 장 목록 11개. 11장 'Miscellaneous Complements'는 보충 주제 모음. 문제·풀이, 참고문헌, 색인 제외. functional·pde는 신규 분야 제안 키.
+1 | The Hahn-Banach Theorems. Introduction to the Theory of Conjugate Convex Functions
+2 | The Uniform Boundedness Principle and the Closed Graph Theorem
+3 | Weak Topologies. Reflexive Spaces. Separable Spaces. Uniform Convexity
+4 | L^p Spaces
+5 | Hilbert Spaces
+6 | Compact Operators. Spectral Decomposition of Self-Adjoint Compact Operators
+7 | The Hille-Yosida Theorem
+8 | Sobolev Spaces and the Variational Formulation of Boundary Value Problems in One Dimension
+9 | Sobolev Spaces and the Variational Formulation of Elliptic Boundary Value Problems in N Dimensions
+10 | Evolution Problems: The Heat Equation and the Wave Equation
+11 | Miscellaneous Complements

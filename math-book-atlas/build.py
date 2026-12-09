@@ -24,14 +24,19 @@ def read_csv(path):
 
 
 def parse_categories():
-    cats, book_cats, listed = {}, {}, set()
+    cats, eras, book_cats, listed = {}, {}, {}, set()
     for raw in (DATA / "categories.txt").read_text(encoding="utf-8").splitlines():
         line = raw.strip()
         if not line or line.startswith("#"):
             continue
-        if line.startswith("@cat "):
-            key, ko, en = [p.strip() for p in line[5:].split("|")]
-            cats[key] = {"key": key, "ko": ko, "en": en}
+        if line.startswith("@era "):
+            key, ko, en, years, style = [p.strip() for p in line[5:].split("|")]
+            eras[key] = {"key": key, "ko": ko, "en": en, "years": years, "style": style}
+        elif line.startswith("@cat "):
+            key, ko, en, era, origin = ([p.strip() for p in line[5:].split("|")] + [""] * 2)[:5]
+            if era and era not in eras:
+                sys.exit(f"unknown era {era} for category {key}")
+            cats[key] = {"key": key, "ko": ko, "en": en, "era": era, "origin": origin}
         elif line.startswith("@listed "):
             listed.update(p.strip() for p in line[8:].split(","))
         else:
@@ -41,7 +46,47 @@ def parse_categories():
         for k in keys:
             if k not in cats:
                 sys.exit(f"unknown category {k} for {bid}")
-    return cats, book_cats, listed
+    return cats, eras, book_cats, listed
+
+
+def parse_roads(known):
+    """data/roads.txt: from | to | kind | why. Roads touching books not yet listed are held back."""
+    roads, held, seen = [], [], set()
+    path = DATA / "roads.txt"
+    if not path.exists():
+        return roads, held
+    for n, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        src, dst, kind, why = [p.strip() for p in line.split("|")]
+        if kind not in ("prereq", "next", "bridge"):
+            sys.exit(f"roads.txt:{n}: unknown kind {kind}")
+        if src == dst or (src, dst) in seen:
+            sys.exit(f"roads.txt:{n}: self or duplicate road {src} -> {dst}")
+        seen.add((src, dst))
+        if src in known and dst in known:
+            roads.append({"from": src, "to": dst, "kind": kind, "why": why})
+        else:
+            held.append(f"{src}->{dst}")
+    # The map lays books out by road depth, so the roads must not loop.
+    out = {}
+    for src, dst in seen:
+        out.setdefault(src, []).append(dst)
+    state = {}
+
+    def visit(node, trail):
+        state[node] = 1
+        for nxt in out.get(node, []):
+            if state.get(nxt) == 1:
+                sys.exit("roads.txt: loop " + " -> ".join(trail + [node, nxt]))
+            if not state.get(nxt):
+                visit(nxt, trail + [node])
+        state[node] = 2
+    for node in list(out):
+        if not state.get(node):
+            visit(node, [])
+    return roads, held
 
 
 def parse_additions():
@@ -80,7 +125,7 @@ def parse_additions():
 
 
 def main():
-    cats, book_cats, listed = parse_categories()
+    cats, eras, book_cats, listed = parse_categories()
     books = {r["book_id"]: dict(r) for r in read_csv(DATA / "books-v1.csv")}
     order = list(books)
     chapters = {}
@@ -176,7 +221,9 @@ def main():
     con = sqlite3.connect(db)
     con.executescript("""
       PRAGMA foreign_keys=ON;
-      CREATE TABLE categories (key TEXT PRIMARY KEY, name_ko TEXT NOT NULL, name_en TEXT NOT NULL, position INTEGER NOT NULL);
+      CREATE TABLE eras (key TEXT PRIMARY KEY, name_ko TEXT NOT NULL, name_en TEXT NOT NULL, years TEXT, style TEXT);
+      CREATE TABLE categories (key TEXT PRIMARY KEY, name_ko TEXT NOT NULL, name_en TEXT NOT NULL, position INTEGER NOT NULL,
+        era TEXT REFERENCES eras(key), origin TEXT);
       CREATE TABLE books (book_id TEXT PRIMARY KEY, title TEXT NOT NULL, author TEXT, edition TEXT,
         category TEXT NOT NULL REFERENCES categories(key), scope TEXT, status TEXT, stages INTEGER,
         total_xp INTEGER, notes TEXT, source TEXT);
@@ -185,10 +232,15 @@ def main():
       CREATE TABLE chapters (book_id TEXT NOT NULL REFERENCES books(book_id), edition TEXT, book TEXT, author TEXT,
         chapter INTEGER NOT NULL, label TEXT, title TEXT NOT NULL, xp INTEGER NOT NULL CHECK(xp>0), reason_ko TEXT,
         source TEXT, PRIMARY KEY(book_id, edition, chapter));
+      CREATE TABLE roads (src TEXT NOT NULL REFERENCES books(book_id), dst TEXT NOT NULL REFERENCES books(book_id),
+        kind TEXT NOT NULL CHECK(kind IN ('prereq','next','bridge')), why TEXT, PRIMARY KEY(src, dst));
       CREATE VIRTUAL TABLE search USING fts5(book_id UNINDEXED, text, tokenize='trigram');
     """)
-    con.executemany("INSERT INTO categories VALUES (?,?,?,?)",
-                    [(c["key"], c["ko"], c["en"], i) for i, c in enumerate(cats.values())])
+    con.executemany("INSERT INTO eras VALUES (?,?,?,?,?)",
+                    [(e["key"], e["ko"], e["en"], e["years"], e["style"]) for e in eras.values()])
+    con.executemany("INSERT INTO categories VALUES (?,?,?,?,?,?)",
+                    [(c["key"], c["ko"], c["en"], i, c["era"] or None, c["origin"])
+                     for i, c in enumerate(cats.values())])
     con.executemany("INSERT INTO books VALUES (?,?,?,?,?,?,?,?,?,?,?)",
                     [(b["book_id"], b["title"], b["author"], b["edition"], b["category"], b["scope"],
                       b["status"], b["stages"] or None, b["total_xp"] or None, b["notes"], b["source"])
@@ -198,6 +250,9 @@ def main():
     con.executemany("INSERT INTO chapters VALUES (?,?,?,?,?,?,?,?,?,?)",
                     [(r["book_id"], r["edition"], r["book"], r["author"], r["chapter"], r["label"],
                       r["title"], r["xp"], r["reason_ko"], r["source"]) for r in flat])
+    roads, held = parse_roads({b["book_id"] for b in out_books})
+    con.executemany("INSERT INTO roads VALUES (?,?,?,?)",
+                    [(r["from"], r["to"], r["kind"], r["why"]) for r in roads])
     for b in out_books:
         text = " ".join([b["title"], b["author"], b["edition"]] +
                         [cats[k]["ko"] + " " + cats[k]["en"] for k in b["categories"].split(";")] +
@@ -210,6 +265,7 @@ def main():
     catalog = {
         "version": 2,
         "xpRule": "장/절 클리어 XP는 한 번만 적립. 25 XP가 기초 전공 장의 기준.",
+        "eras": list(eras.values()),
         "categories": list(cats.values()),
         "books": [{
             "id": b["book_id"], "title": b["title"], "author": b["author"], "edition": b["edition"],
@@ -218,6 +274,7 @@ def main():
             "stages": [{"n": r["num"], "label": r["label"], "title": r["title"], "xp": r["xp"],
                         "why": r["reason"]} for r in chapters.get(b["book_id"], [])],
         } for b in out_books],
+        "roads": roads,
     }
     (ROOT / "catalog.json").write_text(json.dumps(catalog, ensure_ascii=False, separators=(",", ":")),
                                        encoding="utf-8")
@@ -228,7 +285,7 @@ def main():
 
     scored = [b for b in out_books if b["stages"]]
     print(f"books {len(out_books)}, scored {len(scored)}, stages {len(flat)}, "
-          f"xp {sum(r['xp'] for r in flat)}, unscored {[b['book_id'] for b in out_books if not b['stages']]}")
+          f"xp {sum(r['xp'] for r in flat)}, roads {len(roads)} (held {len(held)}), unscored {[b['book_id'] for b in out_books if not b['stages']]}")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,5 @@
+@book milnor-mt | Morse Theory | John Milnor (based on lecture notes by M. Spivak and R. Wells) | Annals of Mathematics Studies 51, Princeton University Press 1963 | diff-top, diff-geom | https://api.crossref.org/works?filter=isbn:9781400881802,type:book-chapter | 1963년판(AMS 51, De Gruyter 전자판 ISBN 9781400881802). Crossref에는 Part I–IV만 장 단위로 등록되어 있어 이 4개 부를 단계로 수록. 부 안의 §1–§24 절 제목은 검증하지 않음. Crossref는 제목을 모두 대문자로 주어 대소문자만 바꿔 적음. 부록 'The Homotopy Type of a Monotone Union' 제외.
+I | Non-Degenerate Smooth Functions on a Manifold
+II | A Rapid Course in Riemannian Geometry
+III | The Calculus of Variations Applied to Geodesics
+IV | Applications to Lie Groups and Symmetric Spaces

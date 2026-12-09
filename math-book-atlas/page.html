@@ -40,6 +40,8 @@ td.x{white-space:nowrap;font-weight:650;text-align:right;font-variant-numeric:ta
 tr.hit td{background:rgba(255,214,102,.28)}
 a{color:var(--accent)}
 .note{font-size:.88rem;color:var(--muted)}
+.roads{font-size:.88rem;margin:.4rem 0;padding-left:1.1rem}.roads li{margin:.15rem 0}.roads a{cursor:pointer}
+.era{font-size:.8rem;color:var(--muted);margin:.2rem 0 .6rem}
 mark{background:rgba(255,214,102,.55);color:inherit;padding:0 .1em;border-radius:2px}
 </style>
 </head>
@@ -71,6 +73,10 @@ mark{background:rgba(255,214,102,.55);color:inherit;padding:0 .1em;border-radius
 <script>
 const DATA=/*CATALOG*/null;
 const cats=new Map(DATA.categories.map(c=>[c.key,c]));
+const eras=new Map((DATA.eras||[]).map(e=>[e.key,e]));
+const byId=new Map(DATA.books.map(b=>[b.id,b]));
+const ROADS=DATA.roads||[];
+const KIND_IN={prereq:'먼저 읽을 책',next:'앞선 책',bridge:'다른 분야에서'},KIND_OUT={prereq:'이 책이 전제',next:'다음 책',bridge:'다른 분야로'};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const norm=s=>String(s??'').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g,'');
@@ -88,6 +94,10 @@ function card(b,q,hits){
   const tags=b.categories.map(k=>`<span class="tag">${esc(cats.get(k).ko)}</span>`).join('');
   const head=`<summary><span class="xp">${b.stages.length?b.totalXP+' XP':'<span class="pending">대기</span>'}</span><span class="t">${hl(b.title,q)}</span> · ${hl(b.author,q)}<br><span class="meta">${tags}${esc(b.edition)}${b.stages.length?` · ${b.stages.length} 스테이지`:` · ${esc(b.status)}`}</span></summary>`;
   let body=`<p class="note">${esc(b.scope)}${b.notes?'. '+esc(b.notes):''}</p>`;
+  const into=ROADS.filter(r=>r.to===b.id),out=ROADS.filter(r=>r.from===b.id);
+  const link=(id,r,K)=>`<li><a data-go="${id}">${esc(byId.get(id).title)}</a> · ${esc(byId.get(id).author)} <span class="note">(${K[r.kind]}: ${esc(r.why)})</span></li>`;
+  if(into.length)body+=`<p class="note">이 책으로 오는 길</p><ul class="roads">${into.map(r=>link(r.from,r,KIND_IN)).join('')}</ul>`;
+  if(out.length)body+=`<p class="note">이 책에서 이어지는 길</p><ul class="roads">${out.map(r=>link(r.to,r,KIND_OUT)).join('')}</ul>`;
   if(b.source)body+=`<p class="note"><a href="${esc(b.source)}" rel="noopener">대조한 목차 자료</a></p>`;
   if(b.stages.length)body+=`<table><tr><th>장/절</th><th>제목</th><th style="text-align:right">XP</th><th>산정 근거</th></tr>${b.stages.map((s,i)=>`<tr${hits.has(i)?' class="hit"':''}><td class="n">${esc(s.label)}</td><td>${hl(s.title,q)}</td><td class="x">${s.xp}</td><td>${esc(s.why)}</td></tr>`).join('')}</table>`;
   return `<details data-id="${b.id}"${hits.size?' open':''}>${head}${body}</details>`;
@@ -110,7 +120,8 @@ function render(){
       const g=rows.filter(([b])=>state.cat==='all'?b.categories[0]===k:true);
       if(!g.length)continue;
       const c=cats.get(k);
-      html+=`<h2>${esc(c.ko)} <small>${esc(c.en)} · ${g.length}권</small></h2>`+g.map(([b,h])=>card(b,q,h)).join('');
+      const e=eras.get(c.era);
+      html+=`<h2>${esc(c.ko)} <small>${esc(c.en)} · ${g.length}권</small></h2>`+(e?`<p class="era">${esc(e.ko)} (${esc(e.years)}) · ${esc(c.origin)}</p>`:'')+g.map(([b,h])=>card(b,q,h)).join('');
     }
   }else{
     rows.sort(state.sort==='xp'?((a,b)=>b[0].totalXP-a[0].totalXP):((a,b)=>a[0].title.localeCompare(b[0].title)));
@@ -123,6 +134,9 @@ function render(){
 $('#q').addEventListener('input',e=>{state.q=e.target.value;render()});
 $('#status').addEventListener('change',e=>{state.status=e.target.value;render()});
 $('#sort').addEventListener('change',e=>{state.sort=e.target.value;render()});
+$('#list').addEventListener('click',e=>{const a=e.target.closest('[data-go]');if(!a)return;
+  state.q='';$('#q').value='';state.cat='all';state.status='all';chips();render();
+  const d=document.querySelector(`details[data-id="${a.dataset.go}"]`);if(d){d.open=true;d.scrollIntoView({block:'start'})}});
 $('#chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;state.cat=b.dataset.k;chips();render()});
 chips();render();
 </script>

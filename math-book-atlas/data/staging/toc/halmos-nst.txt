@@ -1,0 +1,26 @@
+@book halmos-nst | Naive Set Theory | Paul R. Halmos | Undergraduate Texts in Mathematics, Springer 1974 (1960년 Van Nostrand판 재간) | set-theory | https://api.crossref.org/works?filter=isbn:9781475716450,type:book-chapter | 1960년판의 Springer UTM 재간(1974, eISBN 9781475716450). Crossref 25개 절과 ProofWiki 목차(https://proofwiki.org/wiki/Book:Paul_R._Halmos/Naive_Set_Theory)가 일치. 절이 3–5쪽으로 짧음. 서문·색인 제외.
+1 | The Axiom of Extension
+2 | The Axiom of Specification
+3 | Unordered Pairs
+4 | Unions and Intersections
+5 | Complements and Powers
+6 | Ordered Pairs
+7 | Relations
+8 | Functions
+9 | Families
+10 | Inverses and Composites
+11 | Numbers
+12 | The Peano Axioms
+13 | Arithmetic
+14 | Order
+15 | The Axiom of Choice
+16 | Zorn's Lemma
+17 | Well Ordering
+18 | Transfinite Recursion
+19 | Ordinal Numbers
+20 | Sets of Ordinal Numbers
+21 | Ordinal Arithmetic
+22 | The Schröder-Bernstein Theorem
+23 | Countable Sets
+24 | Cardinal Arithmetic
+25 | Cardinal Numbers

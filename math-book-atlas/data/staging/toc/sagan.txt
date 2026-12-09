@@ -1,0 +1,6 @@
+@book sagan | The Symmetric Group: Representations, Combinatorial Algorithms, and Symmetric Functions | Bruce E. Sagan | 2판, GTM 203, Springer 2001 | rep-finite | https://api.crossref.org/works?filter=isbn:9781475768046,type:book-chapter | 2판(2001, GTM 203, eISBN 9781475768046). Crossref 장 목록 5개. 장 하나가 30–50쪽. 참고문헌·색인 제외.
+1 | Group Representations
+2 | Representations of the Symmetric Group
+3 | Combinatorial Algorithms
+4 | Symmetric Functions
+5 | Applications and Generalizations

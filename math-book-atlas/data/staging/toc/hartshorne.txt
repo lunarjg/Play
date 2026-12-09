@@ -1,0 +1,6 @@
+@book hartshorne | Algebraic Geometry | Robin Hartshorne | GTM 52, Springer 1977 | alg-geom | https://api.crossref.org/works?filter=isbn:9781475738490,type:book-chapter | 1977년판(GTM 52, eISBN 9781475738490; 이후 수정 쇄와 장 구성 동일). Crossref 장 목록 5개. 로마 숫자 장 번호는 책 표기에 대한 기억에 따름. 2장 Schemes가 140쪽으로 매우 큼. 서론, 부록 A–C, 참고문헌, 색인 제외. alg-geom은 신규 분야 제안 키.
+I | Varieties
+II | Schemes
+III | Cohomology
+IV | Curves
+V | Surfaces

@@ -1,0 +1,10 @@
+@book spanier | Algebraic Topology | Edwin H. Spanier | Springer 1981 (1966년 McGraw-Hill판 수정 재간) | alg-top | https://api.crossref.org/works?filter=isbn:9781468493221,type:book-chapter | 1966년판의 Springer 수정 재간(eISBN 9781468493221). Crossref 10개 항목 중 번호 없는 'Introduction'(집합론·일반위상·대수 예비지식, 11쪽)은 제외하고 1–9장 수록. 장 번호는 Crossref 순서에서 Introduction을 뺀 순번. 참고문헌·색인 제외.
+1 | Homotopy and the Fundamental Group
+2 | Covering Spaces and Fibrations
+3 | Polyhedra
+4 | Homology
+5 | Products
+6 | General Cohomology Theory and Duality
+7 | Homotopy Theory
+8 | Obstruction Theory
+9 | Spectral Sequences and Homotopy Groups of Spheres

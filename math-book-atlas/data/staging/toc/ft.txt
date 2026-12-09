@@ -1,0 +1,9 @@
+@book ft | Algebraic Number Theory | A. Fröhlich, M. J. Taylor | Cambridge Studies in Advanced Mathematics 27, CUP 1991 | alg-nt | https://api.crossref.org/works?filter=isbn:9780521366649,type:book-chapter | CSAM 27(ISBN 9780521366649, 전자판 DOI 10.1017/CBO9781139172165; zbMATH 연도 표기는 1990). Crossref 장 목록에서 서문·기호·'Introduction'(6쪽)·문헌 안내를 빼고 8개 장 수록. 장 번호 I–VIII의 로마 숫자 표기는 기억에 따름. 부록(있다면)·참고문헌·색인 제외.
+I | Algebraic Foundations
+II | Dedekind Domains
+III | Extensions
+IV | Classgroups and Units
+V | Fields of Low Degree
+VI | Cyclotomic Fields
+VII | Diophantine Equations
+VIII | L-functions

@@ -1,0 +1,16 @@
+@book serre-lf | Local Fields | Jean-Pierre Serre (trans. Marvin Jay Greenberg) | GTM 67, Springer 1979 | alg-nt | https://api.crossref.org/works?filter=isbn:9781475756739,type:book-chapter | 1979년 영역판(GTM 67, eISBN 9781475756739). Crossref 16개 항목 중 2쪽짜리 'Introduction'은 제외하고 15개 장 수록(Part One I–II, Part Two III–VI, Part Three VII–XI, Part Four XII–XV). 로마 숫자 장 번호와 부 구분은 책 표기에 대한 기억에 따름. 참고문헌·색인 제외.
+I | Discrete Valuation Rings and Dedekind Domains
+II | Completion
+III | Discriminant and Different
+IV | Ramification Groups
+V | The Norm
+VI | Artin Representation
+VII | Basic Facts
+VIII | Cohomology of Finite Groups
+IX | Theorems of Tate and Nakayama
+X | Galois Cohomology
+XI | Class Formations
+XII | Brauer Group of a Local Field
+XIII | Local Class Field Theory
+XIV | Local Symbols and Existence Theorem
+XV | Ramification

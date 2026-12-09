@@ -1,0 +1,5 @@
+@book koblitz | Introduction to Elliptic Curves and Modular Forms | Neal Koblitz | 2판, GTM 97, Springer 1993 | modular | https://api.crossref.org/works?filter=isbn:9781461209096,type:book-chapter | 2판(1993, GTM 97, eISBN 9781461209096). Crossref 장 목록 4개. 로마 숫자 장 번호는 기억에 따름. 장 하나가 45–80쪽으로 큼. 참고문헌·색인 제외.
+I | From Congruent Numbers to Elliptic Curves
+II | The Hasse-Weil L-Function of an Elliptic Curve
+III | Modular Forms
+IV | Modular Forms of Half Integer Weight

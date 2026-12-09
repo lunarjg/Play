@@ -1,0 +1,6 @@
+@book gm | Methods of Homological Algebra | Sergei I. Gelfand, Yuri I. Manin | 2판, Springer Monographs in Mathematics, Springer 2003 | homological, category | https://api.crossref.org/works?filter=isbn:9783662124925,type:book-chapter | 2판(2003, eISBN 9783662124925; Crossref 도서 레코드에서 2003년판임을 확인). Crossref 장 목록 5개. 장 번호 I–V의 로마 숫자 표기는 기억에 따름. 2장 제목은 Crossref 표기 'Main Notions of the Category Theory'를 그대로 둠. 장 하나가 50–100쪽으로 큼. 참고문헌·색인 제외.
+I | Simplicial Sets
+II | Main Notions of the Category Theory
+III | Derived Categories and Derived Functors
+IV | Triangulated Categories
+V | Introduction to Homotopic Algebra

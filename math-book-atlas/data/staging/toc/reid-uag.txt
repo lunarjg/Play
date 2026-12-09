@@ -1,0 +1,9 @@
+@book reid-uag | Undergraduate Algebraic Geometry | Miles Reid | LMS Student Texts 12, CUP 1988 | alg-geom | https://api.crossref.org/works?filter=isbn:9781139163699,type:book-chapter | 1988년판(LMS ST 12, 전자판 ISBN 9781139163699). Crossref 장 목록 기준. 0장 'Woffle'(동기 설명)은 제외하고 1–8장 수록. Crossref의 'Protective'는 'Projective'로 바로잡음. Crossref 항목 .005(43–47쪽 부근)가 빠져 있어 Part II 표지인지 확인하지 못했고, 장 번호 1–8은 기억에 따른 번호. 8장 'Final comments'는 역사·후속 주제 개관 성격. 기존 reid(Undergraduate Commutative Algebra)와 다른 책. alg-geom은 신규 분야 제안 키.
+1 | Plane conics
+2 | Cubics and the group law
+3 | Affine varieties and the Nullstellensatz
+4 | Functions on varieties
+5 | Projective varieties and birational equivalence
+6 | Tangent space and nonsingularity, dimension
+7 | The 27 lines on a cubic surface
+8 | Final comments

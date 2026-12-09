@@ -1,0 +1,8 @@
+@book fk | Riemann Surfaces | Hershel M. Farkas, Irwin Kra | 2판, GTM 71, Springer 1992 | riemann-surfaces | https://api.crossref.org/works?filter=isbn:9781461220343,type:book-chapter | 2판(1992, GTM 71, eISBN 9781461220343). Crossref 8개 항목 중 첫 'An Overview'(8쪽 개관)는 제외하고 7개 장 수록. 장 번호 I–VII의 로마 숫자 표기는 기억에 따름. 3장·4장이 100쪽 안팎으로 큼. 참고문헌·색인 제외.
+I | Riemann Surfaces
+II | Existence Theorems
+III | Compact Riemann Surfaces
+IV | Uniformization
+V | Automorphisms of Compact Surfaces—Elementary Theory
+VI | Theta Functions
+VII | Examples

@@ -1,0 +1,13 @@
+@book krantz | Function Theory of Several Complex Variables | Steven G. Krantz | 2판, AMS Chelsea Publishing 2001 (1992년 Wadsworth판 수정 재간) | scv | https://api.crossref.org/works?filter=isbn:9780821827246,type:book-chapter | 2판의 AMS Chelsea 수정 재간(2001, ISBN 9780821827246). Crossref 16개 항목 중 0–11장(12개) 수록, 끝의 부록 4개(Manifolds, Area measures, Exterior algebra, Vectors, covectors, and differential forms) 제외. 첫 장 'An introduction to the subject'를 0장으로 붙인 것은 책 표기에 대한 기억에 따름. 5·6·11장 제목의 ∂̄ 표기를 'dbar'로 풀어 씀. 참고문헌·색인 제외.
+0 | An introduction to the subject
+1 | Some integral formulas
+2 | Subharmonicity and its applications
+3 | Convexity
+4 | Hörmander's solution of the dbar equation
+5 | Solution of the Levi problem and other applications of dbar techniques
+6 | Cousin problems, cohomology, and sheaves
+7 | The zero set of a holomorphic function
+8 | Some harmonic analysis
+9 | Constructive methods
+10 | Integral formulas for solutions to the dbar problem and norm estimates
+11 | Holomorphic mappings and invariant metrics

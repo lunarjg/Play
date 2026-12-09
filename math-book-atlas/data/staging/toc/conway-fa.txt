@@ -1,0 +1,12 @@
+@book conway-fa | A Course in Functional Analysis | John B. Conway | 2판, GTM 96, Springer 1990 | functional | https://api.crossref.org/works?filter=isbn:9781475743838,type:book-chapter | 2판(1990, GTM 96). 조회한 eISBN 9781475743838의 Crossref 도서 레코드 연도는 2007(2판 수정 쇄로 보임). Crossref 장 목록 11개. 로마 숫자 장 번호는 기억에 따름. 부록 A–C, 참고문헌, 기호표, 색인 제외. 'functional'은 categories.txt에 없는 신규 분야 제안 키.
+I | Hilbert Spaces
+II | Operators on Hilbert Space
+III | Banach Spaces
+IV | Locally Convex Spaces
+V | Weak Topologies
+VI | Linear Operators on a Banach Space
+VII | Banach Algebras and Spectral Theory for Operators on a Banach Space
+VIII | C*-Algebras
+IX | Normal Operators on Hilbert Space
+X | Unbounded Operators
+XI | Fredholm Theory

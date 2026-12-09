@@ -1,0 +1,7 @@
+@book rosenberg | Algebraic K-Theory and Its Applications | Jonathan Rosenberg | GTM 147, Springer 1994 | k-theory | https://api.crossref.org/works?filter=isbn:9781461243144,type:book-chapter | 1994년판(GTM 147, eISBN 9781461243144). Crossref 장 목록 6개. 5장 제목의 '+−Construction'은 'Plus-Construction'을 뜻하며 Crossref 표기를 정리. 참고문헌·색인 제외.
+1 | K_0 of Rings
+2 | K_1 of Rings
+3 | K_0 and K_1 of Categories, Negative K-Theory
+4 | Milnor's K_2
+5 | The +-Construction and Quillen K-Theory
+6 | Cyclic homology and its relation to K-Theory

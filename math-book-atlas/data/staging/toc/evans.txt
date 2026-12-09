@@ -1,0 +1,12 @@
+@book evans | Partial Differential Equations | Lawrence C. Evans | 2판, Graduate Studies in Mathematics 19, AMS 2010 | pde | https://api.crossref.org/works?filter=isbn:9780821849743,type:book-chapter | 2판(2010, GSM 19, ISBN 9780821849743). Crossref 17개 항목 중 1장 'Introduction'(PDE 분류와 책 개관, 13쪽)과 부록 A–E(Notation, Inequalities, Calculus, Functional Analysis, Measure Theory)는 제외하고 2–12장 수록. 장 번호는 DOI 순번(02–12)에 따름. 참고문헌·색인 제외. 'pde'는 categories.txt에 없는 신규 분야 제안 키.
+2 | Four important linear partial differential equations
+3 | Nonlinear first-order PDE
+4 | Other ways to represent solutions
+5 | Sobolev spaces
+6 | Second-order elliptic equations
+7 | Linear evolution equations
+8 | The calculus of variations
+9 | Nonvariational techniques
+10 | Hamilton–Jacobi equations
+11 | Systems of conservation laws
+12 | Nonlinear wave equations

@@ -1,0 +1,10 @@
+@book enderton | Elements of Set Theory | Herbert B. Enderton | Academic Press 1977 | set-theory | https://api.crossref.org/works?filter=isbn:9780122384400,type:book-chapter | 1977년판(ISBN 9780122384400, Elsevier 전자판 DOI 10.1016/B978-0-08-057042-6). Crossref 장 목록에서 앞부분(서문·기호표)과 부록 'Notation, Logic, and Proofs', 참고문헌·공리 목록·색인을 빼고 9개 장 수록. 1장 'Introduction'은 소박한 집합 개념을 다루는 16쪽 분량의 본문이라 포함. Crossref는 제목을 모두 대문자로 주어 대소문자만 바꿔 적음. 장 번호 1–9는 Crossref 순서에 따른 번호.
+1 | Introduction
+2 | Axioms and Operations
+3 | Relations and Functions
+4 | Natural Numbers
+5 | Construction of the Real Numbers
+6 | Cardinal Numbers and the Axiom of Choice
+7 | Orderings and Ordinals
+8 | Ordinals and Order Types
+9 | Special Topics

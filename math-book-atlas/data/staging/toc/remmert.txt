@@ -1,0 +1,16 @@
+@book remmert | Theory of Complex Functions | Reinhold Remmert (trans. Robert B. Burckel) | GTM 122, Springer 1991 | complex | https://api.crossref.org/works?filter=isbn:9781461209393,type:book-chapter | 1991년 영역판(GTM 122, 독일어 2판 번역, eISBN 9781461209393). Crossref 16개 항목 중 첫 'Historical Introduction'은 제외하고 0–14장 수록. 장 번호 0–14는 책의 0장부터 시작하는 번호 체계에 대한 기억에 따른 것이며 Crossref는 순서만 제공. 참고문헌·색인 제외.
+0 | Complex Numbers and Continuous Functions
+1 | Complex-Differential Calculus
+2 | Holomorphy and Conformality. Biholomorphic Mappings
+3 | Modes of Convergence in Function Theory
+4 | Power Series
+5 | Elementary Transcendental Functions
+6 | Complex Integral Calculus
+7 | The Integral Theorem, Integral Formula and Power Series Development
+8 | Fundamental Theorems about Holomorphic Functions
+9 | Miscellany
+10 | Isolated Singularities. Meromorphic Functions
+11 | Convergent Series of Meromorphic Functions
+12 | Laurent Series and Fourier Series
+13 | The Residue Calculus
+14 | Definite Integrals and the Residue Calculus

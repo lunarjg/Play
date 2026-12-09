@@ -1,0 +1,10 @@
+@book simon-rep | Representations of Finite and Compact Groups | Barry Simon | Graduate Studies in Mathematics 10, AMS 1996 | rep-compact, rep-finite | https://api.crossref.org/works?filter=isbn:9780821804537,type:book-chapter | 1996년판(GSM 10, ISBN 9780821804537). Crossref 11개 항목 중 마지막 두 항목(Multilinear algebra, The analysis of self-adjoint Hilbert-Schmidt operators; 각 3–4쪽 부록)은 제외하고 1–9장 수록. 장 번호는 DOI 순번(01–09)에 따름. 참고문헌·색인 제외.
+1 | Groups and counting principles
+2 | Fundamentals of group representations
+3 | Abstract theory of representations of finite groups
+4 | Representations of concrete finite groups. I: Abelian and Clifford groups
+5 | Representations of concrete finite groups. II: Semidirect products and induced representations
+6 | Representations of concrete finite groups. III: The symmetric groups
+7 | Compact groups
+8 | The structure of compact semisimple groups
+9 | The representations of compact semisimple groups

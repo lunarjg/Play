@@ -1,0 +1,9 @@
+@book etingof | Introduction to Representation Theory | Pavel Etingof, Oleg Golberg, Sebastian Hensel, Tiankai Liu, Alex Schwendner, Dmitry Vaintrob, Elena Yudovina | Student Mathematical Library 59, AMS 2011 | rep-general, rep-finite | https://api.crossref.org/works?filter=isbn:9780821853511,type:book-chapter | 2011년판(STML 59, ISBN 9780821853511). Crossref 장 목록 9개(10.1090/stml/059/01–09) 중 1장 'Introduction'(4쪽)은 제외하고 2–9장 수록. 장 번호는 DOI 순번에 따름. 역사 막간(historical interludes), 참고문헌, 색인 제외. 저자 허락으로 arXiv에도 공개된 책.
+2 | Basic notions of representation theory
+3 | General results of representation theory
+4 | Representations of finite groups: Basic results
+5 | Representations of finite groups: Further results
+6 | Quiver representations
+7 | Introduction to categories
+8 | Homological algebra
+9 | Structure of finite dimensional algebras
