@@ -108,6 +108,27 @@ def parse_unlocks(cats, book_ids, field_xp):
     return unlocks, quests
 
 
+SERIES = [  # (key, pattern) checked against edition + source + notes; first match wins
+    ("gtm", r"\bGTM\b|Graduate Texts in Math"), ("utm", r"Undergraduate Texts in Math|\bUTM\b"),
+    ("universitext", r"Universitext"), ("grundlehren", r"Grundlehren|Classics in Mathematics"),
+    ("lnm", r"\bLNM\b|Lecture Notes in Math"), ("ams", r"\bAMS\b|Graduate Studies in Math|Chelsea"),
+    ("cup", r"\bCUP\b|Cambridge|LMS"), ("princeton", r"Princeton"), ("dover", r"Dover"),
+    ("oup", r"\bOUP\b|Oxford"), ("academic", r"Academic Press|North-Holland|Elsevier"),
+    ("birkhauser", r"Birkh"), ("springer", r"Springer"), ("pearson", r"Pearson|Prentice|Addison"),
+    ("wiley", r"Wiley"), ("mcgraw", r"McGraw"),
+]
+
+
+def cover_series(b):
+    text = " ".join([b.get("edition", ""), b.get("source", ""), b.get("notes", "")])
+    if re.search(r"[가-힣]", b.get("title", "")):
+        return "korean"
+    for key, pat in SERIES:
+        if re.search(pat, text):
+            return key
+    return "plain"
+
+
 def parse_roads(known):
     """data/roads.txt: from | to | kind | why. Roads touching books not yet listed are held back."""
     roads, held, seen = [], [], set()
@@ -334,6 +355,7 @@ def main():
             "id": b["book_id"], "title": b["title"], "author": b["author"], "edition": b["edition"],
             "categories": b["categories"].split(";"), "scope": b["scope"], "status": b["status"],
             "notes": b["notes"], "source": b["source"], "totalXP": b["total_xp"] or 0,
+            "cover": {"series": cover_series(b)},
             "stages": [{"n": r["num"], "label": r["label"], "title": r["title"], "xp": r["xp"],
                         "why": r["reason"]} for r in chapters.get(b["book_id"], [])],
         } for b in out_books],
