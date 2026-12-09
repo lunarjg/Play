@@ -1,12 +1,12 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="light dark"><title>Winter Planner</title>
+<meta name="color-scheme" content="light dark"><title>Math Atlas</title>
 <style>
 :root{color-scheme:light dark;--bg:#f5f6f2;--paper:#fff;--ink:#192622;--sub:#58655f;--line:#d6ded7;--green:#246b56;--soft:#e5efe8;--warn:#994515}
 @media(prefers-color-scheme:dark){:root{--bg:#151c19;--paper:#1d2722;--ink:#e0eae4;--sub:#b2bfb7;--line:#37473e;--green:#93d6b5;--soft:#253d32;--warn:#ffc093}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}main{max-width:720px;margin:auto;padding:24px clamp(14px,4vw,32px) 60px}header,.row,nav{display:flex;gap:10px;align-items:center;flex-wrap:wrap}header{justify-content:space-between;margin-bottom:14px}h1{margin:0;font:600 clamp(27px,6vw,38px)/1.2 Georgia,serif;letter-spacing:-.04em}h2{font-size:21px;margin:4px 0 13px}h3{margin:0;font-size:16px}.muted,small{color:var(--sub)}small{display:block}button,.file{background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:9px 13px;font:inherit;cursor:pointer;min-height:44px}button:disabled{opacity:.5}.primary,nav button[aria-current=true]{background:var(--green);color:var(--paper);border-color:var(--green)}nav{gap:5px;border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:16px}nav button{border:0;background:transparent;padding:6px 12px}.block{padding:16px;background:var(--paper);border:1px solid var(--line);border-radius:14px;margin-top:12px}.item{padding:10px 0;border-top:1px solid var(--line);display:flex;align-items:center;gap:11px}.item>div{flex:1;min-width:0;overflow-wrap:anywhere}.stripe{width:4px;min-height:33px;border-radius:4px}.done{text-decoration:line-through;color:var(--sub)}input,select{font:inherit;background:var(--paper);border:1px solid var(--line);border-radius:7px;padding:9px;color:var(--ink);max-width:100%;min-height:42px}label.field{display:grid;gap:3px;margin:8px 0;color:var(--sub);font-size:14px}output{display:block;color:var(--green);font-variant-numeric:tabular-nums}#timer{font-size:38px;font-weight:600}#notice{color:var(--warn);white-space:pre-line;overflow-wrap:anywhere}section[hidden],div[hidden]{display:none}progress{width:100%;accent-color:var(--green)}.file input{position:absolute;width:1px;height:1px;opacity:0}button:focus-visible,.file:focus-within{outline:3px solid var(--green)}#level{color:var(--green);font-weight:650}label.check{display:flex;gap:8px;align-items:center;margin:8px 0}label.check input{min-height:0;width:20px;height:20px}.result{text-align:left;width:100%;display:block;margin-top:8px}.result small{display:block}
 </style></head><body><main>
-<header><h1>Winter Planner</h1><span id="level"></span></header>
+<header><h1>Math Atlas</h1><span id="level"></span></header>
 <nav aria-label="Views"><button data-tab="agenda">Agenda</button><button data-tab="focus">Focus</button><button data-tab="goals">Goals</button><button data-tab="sync">Sync</button></nav>
 <p id="storageNote" hidden></p><p id="notice" role="status" aria-live="polite"></p>
 <section id="agenda"><div class="row"><h2>Agenda</h2><input type="date" id="day" aria-label="Agenda date"><button id="today">Today</button></div><small id="range"></small>
@@ -57,7 +57,7 @@ function validSnapshot(s){
     numeric(s.level)&&numeric(s.xp);
 }
 function receive(local,s){
-  if(!validSnapshot(s))throw Error('Choose a valid Winter Planner mobile snapshot.');
+  if(!validSnapshot(s))throw Error('Choose a valid Math Atlas mobile snapshot.');
   if(local.snapshot && local.snapshot.pair!==s.pair)throw Error('This file belongs to a different planner.');
   if(local.snapshot && (local.snapshot.revision||0)>(s.revision||0))throw Error('A newer Mac snapshot is already loaded.');
   local.ops=local.ops.filter(op=>{
@@ -78,7 +78,7 @@ async function exchange(){
   try{
     const local=await load();
     const response=await new Promise((ok,no)=>google.script.run.withSuccessHandler(ok).withFailureHandler(no).exchange(local.snapshot?.pair||'',local.ops));
-    if(response.waiting){notice('Open Winter Planner on Mac and connect the Winter Planner Sync folder.');return}
+    if(response.waiting){notice('Open Math Atlas on Mac and connect the “Winter Planner Sync” folder.');return}
     await change(s=>receive(s,response.snapshot));notice('');
   }catch(e){notice('Sync paused. Your pending edits stay on this device. '+(e.message||e))}
   finally{busy=false}
@@ -267,7 +267,7 @@ if(data.clock&&!s.clock){const c=data.clock;if(!Array.isArray(c.parts)||c.parts.
 $('download').onclick=()=>run(async()=>{const s=await load();if(!s.snapshot)return;saveFile('WinterPlanner-Android.json',{format:1,kind:'phone-edits',pair:s.snapshot.pair,operations:s.ops})});
 function saveFile(name,data){const a=element('a'),url=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000)}
 $('portable').onclick=()=>run(async()=>{const s=await load();if(!s.snapshot)throw Error('Open a Mac snapshot first.');
-saveFile('WinterPlanner-Session.json',{kind:'mobile-session',format:1,snapshot:s.snapshot,ops:s.ops,clock:s.clock})});
+saveFile('MathAtlas-Session.json',{kind:'mobile-session',format:1,snapshot:s.snapshot,ops:s.ops,clock:s.clock})});
 $('syncNow').onclick=exchange;setInterval(()=>{if(!document.hidden&&view==='focus'&&state.clock?.since)tick()},1000);
 (async()=>{try{try{db=await openDB();state=await load()}catch(e){db=null;$('storageNote').hidden=false;
 $('storageNote').textContent='Browser storage is unavailable. Before closing this page, use Sync → Save mobile session; reopen that file to resume.'}render();tab(state.snapshot?'agenda':'sync');await exchange();

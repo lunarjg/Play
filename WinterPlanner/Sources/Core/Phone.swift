@@ -124,7 +124,7 @@ enum PhoneLink {
       if marked { a.projects[i].done.insert(n) } else { a.projects[i].done.remove(n) }
     case "link":
       guard let catalog, let id = op.book, let book = catalog.book(id) else {
-        throw PlannerError("This textbook is not in the Mac catalog. Update Winter Planner on Mac.")
+        throw PlannerError("This textbook is not in the Mac catalog. Update Math Atlas on Mac.")
       }
       guard op.stages == book.stages.count, let from = op.from, let through = op.through else {
         throw PlannerError("The textbook catalog differs between devices. Link this book on Mac.")

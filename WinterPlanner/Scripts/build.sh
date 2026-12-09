@@ -6,7 +6,7 @@ mkdir -p "$out"
 out="$(cd "$out" && pwd)"
 stage="$(mktemp -d)"
 trap 'rm -rf "$stage"' EXIT
-app="$stage/Winter Planner.app"
+app="$stage/Math Atlas.app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$out/modules"
 sources=()
 while IFS= read -r f; do sources+=("$f"); done < <(find Sources -name '*.swift' | sort)
@@ -17,5 +17,5 @@ cp Resources/catalog.json "$app/Contents/Resources/"
 xattr -cr "$app"
 codesign --force --sign - --options runtime --entitlements Resources/Planner.entitlements "$app"
 codesign --verify --strict "$app"
-ditto --noextattr --norsrc "$app" "$out/Winter Planner.app"
-codesign --verify --strict "$out/Winter Planner.app"
+ditto --noextattr --norsrc "$app" "$out/Math Atlas.app"
+codesign --verify --strict "$out/Math Atlas.app"

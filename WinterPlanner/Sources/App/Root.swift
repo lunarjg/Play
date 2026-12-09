@@ -10,7 +10,7 @@ struct Root: View {
     VStack(spacing: 0) {
       HStack(spacing: 10) {
         Image(systemName: "calendar").foregroundStyle(Ink.green).font(.title3.weight(.semibold))
-        Text("Winter Planner").font(.system(size: 17, weight: .semibold, design: .serif))
+        Text("Math Atlas").font(.system(size: 17, weight: .semibold, design: .serif))
         Divider().frame(height: 18).padding(.horizontal, 4)
         ForEach(Page.allCases, id: \.self) { p in
           Button(p.rawValue) { nav.page = p }
@@ -83,7 +83,7 @@ struct Root: View {
         case .external(let o): AppleDetails(o: o)
         }
       }.alert(
-        "Winter Planner",
+        "Math Atlas",
         isPresented: Binding(get: { store.message != nil }, set: { if !$0 { store.message = nil } })
       ) {
         Button("OK") { store.message = nil }

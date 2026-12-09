@@ -78,7 +78,7 @@ struct SettingsView: View {
                   }
                   login = SMAppService.mainApp.status == .enabled
                   if SMAppService.mainApp.status == .requiresApproval {
-                    info = "Enable Winter Planner in System Settings → Login Items."
+                    info = "Enable Math Atlas in System Settings → Login Items."
                   }
                 } catch { info = error.localizedDescription }
               }))
@@ -103,7 +103,7 @@ struct SettingsView: View {
   func export() {
     let p = NSSavePanel()
     p.allowedContentTypes = [.json]
-    p.nameFieldStringValue = "WinterPlanner-backup.json"
+    p.nameFieldStringValue = "MathAtlas-backup.json"
     if p.runModal() == .OK, let url = p.url {
       do {
         try store.export(url)
