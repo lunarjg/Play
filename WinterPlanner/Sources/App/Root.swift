@@ -32,6 +32,7 @@ struct Root: View {
       }.padding(.horizontal, 18).padding(.vertical, 9)
       Divider()
       switch nav.page {
+      case .atlas: AtlasView()
       case .calendar:
         CalendarView(external: apple.events)
       case .plans: PlanList()

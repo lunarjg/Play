@@ -31,9 +31,17 @@ struct TextbookPicker: View {
   @LocalState private var award = false
   @LocalState private var error = ""
 
-  init(catalog: Catalog?, current: Project? = nil, onLink: @escaping (TextbookChoice) -> String?) {
+  init(
+    catalog: Catalog?, current: Project? = nil, book: String? = nil,
+    onLink: @escaping (TextbookChoice) -> String?
+  ) {
     self.catalog = catalog
     self.onLink = onLink
+    if let id = book, let b = catalog?.book(id) {
+      _selected = LocalState(initialValue: id)
+      _query = LocalState(initialValue: b.title)
+      _through = LocalState(initialValue: max(1, b.stages.count))
+    }
     if let p = current, let b = p.book {
       _selected = LocalState(initialValue: b.id)
       _from = LocalState(initialValue: min(p.baseline + 1, p.chapters))

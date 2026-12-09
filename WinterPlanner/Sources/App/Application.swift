@@ -55,6 +55,8 @@ import SwiftUI
       return
     }
     store = Store(folder: folder)
+    // Desktop Mode pins the window under other windows as a calendar; keep that behaviour.
+    if probe || UserDefaults.standard.bool(forKey: "desktop") { nav.page = .calendar }
     mobile.start(store, resume: !probe)
     if probe {
       _ = store.change(Winter.load)

@@ -26,6 +26,7 @@ enum Ink {
   static let rule = Color.secondary.opacity(0.20)
 }
 enum Page: String, CaseIterable {
+  case atlas = "Atlas"
   case calendar = "Calendar"
   case plans = "Plans"
   case goals = "Goals"
@@ -55,7 +56,8 @@ final class Navigation: ObservableObject {
   var weekFrames: [Date: CGRect] = [:]
   var viewport = CGRect.zero
   @Published var dragDay: Date?
-  @Published var page = Page.calendar
+  // Atlas is the home page; the pinned desktop window starts on the calendar (see DesktopApp).
+  @Published var page = Page.atlas
   @Published var date = Date()
   @Published var weekly = false
   @Published var sheet: Sheet?
