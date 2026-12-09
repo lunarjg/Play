@@ -36,9 +36,10 @@ Last updated: 2026-12-09. Update this file whenever you stop working.
   - Book icons: pixelated real covers from `site/covers/<id>.png` when present (see README), otherwise
     an original procedural cover in the series' colour family. No publisher logos reproduced.
   - Responsive: desktop and phone full-screen, bottom sheets on phone; keyboard and screen-reader access.
-- **Pixel covers**: `tools/pixel_covers.py` fetching from Open Library. Dummit–Foote uses the
-  3rd-edition cover image the user supplied. After fetching: run `pixel`, review a contact sheet with the
-  user (editions may differ), mark `checked` in `covers.csv`, rebuild.
+- **Pixel covers**: 140 books have a pixelated real cover (`site/covers/`, sources in `data/covers.csv`);
+  Dummit–Foote uses the 3rd-edition cover the user supplied. Covers too plain to recognise (bare cloth
+  bindings) are skipped automatically and get the site's drawn cover. The user said the icons need not
+  match the exact edition, so no per-book review is needed; fix only covers that are clearly wrong.
 
 ## Next
 

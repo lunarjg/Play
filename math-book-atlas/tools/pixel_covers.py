@@ -10,10 +10,11 @@ A book with no cover found keeps the site's procedural cover.
 import csv, json, re, sys, time, urllib.parse, urllib.request
 from pathlib import Path
 
-from PIL import Image, ImageEnhance, ImageFilter
+from PIL import Image, ImageEnhance, ImageFilter, ImageStat
 
 ROOT = Path(__file__).resolve().parent.parent
 W, H = 48, 64
+MIN_DETAIL = 6.5  # grey-level std-dev; plainer covers (bare cloth bindings) use the site's drawn cover instead
 UA = {"User-Agent": "MathAtlas/0.1 (study map; cover thumbnails)"}
 
 
@@ -108,7 +109,12 @@ def pixel(raw):
         e = {**e, **overrides.get(bid, {})}
         if not e.get("file"):
             continue
-        pixelate(Image.open(raw / e["file"])).save(out / f"{bid}.png", optimize=True)
+        icon = pixelate(Image.open(raw / e["file"]))
+        target = out / f"{bid}.png"
+        if ImageStat.Stat(icon.convert("L")).stddev[0] < MIN_DETAIL and e.get("method") != "manual":
+            target.unlink(missing_ok=True)
+            continue
+        icon.save(target, optimize=True)
         rows.append({"book_id": bid, "method": e.get("method", "manual"), "isbn": e.get("isbn", ""),
                      "openlibrary": e.get("ol", ""), "source": e.get("source") or e.get("url", ""),
                      "checked": ""})
