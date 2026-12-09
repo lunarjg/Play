@@ -1,0 +1,44 @@
+{
+  "format": "math-atlas-progress",
+  "version": 1,
+  "cleared": {
+    "leon": {
+      "1": 20,
+      "2": 20,
+      "3": 30,
+      "4": 35,
+      "5": 35,
+      "6": 40,
+      "7": 45
+    },
+    "abbott": {
+      "1": 20,
+      "2": 30,
+      "3": 30,
+      "4": 30,
+      "5": 30,
+      "6": 40,
+      "7": 35,
+      "8": 40
+    },
+    "hoffman": {
+      "1": 25,
+      "2": 30,
+      "3": 40
+    },
+    "pugh": {
+      "1": 25,
+      "2": 45,
+      "3": 40
+    }
+  },
+  "started": {
+    "leon": true,
+    "abbott": true,
+    "hoffman": true,
+    "pugh": true
+  },
+  "announced": null,
+  "title": "견습 탐험가",
+  "warned": []
+}
