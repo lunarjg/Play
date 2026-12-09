@@ -20,9 +20,10 @@ Edit the text files, run `python3 build.py`, commit both the inputs and the rege
 |---|---|
 | `books-v1.csv`, `chapters-v1.csv` | The first 60-book list (CSV). |
 | `additions-N.txt` | Later books. `@book id \| edition \| source \| notes [\| status]` updates a v1 book; `@new id \| title \| author \| edition \| source \| notes` adds one. Following lines: `label \| chapter title \| XP \| reason`. Labels may be numbers, Roman numerals (I–XX), `0`, `Part II`, `1.1`; their numbers must be unique within a book. |
-| `categories.txt` | `@era key \| 한국어 \| English \| years \| drawing style`; `@cat key \| 한국어 \| English \| era \| origin note`; then `book id \| field1, field2` (first = primary field, which gets the book's XP on the map); `@listed id,…` marks books from the user's original list. |
+| `categories.txt` | `@tutorial key,…` marks the tutorial island (general-education fields open from the start; catalog sets `tutorial: true`); `@era key \| 한국어 \| English \| years \| drawing style`; `@cat key \| 한국어 \| English \| era \| origin note`; then `book id \| field1, field2` (first = primary field, which gets the book's XP on the map); `@listed id,…` marks books from the user's original list. |
 | `roads.txt` | `from \| to \| kind \| reason`, kind = `prereq` (read `from` first), `next` (natural continuation), `bridge` (to another field). Roads touching books not yet listed are held back automatically. No loops allowed. |
 | `unlocks.txt` | `@unlock field \| requirements \| reason` and `@quest id \| name \| requirements \| title reward \| description`. Requirements: `,` = AND, `/` = OR; atoms `field:XP`, `book:id` (all stages cleared), `regions:N` (fields with any XP), `any:XP` (some field ≥ XP), `xp:N` (total). Empty = open from the start. Locks are soft (recommendations, never blocking). |
+| `unlocks.txt` (titles) | `@tutorial-quest` = a quest in the tutorial chain (ordered as written, `kind: tutorial`, `step`). `@rank fraction \| title template \| text` generates a title per field at that fraction of the field's total XP (`{ko}` = field name, `kind: rank`). `@fieldtitle field \| fraction \| title \| text` adds a field-specific title (`kind: field`). Quests whose field has too few scored books yet are held back and listed by the build. |
 | `covers.csv` | Written by `tools/pixel_covers.py`: where each pixel cover came from. |
 | `staging/` | Raw research: `toc/<id>.txt` (verified TOCs, header `@book id \| title \| authors \| edition \| categories \| source \| notes` then `label \| title`), `zb/` (zbMATH), `crossref/`, `crossref-selection.txt`. |
 
@@ -35,7 +36,7 @@ from `page.html`), `site/catalog.js` (`window.CATALOG = …` for the website).
 `catalog.json` (version 2): `xpRule`, `eras[]`, `categories[] {key, ko, en, era, origin}`,
 `books[] {id, title, author, edition, categories[], scope, status, notes, source, totalXP,
 cover {series, image?}, stages[] {n, label, title, xp, why}}`, `roads[] {from, to, kind, why}`,
-`unlocks[] {field, requires, why}`, `quests[] {id, name, requires, title, why}`.
+`unlocks[] {field, requires, why}`, `quests[] {id, kind (quest|tutorial|rank|field), name, requires, title, why, step?, field?, level?}`.
 `requires` is a list of AND-groups, each a list of OR-atoms such as `{"field": key, "xp": n}`,
 `{"book": id}`, `{"regions": n}`, `{"any": n}`, `{"xp": n}`.
 

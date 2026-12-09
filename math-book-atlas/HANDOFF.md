@@ -41,6 +41,18 @@ Last updated: 2026-12-09. Update this file whenever you stop working.
   bindings) are skipped automatically and get the site's drawn cover. The user said the icons need not
   match the exact edition, so no per-book review is needed; fix only covers that are clearly wrong.
 
+## Tutorial island and titles (added 2026-12-09)
+
+- User: "칭호도 더 늘려보고, 미적분학, 이산수학 등 교양서적도 추가하자. 약간 튜토리얼 느낌".
+- New tutorial fields (open from the start): calculus, proofs, discrete, ode, prob-intro.
+- Titles: 5 rank titles per field (입문자 → 정복자), one special title per field, more quests,
+  and a 6-step tutorial quest chain. 215 quests generated; 9 held until tutorial books are scored.
+- In progress: research agent is collecting TOCs for intro books (Stewart, Spivak, Apostol, Strang,
+  OpenStax, Velleman, Hammack, Rosen, Epp, Concrete Mathematics, Boyce–DiPrima, Ross, Blitzstein–Hwang …)
+  into `data/staging/toc/`. Then: score them (intro chapters mostly 10–25 XP), add roads from the
+  tutorial island to the core fields, and make linear algebra / basic analysis / elementary number
+  theory / set theory recommend tutorial XP first (soft locks).
+
 ## Next
 
 1. Finish and test the website; show screenshots (desktop + phone, light + dark, zoom levels).

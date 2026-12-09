@@ -25,6 +25,7 @@ def read_csv(path):
 
 def parse_categories():
     cats, eras, book_cats, listed = {}, {}, {}, set()
+    tutorial = []
     for raw in (DATA / "categories.txt").read_text(encoding="utf-8").splitlines():
         line = raw.strip()
         if not line or line.startswith("#"):
@@ -37,6 +38,8 @@ def parse_categories():
             if era and era not in eras:
                 sys.exit(f"unknown era {era} for category {key}")
             cats[key] = {"key": key, "ko": ko, "en": en, "era": era, "origin": origin}
+        elif line.startswith("@tutorial "):
+            tutorial += [p.strip() for p in line[10:].split(",")]
         elif line.startswith("@listed "):
             listed.update(p.strip() for p in line[8:].split(","))
         else:
@@ -46,17 +49,30 @@ def parse_categories():
         for k in keys:
             if k not in cats:
                 sys.exit(f"unknown category {k} for {bid}")
+    for k in tutorial:
+        if k not in cats:
+            sys.exit(f"unknown tutorial field {k}")
+    for k in tutorial:
+        cats[k]["tutorial"] = True
     return cats, eras, book_cats, listed
 
 
+class Held(Exception):
+    """A quest whose field threshold is above the XP its books hold today."""
+
+
 def parse_unlocks(cats, book_ids, field_xp):
-    """data/unlocks.txt: field unlock rules and quests. Requirements are AND groups of OR atoms."""
-    unlocks, quests = [], []
+    """data/unlocks.txt: field unlocks, quests, tutorial quests and field titles.
+
+    Requirements are AND groups (",") of OR atoms ("/"). Unlock rules must be satisfiable; quests that
+    are not yet (their field has too few scored books) are held back and listed.
+    """
+    unlocks, quests, held, ranks, field_titles = [], [], [], [], []
     path = DATA / "unlocks.txt"
     if not path.exists():
-        return unlocks, quests
+        return unlocks, quests, held
 
-    def atom(text, n):
+    def atom(text, n, strict):
         k, _, v = text.strip().partition(":")
         k, v = k.strip(), v.strip()
         if k == "book":
@@ -70,28 +86,69 @@ def parse_unlocks(cats, book_ids, field_xp):
         if k not in cats:
             sys.exit(f"unlocks.txt:{n}: unknown field {k}")
         if int(v) > field_xp.get(k, 0):
-            sys.exit(f"unlocks.txt:{n}: {k} needs {v} XP but its books hold only {field_xp.get(k, 0)}")
+            if strict:
+                sys.exit(f"unlocks.txt:{n}: {k} needs {v} XP but its books hold only {field_xp.get(k, 0)}")
+            raise Held(k)
         return {"field": k, "xp": int(v)}
 
-    def reqs(text, n):
-        return [[atom(a, n) for a in g.split("/")] for g in text.split(",") if g.strip()]
+    def reqs(text, n, strict=False):
+        return [[atom(a, n, strict) for a in g.split("/")] for g in text.split(",") if g.strip()]
 
+    step = 0
     for n, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
         line = raw.strip()
         if not line or line.startswith("#"):
             continue
         kind, _, rest = line.partition(" ")
         parts = [p.strip() for p in rest.split("|")]
-        if kind == "@unlock":
-            field, cond, why = parts
-            if field not in cats:
-                sys.exit(f"unlocks.txt:{n}: unknown field {field}")
-            unlocks.append({"field": field, "requires": reqs(cond, n), "why": why})
-        elif kind == "@quest":
-            qid, name, cond, title, why = parts
-            quests.append({"id": qid, "name": name, "requires": reqs(cond, n), "title": title, "why": why})
+        try:
+            if kind == "@unlock":
+                field, cond, why = parts
+                if field not in cats:
+                    sys.exit(f"unlocks.txt:{n}: unknown field {field}")
+                unlocks.append({"field": field, "requires": reqs(cond, n, strict=True), "why": why})
+            elif kind in ("@quest", "@tutorial-quest"):
+                qid, name, cond, title, why = parts
+                q = {"id": qid, "kind": "quest", "name": name, "requires": reqs(cond, n),
+                     "title": title, "why": why}
+                if kind == "@tutorial-quest":
+                    step += 1
+                    q.update(kind="tutorial", step=step)
+                quests.append(q)
+            elif kind == "@rank":
+                frac, title, why = parts
+                ranks.append((float(frac), title, why))
+            elif kind == "@fieldtitle":
+                key, frac, title, why = parts
+                if key not in cats:
+                    sys.exit(f"unlocks.txt:{n}: unknown field {key}")
+                field_titles.append((key, float(frac), title, why))
+            else:
+                sys.exit(f"unlocks.txt:{n}: unknown line")
+        except Held as h:
+            held.append(f"{parts[0]} ({h.args[0]})")
+    ids = [q["id"] for q in quests]
+    if len(ids) != len(set(ids)):
+        sys.exit("unlocks.txt: duplicate quest id")
+
+    # Field titles are generated for every field that has scored books.
+    def need(key, frac):
+        return max(10, min(field_xp[key], -(-int(field_xp[key] * frac * 100) // 500) * 5))
+
+    for key, c in cats.items():
+        if not field_xp.get(key):
+            continue
+        for i, (frac, title, why) in enumerate(ranks, 1):
+            quests.append({"id": f"rank-{key}-{i}", "kind": "rank", "field": key, "level": i,
+                           "name": title.format(ko=c["ko"]), "requires": [[{"field": key, "xp": need(key, frac)}]],
+                           "title": title.format(ko=c["ko"]), "why": why.format(ko=c["ko"])})
+    for key, frac, title, why in field_titles:
+        if field_xp.get(key):
+            quests.append({"id": f"title-{key}", "kind": "field", "field": key, "name": title,
+                           "requires": [[{"field": key, "xp": need(key, frac)}]], "title": title, "why": why})
         else:
-            sys.exit(f"unlocks.txt:{n}: unknown line")
+            held.append(f"title-{key} ({key})")
+
     missing = set(cats) - {u["field"] for u in unlocks}
     if missing:
         sys.exit("unlocks.txt: no @unlock for " + ", ".join(sorted(missing)))
@@ -105,7 +162,7 @@ def parse_unlocks(cats, book_ids, field_xp):
         open_ |= new
     if set(rules) - open_:
         sys.exit("unlocks.txt: unreachable fields " + ", ".join(sorted(set(rules) - open_)))
-    return unlocks, quests
+    return unlocks, quests, held
 
 
 SERIES = [  # (key, pattern) checked against edition + source + notes; first match wins
@@ -334,7 +391,7 @@ def main():
     field_xp = {}
     for b in out_books:
         field_xp[b["category"]] = field_xp.get(b["category"], 0) + int(b["total_xp"] or 0)
-    unlocks, quests = parse_unlocks(cats, {b["book_id"] for b in out_books}, field_xp)
+    unlocks, quests, held_quests = parse_unlocks(cats, {b["book_id"] for b in out_books}, field_xp)
     con.executemany("INSERT INTO roads VALUES (?,?,?,?)",
                     [(r["from"], r["to"], r["kind"], r["why"]) for r in roads])
     for b in out_books:
@@ -374,13 +431,15 @@ def main():
         "window.CATALOG=" + json.dumps(catalog, ensure_ascii=False, separators=(",", ":")) + ";\n",
         encoding="utf-8")
 
+    if held_quests:
+        print("보류된 도전 과제(분야 책이 아직 부족):", ", ".join(held_quests))
     template = (ROOT / "page.html").read_text(encoding="utf-8")
     payload = json.dumps(catalog, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     (ROOT / "index.html").write_text(template.replace("/*CATALOG*/null", payload), encoding="utf-8")
 
     scored = [b for b in out_books if b["stages"]]
     print(f"books {len(out_books)}, scored {len(scored)}, stages {len(flat)}, "
-          f"xp {sum(r['xp'] for r in flat)}, roads {len(roads)} (held {len(held)}), unlocks {len(unlocks)}, quests {len(quests)}, unscored {[b['book_id'] for b in out_books if not b['stages']]}")
+          f"xp {sum(r['xp'] for r in flat)}, roads {len(roads)} (held {len(held)}), unlocks {len(unlocks)}, quests {len(quests)} (held {len(held_quests)}), unscored {[b['book_id'] for b in out_books if not b['stages']]}")
 
 
 if __name__ == "__main__":
