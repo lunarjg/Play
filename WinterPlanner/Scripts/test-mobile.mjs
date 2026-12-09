@@ -63,6 +63,11 @@ if(process.env.PLANNER_ATLAS_FIXTURE){
     assert(j,id);if(j.x!==undefined||b[0]!==0)assert(close(j.x??0,b[0])&&close(j.y??0,b[1]),id+' position');
     assert.deepEqual(plain([j.status,j.tier,j.done,j.next?.name??'',j.next?.xp??-1]),b.slice(2),id+' status')}
   console.log('PASS  Phone atlas matches Swift: '+sw.regions.length+' regions, '+Object.keys(sw.books).length+' books, layout and suggestions');
+  ev("var day=atlasPixels(js,false),night=atlasPixels(js,true)");
+  assert(ev('day.w')===sw.pixels.width&&ev('day.h')===sw.pixels.height,'pixel map size');
+  assert.equal(ev('pxChecksum(day.px)'),sw.pixels.day,'day pixel map');
+  assert.equal(ev('pxChecksum(night.px)'),sw.pixels.night,'night pixel map');
+  console.log('PASS  Phone pixel map is dot-for-dot the Swift map by day and night ('+sw.pixels.width+'×'+sw.pixels.height+' dots, roads routed the same)');
 }
 ev(`var toy={version:2,eras:[{key:'ancient',en:'Ancient Greece',ko:'고대 그리스',years:'BC',style:'메안더'}],
  categories:[{key:'elem-nt',en:'Elementary Number Theory',ko:'초등 정수론',era:'ancient',origin:'유클리드'},{key:'alg-nt',en:'Algebraic Number Theory',ko:'대수적 정수론',era:'nowhere'},{key:'odd',en:'Odd Field',ko:'기타'}],
@@ -109,12 +114,19 @@ if(process.argv[3]){
     const after=await load();if(!after.ops.some(o=>o.action==='link'&&o.from===2))throw Error('link not persisted');
     if(!$('projects').textContent.includes('awaiting Mac'))throw Error('pending link not shown');
     tab('atlas');renderAtlas();
-    const map=atlasCache,svg=$('atlasMap').querySelector('svg');
-    if(!svg||svg.querySelectorAll('.settlement').length!==map.regions.reduce((n,r)=>n+r.settled.length,0))throw Error('settlements missing');
-    if(!svg.querySelector('.settlement.cleared .banner')||!svg.querySelector('.settlement.in-progress .marker'))throw Error('status marks missing');
-    if(map.roads.some(r=>r.ahead)&&!svg.querySelector('.road.ahead'))throw Error('road ahead not drawn');
-    $('regions').querySelector('.region-tile').click();
+    const map=atlasCache,canvas=$('atlasMap').querySelector('canvas');
+    if(!canvas||canvas.width!==Math.floor(map.width/4)||!$('atlasMap').querySelector('.px-area'))throw Error('pixel map missing');
+    const g=canvas.getContext('2d'),dot=(x,y)=>[...g.getImageData(x,y,1,1).data.slice(0,3)].map(v=>v.toString(16).padStart(2,'0')).join('');
+    if(dot(0,0)!==(atlasNight()?'172a40':'3e7ca6'))throw Error('canvas not painted');
+    const going=map.order.filter(id=>map.books.get(id).status==='in-progress').length;
+    if($('atlasMap').querySelectorAll('.px-marker').length!==going)throw Error('in-progress markers missing');
+    const tile=$('regions').querySelector('.region-tile');tile.click();
     if($('atlasDetail').hidden||!$('atlasDetail').textContent.includes('books'))throw Error('region detail not shown');
+    if(atlasZoom<0.5||!$('atlasMap').querySelector('.px-plaque')||!$('atlasMap').querySelector('.px-book'))throw Error('field zoom does not fit the region');
+    const r0=map.regions.find(r=>r.key===atlasSel.region),b0=map.books.get(r0.settled[0]),rect=$('atlasMap').querySelector('.px-stage').getBoundingClientRect();
+    $('atlasMap').querySelector('.px-stage').dispatchEvent(new MouseEvent('click',{clientX:rect.left+b0.x*atlasZoom,clientY:rect.top+b0.y*atlasZoom,bubbles:true}));
+    if(atlasSel.book!==b0.id||!$('atlasDetail').textContent.includes(b0.title))throw Error('tapping a settlement does not open its book');
+    atlasSel={region:r0.key,book:null};renderAtlas();
     const start=$('atlasDetail').querySelector('button.primary');
     if(start){start.click();if($('linkBook').hidden||$('goals').hidden)throw Error('Start does not open linking')}
     tab('sync');stamp('PASS — browser add, complete, focus, textbook search and link, atlas map and region, IndexedDB reload');
