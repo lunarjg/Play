@@ -74,20 +74,23 @@ struct AtlasSummary {
       fields: ["rep-finite", "rep-general", "rep-compact", "alg-groups"], col: 2, row: 0),
     AtlasArea(
       key: "analysis", en: "Analysis", ko: "해석학",
-      fields: ["basic-analysis", "measure", "complex", "scv", "fourier"], col: 0, row: 1),
+      fields: [
+        "basic-analysis", "measure", "complex", "scv", "fourier", "functional", "pde", "probability",
+      ], col: 0, row: 1),
     AtlasArea(
       key: "geometry", en: "Geometry & Topology", ko: "기하·위상",
-      fields: ["point-set", "alg-top", "diff-top", "diff-geom", "riemann-surfaces"], col: 1, row: 1),
+      fields: ["point-set", "alg-top", "diff-top", "diff-geom", "riemann-surfaces", "alg-geom"], col: 1,
+      row: 1),
     AtlasArea(
       key: "numbers", en: "Number Theory", ko: "정수론",
       fields: ["elem-nt", "alg-nt", "modular"], col: 2, row: 1),
   ]
   static let other = AtlasArea(
     key: "other", en: "Uncharted Fields", ko: "기타 분야", fields: [], col: 0, row: 2)
-  // Layout units (points on Mac, SVG units on the phone).
-  static let cellW = 150.0, cellH = 78.0, header = 46.0, pad = 14.0, gap = 16.0
-  static let areaHeader = 44.0, areaPad = 18.0, areaGap = 40.0, margin = 80.0, top = 130.0
-  static let maxRows = 4
+  // Layout units. Every frame lies on a 16-unit grid (4 pixel dots) so roads can follow the gaps.
+  static let cellW = 160.0, cellH = 96.0, header = 48.0, pad = 16.0, gap = 32.0
+  static let areaHeader = 48.0, areaPad = 16.0, areaGap = 64.0, margin = 96.0, top = 160.0
+  static let maxRows = 4, minCols = 2
 
   var books: [String: AtlasBook] = [:]
   var order: [String] = []
@@ -271,7 +274,7 @@ struct AtlasSummary {
       cols[r.key] = c
       let rows = c.map(\.count).max() ?? 0
       size[r.key] = (
-        S.pad * 2 + Double(max(1, c.count)) * S.cellW,
+        S.pad * 2 + Double(max(S.minCols, c.count)) * S.cellW,
         S.header + S.pad + Double(max(1, rows)) * S.cellH
       )
     }
@@ -318,10 +321,14 @@ struct AtlasSummary {
         f.x += x
         f.y += y
         regions[i].frame = f
-        for (c, column) in cols[regions[i].key]!.enumerated() {
+        // Spread columns over the region's width and each column's books over its height.
+        let columns = cols[regions[i].key]!
+        for (c, column) in columns.enumerated() {
           for (row, id) in column.enumerated() {
-            books[id]!.x = f.x + S.pad + Double(c) * S.cellW + S.cellW / 2 + (row % 2 == 0 ? -8 : 8)
-            books[id]!.y = f.y + S.header + Double(row) * S.cellH + S.cellH / 2
+            let across = ((2 * Double(c) + 1) * (f.w - 2 * S.pad) / (2 * Double(columns.count))).rounded(.down)
+            let down = ((2 * Double(row) + 1) * (f.h - S.header - S.pad) / (2 * Double(column.count))).rounded(.down)
+            books[id]!.x = f.x + S.pad + across + (row % 2 == 0 ? -8 : 8)
+            books[id]!.y = f.y + S.header + down + 8
           }
         }
       }

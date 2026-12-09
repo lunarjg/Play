@@ -578,6 +578,52 @@ import Foundation
         && settledAll.count == bundled.books.filter { !$0.categories.isEmpty }.count
         && Set(settledAll.map { "\(world.books[$0]!.x),\(world.books[$0]!.y)" }).count == settledAll.count,
       "Bundled catalog: every field is in an area and every book has its own settlement")
+    // Pixel map: deterministic, roads between fields routed around the regions and bundled.
+    let routes = AtlasRoutes(world)
+    let worldPixels = AtlasPixels.render(world, night: false, routes: routes)
+    let cols = routes.cols
+    func inside(_ cell: Int) -> Bool {
+      let x = Double(cell % cols) * 16 + 8, y = Double(cell / cols) * 16 + 8
+      return world.regions.contains {
+        x > $0.frame.x && x < $0.frame.x + $0.frame.w && y > $0.frame.y && y < $0.frame.y + $0.frame.h
+      }
+    }
+    let trunkCells = routes.trunks.flatMap(\.cells)
+    try check(
+      worldPixels.w == Int(world.width / 4) && worldPixels.h == Int(world.height / 4)
+        && worldPixels == AtlasPixels.render(world, night: false)
+        && worldPixels.checksum != AtlasPixels.render(world, night: true).checksum,
+      "The pixel map is the layout at one dot per four units and renders the same every time")
+    try check(
+      !routes.trunks.isEmpty
+        && routes.trunks.allSatisfy { t in
+          !t.cells.isEmpty
+            && zip(t.cells, t.cells.dropFirst()).allSatisfy { abs($0 - $1) == 1 || abs($0 - $1) == cols }
+        }
+        && Double(trunkCells.filter(inside).count) < 0.1 * Double(trunkCells.count)
+        && Set(trunkCells).count < trunkCells.count
+        && Set(routes.trunks.map { $0.a + $0.b }).count == routes.trunks.count,
+      "Roads between fields follow connected grid paths, keep out of other regions and share trunks")
+    try check(
+      routes.gates.allSatisfy { g in
+        let f = world.region(g.region)!.frame
+        let x = Double(g.x * 4), y = Double(g.y * 4)
+        return (x < f.x || x > f.x + f.w || y < f.y || y > f.y + f.h)
+          && x > f.x - 32 && x < f.x + f.w + 32 && y > f.y - 32 && y < f.y + f.h + 32
+          && !g.targets.isEmpty
+      },
+      "Each signpost stands just outside its region and names at least one other field")
+    try check(
+      world.regions.allSatisfy { r in
+        r.settled.allSatisfy { AtlasPixels.d(world.books[$0]!.y) - 12 > AtlasPixels.d(r.frame.y) + 12 }
+      },
+      "Settlements stay below each field's name plaque")
+    let probe = world.books[world.order.first!]!
+    try check(
+      world.hit(probe.x, probe.y).book == world.order.first
+        && world.hit(probe.x, probe.y).region == world.regions.first { $0.settled.contains(world.order.first!) }?.key
+        && world.hit(4, 4).book == nil && world.hit(4, 4).region == nil,
+      "Tapping the map finds the settlement under the finger, else its region")
     // Phone: linking, duplicate completion, resend and an older page.
     var linkData = phoneData
     let linkOp = PhoneOperation(
@@ -644,6 +690,23 @@ import Foundation
       try check(
         map.roads.contains { $0.ahead && $0.from == road.from } && map.books[other.id]?.status == .inProgress,
         "Fixture atlas shows a road ahead from the cleared book")
+      let day = AtlasPixels.render(map, night: false), night = AtlasPixels.render(map, night: true)
+      let doneBook = map.books[road.from]!, fogBook = map.books[map.order.first { map.books[$0]!.status == .unexplored }!]!
+      func near(_ b: AtlasBook, _ c: UInt32, in image: AtlasPixels) -> Bool {
+        let x = AtlasPixels.d(b.x), y = AtlasPixels.d(b.y)
+        return (y - 18...y + 6).contains { yy in (x - 18...x + 18).contains { image.px[yy * image.w + $0] == c } }
+      }
+      try check(
+        near(doneBook, AtlasPixels.day.banner, in: day) && near(fogBook, AtlasPixels.day.fog, in: day)
+          && near(doneBook, AtlasPixels.night.banner, in: night),
+        "Cleared books fly a flag and unexplored books sit in fog, by day and night")
+      if let path = ProcessInfo.processInfo.environment["PLANNER_ATLAS_PIXELS"] {
+        for (name, image) in [("day", day), ("night", night)] {
+          var ppm = Data("P6 \(image.w) \(image.h) 255\n".utf8)
+          for c in image.px { ppm.append(contentsOf: [UInt8(c >> 16 & 255), UInt8(c >> 8 & 255), UInt8(c & 255)]) }
+          try ppm.write(to: URL(fileURLWithPath: path + "-" + name + ".ppm"))
+        }
+      }
       if let path = ProcessInfo.processInfo.environment["PLANNER_ATLAS_FIXTURE"] {
         var regionRows: [[String: Any]] = []
         for r in map.regions {
@@ -663,6 +726,9 @@ import Foundation
           "width": map.width, "height": map.height, "xp": map.xp, "unplacedXP": map.unplacedXP,
           "regions": regionRows, "books": bookRows,
           "ahead": map.roads.filter(\.ahead).map { $0.from + ">" + $0.to },
+          "pixels": [
+            "width": day.w, "height": day.h, "day": day.checksum, "night": night.checksum,
+          ],
         ]
         try JSONSerialization.data(withJSONObject: atlasFixture, options: [.sortedKeys])
           .write(to: URL(fileURLWithPath: path))
