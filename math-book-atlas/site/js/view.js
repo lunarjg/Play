@@ -29,7 +29,7 @@ MA.view = (() => {
     // Rendered scale: whole device pixels per art pixel once zoomed in, so pixels stay square.
     function scale() {
       const d = v.cam.z * v.dpr;
-      if (pointers.size || v.target) return d;
+      if (pointers.size || v.target || v.live) return d;
       return d >= 1 ? Math.max(1, Math.round(d)) : d;
     }
     const toWorld = (sx, sy) => { const s = scale() / v.dpr; return [v.cam.x + (sx - v.w / 2) / s, v.cam.y + (sy - v.h / 2) / s] };
@@ -39,13 +39,14 @@ MA.view = (() => {
       v.cam.z = clamp(z, minZoom(), maxZoom);
       const s = v.cam.z;
       v.cam.x = wx - (sx - v.w / 2) / s; v.cam.y = wy - (sy - v.h / 2) / s;
-      clampCam(); v.dirty = true; anchor = [sx, sy]; scheduleSnap();
+      v.live = true; clampCam(); v.dirty = true; anchor = [sx, sy]; scheduleSnap();
     }
     function scheduleSnap() {
       clearTimeout(snapTimer);
       snapTimer = setTimeout(() => {
+        v.live = false;
         const d = v.cam.z * v.dpr, snapped = d >= 1 ? Math.max(1, Math.round(d)) / v.dpr : v.cam.z;
-        if (Math.abs(snapped - v.cam.z) > 1e-6) { const [ax, ay] = anchor || [v.w / 2, v.h / 2]; animateTo({ z: snapped, ax, ay }) }
+        if (Math.abs(snapped - v.cam.z) > 1e-6) { const [ax, ay] = anchor || [v.w / 2, v.h / 2]; v.live = true; animateTo({ z: snapped, ax, ay }); v.live = false }
         else v.dirty = true;
         hooks.onCamera && hooks.onCamera(v);
       }, 160);
