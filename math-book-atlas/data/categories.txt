@@ -154,5 +154,72 @@ katz | fourier
 ds | modular
 wstein | modular
 
+# 조사 담당이 목차를 확인한 추가 도서(additions-4)
+abbott | basic-analysis
+af | rings
+alperin | rep-finite
+aluffi | general-algebra, category, homological
+apostol-ant | elem-nt
+aschbacher | finite-groups
+axler-ladr | linear-algebra
+axler-mira | measure
+bh | commutative, homological
+borel | alg-groups
+brezis | functional, pde
+bump | rep-compact, rep-general
+carmo-rg | diff-geom
+conway-fa | functional
+dk | alg-top
+duo | fourier
+durrett | probability
+enderton | set-theory
+etingof | rep-general, rep-finite
+evans | pde
+fk | riemann-surfaces
+ft | alg-nt
+gm | homological, category
+grafakos | fourier
+gw | rings
+halmos-fdvs | linear-algebra
+halmos-nst | set-theory
+hartshorne | alg-geom
+hirsch | diff-top
+hs | homological
+hw | elem-nt
+kbook | k-theory
+kirillov | rep-general, rep-compact
+koblitz | modular
+krantz | scv
+kunen | set-theory
+lang-ca | complex
+loh | group-theory
+lyndon | group-theory
+matsumura | commutative
+milne-ag | alg-groups
+milne-ft | fields
+milnor-mt | diff-top, diff-geom
+miranda | riemann-surfaces, alg-geom
+ms | diff-top, alg-top
+petersen | diff-geom
+pugh | basic-analysis, measure
+range | scv
+reid-uag | alg-geom
+remmert | complex
+riehl | category
+rosenberg | k-theory
+sagan | rep-finite
+serre-ca | elem-nt, modular
+serre-lf | alg-nt
+shaf | alg-geom
+simmons | category
+simon-rep | rep-compact, rep-finite
+spanier | alg-top
+spivak-com | basic-analysis, diff-geom
+ss-fourier | fourier
+tao-a1 | basic-analysis
+tao-mt | measure
+williams | probability, measure
+wilson-fsg | finite-groups
+
 # 분야별 목록(세 번째 첨부)에서 기존 책을 다시 가리키는 항목
 @listed pma, royden, folland, df, lang, weibel, maclane, hoffman, ahlfors, munkres, lee-smooth, rotman, dieck, lee-riem

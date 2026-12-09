@@ -47,7 +47,6 @@ folland | durrett | bridge | 측도론을 확률론으로 옮겨 간다.
 # ── 대수학
 fraleigh | df | next | 입문 추상대수 뒤에 표준 교재로 범위를 넓힌다.
 fraleigh | hunger | next | 입문 뒤에 대학원 대수학으로 간다.
-gallian | df | next | 입문 추상대수 뒤에 표준 교재로 간다.
 fried | df | prereq | 선형대수가 가군과 체 확장의 기본 언어다.
 insuk | df | next | 선형대수와 군에서 대수학 전반으로 넓힌다.
 df | lang | next | 학부 대수학 뒤에 랭의 대학원 대수학을 읽는다.
