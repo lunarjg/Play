@@ -43,7 +43,7 @@ function combine_(snapshot, queue, pair, incoming) {
   const ops = new Map();
   for (const op of queue.operations.concat(incoming)) {
     if (!op || !/^[A-F0-9]{8}(-[A-F0-9]{4}){3}-[A-F0-9]{12}$/.test(op.id) ||
-        !['add','complete','reopen','focus','goal','chapter'].includes(op.action)) throw Error('Invalid mobile operation.');
+        !['add','complete','reopen','focus','goal','chapter','link'].includes(op.action)) throw Error('Invalid mobile operation.');
     if (!Object.prototype.hasOwnProperty.call(snapshot.receipts,op.id)) {
       if (ops.has(op.id) && JSON.stringify(ops.get(op.id), Object.keys(ops.get(op.id)).sort()) !== JSON.stringify(op, Object.keys(op).sort()))
         throw Error('Conflicting operation identifier.');

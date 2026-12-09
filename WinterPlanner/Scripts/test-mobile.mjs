@@ -11,7 +11,9 @@ new vm.Script(script);
 const ids=new Set([...client.matchAll(/\bid="([\w-]+)"/g)].map(m=>m[1]));
 for(const m of script.matchAll(/\$\('([\w-]+)'\)/g))assert(ids.has(m[1]),'Missing interface control '+m[1]);
 const s=JSON.parse(fs.readFileSync(process.argv[2],'utf8'));
-const ctx=vm.createContext({console,google:undefined,document:{getElementById:()=>null},structuredClone,crypto:webcrypto,s});
+const block=client.match(/<script type="application\/json" id="catalogData">([\s\S]*?)<\/script>/)[1];
+const resource=JSON.parse(fs.readFileSync(new URL('Resources/catalog.json',root),'utf8'));
+const ctx=vm.createContext({console,google:undefined,document:{getElementById:id=>id==='catalogData'?{textContent:block}:null},structuredClone,crypto:webcrypto,s,resource});
 vm.runInContext(server,ctx);
 vm.runInContext(script.slice(0,script.indexOf("for(const b of document.querySelectorAll('nav button'))b.onclick")),ctx);
 // Include the stopwatch accumulator without registering UI listeners.
@@ -34,9 +36,21 @@ ev("collect(c,new Date(2027,0,16,1,2).getTime())");
 check(ev("c.elapsed===180"),'Paused time excluded from focus total');
 assert.throws(()=>ev("receive(state,{...s,revision:1});receive(state,{...s,revision:0})"));console.log('PASS  Stale manual snapshot rejected');
 check(ev("combine_(s,batch,s.pair,[{action:'goal',id:uuid()},{action:'chapter',id:uuid()}]).operations.length===4"),'Goal and chapter changes join the pending queue');
+// Textbook catalog embedded in the page.
+check(ev("catalog().books.length===resource.books.length && catalog().categories.length===resource.categories.length && catalog().books.every((b,i)=>b.id===resource.books[i].id && b.stages.length===resource.books[i].stages.length)"),'Embedded catalog matches the Mac app resource');
+ev("const sample=resource.books.find(b=>b.stages.length>1);const first=sample.stages.slice().sort((x,y)=>x.n-y.n)[0];const field=resource.categories.find(k=>k.key===sample.categories[0])");
+check(ev("searchBooks(sample.title.toUpperCase(),'')[0].book.id===sample.id && searchBooks(sample.author.toLowerCase(),'').some(h=>h.book.id===sample.id) && searchBooks(first.title,'').some(h=>h.book.id===sample.id && h.chapters.includes(1))"),'Search by title, author and chapter title ignores case');
+check(ev("searchBooks(field.ko,'').some(h=>h.book.id===sample.id) && searchBooks(field.ko.slice(0,2),'').length>0 && searchBooks('',field.key).every(h=>h.book.categories.includes(field.key)) && searchBooks('',field.key).some(h=>h.book.id===sample.id)"),'Korean field names and the field filter find books');
+check(ev("const ranked=searchBooks('','');ranked.findIndex(h=>!h.book.stages.length)===-1||ranked.slice(ranked.findIndex(h=>!h.book.stages.length)).every(h=>!h.book.stages.length)"),'Unscored books are listed after scored ones');
+ev("const linkOp=Object.assign({id:uuid()},linkOperation(catalog().books.find(b=>b.id===sample.id),'',2,sample.stages.length,true))");
+check(ev("linkOp.stages===sample.stages.length && linkOp.from===2 && linkOp.finished===true && linkOp.project===null && combine_(s,{kind:'empty'},s.pair,[linkOp]).operations.length===1"),'Textbook link joins the Google queue');
+assert.throws(()=>ev("linkOperation(catalog().books.find(b=>b.id===sample.id),'',3,2,true)"));assert.throws(()=>ev("linkOperation({stages:[]},'',1,1,false)"));console.log('PASS  Invalid textbook ranges and unscored books rejected');
+check(ev("const linked=s.projects.find(p=>p.book);const plain=s.projects.find(p=>Array.isArray(p.done)&&!p.book);const li=chapterInfo(linked),pi=chapterInfo(plain);li.titled&&li.name(1)===(linked.chapterLabels[0]+'. '+linked.chapterTitles[0])&&li.xp(1)===linked.chapterXP[0]&&!pi.titled&&pi.xp(1)===25&&pi.name(3)==='Chapter 3'"),'Linked chapters show catalog titles and XP; others 25 XP');
+check(ev("validSnapshot({...s,projects:s.projects.map(({book,chapterTitles,chapterXP,chapterLabels,...rest})=>rest)})"),'Snapshots from Mac 1.1 without textbook fields still load');
 const setup=JSON.parse(fs.readFileSync(new URL('Mobile/appsscript.json',root),'utf8'));
 check(setup.webapp.access==='MYSELF'&&setup.oauthScopes.length===1&&setup.oauthScopes[0].endsWith('/drive.file'),'Deployment defaults to owner-only per-file Drive access');
 if(process.argv[3]){
+ const sampleTitle=JSON.stringify(resource.books.find(b=>b.stages.length>1).title).slice(1,-1).replaceAll("'","\\'");
  const smoke=`(async()=>{
   const stamp=(msg)=>{document.title=msg;document.getElementById('notice').textContent=msg};
   try {
@@ -52,7 +66,17 @@ if(process.argv[3]){
     tab('focus');$('minutes').value='25';$('manual').requestSubmit();
     await new Promise(r=>setTimeout(r,200)); await saveChain;
     const loaded=await load();if(!loaded.ops.some(o=>o.action==='focus'&&o.seconds===1500))throw Error('focus not persisted');
-    tab('sync');stamp('PASS — browser add, complete, focus, IndexedDB reload');
+    tab('goals');
+    const linkedRow=[...$('projects').querySelectorAll('select')].find(x=>x.options.length&&x.options[0].textContent.endsWith(' XP'));
+    if(!linkedRow||!$('projects').textContent.includes('Complete chapter · +'))throw Error('linked chapter titles not visible');
+    $('bookQuery').value='${sampleTitle}';$('bookQuery').dispatchEvent(new Event('input'));
+    const hit=$('bookResults').querySelector('button.result');if(!hit)throw Error('search shows no textbook');hit.click();
+    if($('linkBook').hidden||!$('linkFrom').options.length)throw Error('link form not shown');
+    $('linkFrom').value='2';$('linkFrom').dispatchEvent(new Event('change'));$('linkBook').requestSubmit();
+    await new Promise(r=>setTimeout(r,200)); await saveChain;
+    const after=await load();if(!after.ops.some(o=>o.action==='link'&&o.from===2))throw Error('link not persisted');
+    if(!$('projects').textContent.includes('awaiting Mac'))throw Error('pending link not shown');
+    tab('sync');stamp('PASS — browser add, complete, focus, textbook search and link, IndexedDB reload');
   } catch(e){stamp('FAIL — '+e.message)}
  })()`;
  // Isolate the test database from all actual mobile data.
