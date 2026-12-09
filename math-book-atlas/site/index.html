@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Math Atlas · 수학 전공서 지도</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="map" aria-label="수학 전공서 지도. 분야는 지방, 책은 마을입니다. 아래 분야 목록으로도 둘러볼 수 있습니다." role="img"></canvas>
+<div id="loading" class="px-panel" role="status"><span>지도를 그리는 중…</span></div>
+
+<header id="hud" class="px-panel" aria-label="Level">
+  <div class="hud-top"><strong id="lv">Lv 1</strong><span id="title" class="title"></span></div>
+  <div class="xpbar" role="progressbar" aria-label="XP toward next level" aria-valuemin="0" id="xpbar"><span id="xpfill"></span></div>
+  <small id="xptext"></small>
+  <button id="nextChallenge" class="px-link" type="button"></button>
+</header>
+
+<nav id="tools" aria-label="Tools">
+  <div id="searchBox" class="px-panel">
+    <label for="search" class="sr">책, 저자, 장 제목, 분야 검색</label>
+    <input id="search" type="search" autocomplete="off" placeholder="검색 · Search (/)" maxlength="80">
+    <div id="results" role="listbox" hidden></div>
+  </div>
+  <div class="row">
+    <button class="px-btn" id="btnQuests" type="button" title="Quests (Q)"><i class="ic ic-quest"></i><span>퀘스트</span></button>
+    <button class="px-btn" id="btnShelf" type="button" title="Bookshelf (B)"><i class="ic ic-shelf"></i><span>책장</span></button>
+    <button class="px-btn" id="btnList" type="button" title="Field list (L)"><i class="ic ic-list"></i><span>목록</span></button>
+    <button class="px-btn" id="btnData" type="button" title="Data"><i class="ic ic-data"></i><span>데이터</span></button>
+  </div>
+</nav>
+
+<div id="zoom" class="px-panel" aria-label="Zoom">
+  <button class="px-btn" id="zoomIn" type="button" aria-label="Zoom in (+)"><i class="ic ic-plus"></i></button>
+  <button class="px-btn" id="zoomOut" type="button" aria-label="Zoom out (−)"><i class="ic ic-minus"></i></button>
+  <button class="px-btn" id="zoomFit" type="button" aria-label="Whole map (0)"><i class="ic ic-fit"></i></button>
+</div>
+
+<div id="miniWrap" class="px-panel"><canvas id="minimap" aria-label="Minimap. Click to move the view."></canvas><div id="scale"><span></span><small></small></div></div>
+
+<aside id="panel" class="px-panel" hidden aria-live="polite">
+  <div class="panel-head"><button class="px-btn close" id="panelClose" type="button" aria-label="Close (Esc)"><i class="ic ic-close"></i></button><button class="px-btn back" id="panelBack" type="button" aria-label="Back" hidden>‹</button></div>
+  <div id="panelBody"></div>
+</aside>
+
+<div id="toasts" aria-live="assertive"></div>
+<div id="tip" class="px-panel" hidden></div>
+<input id="importFile" type="file" accept="application/json,.json" hidden>
+
+<script src="catalog.js"></script>
+<script src="js/util.js"></script>
+<script src="js/game.js"></script>
+<script src="js/world.js"></script>
+<script src="js/art.js"></script>
+<script src="js/covers.js"></script>
+<script src="js/view.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

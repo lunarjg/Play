@@ -1,0 +1,113 @@
+@font-face { font-family: Galmuri11; src: url(fonts/Galmuri11.woff2) format('woff2'); font-display: block }
+@font-face { font-family: 'Galmuri11 Bold'; src: url(fonts/Galmuri11-Bold.woff2) format('woff2'); font-display: block }
+@font-face { font-family: Galmuri9; src: url(fonts/Galmuri9.woff2) format('woff2'); font-display: block }
+@font-face { font-family: Galmuri14; src: url(fonts/Galmuri14.woff2) format('woff2'); font-display: block }
+
+:root {
+  --ink: #2e2218; --paper: #fff6d8; --paper2: #f1e2b8; --shade: #c9ab72; --accent: #e0402a; --gold: #f0c040; --ok: #3a7a3a; --sea: #2b5d8c;
+  --font: Galmuri11, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif; --bold: 'Galmuri11 Bold', Galmuri11, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --ink: #f0e4c8; --paper: #3a3226; --paper2: #2e281e; --shade: #6a5a3e; --accent: #ff6a40; --gold: #f8d060; --ok: #8acb7a; --sea: #0f2238; color-scheme: dark }
+}
+* { box-sizing: border-box }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--sea); color: var(--ink); font: 11px/1.5 var(--font); -webkit-font-smoothing: none; font-smooth: never; overscroll-behavior: none }
+#map { position: fixed; inset: 0; width: 100vw; height: 100dvh; display: block; touch-action: none; cursor: grab; image-rendering: pixelated }
+button, input, select { font: inherit; color: inherit }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0) }
+
+/* 9-slice pixel panels and buttons: images are drawn at start-up by ui.js. */
+.px-panel { border: 8px solid transparent; border-image: var(--panel-img) 4 fill / 8px / 0 round; image-rendering: pixelated; color: var(--ink) }
+.px-btn { min-width: 44px; min-height: 44px; padding: 2px 10px; border: 8px solid transparent; border-image: var(--btn-img) 4 fill / 8px round; background: none; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; line-height: 1; image-rendering: pixelated }
+.px-btn:active, .px-btn[aria-pressed=true] { border-image-source: var(--btn-down-img); transform: translateY(1px) }
+.px-btn.primary { border-image-source: var(--btn-primary-img); color: #fff6d8 }
+.px-btn:disabled { opacity: .55; cursor: default }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+.px-link { background: none; border: 0; padding: 4px 0; text-align: left; cursor: pointer; text-decoration: underline dotted; min-height: 32px }
+.ic { display: inline-block; width: 24px; height: 24px; background-size: 24px 24px; image-rendering: pixelated; flex: none }
+
+#loading { position: fixed; left: 50%; top: 50%; translate: -50% -50%; padding: 10px 18px; font-size: 22px; z-index: 20 }
+#hud { position: fixed; left: 10px; top: 10px; width: 250px; padding: 2px 6px; z-index: 5 }
+.hud-top { display: flex; gap: 8px; align-items: baseline }
+#lv { font: 22px/1.2 var(--bold) }
+.title { color: var(--accent) }
+.xpbar { height: 12px; border: 2px solid var(--ink); background: var(--paper2); margin: 4px 0 2px; position: relative }
+.xpbar span { position: absolute; left: 0; top: 0; bottom: 0; background: repeating-linear-gradient(90deg, var(--gold) 0 6px, #d8a020 6px 8px) }
+#nextChallenge { display: block; width: 100% }
+
+#tools { position: fixed; right: 10px; top: 10px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; z-index: 6 }
+#tools .row { display: flex; gap: 4px }
+#searchBox { width: 330px; padding: 0 }
+#search { width: 100%; border: 0; background: transparent; padding: 8px 6px; min-height: 40px; outline: none }
+#results { max-height: 50dvh; overflow: auto; border-top: 2px solid var(--ink) }
+.result { display: flex; gap: 8px; align-items: center; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px dashed var(--shade); padding: 4px; cursor: pointer; min-height: 44px }
+.result:hover, .result:focus-visible { background: var(--paper2) }
+.result small { display: block; opacity: .8 }
+
+#zoom { position: fixed; right: 10px; bottom: 10px; display: flex; flex-direction: column; gap: 2px; padding: 0; z-index: 5 }
+#miniWrap { position: fixed; left: 10px; bottom: 10px; padding: 0; z-index: 5; width: 216px }
+#minimap { width: 200px; display: block; image-rendering: pixelated; cursor: crosshair; touch-action: none }
+#scale { display: flex; gap: 6px; align-items: center; padding: 2px 4px }
+#scale span { display: inline-block; height: 6px; border: 2px solid var(--ink); border-top: 0; background: repeating-linear-gradient(90deg, var(--ink) 0 8px, transparent 8px 16px) }
+
+#panel { position: fixed; right: 10px; top: 150px; bottom: 10px; width: 400px; overflow: auto; padding: 4px 10px 10px; z-index: 7; overscroll-behavior: contain }
+body.panel-open #zoom { right: 420px }
+.panel-head { position: sticky; top: -4px; display: flex; flex-direction: row-reverse; justify-content: space-between; background: inherit; z-index: 1 }
+#panel h2 { font: 22px/1.25 var(--bold); margin: 4px 0 6px }
+#panel h3 { font: 11px/1.4 var(--bold); margin: 12px 0 4px; border-bottom: 2px solid var(--ink) }
+#panel p { margin: 4px 0 }
+.book-head { display: flex; gap: 12px; align-items: flex-start }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 }
+.chip { border: 2px solid var(--ink); padding: 0 6px; background: var(--paper2); cursor: pointer; min-height: 28px }
+.stage { display: flex; gap: 8px; align-items: center; padding: 3px 0; border-bottom: 1px dashed var(--shade); min-height: 44px; cursor: pointer }
+.stage input { width: 22px; height: 22px; accent-color: var(--ok); flex: none }
+.stage .xp { margin-left: auto; white-space: nowrap; font-variant-numeric: tabular-nums }
+.stage.done .name { text-decoration: line-through; opacity: .75 }
+.line { display: flex; gap: 8px; align-items: center; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px dashed var(--shade); padding: 4px 0; cursor: pointer; min-height: 44px }
+.line > div { flex: 1; min-width: 0 }
+.line small { display: block; opacity: .8 }
+.ahead { color: var(--accent) }
+.req { padding: 2px 0 }
+.req .bar { height: 8px; border: 2px solid var(--ink); background: var(--paper2); position: relative; margin-top: 2px }
+.req .bar span { position: absolute; inset: 0 auto 0 0; background: var(--ok) }
+.req.met { color: var(--ok) }
+.era { background: var(--paper2); border: 2px solid var(--ink); padding: 4px 8px; margin: 6px 0 }
+.era small { display: block }
+.quest { padding: 6px 0; border-bottom: 2px dashed var(--shade) }
+.quest.done h4::after { content: ' ★'; color: var(--gold) }
+.quest h4 { margin: 0; font: 11px/1.4 var(--bold) }
+.shelf { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; padding: 8px; background: repeating-linear-gradient(0deg, #6a4a2a 0 6px, #7a5432 6px 140px) }
+.cover { position: relative; display: inline-block; line-height: 0; flex: none }
+.cover img { image-rendering: pixelated; display: block }
+.cover.cleared::after { content: ''; position: absolute; right: -4px; top: -4px; width: 16px; height: 16px; background: var(--check-img) 0 0 / 16px 16px; image-rendering: pixelated }
+.cover.in-progress::after { content: ''; position: absolute; right: 4px; top: -2px; width: 8px; height: 18px; background: var(--ribbon-img) 0 0 / 8px 18px; image-rendering: pixelated }
+.cover-btn { background: none; border: 0; padding: 0; cursor: pointer }
+.notice { border: 2px solid var(--accent); padding: 4px 8px; margin: 6px 0; color: var(--accent) }
+.row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center }
+select { border: 2px solid var(--ink); background: var(--paper); min-height: 36px; padding: 2px 6px }
+details summary { cursor: pointer; min-height: 32px; font-family: var(--bold) }
+
+#toasts { position: fixed; top: 12px; left: 50%; translate: -50% 0; display: flex; flex-direction: column; gap: 6px; z-index: 30; pointer-events: none }
+.toast { padding: 8px 16px; font: 22px/1.3 var(--bold); border: 8px solid transparent; border-image: var(--toast-img) 4 fill / 8px round; color: #fff6d8; image-rendering: pixelated; animation: drop .25s steps(4) }
+.toast small { display: block; font: 11px/1.4 var(--font) }
+@keyframes drop { from { translate: 0 -20px; opacity: 0 } }
+#tip { position: fixed; z-index: 25; max-width: 320px; pointer-events: none; padding: 2px 6px }
+#tip b { font-family: var(--bold); font-weight: normal }
+
+@media (prefers-reduced-motion: reduce) { .toast { animation: none } }
+@media (max-width: 700px) {
+  #hud { width: calc(100vw - 20px); padding: 0 6px }
+  .hud-top { justify-content: space-between }
+  #tools { top: auto; bottom: 10px; right: 10px; left: 10px; align-items: stretch }
+  #searchBox { width: 100% }
+  #tools .row { justify-content: space-between }
+  #tools .row .px-btn span { display: none }
+  #tools .row .px-btn { flex: 1 }
+  #zoom { bottom: 120px; right: 10px }
+  #miniWrap { display: none }
+  #panel { left: 0; right: 0; top: auto; bottom: 0; width: auto; max-height: 62dvh; padding-bottom: calc(10px + env(safe-area-inset-bottom)) }
+  body.panel-open #zoom { right: 10px; bottom: calc(62dvh + 8px) }
+  body.panel-open #tools { display: none }
+  #results { max-height: 40dvh }
+}
