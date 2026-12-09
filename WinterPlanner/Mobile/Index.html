@@ -4,14 +4,16 @@
 <style>
 :root{color-scheme:light dark;--bg:#f5f6f2;--paper:#fff;--ink:#192622;--sub:#58655f;--line:#d6ded7;--green:#246b56;--soft:#e5efe8;--warn:#994515}
 @media(prefers-color-scheme:dark){:root{--bg:#151c19;--paper:#1d2722;--ink:#e0eae4;--sub:#b2bfb7;--line:#37473e;--green:#93d6b5;--soft:#253d32;--warn:#ffc093}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}main{max-width:720px;margin:auto;padding:24px clamp(14px,4vw,32px) 60px}header,.row,nav{display:flex;gap:10px;align-items:center;flex-wrap:wrap}header{justify-content:space-between;margin-bottom:14px}h1{margin:0;font:600 clamp(27px,6vw,38px)/1.2 Georgia,serif;letter-spacing:-.04em}h2{font-size:21px;margin:4px 0 13px}h3{margin:0;font-size:16px}.muted,small{color:var(--sub)}small{display:block}button,.file{background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:9px 13px;font:inherit;cursor:pointer;min-height:44px}button:disabled{opacity:.5}.primary,nav button[aria-current=true]{background:var(--green);color:var(--paper);border-color:var(--green)}nav{gap:5px;border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:16px}nav button{border:0;background:transparent;padding:6px 12px}.block{padding:16px;background:var(--paper);border:1px solid var(--line);border-radius:14px;margin-top:12px}.item{padding:10px 0;border-top:1px solid var(--line);display:flex;align-items:center;gap:11px}.item>div{flex:1;min-width:0;overflow-wrap:anywhere}.stripe{width:4px;min-height:33px;border-radius:4px}.done{text-decoration:line-through;color:var(--sub)}input,select{font:inherit;background:var(--paper);border:1px solid var(--line);border-radius:7px;padding:9px;color:var(--ink);max-width:100%;min-height:42px}label.field{display:grid;gap:3px;margin:8px 0;color:var(--sub);font-size:14px}output{display:block;color:var(--green);font-variant-numeric:tabular-nums}#timer{font-size:38px;font-weight:600}#notice{color:var(--warn);white-space:pre-line;overflow-wrap:anywhere}section[hidden],div[hidden]{display:none}progress{width:100%;accent-color:var(--green)}.file input{position:absolute;width:1px;height:1px;opacity:0}button:focus-visible,.file:focus-within{outline:3px solid var(--green)}#level{color:var(--green);font-weight:650}#atlasMap{overflow:auto;max-height:70vh;border:1px solid var(--line);border-radius:12px;margin-top:8px;-webkit-overflow-scrolling:touch}#atlasMap{height:min(62vh,620px)}.px-stage{position:relative;cursor:pointer}.px-stage canvas{position:absolute;left:0;top:0;image-rendering:pixelated;image-rendering:crisp-edges}.px-label{position:absolute;pointer-events:none;font:600 12px/1.2 system-ui,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.px-area{color:#3A2A1A;background:#FFF3C8;border:2px solid #3A2A1A;padding:1px 6px}.px-plaque{display:flex;align-items:center;gap:4px;padding:0 6px;color:#2A1E12}.px-plaque small{display:inline;font-weight:500;opacity:.8;font-family:system-ui,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;font-style:normal;font-variant:normal;text-transform:none;letter-spacing:0}.px-book{text-align:center;font-size:10px;font-weight:500;color:#2A1E12;background:#FFF3C8E0;border:1px solid #3A2A1A;padding:0 2px}.px-sign{font-size:10px;color:#FFF3C8;background:#3A2A1A;border:1px solid #FFF3C8;padding:0 3px;z-index:1}.px-sign.right{translate:-100% 0}.px-sign.top,.px-sign.bottom{translate:-50% 0}.px-marker{position:absolute;pointer-events:none;width:12px;height:12px;margin:-8px 0 0 -6px;background:#FFD860;border:2px solid #3A2A1A;transform:rotate(45deg);animation:bob 1.2s steps(2) infinite}.px-marker.px-small{width:7px;height:7px;margin:-5px 0 0 -4px;border-width:1px}.px-area.px-small{font-size:9px;border-width:1px;padding:0 3px}@keyframes bob{50%{translate:0 -4px}}@media (prefers-reduced-motion:reduce){.px-marker{animation:none}}.px-select{position:absolute;pointer-events:none;outline:3px dashed #D8341E;outline-offset:2px}@media (prefers-color-scheme:dark){.px-sign{background:#EAD8AC;color:#2A1E12}.px-area,.px-book{background:#4C402C;color:#EAD8AC;border-color:#EAD8AC}.px-plaque{color:#EAD8AC}.px-marker{border-color:#EAD8AC}}#regions{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.region-tile{text-align:left;display:block;width:100%;min-height:0;padding:9px 10px}.region-tile small{display:block;font-size:12px;font-family:system-ui,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;font-style:normal;font-variant-numeric:tabular-nums}.era-label{font-family:Georgia,"Noto Serif",serif}[data-era="ancient"] .era-label,.era-label[data-era="ancient"]{letter-spacing:.06em;text-transform:uppercase}[data-era="early-modern"] .era-label{font-style:italic}[data-era="c19"] .era-label{font-variant:small-caps;font-weight:700}[data-era="belle-epoque"] .era-label{font-style:italic;font-weight:400}[data-era="mid-c20"] .era-label{font-family:system-ui,Roboto,sans-serif;font-weight:700}.region-tile[data-era="ancient"]{border-color:#C2693B;border-width:2px}.region-tile[data-era="early-modern"]{border-color:#9A7A3A;border-style:double;border-width:3px}.region-tile[data-era="c19"]{border-color:#5B6E80}.region-tile[data-era="belle-epoque"]{border-color:#6F9460;border-radius:18px}.region-tile[data-era="mid-c20"]{border-color:#B6503A;border-width:2px;border-radius:0}.era-note{padding:8px;border-radius:8px;background:var(--soft);margin:8px 0}.era-note small{display:block}.ahead-text{color:var(--warn);font-weight:600}.stages small{padding:2px 0}label.check{display:flex;gap:8px;align-items:center;margin:8px 0}label.check input{min-height:0;width:20px;height:20px}.result{text-align:left;width:100%;display:block;margin-top:8px}.result small{display:block}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}main{max-width:720px;margin:auto;padding:24px clamp(14px,4vw,32px) 60px}header,.row,nav{display:flex;gap:10px;align-items:center;flex-wrap:wrap}header{justify-content:space-between;margin-bottom:14px}h1{margin:0;font:600 clamp(27px,6vw,38px)/1.2 Georgia,serif;letter-spacing:-.04em}h2{font-size:21px;margin:4px 0 13px}h3{margin:0;font-size:16px}.muted,small{color:var(--sub)}small{display:block}button,.file{background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:9px 13px;font:inherit;cursor:pointer;min-height:44px}button:disabled{opacity:.5}.primary,nav button[aria-current=true]{background:var(--green);color:var(--paper);border-color:var(--green)}nav{gap:5px;border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:16px}nav button{border:0;background:transparent;padding:6px 12px}.block{padding:16px;background:var(--paper);border:1px solid var(--line);border-radius:14px;margin-top:12px}.item{padding:10px 0;border-top:1px solid var(--line);display:flex;align-items:center;gap:11px}.item>div{flex:1;min-width:0;overflow-wrap:anywhere}.stripe{width:4px;min-height:33px;border-radius:4px}.done{text-decoration:line-through;color:var(--sub)}input,select{font:inherit;background:var(--paper);border:1px solid var(--line);border-radius:7px;padding:9px;color:var(--ink);max-width:100%;min-height:42px}label.field{display:grid;gap:3px;margin:8px 0;color:var(--sub);font-size:14px}output{display:block;color:var(--green);font-variant-numeric:tabular-nums}#timer{font-size:38px;font-weight:600}#notice{color:var(--warn);white-space:pre-line;overflow-wrap:anywhere}section[hidden],div[hidden]{display:none}progress{width:100%;accent-color:var(--green)}.file input{position:absolute;width:1px;height:1px;opacity:0}button:focus-visible,.file:focus-within{outline:3px solid var(--green)}#level{color:var(--green);font-weight:650}#atlasMap{overflow:auto;max-height:70vh;border:1px solid var(--line);border-radius:12px;margin-top:8px;-webkit-overflow-scrolling:touch}#atlasMap{height:min(62vh,620px)}.px-stage{position:relative;cursor:pointer}.px-stage canvas{position:absolute;left:0;top:0;image-rendering:pixelated;image-rendering:crisp-edges}.px-label{position:absolute;pointer-events:none;font:600 12px/1.2 system-ui,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.px-area{color:#3A2A1A;background:#FFF3C8;border:2px solid #3A2A1A;padding:1px 6px}.px-plaque{display:flex;align-items:center;gap:4px;padding:0 6px;color:#2A1E12}.px-plaque small{display:inline;font-weight:500;opacity:.8;font-family:system-ui,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;font-style:normal;font-variant:normal;text-transform:none;letter-spacing:0}.px-book.two{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.15}.px-book{text-align:center;font-size:10px;font-weight:500;color:#2A1E12;background:#FFF3C8E0;border:1px solid #3A2A1A;padding:0 2px}.px-sign{font-size:10px;color:#FFF3C8;background:#3A2A1A;border:1px solid #FFF3C8;padding:0 3px;z-index:1}.px-sign.right{translate:-100% 0}.px-sign.top,.px-sign.bottom{translate:-50% 0}.px-marker{position:absolute;pointer-events:none;width:12px;height:12px;margin:-8px 0 0 -6px;background:#FFD860;border:2px solid #3A2A1A;transform:rotate(45deg);animation:bob 1.2s steps(2) infinite}.px-marker.px-small{width:7px;height:7px;margin:-5px 0 0 -4px;border-width:1px}.px-area.px-small{font-size:9px;border-width:1px;padding:0 3px}@keyframes bob{50%{translate:0 -4px}}@media (prefers-reduced-motion:reduce){.px-marker{animation:none}}.px-chip{text-align:center;white-space:normal;line-height:1.1;background:#FFF3C8E8;border:1px solid #3A2A1A;padding:1px 3px;font-size:10px;translate:-50% -50%}.px-chip small{display:block;font-size:8px;font-weight:500}.px-chip.locked,.px-lock{color:#FFF3C8;background:#3A2A1AE8}.px-lock{white-space:normal;text-align:center;font-size:11px;padding:2px 6px;border:1px solid #FFD860;translate:-50% 0}#toast{position:fixed;left:50%;bottom:22px;translate:-50% 0;z-index:9;background:#3A2A1A;color:#FFF3C8;border:3px solid #FFD860;padding:10px 16px;font:700 15px/1.3 system-ui,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;max-width:92vw;box-shadow:0 4px 0 #0006}.quest{padding:8px 0;border-top:1px solid var(--line)}.quest small{display:block}.quest .met{color:var(--green)}.quest.done h3::after{content:' ✓';color:var(--green)}.challenge{padding:8px 0;border-top:1px solid var(--line);display:flex;gap:10px;align-items:center}.challenge>div{flex:1;min-width:0}.px-select{position:absolute;pointer-events:none;outline:3px dashed #D8341E;outline-offset:2px}@media (prefers-color-scheme:dark){.px-sign{background:#EAD8AC;color:#2A1E12}.px-area,.px-book{background:#4C402C;color:#EAD8AC;border-color:#EAD8AC}.px-plaque{color:#EAD8AC}.px-marker{border-color:#EAD8AC}}#regions{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.region-tile{text-align:left;display:block;width:100%;min-height:0;padding:9px 10px}.region-tile small{display:block;font-size:12px;font-family:system-ui,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;font-style:normal;font-variant-numeric:tabular-nums}.era-label{font-family:Georgia,"Noto Serif",serif}[data-era="ancient"] .era-label,.era-label[data-era="ancient"]{letter-spacing:.06em;text-transform:uppercase}[data-era="early-modern"] .era-label{font-style:italic}[data-era="c19"] .era-label{font-variant:small-caps;font-weight:700}[data-era="belle-epoque"] .era-label{font-style:italic;font-weight:400}[data-era="mid-c20"] .era-label{font-family:system-ui,Roboto,sans-serif;font-weight:700}.region-tile[data-era="ancient"]{border-color:#C2693B;border-width:2px}.region-tile[data-era="early-modern"]{border-color:#9A7A3A;border-style:double;border-width:3px}.region-tile[data-era="c19"]{border-color:#5B6E80}.region-tile[data-era="belle-epoque"]{border-color:#6F9460;border-radius:18px}.region-tile[data-era="mid-c20"]{border-color:#B6503A;border-width:2px;border-radius:0}.era-note{padding:8px;border-radius:8px;background:var(--soft);margin:8px 0}.era-note small{display:block}.ahead-text{color:var(--warn);font-weight:600}.stages small{padding:2px 0}label.check{display:flex;gap:8px;align-items:center;margin:8px 0}label.check input{min-height:0;width:20px;height:20px}.result{text-align:left;width:100%;display:block;margin-top:8px}.result small{display:block}
 </style></head><body><main>
 <header><h1>Math Atlas</h1><span id="level"></span></header>
 <nav aria-label="Views"><button data-tab="atlas">Atlas</button><button data-tab="agenda">Agenda</button><button data-tab="focus">Focus</button><button data-tab="goals">Goals</button><button data-tab="sync">Sync</button></nav>
-<p id="storageNote" hidden></p><p id="notice" role="status" aria-live="polite"></p>
+<p id="storageNote" hidden></p><div id="toast" role="status" aria-live="polite" hidden></div><p id="notice" role="status" aria-live="polite"></p>
 <section id="atlas" hidden><div class="row"><h2>Atlas</h2><small id="atlasStats"></small></div>
 <div class="row"><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomIn" aria-label="Zoom in">+</button><button id="zoomFit">Fit</button><small>Tap a field to zoom in, a settlement for its book. Scroll to explore.</small></div>
 <div id="atlasMap" aria-label="Map of fields and textbooks"></div><div id="atlasDetail" class="block" hidden></div>
+<div class="block"><h2>Next challenge</h2><div id="challenges"></div></div>
+<div class="block" id="questBlock"><h2>Quests</h2><label class="field">Title shown by your level<select id="titlePick"></select></label><div id="quests"></div></div>
 <div class="block"><h2>Fields</h2><div id="regions"></div></div></section>
 <section id="agenda" hidden><div class="row"><h2>Agenda</h2><input type="date" id="day" aria-label="Agenda date"><button id="today">Today</button></div><small id="range"></small>
 <div class="block" id="dated"></div><div class="block"><h2>Plans without dates</h2><div id="plans"></div></div>
@@ -32,7 +34,7 @@
 const $=id=>document.getElementById(id);
 const cloud=typeof google!=='undefined' && !!google.script?.run;
 const groups=['Coursework','Study Group','Self Study','Research','Academic Event','Deadline','Travel','Personal','Rest'];
-const initial={snapshot:null,ops:[],issues:[],clock:null,rev:0};
+const initial={snapshot:null,ops:[],issues:[],clock:null,rev:0,game:null};
 let state=structuredClone(initial),db,busy=false,view='agenda',saveChain=Promise.resolve();
 const civil=(date=new Date())=>[date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
 const uuid=()=>{const b=crypto.getRandomValues(new Uint8Array(16));b[6]=b[6]&15|64;b[8]=b[8]&63|128;const h=Array.from(b,n=>n.toString(16).padStart(2,'0')).join('').toUpperCase();return [h.slice(0,8),h.slice(8,12),h.slice(12,16),h.slice(16,20),h.slice(20)].join('-')};
@@ -523,14 +525,16 @@ function atlasHit(map,x,y){
   const region=map.regions.find(f=>x>=f.frame.x&&x<f.frame.x+f.frame.w&&y>=f.frame.y&&y<f.frame.y+f.frame.h);
   return {book:best,region:region?region.key:null};
 }
-let atlasZoom=null,atlasSel={region:null,book:null},atlasCache=null,atlasImage=null,atlasFocus=null;
+let atlasZoom=null,atlasSel={region:null,book:null},atlasCache=null,atlasImage=null,atlasFocus=null,atlasFocusKey=null,atlasGame=null;
 const atlasNight=()=>typeof matchMedia==='function'&&matchMedia('(prefers-color-scheme: dark)').matches;
-function atlasFit(map){const box=$('atlasMap');return Math.max(0.02,(box.clientWidth-2)/map.width)}
 const atlasViewHeight=()=>Math.min(innerHeight*0.62,620);
-function atlasCanvas(map,night){
-  const sig=night+'|'+map.width+'x'+map.height+'|'+map.order.map(id=>{const b=map.books.get(id);return b.status[0]+b.tier}).join('')+'|'+map.regions.map(r=>Math.floor(12*r.progress)).join(',');
+const atlasMinZoom=map=>Math.max(0.02,($('atlasMap').clientWidth-2)/map.width);
+// Fit fills the map box: on a phone that is the map's height, scrolled sideways.
+const atlasFit=map=>Math.max(atlasMinZoom(map),(atlasViewHeight()-2)/map.height);
+function atlasCanvas(map,night,locked){
+  const sig=night+'|'+map.width+'x'+map.height+'|'+map.order.map(id=>{const b=map.books.get(id);return b.status[0]+b.tier}).join('')+'|'+map.regions.map(r=>Math.floor(12*r.progress)).join(',')+'|'+[...locked].join(',');
   if(atlasImage&&atlasImage.sig===sig)return atlasImage;
-  const routes=atlasRoutes(map),p=atlasPixels(map,night,routes),canvas=document.createElement('canvas');canvas.width=p.w;canvas.height=p.h;
+  const routes=atlasRoutes(map),p=atlasPixels(map,night,routes,locked),canvas=document.createElement('canvas');canvas.width=p.w;canvas.height=p.h;
   const g=canvas.getContext('2d');g.imageSmoothingEnabled=false;const img=g.createImageData(p.w,p.h);
   for(let i=0;i<p.px.length;i++){const c=p.px[i];img.data[i*4]=c>>>16&255;img.data[i*4+1]=c>>>8&255;img.data[i*4+2]=c&255;img.data[i*4+3]=255}
   g.putImageData(img,0,0);canvas.setAttribute('role','img');canvas.setAttribute('aria-label','Pixel map of fields and textbooks');
@@ -539,26 +543,34 @@ function atlasCanvas(map,night){
 function atlasLabel(cls,text,x,y,z,parent){const e=element('div',text);e.className='px-label '+cls;e.style.left=Math.round(x*z)+'px';e.style.top=Math.round(y*z)+'px';parent.append(e);return e}
 function atlasZoomTo(key){
   const map=atlasCache,r=map&&map.regions.find(x=>x.key===key);if(!r)return;const box=$('atlasMap');
-  atlasZoom=Math.min(2.5,Math.max(0.05,Math.min((box.clientWidth-2)/r.frame.w,(atlasViewHeight()-2)/r.frame.h)));atlasFocus=r.frame;
+  atlasZoom=Math.min(2.5,Math.max(0.05,Math.min((box.clientWidth-2)/r.frame.w,(atlasViewHeight()-2)/r.frame.h)));atlasFocus=r.frame;atlasFocusKey=key;
 }
+const shortAuthor=b=>b.author?b.author.split(/[,&]/)[0].trim():'';
 function renderAtlas(){
   const s=state.snapshot,c=catalog();
   if(!c.books.length){$('atlasMap').textContent='Textbook catalog unavailable in this page.';return}
-  const map=atlasSummary(s,c,state.ops);atlasCache=map;
-  const box=$('atlasMap'),night=atlasNight(),pic=atlasCanvas(map,night),fit=atlasFit(map);
-  if(atlasZoom===null||atlasZoom<fit){atlasZoom=fit;atlasFocus={x:0,y:0,w:map.width,h:map.height}}
+  const map=atlasSummary(s,c,state.ops),game=atlasProgress(map,c);atlasCache=map;atlasGame=game;
+  const locked=new Set(map.regions.filter(r=>game.state(r.key)==='locked').map(r=>r.key));
+  const box=$('atlasMap'),night=atlasNight(),pic=atlasCanvas(map,night,locked);
+  if(atlasZoom===null){atlasZoom=atlasFit(map);atlasFocus={x:0,y:0,w:map.width,h:map.height};atlasFocusKey=null}
+  atlasZoom=Math.max(atlasZoom,atlasMinZoom(map));
   const z=atlasZoom,left=box.scrollLeft,top=box.scrollTop,stage=element('div');stage.className='px-stage';
   stage.style.width=Math.round(map.width*z)+'px';stage.style.height=Math.round(map.height*z)+'px';
   pic.canvas.style.width=stage.style.width;pic.canvas.style.height=stage.style.height;stage.append(pic.canvas);
-  // Labels sit on the map's pixel plaques; they use the system face so Korean stays legible.
-  for(const {area,frame} of map.areaFrames){const e=atlasLabel('px-area'+(z<0.3?' px-small':''),z<0.3?area.en:area.en+' · '+area.ko,frame.x+28,frame.y+6,z,stage);if(z>=0.3)e.style.fontSize=Math.max(11,Math.min(16,22*z))+'px'}
-  if(z>=0.3)for(const r of map.regions){
-    const e=atlasLabel('px-plaque',null,r.frame.x+16,r.frame.y+12,z,stage);e.dataset.era=r.era?.key||'';
-    e.style.width=Math.round((r.frame.w-32-76)*z)+'px';e.style.height=Math.round(36*z)+'px';e.style.fontSize=Math.max(9,Math.min(15,22*z))+'px';
+  // Labels sit on the map's pixel plaques in the system face so Korean stays legible. Overview:
+  // field names only; closer: name plaques, then book names and signposts.
+  const overview=z<0.3;
+  for(const {area,frame} of map.areaFrames){const e=atlasLabel('px-area'+(overview?' px-small':''),area.en+' · '+area.ko,frame.x+28,frame.y+6,z,stage);if(!overview)e.style.fontSize=Math.max(11,Math.min(16,22*z))+'px'}
+  for(const r of map.regions){
+    const isLocked=locked.has(r.key),f=r.frame;
+    if(overview){const e=atlasLabel('px-chip'+(isLocked?' locked':''),r.ko,f.x+f.w/2,f.y+f.h/2+(isLocked?40:0),z,stage);e.append(element('small',isLocked?'잠김 · '+r.en:r.en));e.style.maxWidth=Math.round((f.w-16)*z)+'px';continue}
+    const e=atlasLabel('px-plaque',null,f.x+16,f.y+12,z,stage);e.dataset.era=r.era?.key||'';
+    e.style.width=Math.round((f.w-32-76)*z)+'px';e.style.height=Math.round(36*z)+'px';e.style.fontSize=Math.max(9,Math.min(15,22*z))+'px';
     const name=element('span',r.en);name.className='era-label';e.append(name);if(z>=0.6)e.append(element('small',' '+r.ko));
+    if(isLocked){const cy=(pxD(f.y)+12+Math.trunc((pxD(f.h)-12)/2)+11)*4,sign=atlasLabel('px-lock','도전 조건: '+game.fields.get(r.key).requirement.text,f.x+f.w/2,cy,z,stage);sign.style.width=Math.round(Math.min(f.w-48,320)*z)+'px'}
   }
-  if(z>=0.5)for(const r of map.regions)for(const id of r.settled){const b=map.books.get(id),twin=map.order.some(o=>o!==id&&map.books.get(o).title===b.title);
-    const e=atlasLabel('px-book',(twin&&b.author?b.author.split(/[,&]/)[0].trim()+' · ':'')+b.title,b.x-75,b.y+20,z,stage);e.style.width=Math.round(150*z)+'px'}
+  if(z>=0.5)for(const r of map.regions)for(const id of r.settled){const b=map.books.get(id),who=shortAuthor(b);
+    const e=atlasLabel('px-book'+(z>=0.8?' two':''),(who?who+' · ':'')+b.title,b.x-75,b.y+20,z,stage);e.style.width=Math.round(150*z)+'px'}
   const focus=atlasSel.region&&!atlasSel.book?atlasSel.region:null;
   if(z>=0.45)for(const g of pic.routes.gates){
     if(focus&&g.region!==focus)continue;
@@ -569,24 +581,65 @@ function renderAtlas(){
     e.style.maxWidth=Math.max(70,Math.round(150*z))+'px';
   }
   for(const id of map.order){const b=map.books.get(id);if(b.status!=='in-progress'||b.x===undefined)continue;
-    const top=b.y+[-12,-12,-28,-28,-36][Math.min(4,b.tier)]-6,m=element('div');m.className='px-marker'+(z<0.3?' px-small':'');m.style.left=Math.round(b.x*z)+'px';m.style.top=Math.round(top*z)+'px';stage.append(m)}
+    const top=b.y+[-12,-12,-28,-28,-36][Math.min(4,b.tier)]-6,m=element('div');m.className='px-marker'+(overview?' px-small':'');m.style.left=Math.round(b.x*z)+'px';m.style.top=Math.round(top*z)+'px';stage.append(m)}
   if(atlasSel.region){const r=map.regions.find(x=>x.key===atlasSel.region);if(r){const e=element('div');e.className='px-select';
     Object.assign(e.style,{left:Math.round(r.frame.x*z)+'px',top:Math.round(r.frame.y*z)+'px',width:Math.round(r.frame.w*z)+'px',height:Math.round(r.frame.h*z)+'px'});stage.append(e)}}
   stage.onclick=e=>{const rect=stage.getBoundingClientRect(),hit=atlasHit(map,(e.clientX-rect.left)/z,(e.clientY-rect.top)/z);
-    if(hit.book){atlasSel={region:hit.region,book:hit.book};renderAtlas();$('atlasDetail').scrollIntoView({block:'nearest'})}
+    if(hit.book&&z>=0.3){atlasSel={region:hit.region,book:hit.book};renderAtlas();$('atlasDetail').scrollIntoView({block:'nearest'})}
     else if(hit.region){atlasSel={region:hit.region,book:null};atlasZoomTo(hit.region);renderAtlas()}};
-  box.replaceChildren(stage);box.style.background=night?'#172A40':'#3E7CA6';box.style.height=Math.round(Math.min(atlasViewHeight(),map.height*z+2))+'px';
+  // A field in focus fills the box: the box shrinks to the field instead of showing sand below it.
+  const focused=atlasFocusKey&&map.regions.find(x=>x.key===atlasFocusKey);
+  box.replaceChildren(stage);box.style.background=night?'#172A40':'#3E7CA6';
+  box.style.height=Math.round(Math.min(atlasViewHeight(),(focused?focused.frame.h:map.height)*z+2))+'px';
   if(atlasFocus){const f=atlasFocus;atlasFocus=null;box.scrollLeft=Math.max(0,f.x*z-(box.clientWidth-f.w*z)/2);box.scrollTop=Math.max(0,f.y*z-(box.clientHeight-f.h*z)/2)}
   else{box.scrollLeft=left;box.scrollTop=top}
   const cleared=[...map.books.values()].filter(b=>b.status==='cleared').length,going=[...map.books.values()].filter(b=>b.status==='in-progress').length;
-  $('atlasStats').textContent=(s?'Level '+s.level+' · '+s.xp+' XP · ':'')+cleared+' cleared · '+going+' in progress'+(s?'':' · Open a Mac snapshot in Sync to see your progress.');
+  $('atlasStats').textContent=(s?'Level '+s.level+' · '+s.xp+' XP'+(atlasTitle()?' · '+atlasTitle():'')+' · ':'')+cleared+' cleared · '+going+' in progress'+(s?'':' · Open a Mac snapshot in Sync to see your progress.');
   $('regions').replaceChildren(...map.regions.map(r=>{
-    const b=element('button');b.type='button';b.className='region-tile';b.dataset.era=r.era?.key||'';
+    const b=element('button');b.type='button';b.className='region-tile';b.dataset.era=r.era?.key||'';const st=game.state(r.key);
     const name=element('strong',r.en);name.className='era-label';b.append(name,element('small',r.ko+(r.era?' · '+r.era.en:'')),
-      element('small',r.members.length+' books · '+r.inProgress+' in progress · '+r.cleared+' cleared · '+r.xp+' XP'));
+      element('small',r.members.length+' books · '+r.inProgress+' in progress · '+r.cleared+' cleared · '+r.xp+' XP'),
+      element('small',st==='locked'?'잠김 · '+game.fields.get(r.key).requirement.text:st==='unlocked'?'개방됨':'처음부터 열림'));
     const p=element('progress');p.max=1;p.value=r.progress;b.append(p);
     b.onclick=()=>{atlasSel={region:r.key,book:null};atlasZoomTo(r.key);renderAtlas();$('atlasMap').scrollIntoView({block:'nearest'})};return b}));
+  renderChallenges(map,game);renderQuests(game);
   renderAtlasDetail(map,c);
+}
+function renderChallenges(map,game){
+  const why={closest:'가장 가까운 도전',unlocked:'새로 열린 분야',open:'아직 가 보지 않은 분야'};
+  const rows=[];
+  for(const r of map.regions)for(const road of map.roads)if(road.ahead&&r.suggestions.includes(road.to)&&!rows.some(x=>x.book===road.to))rows.push({book:road.to,text:'Road ahead'});
+  const list=[...rows.slice(0,3).map(x=>{const b=map.books.get(x.book);return {title:bookName(map,b),detail:x.text+' · '+b.chapters+' chapters · '+b.totalXP+' XP',book:b.id,field:null}}),
+    ...game.challenges.slice(0,4).map(ch=>{const r=map.regions.find(x=>x.key===ch.field),f=game.fields.get(ch.field),b=ch.starter?map.books.get(ch.starter):null;
+      return {title:r.ko+' · '+r.en,detail:why[ch.reason]+(ch.reason==='closest'?' — '+f.requirement.text:'')+(b?' · 시작 책: '+bookName(map,b):''),book:b?.id||null,field:r.key}})];
+  $('challenges').replaceChildren(...list.map(x=>{const row=element('div');row.className='challenge';const copy=element('div');copy.append(element('h3',x.title),element('small',x.detail));row.append(copy);
+    if(x.field){const look=element('button','Map');look.onclick=()=>{atlasSel={region:x.field,book:null};atlasZoomTo(x.field);renderAtlas();$('atlasMap').scrollIntoView({block:'nearest'})};row.append(look)}
+    const st=x.book&&startButton(x.book);if(st)row.append(st);return row}));
+  if(!list.length)$('challenges').textContent='Every field is open and visited.';
+}
+function atlasTitle(){
+  const titles=atlasGame?.titles||[],pick=state.game?.title||state.snapshot?.title;return pick&&titles.includes(pick)?'「'+pick+'」':'';
+}
+function renderQuests(game){
+  $('quests').replaceChildren(...game.quests.map(q=>{const box=element('div');box.className='quest'+(q.done?' done':'');
+    box.append(element('h3',q.name+(q.title?' — 칭호 '+q.title:'')));if(q.why)box.append(element('small',q.why));
+    for(const g of q.requirement.groups){const line=element('small',g.map(a=>(a.met?'✓ ':'· ')+a.text).join(' 또는 '));if(g.some(a=>a.met))line.className='met';box.append(line)}
+    return box}));
+  const pick=$('titlePick'),current=state.game?.title||'';
+  pick.replaceChildren(new Option(game.titles.length?'No title':'No titles earned yet',''),...game.titles.map(t=>new Option(t,t)));pick.value=game.titles.includes(current)?current:'';pick.disabled=!game.titles.length;
+}
+// Unlock and quest announcements: once each, remembered on this device. A device that has never
+// looked (older data) marks what is already achieved as seen without announcing it.
+let toastQueue=[],toastBusy=false;
+function toast(text){toastQueue.push(text);if(toastBusy)return;toastBusy=true;
+  const next=()=>{const t=toastQueue.shift();if(t===undefined){toastBusy=false;$('toast').hidden=true;return}$('toast').textContent=t;$('toast').hidden=false;setTimeout(next,3500)};next()}
+function atlasAnnounce(){
+  if(!state.snapshot||!atlasGame)return;
+  const ids=atlasGame.achieved.map(x=>x.id),seen=state.game?.announced;
+  if(!Array.isArray(seen)){run(()=>change(s=>{s.game={...(s.game||{}),announced:ids,warned:s.game?.warned||[]}}));return}
+  const fresh=atlasGame.achieved.filter(x=>!seen.includes(x.id));if(!fresh.length)return;
+  for(const x of fresh)toast(x.text);
+  run(()=>change(s=>{const g=s.game||{};s.game={...g,announced:[...new Set([...(g.announced||[]),...fresh.map(x=>x.id)])]}}));
 }
 function bookName(map,b){
   const twin=[...map.books.values()].some(o=>o.id!==b.id&&o.title===b.title&&o.author===b.author);
@@ -636,7 +689,7 @@ function renderAtlasDetail(map,c){
 }
 function render(){
   const s=state.snapshot;const {items,agenda}=projected(),m=new Map(items.map(i=>[i.id,i]));
-  $('level').textContent=s?'Level '+s.level+' · '+s.xp+' XP':'';
+  $('level').textContent=s?'Level '+s.level+' · '+s.xp+' XP'+(atlasTitle()?' · '+atlasTitle():''):'';
   const day=$('day').value;
   $('range').textContent=s?'Agenda in '+s.zone+' · '+s.from+' – '+s.until:'';
   const rows=agenda.filter(x=>x.first<=day&&x.last>=day&&m.has(x.item)).sort((a,b)=>(a.time??0)-(b.time??0));
@@ -670,7 +723,7 @@ function render(){
     return box;
   }),...state.ops.filter(op=>op.action==='link'&&!op.project).map(op=>{const box=element('div');box.className='item';const content=element('div');box.append(content);
     content.append(element('h3',op.title),element('small','New study project awaiting Mac · chapters '+op.from+'–'+op.through));return box}));
-  renderLibrary();renderAtlas();
+  renderLibrary();renderAtlas();atlasAnnounce();
   $('goalList').replaceChildren(...(s?.goals||[]).concat(state.ops.filter(o=>o.action==='goal').map(o=>({title:o.title,current:0,target:o.hours,metric:'Focus time'}))).map(g=>{const d=element('div'),p=element('progress'),unit=g.metric==='Focus time'?' h':'';
     p.max=g.target||1;p.value=g.current;d.append(element('h3',g.title),p,element('small',Number(g.current.toFixed(2))+' / '+g.target+unit));return d}));
   if(!$('goalList').children.length)$('goalList').textContent='No goals in the latest snapshot.';
@@ -692,8 +745,9 @@ $('newGoal').onsubmit=e=>{e.preventDefault();run(async()=>{const title=$('goalTi
 if(!title||!Number.isFinite(hours)||hours<0.01||hours>100000)throw Error('Enter a title and target hours.');
 await change(s=>enqueue(s,{action:'goal',title,hours,project:$('goalProject').value||null,time:Math.floor(Date.now()/1000)}));
 $('goalTitle').value='';$('hours').value='';notice('Focus goal saved.');exchange()})};
-$('zoomIn').onclick=()=>{atlasZoom=Math.min(2.5,(atlasZoom||0.1)*1.5);renderAtlas()};$('zoomOut').onclick=()=>{atlasZoom=Math.max(0.02,(atlasZoom||0.1)/1.5);renderAtlas()};
+$('zoomIn').onclick=()=>{atlasZoom=Math.min(2.5,(atlasZoom||0.1)*1.5);atlasFocusKey=null;renderAtlas()};$('zoomOut').onclick=()=>{atlasZoom=Math.max(0.02,(atlasZoom||0.1)/1.5);atlasFocusKey=null;renderAtlas()};
 $('zoomFit').onclick=()=>{atlasZoom=null;atlasSel={region:null,book:null};renderAtlas()};
+$('titlePick').onchange=()=>run(()=>change(s=>{s.game={...(s.game||{}),title:$('titlePick').value||null}}));
 if(typeof matchMedia==='function')matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>render());
 $('bookQuery').oninput=renderLibrary;$('bookField').onchange=renderLibrary;
 $('linkFrom').onchange=()=>renderLink(false);$('linkThrough').onchange=()=>renderLink(false);
