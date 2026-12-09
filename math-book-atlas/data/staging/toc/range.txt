@@ -1,0 +1,8 @@
+@book range | Holomorphic Functions and Integral Representations in Several Complex Variables | R. Michael Range | GTM 108, Springer 1986 | scv | https://api.crossref.org/works?filter=isbn:9781475719185,type:book-chapter | 1986년판(GTM 108, eISBN 9781475719185). Crossref 장 목록 7개. 로마 숫자 장 번호는 기억에 따름. 4·5·6장의 ℂ^n, ∂̄ 표기를 'C^n', 'dbar'로 풀어 씀. 부록·참고문헌·기호표·색인 제외.
+I | Elementary Local Properties of Holomorphic Functions
+II | Domains of Holomorphy and Pseudoconvexity
+III | Differential Forms and Hermitian Geometry
+IV | Integral Representations in C^n
+V | The Levi Problem and the Solution of dbar on Strictly Pseudoconvex Domains
+VI | Function Theory on Domains of Holomorphy in C^n
+VII | Topics in Function Theory on Strictly Pseudoconvex Domains
