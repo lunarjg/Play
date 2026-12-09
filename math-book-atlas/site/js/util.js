@@ -42,6 +42,25 @@ MA.util = (() => {
     }
     return sum / norm;
   }
+  // Precomputed lattice noise for a fixed extent: much faster than hashing every sample.
+  function field(W, H, size, seed, octaves = 1) {
+    const layers = [];
+    let s = size, amp = 1, norm = 0;
+    for (let o = 0; o < octaves; o++) {
+      const cols = Math.ceil(W / s) + 2, rows = Math.ceil(H / s) + 2, v = new Float32Array(cols * rows);
+      for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) v[y * cols + x] = unit(x, y, seed + o * 101);
+      layers.push({ s, cols, v, amp }); norm += amp; amp *= 0.5; s /= 2;
+    }
+    return (x, y) => {
+      let sum = 0;
+      for (const l of layers) {
+        const gx = x / l.s, gy = y / l.s, x0 = gx | 0, y0 = gy | 0, fx = smooth(gx - x0), fy = smooth(gy - y0), i = y0 * l.cols + x0, v = l.v;
+        const a = v[i], b = v[i + 1], c = v[i + l.cols], d = v[i + l.cols + 1];
+        sum += (a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy) * l.amp;
+      }
+      return sum / norm;
+    };
+  }
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const sum = xs => xs.reduce((s, x) => s + x, 0);
   const cmp = (a, b) => { for (let i = 0; i < a.length; i++) { if (a[i] < b[i]) return -1; if (a[i] > b[i]) return 1 } return 0 };
@@ -75,5 +94,5 @@ MA.util = (() => {
       return top;
     }
   }
-  return { hash, unit, strHash, rng, noise, fbm, clamp, sum, cmp, mix, css, Heap };
+  return { hash, unit, strHash, rng, noise, fbm, field, clamp, sum, cmp, mix, css, Heap };
 })();

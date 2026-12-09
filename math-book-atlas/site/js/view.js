@@ -1,0 +1,257 @@
+// The map view: a full-screen canvas with a camera (zoom anchored at the pointer, pan by drag,
+// pinch, wheel and keys), crisp nearest-neighbour scaling and level-of-detail labels.
+'use strict';
+MA.view = (() => {
+  const { clamp } = MA.util;
+  const LOD = { far: 1, near: 2.5 }; // CSS px per art px: below far = continents; from near = book labels
+
+  function create(canvas, minimap, hooks) {
+    const ctx = canvas.getContext('2d'), mctx = minimap.getContext('2d');
+    const v = { world: null, map: null, image: null, mini: null, cam: { x: 0, y: 0, z: 2 }, target: null, dpr: 1, w: 0, h: 0, dirty: true, hover: null, selected: null, focusProvince: null, night: false, reduce: false, covers: null };
+    const pointers = new Map();
+    let drag = null, pinch = null, snapTimer = 0, anchor = null;
+
+    function resize() {
+      v.dpr = Math.max(1, Math.round(window.devicePixelRatio || 1));
+      v.w = canvas.clientWidth; v.h = canvas.clientHeight;
+      canvas.width = Math.round(v.w * v.dpr); canvas.height = Math.round(v.h * v.dpr);
+      clampCam(); v.dirty = true;
+    }
+    const fitZoom = () => v.world ? Math.min(v.w / v.world.W, v.h / v.world.H) : 1;
+    const minZoom = () => Math.min(fitZoom(), 0.25);
+    const maxZoom = 8;
+    function clampCam() {
+      if (!v.world) return;
+      const c = v.cam, z = c.z, hw = v.w / (2 * z), hh = v.h / (2 * z);
+      c.x = v.world.W <= 2 * hw ? v.world.W / 2 : clamp(c.x, hw, v.world.W - hw);
+      c.y = v.world.H <= 2 * hh ? v.world.H / 2 : clamp(c.y, hh, v.world.H - hh);
+    }
+    // Rendered scale: whole device pixels per art pixel once zoomed in, so pixels stay square.
+    function scale() {
+      const d = v.cam.z * v.dpr;
+      if (pointers.size || v.target) return d;
+      return d >= 1 ? Math.max(1, Math.round(d)) : d;
+    }
+    const toWorld = (sx, sy) => { const s = scale() / v.dpr; return [v.cam.x + (sx - v.w / 2) / s, v.cam.y + (sy - v.h / 2) / s] };
+    const toScreen = (wx, wy) => { const s = scale() / v.dpr; return [(wx - v.cam.x) * s + v.w / 2, (wy - v.cam.y) * s + v.h / 2] };
+    function zoomAt(z, sx, sy) {
+      const [wx, wy] = toWorld(sx, sy);
+      v.cam.z = clamp(z, minZoom(), maxZoom);
+      const s = v.cam.z;
+      v.cam.x = wx - (sx - v.w / 2) / s; v.cam.y = wy - (sy - v.h / 2) / s;
+      clampCam(); v.dirty = true; anchor = [sx, sy]; scheduleSnap();
+    }
+    function scheduleSnap() {
+      clearTimeout(snapTimer);
+      snapTimer = setTimeout(() => {
+        const d = v.cam.z * v.dpr, snapped = d >= 1 ? Math.max(1, Math.round(d)) / v.dpr : v.cam.z;
+        if (Math.abs(snapped - v.cam.z) > 1e-6) { const [ax, ay] = anchor || [v.w / 2, v.h / 2]; animateTo({ z: snapped, ax, ay }) }
+        else v.dirty = true;
+        hooks.onCamera && hooks.onCamera(v);
+      }, 160);
+    }
+    // Smooth moves: interpolate the camera; anchored zooms keep the anchor point fixed.
+    function animateTo(t) {
+      if (v.reduce) { if (t.x !== undefined) { v.cam.x = t.x; v.cam.y = t.y } if (t.z !== undefined) { if (t.ax !== undefined) zoomAt(t.z, t.ax, t.ay); else v.cam.z = clamp(t.z, minZoom(), maxZoom) } clampCam(); v.dirty = true; return }
+      v.target = { ...t, from: { ...v.cam }, start: performance.now(), dur: 260 };
+      v.dirty = true;
+    }
+    function step(now) {
+      const t = v.target; if (!t) return;
+      const k = Math.min(1, (now - t.start) / t.dur), e = 1 - Math.pow(1 - k, 3);
+      if (t.ax !== undefined) {
+        const z = t.from.z + (t.z - t.from.z) * e, s0 = t.from.z;
+        const wx = t.from.x + (t.ax - v.w / 2) / s0, wy = t.from.y + (t.ay - v.h / 2) / s0;
+        v.cam.z = z; v.cam.x = wx - (t.ax - v.w / 2) / z; v.cam.y = wy - (t.ay - v.h / 2) / z;
+      } else {
+        if (t.z !== undefined) v.cam.z = t.from.z + (t.z - t.from.z) * e;
+        if (t.x !== undefined) { v.cam.x = t.from.x + (t.x - t.from.x) * e; v.cam.y = t.from.y + (t.y - t.from.y) * e }
+      }
+      clampCam();
+      if (k >= 1) { v.target = null; hooks.onCamera && hooks.onCamera(v) }
+      v.dirty = true;
+    }
+
+    // ---- drawing ----
+    function font(px, bold) { return (bold ? '' : '') + (px * v.dpr) + 'px ' + (bold ? '"Galmuri11 Bold", Galmuri11' : 'Galmuri11') + ', sans-serif' }
+    function plaque(text, x, y, opt = {}) {
+      const d = v.dpr, size = opt.size || 11;
+      ctx.font = font(size, opt.bold);
+      const lines = Array.isArray(text) ? text : [text];
+      const widths = lines.map(t => Math.ceil(ctx.measureText(t).width));
+      const w = Math.max(...widths) + 8 * d, lh = Math.round(size * 1.35) * d, h = lines.length * lh + 4 * d;
+      let px = Math.round(x * d - (opt.align === 'left' ? 0 : w / 2)), py = Math.round(y * d);
+      if (opt.maxWidth && w > opt.maxWidth * d) { /* trimmed below */ }
+      const P = v.night ? { bg: '#3a3226', fg: '#f0e4c8', edge: '#e8dcc0', shadow: '#00000080' } : { bg: '#fff6d8', fg: '#2e2218', edge: '#2e2218', shadow: '#2e221840' };
+      const bg = opt.bg || P.bg, fg = opt.fg || P.fg, edge = opt.edge || P.edge;
+      ctx.fillStyle = P.shadow; ctx.fillRect(px + d, py + d, w, h);
+      ctx.fillStyle = edge; ctx.fillRect(px, py, w, h);
+      ctx.fillStyle = bg; ctx.fillRect(px + d, py + d, w - 2 * d, h - 2 * d);
+      ctx.fillStyle = fg; ctx.textBaseline = 'top';
+      lines.forEach((t, i) => { ctx.font = font(i === 0 ? size : opt.sub || size, i === 0 && opt.bold); ctx.fillText(t, px + 4 * d, py + 2 * d + i * lh + d) });
+      return { x: px / d, y: py / d, w: w / d, h: h / d };
+    }
+    const shortAuthor = b => (b.author || '').split(/[,&]/)[0].trim();
+    function draw() {
+      if (!v.world || !v.image) return;
+      const d = v.dpr, s = scale(), W = canvas.width, H = canvas.height;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.fillStyle = v.night ? '#0f2238' : '#2b5d8c'; ctx.fillRect(0, 0, W, H);
+      const tx = Math.round(W / 2 - v.cam.x * s), ty = Math.round(H / 2 - v.cam.y * s);
+      ctx.imageSmoothingEnabled = false;
+      ctx.setTransform(s, 0, 0, s, tx, ty);
+      ctx.drawImage(v.image, 0, 0);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      const z = s / d, map = v.map, world = v.world;
+      const at = (wx, wy) => [(wx * s + tx) / d, (wy * s + ty) / d];
+      const inView = (x, y, m = 80) => x > -m && y > -m && x < v.w + m && y < v.h + m;
+      // Mini covers as settlement banners when close.
+      if (z >= LOD.near && v.covers) for (const st of world.books.values()) {
+        const [x, y] = at(st.x, st.y); if (!inView(x, y)) continue;
+        const c = v.covers.mini(st.id); if (!c) continue;
+        const sc = Math.max(1, Math.round(z / 2)) * d;
+        ctx.drawImage(c, Math.round(x * d + 10 * s), Math.round(y * d - 26 * s), c.width * sc, c.height * sc);
+      }
+      // Level of detail: continents far out, field names in the middle, book labels close in.
+      if (z < LOD.far) {
+        for (const c of world.conts) { const [x, y] = at(c.x + c.w / 2, c.y + c.h / 2); plaque([c.ko, c.en], x, y - 18, { size: 22, sub: 11, bold: true }) }
+        for (const p of world.provinces) { const [x, y] = at(p.x + p.w / 2, p.y + 8); if (inView(x, y)) plaque(map.region(p.key).ko, x, y, { size: 11 }) }
+      } else {
+        for (const p of world.provinces) {
+          const r = map.region(p.key), st = map.game.state(p.key), [x, y] = at(p.x + p.w / 2, p.y + 4);
+          if (!inView(x, y, 300)) continue;
+          const name = z >= 1.6 ? [r.ko + ' · ' + r.en] : [r.ko];
+          plaque(name, x, y, { bold: true, bg: st === 'locked' ? (v.night ? '#2a2a30' : '#e6eaee') : undefined });
+          if (st === 'locked' && z >= 1.4) {
+            const [lx, ly] = at(p.x + p.w / 2, p.y + p.h / 2 + 12), req = map.game.fields.get(p.key).requirement;
+            plaque(['도전 조건', ...req.text.split(' · ')], lx, ly, { size: 11, bg: v.night ? '#2e2218' : '#2e2218', fg: '#fff6d8', edge: '#ffd860' });
+          }
+        }
+        if (z >= LOD.near) for (const st of world.books.values()) {
+          const [x, y] = at(st.x, st.y); if (!inView(x, y)) continue;
+          const b = map.books.get(st.id), who = shortAuthor(b);
+          let t = (who ? who + ' · ' : '') + b.title; if (t.length > 34) t = t.slice(0, 33) + '…';
+          plaque(t, x, y + 4 * z, { size: 11, bg: b.status === 'unexplored' ? (v.night ? '#2c2a26' : '#f4efe2') : undefined });
+        }
+      }
+      // In-progress markers bob gently (still when reduced motion is on).
+      const bob = v.reduce ? 0 : Math.round(Math.sin(performance.now() / 260) * 2);
+      for (const st of world.books.values()) {
+        const b = map.books.get(st.id); if (b.status !== 'in-progress') continue;
+        const [x, y] = at(st.x, st.y - (st.tier >= 2 ? 18 : 12)); if (!inView(x, y)) continue;
+        const m = Math.max(2, Math.round(z * 1.5)) * d, px = Math.round(x * d), py = Math.round(y * d - 3 * m + bob * d);
+        ctx.fillStyle = '#2e2218'; ctx.fillRect(px - m - d, py - m - d, 2 * m + 2 * d, 2 * m + 2 * d);
+        ctx.fillStyle = '#ffd860'; ctx.fillRect(px - m, py - m, 2 * m, 2 * m);
+        ctx.fillStyle = '#2e2218'; ctx.fillRect(px - d, py + m + d, 2 * d, m * 2);
+      }
+      // Selection: pixel corner brackets.
+      if (v.selected && world.books.has(v.selected)) {
+        const st = world.books.get(v.selected), [x, y] = at(st.x, st.y - 6), r = Math.max(10, 14 * z) * d, px = Math.round(x * d), py = Math.round(y * d), k = 4 * d;
+        ctx.fillStyle = '#e0402a';
+        for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { ctx.fillRect(px + sx * r - (sx > 0 ? k : 0), py + sy * r - (sy > 0 ? d * 2 : 0), k, 2 * d); ctx.fillRect(px + sx * r - (sx > 0 ? 2 * d : 0), py + sy * r - (sy > 0 ? k : 0), 2 * d, k) }
+      }
+      if (v.focusProvince) {
+        const p = world.provinces.find(q => q.key === v.focusProvince);
+        if (p) { const [x0, y0] = at(p.x, p.y), [x1, y1] = at(p.x + p.w, p.y + p.h); ctx.strokeStyle = '#e0402a'; ctx.lineWidth = 2 * d; ctx.setLineDash([6 * d, 4 * d]); ctx.strokeRect(Math.round(x0 * d), Math.round(y0 * d), Math.round((x1 - x0) * d), Math.round((y1 - y0) * d)); ctx.setLineDash([]) }
+      }
+      drawMini();
+    }
+    function drawMini() {
+      if (!v.mini) return;
+      const mw = minimap.width, mh = minimap.height;
+      mctx.imageSmoothingEnabled = false; mctx.drawImage(v.mini, 0, 0, mw, mh);
+      const k = mw / v.world.W, s = scale() / v.dpr, hw = v.w / s, hh = v.h / s;
+      mctx.strokeStyle = '#e0402a'; mctx.lineWidth = 2;
+      mctx.strokeRect(Math.round((v.cam.x - hw / 2) * k) + 1, Math.round((v.cam.y - hh / 2) * k) + 1, Math.round(hw * k), Math.round(hh * k));
+    }
+    function loop(now) {
+      step(now);
+      const bobbing = !v.reduce && v.map && [...v.map.books.values()].some(b => b.status === 'in-progress');
+      if (v.dirty || bobbing) { v.dirty = false; draw() }
+      requestAnimationFrame(loop);
+    }
+
+    // ---- input ----
+    function pos(e) { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top] }
+    canvas.addEventListener('wheel', e => {
+      e.preventDefault();
+      const [x, y] = pos(e), k = Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0018));
+      v.target = null; zoomAt(v.cam.z * k, x, y);
+    }, { passive: false });
+    canvas.addEventListener('pointerdown', e => {
+      canvas.setPointerCapture(e.pointerId); pointers.set(e.pointerId, pos(e)); v.target = null;
+      if (pointers.size === 1) drag = { start: pos(e), cam: { ...v.cam }, moved: false };
+      if (pointers.size === 2) { const [a, b] = [...pointers.values()]; pinch = { dist: Math.hypot(a[0] - b[0], a[1] - b[1]), z: v.cam.z }; drag = null }
+    });
+    canvas.addEventListener('pointermove', e => {
+      const p = pos(e);
+      if (pointers.has(e.pointerId)) pointers.set(e.pointerId, p);
+      if (pinch && pointers.size === 2) {
+        const [a, b] = [...pointers.values()], dist = Math.hypot(a[0] - b[0], a[1] - b[1]);
+        zoomAt(pinch.z * dist / pinch.dist, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); return;
+      }
+      if (drag) {
+        const dx = p[0] - drag.start[0], dy = p[1] - drag.start[1];
+        if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true;
+        if (drag.moved) { const s = scale() / v.dpr; v.cam.x = drag.cam.x - dx / s; v.cam.y = drag.cam.y - dy / s; clampCam(); v.dirty = true }
+        return;
+      }
+      if (e.pointerType === 'mouse') {
+        const [wx, wy] = toWorld(...p), hit = MA.world.hit(v.world, wx, wy);
+        const road = !hit.book && v.cam.z >= LOD.far ? MA.world.nearRoad(v.world, wx, wy, 6 / Math.max(1, v.cam.z) + 2) : null;
+        canvas.style.cursor = hit.book ? 'pointer' : 'grab';
+        hooks.onHover && hooks.onHover(hit, road, p);
+      }
+    });
+    const end = e => {
+      const p = pointers.get(e.pointerId); pointers.delete(e.pointerId);
+      if (pointers.size < 2) pinch = null;
+      if (drag && !drag.moved && p && pointers.size === 0) {
+        const [wx, wy] = toWorld(...p), hit = MA.world.hit(v.world, wx, wy);
+        const road = !hit.book ? MA.world.nearRoad(v.world, wx, wy, 6 / Math.max(1, v.cam.z) + 2) : null;
+        hooks.onTap && hooks.onTap(hit, road, p);
+      }
+      if (pointers.size === 0) { drag = null; scheduleSnap() }
+    };
+    canvas.addEventListener('pointerup', end);
+    canvas.addEventListener('pointercancel', end);
+    function key(e) {
+      if (e.target.closest && e.target.closest('input,textarea,select')) return false;
+      const step = 80 / v.cam.z;
+      if (e.key === '+' || e.key === '=') zoomBy(1.5);
+      else if (e.key === '-' || e.key === '_') zoomBy(1 / 1.5);
+      else if (e.key === '0') fit();
+      else if (e.key === 'ArrowLeft') panBy(-step, 0);
+      else if (e.key === 'ArrowRight') panBy(step, 0);
+      else if (e.key === 'ArrowUp') panBy(0, -step);
+      else if (e.key === 'ArrowDown') panBy(0, step);
+      else return false;
+      e.preventDefault(); return true;
+    }
+    function zoomBy(k) { const z = v.cam.z * k, d = z * v.dpr, snapped = d >= 1 ? Math.max(1, Math.round(d)) / v.dpr : z; animateTo({ z: clamp(snapped, minZoom(), maxZoom), ax: v.w / 2, ay: v.h / 2 }) }
+    function panBy(dx, dy) { animateTo({ x: v.cam.x + dx, y: v.cam.y + dy }) }
+    function fit() { animateTo({ z: fitZoom(), x: v.world.W / 2, y: v.world.H / 2 }) }
+    function flyTo(x, y, z) { animateTo({ x, y, z: z === undefined ? v.cam.z : clamp(z, minZoom(), maxZoom) }) }
+    function fitRect(x, y, w, h, pad = 40) { const z = Math.min((v.w - pad * 2) / w, (v.h - pad * 2) / h), d = z * v.dpr; flyTo(x + w / 2, y + h / 2, d >= 1 ? Math.floor(d) / v.dpr : z) }
+    minimap.addEventListener('pointerdown', e => {
+      const r = minimap.getBoundingClientRect(), k = v.world.W / r.width;
+      const go = ev => { v.cam.x = (ev.clientX - r.left) * k; v.cam.y = (ev.clientY - r.top) * (v.world.H / r.height); v.target = null; clampCam(); v.dirty = true };
+      go(e); minimap.setPointerCapture(e.pointerId);
+      const move = ev => go(ev), up = () => { minimap.removeEventListener('pointermove', move); minimap.removeEventListener('pointerup', up) };
+      minimap.addEventListener('pointermove', move); minimap.addEventListener('pointerup', up);
+    });
+
+    // ---- content ----
+    function setWorld(world) { v.world = world; resize() }
+    function setImage(img, miniImg) {
+      v.image = img; v.mini = miniImg;
+      const k = Math.min(minimap.clientWidth / v.world.W, 1);
+      minimap.width = Math.round(v.world.W * k); minimap.height = Math.round(v.world.H * k);
+      v.dirty = true;
+    }
+    window.addEventListener('resize', resize);
+    requestAnimationFrame(loop);
+    return { v, resize, setWorld, setImage, zoomAt, zoomBy, panBy, fit, flyTo, fitRect, key, toWorld, toScreen, scale, LOD, redraw: () => { v.dirty = true } };
+  }
+  return { create, LOD };
+})();

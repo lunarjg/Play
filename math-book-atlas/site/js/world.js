@@ -3,7 +3,7 @@
 // forests). Roads are routed over the terrain. Everything is in art pixels; the view scales it.
 'use strict';
 MA.world = (() => {
-  const { hash, unit, fbm, noise, rng, cmp, Heap } = MA.util;
+  const { hash, unit, field, noise, rng, cmp, Heap } = MA.util;
 
   // Continents (areas) and where they sit on the map: column and row of a loose 3×3 grid.
   const AREAS = [
@@ -91,10 +91,21 @@ MA.world = (() => {
   }
 
   function generate(cat) {
-    const t0 = performance.now();
+    const t0 = performance.now(), times = {};
+    let tick = t0;
+    const mark = k => { const now = performance.now(); times[k] = Math.round(now - tick); tick = now };
     const { W, H, provinces, conts, books } = layoutProvinces(cat);
     const N = W * H, cls = new Uint8Array(N), prov = new Uint8Array(N), protect = new Uint8Array(N);
     const seed = 1337;
+    const nf0 = field(W, H, 7, seed + 77, 1);
+    const nf1 = field(W, H, 110, seed + 11, 4);
+    const nf2 = field(W, H, 23, seed + 5, 1);
+    const nf3 = field(W, H, 38, seed + 31, 3);
+    const nf4 = field(W, H, 44, seed + 21, 3);
+    const nf5 = field(W, H, 5, seed + 9, 1);
+    const nf6 = field(W, H, 60, seed + 41, 2);
+    const nf7 = field(W, H, 70, seed, 3);
+    const nf8 = field(W, H, 9, seed + 2, 1);
     // Settlements and their surroundings stay clear of mountains, lakes and forests.
     for (const s of books.values()) {
       for (let y = s.y - 26; y <= s.y + 14; y++) for (let x = s.x - 22; x <= s.x + 22; x++) if (x >= 0 && y >= 0 && x < W && y < H) protect[y * W + x] = 1;
@@ -108,22 +119,27 @@ MA.world = (() => {
         cls[i] = T.DEEP;
         for (const b of boxes) {
           if (x < b.x0 || x > b.x1 || y < b.y0 || y > b.y1) continue;
-          let best = 1e9, bestP = -1, nearest = 1e9;
-          const wob = (noise(x, y, 23, seed + 5) - 0.5) * 22;
+          let nearest = 1e9;
           for (const pi of b.ps) {
-            const p = provinces[pi];
-            const dx = Math.max(p.x - x, 0, x - (p.x + p.w)), dy = Math.max(p.y - y, 0, y - (p.y + p.h)), d = Math.sqrt(dx * dx + dy * dy);
-            nearest = Math.min(nearest, d);
-            // Inside distance: how deep the point is in the rectangle (negative when inside).
+            const p = provinces[pi], dx = Math.max(p.x - x, 0, x - (p.x + p.w)), dy = Math.max(p.y - y, 0, y - (p.y + p.h));
+            nearest = Math.min(nearest, dx * dx + dy * dy);
+          }
+          nearest = Math.sqrt(nearest);
+          if (nearest >= 52 || nearest >= 12 + 40 * nf7(x, y)) continue;
+          // Provinces claim land by a noisy nearest-rectangle rule, which gives organic borders.
+          let best = 1e9, bestP = -1;
+          const wob = (nf2(x, y) - 0.5) * 22;
+          for (const pi of b.ps) {
+            const p = provinces[pi], dx = Math.max(p.x - x, 0, x - (p.x + p.w)), dy = Math.max(p.y - y, 0, y - (p.y + p.h)), d = Math.sqrt(dx * dx + dy * dy);
             const inside = d > 0 ? d : -Math.min(x - p.x, p.x + p.w - x, y - p.y, p.y + p.h - y);
             const score = inside + wob * (pi % 2 ? 1 : -1);
             if (score < best) { best = score; bestP = pi }
           }
-          const reach = 12 + 40 * fbm(x, y, 70, seed, 3);
-          if (nearest < reach) { cls[i] = T.GRASS; prov[i] = bestP + 1 }
+          cls[i] = T.GRASS; prov[i] = bestP + 1;
         }
       }
     }
+    mark('land');
     // Small islands in the open sea.
     const r = rng(seed);
     for (let k = 0; k < 40; k++) {
@@ -137,36 +153,28 @@ MA.world = (() => {
         if (d < 0.7 + 0.7 * noise(x, y, 6, seed + k)) cls[y * W + x] = T.GRASS;
       }
     }
-    // Distance from the coast on land and from land at sea (4-neighbour BFS, capped).
-    const coast = new Int16Array(N).fill(-1), queue = new Int32Array(N);
-    function bfs(fromLand) {
-      const dist = new Int16Array(N).fill(-1);
-      let head = 0, tail = 0;
-      for (let i = 0; i < N; i++) { const land = cls[i] !== T.DEEP; if (land === fromLand) { dist[i] = 0; queue[tail++] = i } }
-      while (head < tail) {
-        const i = queue[head++], d = dist[i]; if (d >= 60) continue;
-        const x = i % W;
-        for (const j of [x + 1 < W ? i + 1 : -1, x > 0 ? i - 1 : -1, i + W < N ? i + W : -1, i - W]) if (j >= 0 && dist[j] < 0) { dist[j] = d + 1; queue[tail++] = j }
-      }
-      return dist;
-    }
-    const toLand = bfs(true), toSea = bfs(false);
+    // Distance from the coast on land (positive) and from land at sea (negative), by a two-pass
+    // chamfer transform so coasts curve instead of forming diamonds.
+    const toSea = chamfer(W, H, i => cls[i] === T.DEEP), toLand = chamfer(W, H, i => cls[i] !== T.DEEP);
+    const coast = new Float32Array(N);
     for (let i = 0; i < N; i++) coast[i] = cls[i] === T.DEEP ? -toLand[i] : toSea[i];
+    mark('coast');
     // Land cover.
     const elev = new Float32Array(N);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const i = y * W + x, c = coast[i];
       if (c < 0) { const d = -c; cls[i] = d <= 2 && hash(x, y, 3) % 3 === 0 ? T.FOAM : d <= 7 ? T.SHALLOW : d <= 26 ? T.SEA : T.DEEP; continue }
-      const e = fbm(x, y, 110, seed + 11, 4) * 0.75 + Math.min(c, 50) / 50 * 0.35;
+      const e = nf1(x, y) * 0.75 + Math.min(c, 50) / 50 * 0.35;
       elev[i] = e;
-      if (c <= 2 + (noise(x, y, 9, seed + 2) > 0.55 ? 2 : 0)) { cls[i] = T.SAND; continue }
-      if (!protect[i] && c > 12 && fbm(x, y, 44, seed + 21, 3) > 0.70) { cls[i] = T.LAKE; continue }
+      if (c <= 2 + (nf8(x, y) > 0.55 ? 2 : 0)) { cls[i] = T.SAND; continue }
+      if (!protect[i] && c > 12 && nf4(x, y) > 0.70) { cls[i] = T.LAKE; continue }
       if (!protect[i] && e > 0.66) cls[i] = T.ROCK;
       else if (!protect[i] && e > 0.58) cls[i] = T.HILL_FLOOR;
-      else if (fbm(x, y, 38, seed + 31, 3) > 0.6 && !protect[i]) cls[i] = T.FOREST_FLOOR;
-      else if (fbm(x, y, 60, seed + 41, 2) < 0.3 && c < 14 && !protect[i]) cls[i] = T.MARSH;
-      else cls[i] = noise(x, y, 5, seed + 9) > 0.5 ? T.GRASS2 : T.GRASS;
+      else if (nf3(x, y) > 0.6 && !protect[i]) cls[i] = T.FOREST_FLOOR;
+      else if (nf6(x, y) < 0.3 && c < 14 && !protect[i]) cls[i] = T.MARSH;
+      else cls[i] = nf5(x, y) > 0.5 ? T.GRASS2 : T.GRASS;
     }
+    mark('cover');
     // Rivers: from high ground down the coast-distance slope to the sea.
     const rivers = [];
     for (const c of conts) {
@@ -176,21 +184,21 @@ MA.world = (() => {
       const sources = [];
       for (const [, i] of cand) { if (sources.every(j => Math.hypot(j % W - i % W, Math.floor(j / W) - Math.floor(i / W)) > 90)) sources.push(i); if (sources.length >= 2) break }
       for (const s of sources) {
-        const path = [];
+        const path = [], onPath = new Set();
         let i = s, guard = 0;
         while (coast[i] > 0 && guard++ < 2000) {
-          path.push(i);
+          path.push(i); onPath.add(i);
           const x = i % W, y = Math.floor(i / W);
           let best = -1, bestScore = 1e9;
           for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
             const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
-            const j = ny * W + nx, score = coast[j] + noise(nx, ny, 7, seed + 77) * 1.6;
-            if (score < bestScore && !path.includes(j)) { bestScore = score; best = j }
+            const j = ny * W + nx, score = coast[j] + nf0(nx, ny) * 1.6;
+            if (score < bestScore && !onPath.has(j)) { bestScore = score; best = j }
           }
           if (best < 0) break;
           i = best;
         }
-        if (path.length > 30) { rivers.push(path); for (const j of path) if (!protect[j] || true) cls[j] = T.RIVER }
+        if (path.length > 30) { rivers.push(path); for (const j of path) cls[j] = T.RIVER }
       }
     }
     // Province borders where two provinces meet on land.
@@ -222,10 +230,13 @@ MA.world = (() => {
       decor.ships.push({ x: pick(1)[0], y: pick(1)[1] }, { x: pick(5)[0], y: pick(5)[1] });
       decor.monsters.push({ x: pick(2)[0], y: pick(2)[1] });
     }
+    mark('decor');
     // Roads routed over the land on a coarse grid; parallel roads share cells.
     const roads = routeRoads(cat, W, H, cls, books, decor);
+    mark('roads');
     const world = { W, H, cls, prov, coast, provinces, conts, books, roads, rivers, decor, T, isWater, layout: L, ms: 0 };
     world.ms = Math.round(performance.now() - t0);
+    world.times = times;
     return world;
   }
 
@@ -256,10 +267,11 @@ MA.world = (() => {
     return out;
   }
 
+  // Weighted A* (3× heuristic): not always the cheapest path but fast, and deterministic.
   function search(start, goal, cost, cw, ch) {
     const n = cw * ch, g = new Float64Array(n).fill(Infinity), parent = new Int32Array(n).fill(-1), heap = new Heap();
     const gx = goal % cw, gy = Math.floor(goal / cw);
-    const h = i => { const dx = Math.abs(i % cw - gx), dy = Math.abs(Math.floor(i / cw) - gy); return 10 * (dx + dy) - 6 * Math.min(dx, dy) };
+    const h = i => { const dx = Math.abs(i % cw - gx), dy = Math.abs(Math.floor(i / cw) - gy); return 3 * (10 * (dx + dy) - 6 * Math.min(dx, dy)) };
     g[start] = 0; heap.push([h(start), start]);
     while (heap.size) {
       const [f, i] = heap.pop(); if (i === goal) break; if (f > g[i] + h(i)) continue;
@@ -276,6 +288,23 @@ MA.world = (() => {
     return path.reverse();
   }
 
+  function chamfer(W, H, source) {
+    const N = W * H, d = new Float32Array(N), INF = 1e6, D = Math.SQRT2;
+    for (let i = 0; i < N; i++) d[i] = source(i) ? 0 : INF;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = y * W + x; let v = d[i]; if (v === 0) continue;
+      if (x > 0) v = Math.min(v, d[i - 1] + 1);
+      if (y > 0) { v = Math.min(v, d[i - W] + 1); if (x > 0) v = Math.min(v, d[i - W - 1] + D); if (x < W - 1) v = Math.min(v, d[i - W + 1] + D) }
+      d[i] = v;
+    }
+    for (let y = H - 1; y >= 0; y--) for (let x = W - 1; x >= 0; x--) {
+      const i = y * W + x; let v = d[i]; if (v === 0) continue;
+      if (x < W - 1) v = Math.min(v, d[i + 1] + 1);
+      if (y < H - 1) { v = Math.min(v, d[i + W] + 1); if (x < W - 1) v = Math.min(v, d[i + W + 1] + D); if (x > 0) v = Math.min(v, d[i + W - 1] + D) }
+      d[i] = v;
+    }
+    return d;
+  }
   // Settlement, region and road under a map point (art pixels).
   function hit(world, x, y) {
     let book = null, best = 1e9;
