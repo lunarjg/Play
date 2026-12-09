@@ -87,6 +87,13 @@ struct Archive: Codable, Equatable {
   var goals: [Goal]? = []
   var version = 3, entries: [Entry] = [], projects: [Project] = [], logs: [WorkLog] = []
   var clock: ClockState?, winterLoaded = false, palette: [String: String]? = [:]
+  // Atlas game state: unlocks and quests already announced, and the title shown by the level.
+  // Older archives have none; the first look then marks everything current as seen.
+  var atlas: AtlasMemory?
+}
+struct AtlasMemory: Codable, Equatable {
+  var announced: [String] = []
+  var title: String?
 }
 struct PlannerError: LocalizedError {
   let message: String

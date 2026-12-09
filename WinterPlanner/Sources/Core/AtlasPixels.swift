@@ -128,7 +128,7 @@ struct AtlasPixels: Equatable {
     for (j, row) in rows.enumerated() {
       for (i, ch) in row.enumerated() {
         guard var c = colors[ch] else { continue }
-        if let fog { c = Self.mix(c, fog) }
+        if let fog, ch != "k" { c = Self.mix(c, fog) }
         rect(x + i * scale, y + j * scale, scale, scale, c)
       }
     }
@@ -136,7 +136,11 @@ struct AtlasPixels: Equatable {
 
   // MARK: map
   static let signpost = ["kkkkk", "kaaak", "kkkkk", "..k..", "..k..", "..k.."]
-  static func render(_ map: AtlasSummary, night: Bool, routes: AtlasRoutes? = nil) -> AtlasPixels {
+  static let padlock = ["..kkk..", ".k...k.", ".k...k.", "kkkkkkk", "kaaaaak", "kaakaak", "kaakaak", "kkkkkkk"]
+  // `locked` fields (see AtlasProgress) lie under fog with a padlock tile in the middle.
+  static func render(
+    _ map: AtlasSummary, night: Bool, routes: AtlasRoutes? = nil, locked: Set<String> = []
+  ) -> AtlasPixels {
     let routes = routes ?? AtlasRoutes(map)
     let f = night ? Self.night : Self.day
     let W = d(map.width), H = d(map.height)
@@ -221,6 +225,21 @@ struct AtlasPixels: Equatable {
       p.outline(bx, y0 + 5, 14, 4, f.ink)
       p.rect(bx + 1, y0 + 6, Int((12 * r.progress).rounded(.down)), 2, pal[4])
     }
+    // Roads keep clear of settlements and of the name plaque under each one.
+    var clear = [Bool](repeating: false, count: W * H)
+    for r in map.regions {
+      for id in r.settled {
+        let b = map.books[id]!
+        let x = d(b.x), base = d(b.y) + 3
+        let hw = max([5, 4, 10, 14, 13][min(4, b.tier)], b.status == .cleared ? 13 : 0) + 2
+        let top = base - [6, 6, 10, 10, 12][min(4, b.tier)] - 5
+        for yy in max(0, top)..<min(H, base + 10) {
+          let half = yy > base + 1 ? 19 : hw
+          for xx in max(0, x - half)..<min(W, x + half + 1) { clear[yy * W + xx] = true }
+        }
+      }
+    }
+    func open(_ x: Int, _ y: Int) -> Bool { x < 0 || y < 0 || x >= W || y >= H || !clear[y * W + x] }
     // Roads inside a region: dotted tile paths (across, down, across).
     for road in map.drawnRoads where routes.region[road.from] == routes.region[road.to] {
       let a = map.books[road.from]!, b = map.books[road.to]!
@@ -236,7 +255,7 @@ struct AtlasPixels: Equatable {
       run(mx, y1, mx, y2)
       run(mx, y2, x2, y2)
       let step = road.ahead ? 3 : road.kind == "prereq" ? 3 : 4
-      for (i, pt) in pts.enumerated() where i % step == 0 {
+      for (i, pt) in pts.enumerated() where i % step == 0 && open(pt.0, pt.1) {
         if road.ahead {
           p.rect(pt.0 - 1, pt.1 - 1, 3, 3, f.ahead)
           p.set(pt.0, pt.1, f.aheadCore)
@@ -260,9 +279,14 @@ struct AtlasPixels: Equatable {
       }
     }
     for s in routes.stubs {
-      for i in 0..<3 {
-        let x = s.x + s.dx * (3 + i * 3), y = s.y + s.dy * (3 + i * 3)
-        p.rect(x, y, 2, 2, s.ahead ? f.ahead : trunkColor)
+      var drawn = 0, i = 1
+      while drawn < 3 && i <= 12 {
+        let x = s.x + s.dx * i * 3, y = s.y + s.dy * i * 3
+        if open(x, y) {
+          p.rect(x, y, 2, 2, s.ahead ? f.ahead : trunkColor)
+          drawn += 1
+        }
+        i += 1
       }
     }
     for g in routes.gates {
@@ -278,27 +302,23 @@ struct AtlasPixels: Equatable {
         let x = d(b.x), base = d(b.y) + 3
         let fogged = b.status == .unexplored ? f.fog : nil
         let building = buildings[key] ?? buildings[""]!
-        var left = x, top = base
+        var top = base
         switch b.tier {
         case 0:
           p.sprite(ruin, x - 5, base - 6, colors, fog: f.fog)
-          left = x - 5
           top = base - 6
         case 1:
           p.sprite(hut, x - 3, base - 6, colors, fog: fogged)
-          left = x - 3
           top = base - 6
         case 2:
           p.sprite(building, x - 10, base - 10, colors, fog: fogged)
           p.sprite(hut, x + 3, base - 6, colors, fog: fogged)
-          left = x - 10
           top = base - 10
         case 3:
           p.sprite(hut, x - 14, base - 6, colors, fog: fogged)
           p.sprite(building, x - 6, base - 10, colors, fog: fogged)
           p.sprite(hut, x + 7, base - 6, colors, fog: fogged)
           p.rect(x - 14, base, 28, 1, fogged.map { mix(pal[3], $0) } ?? pal[3])
-          left = x - 14
           top = base - 10
         default:
           p.sprite(tower, x - 11, base - 12, colors, fog: fogged)
@@ -310,19 +330,22 @@ struct AtlasPixels: Equatable {
             p.set(cx, base - 4, fogged.map { mix(pal[3], $0) } ?? pal[3])
             cx += 3
           }
-          left = x - 11
           top = base - 12
-        }
-        if b.status == .unexplored {
-          // Fog of war around the settlement.
-          for yy in (top - 2)..<(base + 2) {
-            for xx in (left - 3)..<(2 * x - left + 3) where (xx + yy) % 2 == 0 && hash(xx, yy) % 4 == 0 {
-              p.set(xx, yy, f.fog)
-            }
-          }
         }
         if b.status == .cleared { p.sprite(flag, x + 7, top - 3, colors) }
       }
+    }
+    for r in map.regions where locked.contains(r.key) {
+      let x0 = d(r.frame.x), y0 = d(r.frame.y), rw = d(r.frame.w), rh = d(r.frame.h)
+      for yy in (y0 + 13)..<(y0 + rh - 1) {
+        for xx in (x0 + 1)..<(x0 + rw - 1) where (xx + yy) % 3 == 0 {
+          p.set(xx, yy, f.fog)
+        }
+      }
+      let cx = x0 + rw / 2, cy = y0 + 12 + (rh - 12) / 2
+      p.rect(cx - 9, cy - 10, 18, 20, f.paper)
+      p.outline(cx - 9, cy - 10, 18, 20, f.ink)
+      p.sprite(padlock, cx - 7, cy - 8, ["k": f.ink, "a": f.aheadCore], scale: 2)
     }
     return p
   }

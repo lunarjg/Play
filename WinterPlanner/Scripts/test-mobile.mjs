@@ -63,7 +63,14 @@ if(process.env.PLANNER_ATLAS_FIXTURE){
     assert(j,id);if(j.x!==undefined||b[0]!==0)assert(close(j.x??0,b[0])&&close(j.y??0,b[1]),id+' position');
     assert.deepEqual(plain([j.status,j.tier,j.done,j.next?.name??'',j.next?.xp??-1]),b.slice(2),id+' status')}
   console.log('PASS  Phone atlas matches Swift: '+sw.regions.length+' regions, '+Object.keys(sw.books).length+' books, layout and suggestions');
-  ev("var day=atlasPixels(js,false),night=atlasPixels(js,true)");
+  ev("var game=atlasProgress(js,catalog())");
+  const game=sw.game;
+  assert.deepEqual(plain(ev("js.regions.map(r=>{const f=game.fields.get(r.key);return [r.key,f.state,Math.round(f.requirement.remaining*10000)/10000,f.requirement.text]})")),game.fields);
+  assert.deepEqual(plain(ev("game.quests.map(q=>[q.id,q.done,q.requirement.text])")),game.quests);
+  assert.deepEqual(plain(ev("game.challenges.map(x=>[x.field,x.reason,x.starter||''])")),game.challenges);
+  assert.deepEqual(plain(ev("game.achieved.map(x=>[x.id,x.text])")),game.achieved);
+  console.log('PASS  Phone unlocks, quests and next challenges match Swift ('+game.fields.filter(f=>f[1]==='locked').length+' locked fields, '+game.quests.filter(q=>q[1]).length+' quests done)');
+  ev("var locked=new Set(js.regions.filter(r=>game.state(r.key)==='locked').map(r=>r.key)),day=atlasPixels(js,false,atlasRoutes(js),locked),night=atlasPixels(js,true,atlasRoutes(js),locked)");
   assert(ev('day.w')===sw.pixels.width&&ev('day.h')===sw.pixels.height,'pixel map size');
   assert.equal(ev('pxChecksum(day.px)'),sw.pixels.day,'day pixel map');
   assert.equal(ev('pxChecksum(night.px)'),sw.pixels.night,'night pixel map');
@@ -84,6 +91,11 @@ check(ev("usableRoads(toy).length===1 && toyEmpty.regions.find(r=>r.key==='elem-
 check(ev("toyMap.regions.find(r=>r.key==='elem-nt').xp===50+400 && toyMap.regions.find(r=>r.key==='alg-nt').xp===0 && toyMap.regions.find(r=>r.key==='alg-nt').inProgress===1 && toyMap.books.get('e1').status==='cleared' && toyMap.books.get('e2').next.name==='2. Class groups'"),'Phone atlas: primary-field XP, counts in every field, next stage');
 check(ev("toyEmpty.regions.find(r=>r.key==='elem-nt').era.en==='Ancient Greece' && toyEmpty.regions.find(r=>r.key==='alg-nt').era===null && toyEmpty.regions.find(r=>r.key==='odd').era===null && catalog().categories.every(k=>!k.era||eraOf(catalog(),k.key))"),'Every field era resolves or falls back to the default style');
 check(ev("var toyAhead=atlasSummary({projects:[toySnap.projects[0]]},toy);toyAhead.roads.find(r=>r.ahead).to==='e2' && toyAhead.regions.find(r=>r.key==='elem-nt').suggestedByRoad && toyAhead.regions.find(r=>r.key==='elem-nt').suggestions.join()==='e2'"),'Road ahead from a cleared book becomes the suggestion');
+ev(`var toyGame={...toy,unlocks:[{field:'elem-nt',requires:[]},{field:'elem-nt',requires:[[{regions:9}]]},{field:'alg-nt',requires:[[{field:'elem-nt',xp:500},{book:'e1'}],[{regions:1}]]},{field:'odd',requires:'bad'},{field:'ghost',requires:[]}],
+ quests:[{id:'q1',name:'하나',requires:[[{any:400}]],title:'장인'},{id:'q2',name:'둘',requires:[[{wizard:1}]]},{id:'q3',name:'셋',requires:[[{xp:1000}]]},{id:'q1',name:'중복',requires:[]}]};
+var gEmpty=atlasProgress(toyEmpty,toyGame),gPlay=atlasProgress(toyMap,toyGame);`);
+check(ev("gEmpty.state('elem-nt')==='open' && gEmpty.state('alg-nt')==='locked' && gEmpty.fields.get('alg-nt').requirement.remaining===1 && gEmpty.quests.length===3 && gEmpty.quests.every(q=>!q.done)"),'Phone unlocks: open fields, locked fields, repeated rules and quests ignored');
+check(ev("gPlay.state('alg-nt')==='unlocked' && gPlay.state('odd')==='locked' && gPlay.fields.get('odd').requirement.text==='알 수 없는 조건 (0/1)' && gPlay.quests.map(q=>q.done).join()==='true,false,false' && gPlay.quests[2].requirement.text==='총 1000 XP (450/1000)' && gPlay.titles.join()==='장인' && gPlay.challenges.map(x=>x.field+':'+x.reason).join()==='odd:closest' && gPlay.achieved.map(x=>x.id).join()==='field:alg-nt,quest:q1'"),'Phone unlocks: AND of OR groups, books, visited fields, unknown atoms unmet; quest progress and titles');
 const setup=JSON.parse(fs.readFileSync(new URL('Mobile/appsscript.json',root),'utf8'));
 check(setup.webapp.access==='MYSELF'&&setup.oauthScopes.length===1&&setup.oauthScopes[0].endsWith('/drive.file'),'Deployment defaults to owner-only per-file Drive access');
 if(process.argv[3]){

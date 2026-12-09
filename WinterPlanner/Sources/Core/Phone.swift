@@ -199,9 +199,10 @@ enum PhoneLink {
       return ["title": goal.title, "current": n, "target": target, "metric": goal.metric.rawValue]
     }
     let xp = Achievement(a)
-    let json: [String: Any] = ["kind": "mobile-snapshot", "format": 1, "pair": history.pair.uuidString, "receipts": history.receipts,
+    var json: [String: Any] = ["kind": "mobile-snapshot", "format": 1, "pair": history.pair.uuidString, "receipts": history.receipts,
       "revision": history.revision ?? 0, "from": civil(lo, c), "until": civil(Dates.add(-1, to: hi), c), "zone": c.timeZone.identifier,
       "items": items, "agenda": agenda, "projects": projects, "goals": goals, "xp": xp.total, "level": xp.level]
+    if let title = a.atlas?.title { json["title"] = title }
     let bytes = try JSONSerialization.data(withJSONObject: json, options: [.sortedKeys])
     guard bytes.count <= Files.limit else { throw PlannerError("Mobile snapshot exceeds 12 MB.") }
     return bytes

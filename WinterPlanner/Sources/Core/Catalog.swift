@@ -33,6 +33,100 @@ struct CatalogRoad: Codable, Equatable {
   let from: String, to: String, kind: String
   var why: String?
 }
+// One condition of an unlock or quest. Unknown shapes or keys never match, so future catalog
+// data cannot crash or unlock anything by accident.
+struct UnlockAtom: Codable, Equatable {
+  enum Kind: Equatable {
+    case field(String, Int)  // XP from books whose primary field is this one
+    case book(String)  // every stage of the book cleared
+    case regions(Int)  // fields with any earned XP
+    case any(Int)  // some single field has this much XP
+    case total(Int)  // XP earned across catalog fields
+    case unknown
+  }
+  let kind: Kind
+  init(_ kind: Kind) { self.kind = kind }
+  private struct Key: CodingKey {
+    var stringValue: String
+    var intValue: Int? { nil }
+    init(stringValue: String) { self.stringValue = stringValue }
+    init?(intValue: Int) { nil }
+  }
+  init(from decoder: Decoder) throws {
+    guard let c = try? decoder.container(keyedBy: Key.self) else {
+      kind = .unknown
+      return
+    }
+    let keys = Set(c.allKeys.map(\.stringValue))
+    func int(_ k: String) -> Int? { (try? c.decode(Int.self, forKey: Key(stringValue: k))).flatMap { $0 >= 0 ? $0 : nil } }
+    func text(_ k: String) -> String? { try? c.decode(String.self, forKey: Key(stringValue: k)) }
+    switch keys {
+    case ["field", "xp"]: kind = text("field").flatMap { f in int("xp").map { .field(f, $0) } } ?? .unknown
+    case ["book"]: kind = text("book").map { .book($0) } ?? .unknown
+    case ["regions"]: kind = int("regions").map { .regions($0) } ?? .unknown
+    case ["any"]: kind = int("any").map { .any($0) } ?? .unknown
+    case ["xp"]: kind = int("xp").map { .total($0) } ?? .unknown
+    default: kind = .unknown
+    }
+  }
+  func encode(to encoder: Encoder) throws {
+    var c = encoder.container(keyedBy: Key.self)
+    switch kind {
+    case .field(let f, let xp):
+      try c.encode(f, forKey: Key(stringValue: "field"))
+      try c.encode(xp, forKey: Key(stringValue: "xp"))
+    case .book(let id): try c.encode(id, forKey: Key(stringValue: "book"))
+    case .regions(let n): try c.encode(n, forKey: Key(stringValue: "regions"))
+    case .any(let n): try c.encode(n, forKey: Key(stringValue: "any"))
+    case .total(let n): try c.encode(n, forKey: Key(stringValue: "xp"))
+    case .unknown: break
+    }
+  }
+}
+// Requirements are AND-groups of OR-alternatives. An empty list is open from the start; a missing
+// list is open too, and a malformed one can never be met.
+struct UnlockRequirement: Codable, Equatable {
+  var groups: [[UnlockAtom]]
+  init(_ groups: [[UnlockAtom]]) { self.groups = groups }
+  init(from decoder: Decoder) throws {
+    groups = (try? decoder.singleValueContainer().decode([[UnlockAtom]].self)) ?? [[UnlockAtom(.unknown)]]
+  }
+  func encode(to encoder: Encoder) throws {
+    var c = encoder.singleValueContainer()
+    try c.encode(groups)
+  }
+}
+struct CatalogUnlock: Codable, Equatable {
+  let field: String
+  var requires: UnlockRequirement
+  var why: String?
+  init(field: String, requires: UnlockRequirement = UnlockRequirement([]), why: String? = nil) {
+    self.field = field
+    self.requires = requires
+    self.why = why
+  }
+  private enum CodingKeys: String, CodingKey { case field, requires, why }
+  init(from decoder: Decoder) throws {
+    let c = try decoder.container(keyedBy: CodingKeys.self)
+    field = (try? c.decode(String.self, forKey: .field)) ?? ""
+    requires = c.contains(.requires) ? try c.decode(UnlockRequirement.self, forKey: .requires) : UnlockRequirement([])
+    why = try? c.decode(String.self, forKey: .why)
+  }
+}
+struct CatalogQuest: Codable, Equatable, Identifiable {
+  let id: String, name: String
+  var requires: UnlockRequirement
+  var title: String?, why: String?
+  private enum CodingKeys: String, CodingKey { case id, name, requires, title, why }
+  init(from decoder: Decoder) throws {
+    let c = try decoder.container(keyedBy: CodingKeys.self)
+    id = (try? c.decode(String.self, forKey: .id)) ?? ""
+    name = (try? c.decode(String.self, forKey: .name)) ?? id
+    requires = c.contains(.requires) ? try c.decode(UnlockRequirement.self, forKey: .requires) : UnlockRequirement([])
+    title = try? c.decode(String.self, forKey: .title)
+    why = try? c.decode(String.self, forKey: .why)
+  }
+}
 struct Catalog: Codable, Equatable {
   var version: Int
   var xpRule: String?
@@ -40,6 +134,8 @@ struct Catalog: Codable, Equatable {
   var books: [CatalogBook]
   var roads: [CatalogRoad]?
   var eras: [CatalogEra]?
+  var unlocks: [CatalogUnlock]?
+  var quests: [CatalogQuest]?
 
   // The era of a field, or nil when the field has none or names an unknown era (default style).
   func era(of field: String) -> CatalogEra? {

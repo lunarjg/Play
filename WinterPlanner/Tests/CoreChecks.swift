@@ -568,6 +568,86 @@ import Foundation
           $0.era == bundled.era(of: $0.key)
         },
       "Every field's era resolves; missing or unknown eras fall back to the default style")
+    // Unlocks and quests: AND-groups of OR-alternatives over every atom kind; unknown atoms never match.
+    var gameJSON = try JSONSerialization.jsonObject(with: Data(atlasJSON.utf8)) as! [String: Any]
+    gameJSON["unlocks"] = [
+      ["field": "linear-algebra", "requires": [] as [Any]],
+      ["field": "linear-algebra", "requires": [[["regions": 99]]]],
+      ["field": "basic-analysis", "requires": [] as [Any]],
+      ["field": "group-theory", "requires": [[["field": "linear-algebra", "xp": 40]]], "why": "선형대수 다음"],
+      ["field": "alg-top", "requires": [[["field": "basic-analysis", "xp": 100], ["book": "la"]], [["regions": 2]]]],
+      ["field": "diff-geom", "requires": [[["field": "basic-analysis", "xp": 50]]]],
+      ["field": "set-theory", "requires": [[["field": "nowhere", "xp": 1]]]],
+      ["field": "tropical", "requires": "bad"],
+      ["field": "ghost-field", "requires": [] as [Any]],
+      ["field": "basic-analysis"],
+      ["requires": [[["xp": 1]]]],
+    ]
+    gameJSON["quests"] = [
+      ["id": "q-total", "name": "첫걸음", "requires": [[["xp": 50]]], "title": "견습 탐험가"],
+      ["id": "q-book", "name": "첫 정복", "requires": [[["book": "a1"]]], "title": "정착민"],
+      ["id": "q-regions", "name": "두 갈래", "requires": [[["regions": 2]]]],
+      ["id": "q-odd", "name": "수수께끼", "requires": [[["wizard": 3]], [["xp": 0]]], "title": "마법사"],
+      ["id": "q-any", "name": "한 우물", "requires": [[["any": 20]]], "title": "장인"],
+    ]
+    let game = try Catalog.decode(try JSONSerialization.data(withJSONObject: gameJSON))
+    let fresh = AtlasProgress(AtlasSummary(Archive(), catalog: game), catalog: game)
+    try check(
+      fresh.state("linear-algebra") == .open && fresh.state("basic-analysis") == .open
+        && ["group-theory", "alg-top", "diff-geom", "set-theory", "tropical"].allSatisfy { fresh.state($0) == .locked }
+        && fresh.quests.allSatisfy { !$0.done } && fresh.titles.isEmpty
+        && fresh.challenges.map { "\($0.field):\($0.reason.rawValue):\($0.starter ?? "")" }
+          == ["alg-top:closest:top", "linear-algebra:open:la", "basic-analysis:open:a3"],
+      "New planner: open fields only, every locked field equally far, starters are the lightest open books")
+    var gamePlan = Archive()
+    var clearedA1 = Project()
+    try clearedA1.link(game.book("a1")!, catalogVersion: 2)
+    clearedA1.done = [1, 2]
+    var halfLA = Project()
+    try halfLA.link(game.book("la")!, catalogVersion: 2)
+    halfLA.done = [1]
+    gamePlan.projects = [clearedA1, halfLA]
+    let played = AtlasProgress(AtlasSummary(gamePlan, catalog: game), catalog: game)
+    let algTop = played.fields["alg-top"]!
+    try check(
+      played.state("group-theory") == .unlocked && played.state("diff-geom") == .unlocked
+        && played.state("alg-top") == .locked && abs(algTop.requirement.remaining - 0.25) < 1e-9
+        && algTop.requirement.text == "기초 해석학 100 XP (50/100) 또는 『선형대수와 군』 완주 (1/2)"
+        && played.state("set-theory") == .locked && played.state("tropical") == .locked
+        && played.fields["tropical"]!.requirement.text == "알 수 없는 조건 (0/1)"
+        && played.fields["group-theory"]!.why == "선형대수 다음",
+      "Field unlocks: AND of OR groups, field XP, books and visited fields; unknown fields and shapes stay locked")
+    try check(
+      played.quests.map(\.done) == [true, true, true, false, true] && played.titles == ["견습 탐험가", "정착민", "장인"]
+        && played.quests[3].requirement.text == "알 수 없는 조건 (0/1)",
+      "Quests count total XP, cleared books, visited fields and the best field; unknown atoms are unmet")
+    try check(
+      played.challenges.map { "\($0.field):\($0.reason.rawValue):\($0.starter ?? "")" }
+        == ["alg-top:closest:top", "diff-geom:unlocked:top"],
+      "Next challenge: the locked field closest to opening, then unlocked fields not yet visited")
+    var announced = gamePlan
+    let firstLook = AtlasProgress.announce(&announced, catalog: game)
+    let secondLook = AtlasProgress.announce(&announced, catalog: game)
+    let laIndex = announced.projects.firstIndex { $0.id == halfLA.id }!
+    announced.projects[laIndex].done = [1, 2]
+    let unlockedNow = AtlasProgress.announce(&announced, catalog: game)
+    let reloaded = try Files.decode(try JSONEncoder().encode(announced))
+    try check(
+      firstLook == [] && secondLook == nil
+        && announced.atlas!.announced.prefix(2) == ["field:group-theory", "field:diff-geom"]
+        && unlockedNow?.map(\.text) == ["새 지역 개방: 대수적 위상수학!"]
+        && AtlasProgress.announce(&announced, catalog: game) == nil && reloaded.atlas == announced.atlas,
+      "Older data announces nothing retroactively; a new unlock is announced once and saved")
+    let lockedMap = AtlasSummary(gamePlan, catalog: game)
+    let lockedPixels = AtlasPixels.render(lockedMap, night: false, locked: ["alg-top"])
+    let lockFrame = lockedMap.region("alg-top")!.frame
+    let lockX = AtlasPixels.d(lockFrame.x) + AtlasPixels.d(lockFrame.w) / 2
+    let lockY = AtlasPixels.d(lockFrame.y) + 12 + (AtlasPixels.d(lockFrame.h) - 12) / 2
+    try check(
+      lockedPixels != AtlasPixels.render(lockedMap, night: false)
+        && lockedPixels.px[(lockY - 9) * lockedPixels.w + lockX] == AtlasPixels.day.paper
+        && lockedPixels.px[(lockY - 8) * lockedPixels.w + lockX - 3] == AtlasPixels.day.ink,
+      "Locked fields lie under fog with a padlock tile")
     try check(
       bundled.usableRoads.count == (bundled.roads ?? []).count,
       "Every road in the bundled catalog connects known books")
@@ -578,6 +658,14 @@ import Foundation
         && settledAll.count == bundled.books.filter { !$0.categories.isEmpty }.count
         && Set(settledAll.map { "\(world.books[$0]!.x),\(world.books[$0]!.y)" }).count == settledAll.count,
       "Bundled catalog: every field is in an area and every book has its own settlement")
+    let worldGame = AtlasProgress(world, catalog: bundled)
+    let atoms = ((bundled.unlocks ?? []).map(\.requires) + (bundled.quests ?? []).map(\.requires)).flatMap(\.groups).flatMap { $0 }
+    try check(
+      (bundled.unlocks ?? []).count == bundled.categories.count && !(bundled.quests ?? []).isEmpty
+        && !atoms.contains { $0.kind == .unknown }
+        && world.regions.filter { worldGame.state($0.key) == .open }.count >= 1
+        && worldGame.challenges.first?.reason == .closest,
+      "Bundled catalog: every field has an unlock rule and every condition is understood")
     // Pixel map: deterministic, roads between fields routed around the regions and bundled.
     let routes = AtlasRoutes(world)
     let worldPixels = AtlasPixels.render(world, night: false, routes: routes)
@@ -690,16 +778,22 @@ import Foundation
       try check(
         map.roads.contains { $0.ahead && $0.from == road.from } && map.books[other.id]?.status == .inProgress,
         "Fixture atlas shows a road ahead from the cleared book")
-      let day = AtlasPixels.render(map, night: false), night = AtlasPixels.render(map, night: true)
-      let doneBook = map.books[road.from]!, fogBook = map.books[map.order.first { map.books[$0]!.status == .unexplored }!]!
+      let progress = AtlasProgress(map, catalog: bundled)
+      let locked = Set(map.regions.map(\.key).filter { progress.state($0) == .locked })
+      let day = AtlasPixels.render(map, night: false, locked: locked)
+      let night = AtlasPixels.render(map, night: true, locked: locked)
+      let doneBook = map.books[road.from]!
+      let fogID = map.order.first { map.books[$0]!.status == .unexplored && map.books[$0]!.scored }!
+      let fogBook = map.books[fogID]!
+      let fogPal = AtlasPixels.eras[map.regions.first { $0.settled.contains(fogID) }!.era?.key ?? ""]!
       func near(_ b: AtlasBook, _ c: UInt32, in image: AtlasPixels) -> Bool {
         let x = AtlasPixels.d(b.x), y = AtlasPixels.d(b.y)
         return (y - 18...y + 6).contains { yy in (x - 18...x + 18).contains { image.px[yy * image.w + $0] == c } }
       }
       try check(
-        near(doneBook, AtlasPixels.day.banner, in: day) && near(fogBook, AtlasPixels.day.fog, in: day)
+        near(doneBook, AtlasPixels.day.banner, in: day) && near(fogBook, AtlasPixels.mix(fogPal[5], AtlasPixels.day.fog), in: day)
           && near(doneBook, AtlasPixels.night.banner, in: night),
-        "Cleared books fly a flag and unexplored books sit in fog, by day and night")
+        "Cleared books fly a flag and unexplored books are drawn faded, by day and night")
       if let path = ProcessInfo.processInfo.environment["PLANNER_ATLAS_PIXELS"] {
         for (name, image) in [("day", day), ("night", night)] {
           var ppm = Data("P6 \(image.w) \(image.h) 255\n".utf8)
@@ -726,6 +820,15 @@ import Foundation
           "width": map.width, "height": map.height, "xp": map.xp, "unplacedXP": map.unplacedXP,
           "regions": regionRows, "books": bookRows,
           "ahead": map.roads.filter(\.ahead).map { $0.from + ">" + $0.to },
+          "game": [
+            "fields": map.regions.map { r -> [Any] in
+              let f = progress.fields[r.key]!
+              return [r.key, f.state.rawValue, (f.requirement.remaining * 10000).rounded() / 10000, f.requirement.text]
+            },
+            "quests": progress.quests.map { [$0.id, $0.done, $0.requirement.text] as [Any] },
+            "challenges": progress.challenges.map { [$0.field, $0.reason.rawValue, $0.starter ?? ""] },
+            "achieved": progress.achieved(map, catalog: bundled).map { [$0.id, $0.text] },
+          ],
           "pixels": [
             "width": day.w, "height": day.h, "day": day.checksum, "night": night.checksum,
           ],

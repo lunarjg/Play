@@ -62,6 +62,11 @@ enum Files {
     for (k, v) in a.palette ?? [:] {
       try require(Category(rawValue: k) != nil && hex(v), "Invalid category color.")
     }
+    if let m = a.atlas {
+      try require(
+        m.announced.count <= 2000 && m.announced.allSatisfy { !$0.isEmpty && $0.count <= 200 }
+          && (m.title.map { !$0.isEmpty && $0.count <= 200 } ?? true), "Invalid atlas progress.")
+    }
     if let phone = a.phone {
       try require((0...1_000_000_000_000).contains(phone.revision ?? 0) && phone.receipts.count <= 40000 && phone.receipts.allSatisfy { UUID(uuidString: $0.key) != nil && $0.value.count <= 500 }, "Invalid mobile receipts.")
     }

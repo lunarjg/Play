@@ -280,6 +280,66 @@ function atlasSummary(snapshot,c,ops=[]){
   return {books,order,regions,areaFrames,roads,drawnRoads:roads.filter(r=>settled.has(r.from)&&settled.has(r.to)),xp,unplacedXP,
     width:AL.margin*2+sum(colW)+Math.max(0,ncol-1)*AL.areaGap,height:AL.top+AL.margin+sum(rowH)+Math.max(0,nrow-1)*AL.areaGap};
 }
+// ---- Field unlocks and quests (same rules as Core/AtlasProgress.swift; soft locks only) ----
+function unlockAtom(a){
+  if(!a||typeof a!=='object'||Array.isArray(a))return {kind:'unknown'};
+  const keys=Object.keys(a).sort().join(','),int=v=>Number.isInteger(v)&&v>=0?v:null,text=v=>typeof v==='string'?v:null;
+  if(keys==='field,xp'&&text(a.field)!==null&&int(a.xp)!==null)return {kind:'field',field:a.field,n:a.xp};
+  if(keys==='book'&&text(a.book)!==null)return {kind:'book',book:a.book};
+  if(keys==='regions'&&int(a.regions)!==null)return {kind:'regions',n:a.regions};
+  if(keys==='any'&&int(a.any)!==null)return {kind:'any',n:a.any};
+  if(keys==='xp'&&int(a.xp)!==null)return {kind:'total',n:a.xp};
+  return {kind:'unknown'};
+}
+function unlockGroups(req){
+  if(req===undefined)return [];
+  if(!Array.isArray(req)||!req.every(Array.isArray))return [[{kind:'unknown'}]];
+  return req.map(g=>g.map(unlockAtom));
+}
+function atlasProgress(map,c){
+  const names=new Map();for(const k of c.categories)if(!names.has(k.key))names.set(k.key,k.ko);
+  const xp=new Map(map.regions.map(r=>[r.key,r.xp])),visited=map.regions.filter(r=>r.xp>0).length,best=Math.max(0,...map.regions.map(r=>r.xp)),total=sum(map.regions.map(r=>r.xp));
+  const atom=(a,have,need,met,label)=>{const remaining=met?0:need<=0?1:Math.max(0,Math.min(1,1-have/need));return {atom:a,have,need,met,label,remaining,text:label+' ('+Math.min(have,need)+'/'+need+')'}};
+  const evaluate=a=>{
+    if(a.kind==='field'){if(!names.has(a.field))return atom(a,0,Math.max(1,a.n),false,'알 수 없는 분야 '+a.n+' XP');const have=xp.get(a.field)||0;return atom(a,have,a.n,have>=a.n,names.get(a.field)+' '+a.n+' XP')}
+    if(a.kind==='book'){const b=map.books.get(a.book);if(!b||!b.inCatalog)return atom(a,0,1,false,'알 수 없는 책 완주');const need=Math.max(1,b.chapters);
+      return atom(a,b.status==='cleared'?need:Math.min(b.done,need),need,b.status==='cleared','『'+b.title+'』 완주')}
+    if(a.kind==='regions')return atom(a,visited,a.n,visited>=a.n,a.n+'개 분야에서 XP');
+    if(a.kind==='any')return atom(a,best,a.n,best>=a.n,'한 분야에서 '+a.n+' XP');
+    if(a.kind==='total')return atom(a,total,a.n,total>=a.n,'총 '+a.n+' XP');
+    return atom(a,0,1,false,'알 수 없는 조건');
+  };
+  const requirement=req=>{const groups=unlockGroups(req).map(g=>g.map(evaluate));
+    return {groups,met:groups.every(g=>g.some(x=>x.met)),remaining:groups.length?sum(groups.map(g=>g.length?Math.min(...g.map(x=>x.remaining)):1))/groups.length:0,
+      text:groups.filter(g=>!g.some(x=>x.met)).map(g=>g.map(x=>x.text).join(' 또는 ')).join(' · ')}};
+  const rules=new Map();
+  for(const u of c.unlocks||[]){const field=u&&typeof u.field==='string'?u.field:'';if(names.has(field)&&!rules.has(field))rules.set(field,u)}
+  const fields=new Map();
+  for(const r of map.regions){const rule=rules.get(r.key),req=requirement(rule?rule.requires:[]);
+    fields.set(r.key,{key:r.key,state:req.groups.length===0?'open':req.met?'unlocked':'locked',requirement:req,why:rule&&typeof rule.why==='string'?rule.why:''})}
+  const quests=[],seen=new Set();
+  for(const q of c.quests||[]){const id=q&&typeof q.id==='string'?q.id:'';if(!id||seen.has(id))continue;seen.add(id);
+    const requirement_=requirement(q.requires);
+    quests.push({id,name:typeof q.name==='string'?q.name:id,title:typeof q.title==='string'?q.title:'',why:typeof q.why==='string'?q.why:'',requirement:requirement_,done:requirement_.met})}
+  const challenges=[],order=map.regions.map(r=>r.key);
+  const lockedKeys=order.filter(k=>fields.get(k).state==='locked');
+  if(lockedKeys.length){const closest=lockedKeys.reduce((a,b)=>cmp([fields.get(b).requirement.remaining,b],[fields.get(a).requirement.remaining,a])<0?b:a);
+    challenges.push({field:closest,reason:'closest',starter:atlasStarter(closest,map)})}
+  for(const reason of ['unlocked','open'])for(const key of order){if(fields.get(key).state!==reason)continue;const r=map.regions.find(x=>x.key===key);
+    if(r.cleared===0&&r.inProgress===0)challenges.push({field:key,reason,starter:atlasStarter(key,map)})}
+  const state=k=>fields.get(k)?.state||'open';
+  const titles=quests.filter(q=>q.done&&q.title).map(q=>q.title);
+  const achieved=[...map.regions.filter(r=>state(r.key)==='unlocked').map(r=>({id:'field:'+r.key,text:'새 지역 개방: '+r.ko+'!'})),
+    ...quests.filter(q=>q.done).map(q=>({id:'quest:'+q.id,text:'도전 과제 달성: '+q.name+(q.title?" — 칭호 '"+q.title+"'":'')}))];
+  return {fields,quests,challenges,state,titles,achieved};
+}
+function atlasStarter(key,map){
+  const r=map.regions.find(x=>x.key===key);if(!r)return null;
+  const members=new Set(r.members),open=r.members.filter(id=>map.books.get(id).status==='unexplored'&&map.books.get(id).scored);
+  const blocked=id=>map.roads.some(x=>x.kind==='prereq'&&x.to===id&&!members.has(x.from)&&map.books.get(x.from)?.status!=='cleared');
+  const light=ids=>ids.length?ids.reduce((a,b)=>cmp([map.books.get(b).totalXP,b],[map.books.get(a).totalXP,a])<0?b:a):null;
+  return light(open.filter(id=>!blocked(id)))??light(open);
+}
 // ---- Pixel map (same rasteriser as Core/AtlasPixels.swift; checksums are compared in tests) ----
 const PX_DAY={sea:0x3E7CA6,wave:0x6FA6CC,paper:0xE9D7A8,paperDark:0xC4A870,ink:0x3A2A1A,light:0xFFF3C8,fog:0xDDE2E6,road:0x6A4A2A,ahead:0xD8341E,aheadCore:0xFFD860,banner:0xC8302A};
 const PX_NIGHT={sea:0x172A40,wave:0x2C4A6A,paper:0x4C402C,paperDark:0x362C1E,ink:0xEAD8AC,light:0x6A5A3E,fog:0x56606C,road:0xC8A878,ahead:0xFF6A40,aheadCore:0xFFE080,banner:0xE8503A};
@@ -303,6 +363,7 @@ const PX_FLAG=['kRRRR.','kRRRRR','kRRRR.','k.....','k.....','k.....','k.....','k
 const PX_COMPASS=['.......k.......','.......k.......','......kak......','......kak......','...k..kak..k...','....kkkakkk....','....kaaaaak....','kkkkaaakaaakkkk','....kaaaaak....','....kkkakkk....','...k..kak..k...','......kak......','......kak......','.......k.......','.......k.......'];
 const PX_GLYPHS={M:['k...k','kk.kk','k.k.k','k.k.k','k...k','k...k','k...k'],A:['.kkk.','k...k','k...k','kkkkk','k...k','k...k','k...k'],T:['kkkkk','..k..','..k..','..k..','..k..','..k..','..k..'],
  H:['k...k','k...k','k...k','kkkkk','k...k','k...k','k...k'],L:['k....','k....','k....','k....','k....','k....','kkkkk'],S:['.kkkk','k....','k....','.kkk.','....k','....k','kkkk.'],N:['k...k','kk..k','k.k.k','k..kk','k...k','k...k','k...k']};
+const PX_PADLOCK=['..kkk..','.k...k.','.k...k.','kkkkkkk','kaaaaak','kaakaak','kaakaak','kkkkkkk'];
 const PX_SIGNPOST=['kkkkk','kaaak','kkkkk','..k..','..k..','..k..'];
 const pxD=v=>Math.floor(v/4);
 function pxHash(x,y){let v=(Math.imul(x,374761393)^Math.imul(y,668265263))>>>0;v=Math.imul(v^(v>>>13),1274126177)>>>0;return (v^(v>>>16))>>>0}
@@ -314,7 +375,7 @@ function pxCanvas(w,h,fill){
     set(x,y,c){if(x>=0&&y>=0&&x<w&&y<h)px[y*w+x]=c},
     rect(x,y,rw,rh,c){for(let yy=Math.max(0,y);yy<Math.min(h,y+rh);yy++)for(let xx=Math.max(0,x);xx<Math.min(w,x+rw);xx++)px[yy*w+xx]=c},
     outline(x,y,rw,rh,c){p.rect(x,y,rw,1,c);p.rect(x,y+rh-1,rw,1,c);p.rect(x,y,1,rh,c);p.rect(x+rw-1,y,1,rh,c)},
-    sprite(rows,x,y,colors,scale=1,fog=null){rows.forEach((row,j)=>{for(let i=0;i<row.length;i++){let c=colors[row[i]];if(c===undefined)continue;if(fog!==null)c=pxMix(c,fog);p.rect(x+i*scale,y+j*scale,scale,scale,c)}})},
+    sprite(rows,x,y,colors,scale=1,fog=null){rows.forEach((row,j)=>{for(let i=0;i<row.length;i++){let c=colors[row[i]];if(c===undefined)continue;if(fog!==null&&row[i]!=='k')c=pxMix(c,fog);p.rect(x+i*scale,y+j*scale,scale,scale,c)}})},
     border(era,x,y,w,h,pal){
       const k=pal[3],c=pal[4];
       if(era==='ancient'){p.outline(x,y,w,h,k);const key=['kkkkkk..','k....k..','k.kk.k..','k.k..k..','k.kkkkkk'];for(let tx=x+1;tx+8<=x+w-1;tx+=8)p.sprite(key,tx,y+h-7,{k:c});p.rect(x+1,y+h-2,w-2,1,k)}
@@ -387,7 +448,7 @@ function atlasSearch(start,goal,cost,cols){
   if(g[goal]===Infinity)return [];
   const path=[goal];while(path[path.length-1]!==start)path.push(parent[path[path.length-1]]);return path.reverse();
 }
-function atlasPixels(map,night,routes=atlasRoutes(map)){
+function atlasPixels(map,night,routes=atlasRoutes(map),locked=new Set()){
   const f=night?PX_NIGHT:PX_DAY,W=pxD(map.width),H=pxD(map.height),p=pxCanvas(W,H,f.sea);
   for(let y=3;y<H;y+=6)for(let x=(Math.trunc(y/6)%2)*6;x<W;x+=12){p.rect(x,y,3,1,f.wave);p.set(x+3,y-1,f.wave)}
   const sx=6,sy=6,sw=W-12,sh=H-12;
@@ -411,33 +472,47 @@ function atlasPixels(map,night,routes=atlasRoutes(map)){
     p.rect(x0+3,y0+3,rw-6,9,night?f.paper:f.light);p.outline(x0+3,y0+3,rw-6,9,pal[3]);
     const bx=x0+rw-19;p.outline(bx,y0+5,14,4,f.ink);p.rect(bx+1,y0+6,Math.floor(12*r.progress),2,pal[4]);
   }
+  // Roads keep clear of settlements and of the name plaque under each one.
+  const clear=new Uint8Array(W*H);
+  for(const r of map.regions)for(const id of r.settled){
+    const b=map.books.get(id),x=pxD(b.x),base=pxD(b.y)+3,t=Math.min(4,b.tier);
+    const hw=Math.max([5,4,10,14,13][t],b.status==='cleared'?13:0)+2,top=base-[6,6,10,10,12][t]-5;
+    for(let yy=Math.max(0,top);yy<Math.min(H,base+10);yy++){const half=yy>base+1?19:hw;for(let xx=Math.max(0,x-half);xx<Math.min(W,x+half+1);xx++)clear[yy*W+xx]=1}
+  }
+  const open=(x,y)=>x<0||y<0||x>=W||y>=H||!clear[y*W+x];
   for(const road of map.drawnRoads){
     if(routes.region.get(road.from)!==routes.region.get(road.to))continue;
     const a=map.books.get(road.from),b=map.books.get(road.to),x1=pxD(a.x),y1=pxD(a.y)+3,x2=pxD(b.x),y2=pxD(b.y)+3,mx=Math.trunc((x1+x2)/2),pts=[];
     const run=(fx,fy,tx,ty)=>{const n=Math.max(Math.abs(tx-fx),Math.abs(ty-fy)),m=Math.max(1,n);for(let i=0;i<m;i++)pts.push([fx+Math.trunc((tx-fx)*i/m),fy+Math.trunc((ty-fy)*i/m)])};
     run(x1,y1,mx,y1);run(mx,y1,mx,y2);run(mx,y2,x2,y2);
     const step=road.ahead?3:road.kind==='prereq'?3:4;
-    pts.forEach((pt,i)=>{if(i%step!==0)return;if(road.ahead){p.rect(pt[0]-1,pt[1]-1,3,3,f.ahead);p.set(pt[0],pt[1],f.aheadCore)}else p.rect(pt[0],pt[1],2,2,f.road)});
+    pts.forEach((pt,i)=>{if(i%step!==0||!open(pt[0],pt[1]))return;if(road.ahead){p.rect(pt[0]-1,pt[1]-1,3,3,f.ahead);p.set(pt[0],pt[1],f.aheadCore)}else p.rect(pt[0],pt[1],2,2,f.road)});
   }
   const trunkColor=pxMix(f.road,f.paper);
   for(const t of routes.trunks)t.cells.forEach((cell,i)=>{const x=(cell%routes.cols)*4+1,y=Math.trunc(cell/routes.cols)*4+1;
     if(t.ahead){p.rect(x,y,2,2,f.ahead);if(i%2===0)p.set(x,y,f.aheadCore)}else if(i%2===0)p.rect(x,y,2,2,trunkColor)});
-  for(const s of routes.stubs)for(let i=0;i<3;i++)p.rect(s.x+s.dx*(3+i*3),s.y+s.dy*(3+i*3),2,2,s.ahead?f.ahead:trunkColor);
+  for(const s of routes.stubs){let drawn=0;for(let i=1;drawn<3&&i<=12;i++){const x=s.x+s.dx*i*3,y=s.y+s.dy*i*3;if(open(x,y)){p.rect(x,y,2,2,s.ahead?f.ahead:trunkColor);drawn++}}}
   for(const g of routes.gates)p.sprite(PX_SIGNPOST,g.x-2,g.y-5,{k:f.ink,a:f.light});
   for(const r of map.regions){
     const key=r.era?.key||'',pal=palOf(r),colors={k:pal[3],m:pal[5],s:pal[6],a:pal[7],R:f.banner},building=PX_BUILDINGS[key]||PX_BUILDINGS[''];
     for(const id of r.settled){
       const b=map.books.get(id),x=pxD(b.x),base=pxD(b.y)+3,fogged=b.status==='unexplored'?f.fog:null,tint=c=>fogged===null?c:pxMix(c,fogged);
-      let left=x,top=base;
-      if(b.tier===0){p.sprite(PX_RUIN,x-5,base-6,colors,1,f.fog);left=x-5;top=base-6}
-      else if(b.tier===1){p.sprite(PX_HUT,x-3,base-6,colors,1,fogged);left=x-3;top=base-6}
-      else if(b.tier===2){p.sprite(building,x-10,base-10,colors,1,fogged);p.sprite(PX_HUT,x+3,base-6,colors,1,fogged);left=x-10;top=base-10}
-      else if(b.tier===3){p.sprite(PX_HUT,x-14,base-6,colors,1,fogged);p.sprite(building,x-6,base-10,colors,1,fogged);p.sprite(PX_HUT,x+7,base-6,colors,1,fogged);p.rect(x-14,base,28,1,tint(pal[3]));left=x-14;top=base-10}
+      let top=base;
+      if(b.tier===0){p.sprite(PX_RUIN,x-5,base-6,colors,1,f.fog);top=base-6}
+      else if(b.tier===1){p.sprite(PX_HUT,x-3,base-6,colors,1,fogged);top=base-6}
+      else if(b.tier===2){p.sprite(building,x-10,base-10,colors,1,fogged);p.sprite(PX_HUT,x+3,base-6,colors,1,fogged);top=base-10}
+      else if(b.tier===3){p.sprite(PX_HUT,x-14,base-6,colors,1,fogged);p.sprite(building,x-6,base-10,colors,1,fogged);p.sprite(PX_HUT,x+7,base-6,colors,1,fogged);p.rect(x-14,base,28,1,tint(pal[3]));top=base-10}
       else{p.sprite(PX_TOWER,x-11,base-12,colors,1,fogged);p.sprite(building,x-6,base-10,colors,1,fogged);p.sprite(PX_TOWER,x+6,base-12,colors,1,fogged);
-        for(let cx=x-13;cx<x+13;cx+=3){p.rect(cx,base-3,2,3,tint(pal[6]));p.set(cx,base-4,tint(pal[3]))}left=x-11;top=base-12}
-      if(b.status==='unexplored')for(let yy=top-2;yy<base+2;yy++)for(let xx=left-3;xx<2*x-left+3;xx++)if((xx+yy)%2===0&&pxHash(xx,yy)%4===0)p.set(xx,yy,f.fog);
+        for(let cx=x-13;cx<x+13;cx+=3){p.rect(cx,base-3,2,3,tint(pal[6]));p.set(cx,base-4,tint(pal[3]))}top=base-12}
       if(b.status==='cleared')p.sprite(PX_FLAG,x+7,top-3,colors);
     }
+  }
+  for(const r of map.regions){
+    if(!locked.has(r.key))continue;
+    const x0=pxD(r.frame.x),y0=pxD(r.frame.y),rw=pxD(r.frame.w),rh=pxD(r.frame.h);
+    for(let yy=y0+13;yy<y0+rh-1;yy++)for(let xx=x0+1;xx<x0+rw-1;xx++)if((xx+yy)%3===0)p.set(xx,yy,f.fog);
+    const cx=x0+Math.trunc(rw/2),cy=y0+12+Math.trunc((rh-12)/2);
+    p.rect(cx-9,cy-10,18,20,f.paper);p.outline(cx-9,cy-10,18,20,f.ink);p.sprite(PX_PADLOCK,cx-7,cy-8,{k:f.ink,a:f.aheadCore},2);
   }
   return p;
 }
