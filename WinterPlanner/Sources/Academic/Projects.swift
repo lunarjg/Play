@@ -38,7 +38,13 @@ struct ProjectsView: View {
                 if !p.goal.isEmpty { Text(p.goal).lineLimit(3).foregroundStyle(.secondary) }
                 if kind == .study && p.tracksChapters != false {
                   ProgressView(value: p.fraction)
-                  Text("Chapter \(p.currentChapter)  ·  target \(p.target)").font(.caption)
+                  if let b = p.book {
+                    Text(p.chapterName(p.currentChapter)).font(.caption).lineLimit(1)
+                    Text("\(b.author)  ·  goal \(p.baseline + 1)–\(p.target)  ·  \(p.goalXP) XP")
+                      .font(.caption).foregroundStyle(.secondary)
+                  } else {
+                    Text("Chapter \(p.currentChapter)  ·  target \(p.target)").font(.caption)
+                  }
                 } else if kind == .research {
                   Text(p.stage + "  ·  " + p.paper).font(.caption)
                 }
@@ -66,6 +72,8 @@ struct ProjectEditor: View {
   @Environment(\.dismiss) var dismiss
   @LocalState var p: Project
   @LocalState var error = ""
+  @LocalState private var finding = false
+  @LocalState private var unlinking = false
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
       sectionTitle(p.kind == .study ? "Study project" : "Research project").padding()
@@ -97,19 +105,28 @@ struct ProjectEditor: View {
           Toggle(
             "Track chapters",
             isOn: Binding(get: { p.tracksChapters != false }, set: { p.tracksChapters = $0 }))
+          textbook
           if p.tracksChapters != false {
-            TextField("Total chapters", value: $p.chapters, format: .number)
+            if p.book == nil {
+              TextField("Total chapters", value: $p.chapters, format: .number)
+            } else {
+              LabeledContent("Total chapters", value: String(p.chapters))
+            }
             TextField("Previously completed through", value: $p.baseline, format: .number)
             TextField("Target chapter", value: $p.target, format: .number)
-            LabeledContent("Current chapter", value: String(p.currentChapter))
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 65))]) {
-              ForEach(1...min(1000, max(1, p.chapters)), id: \.self) { n in
-                Toggle(
-                  "Ch. \(n)",
-                  isOn: Binding(
-                    get: { p.done.contains(n) },
-                    set: { on in if on { p.done.insert(n) } else { p.done.remove(n) } })
-                ).toggleStyle(.checkbox)
+            LabeledContent("Current chapter", value: p.chapterName(p.currentChapter))
+            if p.book != nil {
+              linkedChapters
+            } else {
+              LazyVGrid(columns: [GridItem(.adaptive(minimum: 65))]) {
+                ForEach(1...min(1000, max(1, p.chapters)), id: \.self) { n in
+                  Toggle(
+                    "Ch. \(n)",
+                    isOn: Binding(
+                      get: { p.done.contains(n) },
+                      set: { on in if on { p.done.insert(n) } else { p.done.remove(n) } })
+                  ).toggleStyle(.checkbox)
+                }
               }
             }
           }
@@ -144,5 +161,56 @@ struct ProjectEditor: View {
         }.keyboardShortcut(.defaultAction)
       }.padding()
     }.frame(width: 535, height: 560)
+      .sheet(isPresented: $finding) {
+        TextbookPicker(catalog: Catalog.bundled, current: p) { choice in
+          do {
+            try p.apply(choice, catalog: Catalog.bundled)
+            return nil
+          } catch {
+            return error.localizedDescription
+          }
+        }
+      }
+      .confirmationDialog(
+        "Unlink this textbook? Chapter titles are removed and completed chapters count 25 XP each.",
+        isPresented: $unlinking
+      ) {
+        Button("Unlink textbook", role: .destructive) { p.book = nil }
+      }
+  }
+  @ViewBuilder private var textbook: some View {
+    LabeledContent("Textbook") {
+      if let b = p.book {
+        VStack(alignment: .trailing) {
+          Text(b.title)
+          Text("\(b.author) · \(b.chapters.count) chapters · \(b.totalXP) XP")
+            .font(.caption).foregroundStyle(.secondary)
+        }
+      } else {
+        Text("Not linked · 25 XP per chapter").foregroundStyle(.secondary)
+      }
+    }
+    HStack {
+      Button(p.book == nil ? "Find textbook…" : "Change range or textbook…") { finding = true }
+      if p.book != nil {
+        Button("Unlink") { unlinking = true }
+      }
+    }
+  }
+  private var linkedChapters: some View {
+    ForEach(1...min(1000, max(1, p.chapters)), id: \.self) { n in
+      Toggle(
+        isOn: Binding(
+          get: { p.done.contains(n) },
+          set: { on in if on { p.done.insert(n) } else { p.done.remove(n) } })
+      ) {
+        HStack {
+          Text(p.chapterName(n)).lineLimit(1)
+          Spacer()
+          Text(n > p.baseline ? "\(p.xp(chapter: n)) XP" : "earlier")
+            .monospacedDigit().foregroundStyle(.secondary)
+        }
+      }.toggleStyle(.checkbox)
+    }
   }
 }

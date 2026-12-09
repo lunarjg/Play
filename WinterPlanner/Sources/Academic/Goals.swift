@@ -55,7 +55,19 @@ struct GoalsView: View {
               LabeledContent("Focus · 1 XP per 5 recorded minutes", value: "\(xp.focus) XP")
               LabeledContent(
                 "Completed events and checklist items · 10 XP each", value: "\(xp.tasks) XP")
-              LabeledContent("New chapters · 25 XP each", value: "\(xp.chapters) XP")
+              LabeledContent(
+                "New chapters · catalog XP per chapter for linked textbooks, 25 XP otherwise",
+                value: "\(xp.chapters) XP")
+              ForEach(
+                store.data.projects.filter {
+                  $0.kind == .study && $0.tracksChapters != false && $0.chapterXP > 0
+                }
+              ) { p in
+                LabeledContent(
+                  "    " + p.title + (p.book == nil ? " · 25 XP each" : " · locked catalog XP"),
+                  value: "\(p.chapterXP) XP"
+                ).font(.caption).foregroundStyle(.secondary)
+              }
               LabeledContent(
                 "Active textbook targets reached · 50 XP each", value: "\(xp.milestones) XP")
             }.padding(6)
@@ -128,6 +140,10 @@ struct GoalEditor: View {
   @LocalState private var draft = ""
   @LocalState private var error = ""
   @LocalState private var deleting = false
+  @LocalState private var finding = false
+  // A study project created from "Find textbook"; saved together with the goal.
+  @LocalState private var newBook: Project?
+  @LocalState private var bookNote = ""
   var body: some View {
     VStack(alignment: .leading) {
       sectionTitle("Goal details").padding(.horizontal)
@@ -138,7 +154,12 @@ struct GoalEditor: View {
           TextField("Target hours", value: $goal.hours, format: .number)
           Picker("Count focus for", selection: $goal.projectID) {
             Text("All projects").tag(nil as UUID?)
+            if let n = newBook { Text(n.title + " (new)").tag(Optional(n.id)) }
             ForEach(store.data.projects) { p in Text(p.title).tag(Optional(p.id)) }
+          }
+          HStack {
+            Button("Find textbook…") { finding = true }
+            Text(bookNote).font(.caption).foregroundStyle(.secondary)
           }
           DatePicker("Start counting", selection: $goal.start, displayedComponents: .date)
         } else {
@@ -188,6 +209,9 @@ struct GoalEditor: View {
             } else {
               goal.steps.removeAll()
             }
+            if let n = newBook, goal.projectID == n.id, !a.projects.contains(where: { $0.id == n.id }) {
+              a.projects.append(n)
+            }
             var goals = a.goals ?? []
             if let i = goals.firstIndex(where: { $0.id == goal.id }) {
               goals[i] = goal
@@ -205,6 +229,9 @@ struct GoalEditor: View {
         }.keyboardShortcut(.defaultAction)
       }.padding(.horizontal)
     }.padding(.vertical).frame(width: 490, height: 490)
+      .sheet(isPresented: $finding) {
+        TextbookPicker(catalog: Catalog.bundled) { choice in pick(choice) }
+      }
       .confirmationDialog(
         "Delete this goal? Linked events and time records will be kept.", isPresented: $deleting
       ) {
@@ -212,5 +239,27 @@ struct GoalEditor: View {
           if store.change({ $0.goals?.removeAll { $0.id == goal.id } }) { dismiss() }
         }
       }
+  }
+  // Links the goal to the study project for the chosen book, creating it if needed.
+  private func pick(_ choice: TextbookChoice) -> String? {
+    if let existing = store.data.projects.first(where: { $0.book?.id == choice.book.id }) {
+      goal.projectID = existing.id
+      newBook = nil
+      bookNote = "Linked to “\(existing.title)”. Edit its chapter range in Projects."
+    } else {
+      var p = Project()
+      do {
+        try p.apply(choice, catalog: Catalog.bundled)
+      } catch {
+        return error.localizedDescription
+      }
+      newBook = p
+      goal.projectID = p.id
+      bookNote = "New study project · chapters \(p.baseline + 1)–\(p.target) · \(p.goalXP) XP"
+    }
+    if goal.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+      goal.title = choice.book.title
+    }
+    return nil
   }
 }
