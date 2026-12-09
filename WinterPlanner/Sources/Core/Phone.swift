@@ -185,7 +185,8 @@ enum PhoneLink {
         row["target"] = book.target; row["done"] = book.done.sorted()
         // Added in 1.2; earlier phone pages ignore these keys.
         if let link = book.book {
-          row["book"] = ["id": link.id, "title": link.title, "author": link.author, "edition": link.edition ?? ""]
+          row["book"] = ["id": link.id, "title": link.title, "author": link.author, "edition": link.edition ?? "",
+            "categories": link.categories ?? []] as [String: Any]
           row["chapterLabels"] = link.chapters.map(\.label)
           row["chapterTitles"] = link.chapters.map(\.title)
           row["chapterXP"] = link.chapters.map(\.xp)

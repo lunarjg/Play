@@ -438,6 +438,146 @@ import Foundation
     try check(
       old.projects[0].book == nil && Achievement(old).chapters == 50 && !reencoded.contains("\"book\""),
       "Planner JSON from 1.1 loads unchanged with 25 XP chapters")
+    // Atlas home screen: regions, attribution, statuses, roads and layout.
+    let atlasJSON = """
+      {"version":2,"eras":[{"key":"ancient","ko":"고대 그리스","en":"Ancient Greece","years":"BC 300","style":"메안더"}],
+      "categories":[
+       {"key":"set-theory","ko":"집합론","en":"Set Theory","era":"stone-age"},
+       {"key":"linear-algebra","ko":"선형대수","en":"Linear Algebra"},
+       {"key":"group-theory","ko":"군론 일반","en":"General Group Theory"},
+       {"key":"basic-analysis","ko":"기초 해석학","en":"Basic Analysis","era":"ancient","origin":"테스트 기원"},
+       {"key":"alg-top","ko":"대수적 위상수학","en":"Algebraic Topology"},
+       {"key":"diff-geom","ko":"미분기하","en":"Differential Geometry"},
+       {"key":"tropical","ko":"열대기하","en":"Tropical Geometry"}],
+      "books":[
+       {"id":"a1","title":"First Analysis","author":"A","categories":["basic-analysis"],"stages":[
+        {"n":1,"label":"1","title":"Numbers","xp":20},{"n":2,"label":"2","title":"Limits","xp":30}]},
+       {"id":"a2","title":"Second Analysis","author":"B","categories":["basic-analysis"],"stages":[
+        {"n":1,"label":"1","title":"Series","xp":200},{"n":2,"label":"2","title":"Integrals","xp":250}]},
+       {"id":"a3","title":"Light Analysis","author":"C","categories":["basic-analysis"],"stages":[
+        {"n":1,"label":"1","title":"Sets","xp":15}]},
+       {"id":"la","title":"선형대수와 군","author":"D","categories":["linear-algebra","group-theory"],"stages":[
+        {"n":1,"label":"1","title":"벡터공간","xp":40},{"n":2,"label":"2","title":"군","xp":60}]},
+       {"id":"top","title":"Topology Tower","author":"E","categories":["alg-top","diff-geom"],"stages":[
+        {"n":1,"label":"1","title":"Spaces","xp":700},{"n":2,"label":"2","title":"Bundles","xp":800}]},
+       {"id":"ruin","title":"Unscored Ruin","author":"F","categories":["basic-analysis"],"stages":[]},
+       {"id":"trop","title":"Tropical Notes","author":"G","categories":["tropical"],"stages":[
+        {"n":1,"label":"1","title":"Tropical Semirings","xp":50}]}],
+      "roads":[
+       {"from":"a1","to":"a2","kind":"prereq","why":"기초 다음"},
+       {"from":"a1","to":"la","kind":"bridge","why":"다리"},
+       {"from":"a1","to":"ghost","kind":"prereq"},
+       {"from":"a1","to":"a2","kind":"prereq"},
+       {"from":"a2","to":"a2","kind":"next"},
+       {"from":"a3","to":"top","kind":"teleport"}]}
+      """
+    let atlasCatalog = try Catalog.decode(Data(atlasJSON.utf8))
+    let empty = AtlasSummary(Archive(), catalog: atlasCatalog)
+    let analysis = empty.region("basic-analysis")!
+    try check(
+      atlasCatalog.usableRoads.map { "\($0.from)>\($0.to)" } == ["a1>a2", "a1>la"]
+        && (try Catalog.decode(Data(synthetic.utf8))).usableRoads.isEmpty,
+      "Roads with unknown books, loops, repeats or kinds are ignored; old catalogs have none")
+    try check(
+      empty.xp == 0 && empty.regions.count == 7 && empty.books.values.allSatisfy { $0.status == .unexplored }
+        && analysis.members == ["a1", "a2", "a3", "ruin"] && analysis.scored == 3 && analysis.progress == 0
+        && !analysis.suggestedByRoad && analysis.suggestions == ["a3", "a1", "a2"]
+        && empty.region("tropical")?.area == "other",
+      "Empty planner: all unexplored, fallback suggestions skip unmet prerequisites")
+    try check(
+      empty.region("linear-algebra")!.members == ["la"] && empty.region("group-theory")!.members == ["la"]
+        && empty.region("linear-algebra")!.settled == ["la"] && empty.region("group-theory")!.settled.isEmpty,
+      "A book counts in every field but settles only in its primary field")
+    let ruin = empty.books["ruin"]!
+    try check(
+      ruin.tier == 0 && !ruin.scored && !empty.regions.contains { $0.suggestions.contains("ruin") }
+        && empty.books["a1"]!.tier == 1 && empty.books["top"]!.tier == 4,
+      "Unscored books are ruins and never suggested; settlement size follows total XP")
+    let repeatLayout = AtlasSummary(Archive(), catalog: atlasCatalog)
+    let points = empty.regions.flatMap(\.settled).map { "\(empty.books[$0]!.x),\(empty.books[$0]!.y)" }
+    try check(
+      repeatLayout.books == empty.books && repeatLayout.regions == empty.regions
+        && Set(points).count == points.count && empty.books["a2"]!.x > empty.books["a1"]!.x
+        && empty.regions.allSatisfy { r in
+          r.settled.allSatisfy { id in
+            let b = empty.books[id]!
+            return b.x > r.frame.x && b.x < r.frame.x + r.frame.w && b.y > r.frame.y
+              && b.y < r.frame.y + r.frame.h
+          }
+        } && empty.width > 0 && empty.height > 0,
+      "Map layout is deterministic, roads set the column order, settlements stay in their region")
+    var atlasPlan = Archive()
+    var analysisBook = Project()
+    try analysisBook.link(atlasCatalog.book("a1")!, catalogVersion: 2)
+    analysisBook.done = [1, 2]
+    var group = Project()
+    try group.link(atlasCatalog.book("la")!, catalogVersion: 2)
+    group.done = [1]
+    var unlinkedBook = Project()
+    unlinkedBook.title = "Unlinked"
+    unlinkedBook.chapters = 3
+    unlinkedBook.target = 3
+    unlinkedBook.done = [1]
+    atlasPlan.projects = [analysisBook, group, unlinkedBook]
+    let atlas = AtlasSummary(atlasPlan, catalog: atlasCatalog)
+    let fieldXP = atlas.regions.reduce(0) { $0 + $1.xp } + atlas.unplacedXP
+    try check(
+      atlas.region("linear-algebra")!.xp == 40 && atlas.region("group-theory")!.xp == 0
+        && atlas.region("basic-analysis")!.xp == 50 && fieldXP == 90 && atlas.xp == 90
+        && Achievement(atlasPlan).chapters == 90 + 25,
+      "Field XP goes to the primary field only and sums to the linked chapter XP")
+    let la = atlas.books["la"]!
+    try check(
+      atlas.books["a1"]!.status == .cleared && atlas.books["a1"]!.next == nil
+        && la.status == .inProgress && la.next == AtlasStage(n: 2, name: "2. 군", xp: 60)
+        && atlas.region("group-theory")!.inProgress == 1 && atlas.region("basic-analysis")!.cleared == 1
+        && atlas.region("basic-analysis")!.progress == 2.0 / 5.0,
+      "Cleared and in-progress books, next stage and field progress")
+    try check(
+      atlas.roads.filter(\.ahead).map(\.to) == ["a2"] && atlas.region("basic-analysis")!.suggestedByRoad
+        && atlas.region("basic-analysis")!.suggestions == ["a2"]
+        && atlas.region("group-theory")!.suggestions.isEmpty,
+      "Roads from a cleared book to an unexplored one become the suggested next books")
+    var stray = atlasPlan
+    var gone = Project()
+    try gone.link(topo, catalogVersion: 2)
+    gone.done = [1]
+    var legacyLink = group
+    legacyLink.id = UUID()
+    legacyLink.book?.categories = nil
+    legacyLink.done = [1, 2]
+    var nowhere = gone
+    nowhere.id = UUID()
+    nowhere.book?.id = "retired-book"
+    nowhere.book?.categories = []
+    stray.projects += [gone, legacyLink, nowhere]
+    let strayAtlas = AtlasSummary(stray, catalog: atlasCatalog)
+    try check(
+      strayAtlas.books["synth-top"]?.inCatalog == false && strayAtlas.region("alg-top")!.xp == 10
+        && strayAtlas.region("alg-top")!.settled == ["top", "synth-top"] && strayAtlas.unplacedXP == 10
+        && strayAtlas.books["la"]!.status == .cleared && strayAtlas.region("linear-algebra")!.xp == 40 + 100
+        && strayAtlas.xp == 50 + 140 + 10 + 10
+        && strayAtlas.xp == strayAtlas.regions.reduce(0) { $0 + $1.xp } + strayAtlas.unplacedXP,
+      "Links missing from the catalog or made before the atlas are still attributed once")
+    try check(
+      empty.region("basic-analysis")?.era?.en == "Ancient Greece"
+        && empty.region("basic-analysis")?.origin == "테스트 기원"
+        && empty.region("set-theory")?.era == nil && empty.region("tropical")?.era == nil
+        && bundled.categories.allSatisfy { $0.era == nil || bundled.era(of: $0.key) != nil }
+        && AtlasSummary(Archive(), catalog: bundled).regions.allSatisfy {
+          $0.era == bundled.era(of: $0.key)
+        },
+      "Every field's era resolves; missing or unknown eras fall back to the default style")
+    try check(
+      bundled.usableRoads.count == (bundled.roads ?? []).count,
+      "Every road in the bundled catalog connects known books")
+    let world = AtlasSummary(Archive(), catalog: bundled)
+    let settledAll = world.regions.flatMap(\.settled)
+    try check(
+      world.regions.allSatisfy { $0.area != "other" } && world.regions.count == bundled.categories.count
+        && settledAll.count == bundled.books.filter { !$0.categories.isEmpty }.count
+        && Set(settledAll.map { "\(world.books[$0]!.x),\(world.books[$0]!.y)" }).count == settledAll.count,
+      "Bundled catalog: every field is in an area and every book has its own settlement")
     // Phone: linking, duplicate completion, resend and an older page.
     var linkData = phoneData
     let linkOp = PhoneOperation(
@@ -487,6 +627,47 @@ import Foundation
         && Achievement(linkData).total == xpAfterLink + 30 + 40 + 50,
       "Edits from the 1.1 phone page keep the locked textbook and earn its XP")
     phoneData = linkData
+    // Mobile fixture: one cleared book with a road leading on, and one book in progress.
+    if let road = bundled.usableRoads.first(where: { $0.kind != "bridge" && bundled.book($0.from)!.scored }),
+      let other = bundled.books.first(where: { $0.scored && $0.id != road.from && $0.id != road.to && $0.stages.count > 2 })
+    {
+      var done = Project()
+      try done.link(bundled.book(road.from)!, catalogVersion: bundled.version)
+      done.done = Set(1...done.chapters)
+      done.target = done.chapters
+      var going = Project()
+      try going.link(other, catalogVersion: bundled.version)
+      try going.plan(from: 2, through: going.chapters, finished: true)
+      going.done.insert(2)
+      phoneData.projects += [done, going]
+      let map = AtlasSummary(phoneData, catalog: bundled)
+      try check(
+        map.roads.contains { $0.ahead && $0.from == road.from } && map.books[other.id]?.status == .inProgress,
+        "Fixture atlas shows a road ahead from the cleared book")
+      if let path = ProcessInfo.processInfo.environment["PLANNER_ATLAS_FIXTURE"] {
+        var regionRows: [[String: Any]] = []
+        for r in map.regions {
+          regionRows.append([
+            "key": r.key, "members": r.members, "settled": r.settled, "inProgress": r.inProgress,
+            "cleared": r.cleared, "unexplored": r.unexplored, "scored": r.scored, "xp": r.xp,
+            "progress": (r.progress * 10000).rounded() / 10000, "suggestions": r.suggestions,
+            "suggestedByRoad": r.suggestedByRoad, "era": r.era?.key ?? "",
+            "frame": [r.frame.x, r.frame.y, r.frame.w, r.frame.h],
+          ])
+        }
+        var bookRows: [String: Any] = [:]
+        for (id, b) in map.books {
+          bookRows[id] = [b.x, b.y, b.status.rawValue, b.tier, b.done, b.next?.name ?? "", b.next?.xp ?? -1] as [Any]
+        }
+        let atlasFixture: [String: Any] = [
+          "width": map.width, "height": map.height, "xp": map.xp, "unplacedXP": map.unplacedXP,
+          "regions": regionRows, "books": bookRows,
+          "ahead": map.roads.filter(\.ahead).map { $0.from + ">" + $0.to },
+        ]
+        try JSONSerialization.data(withJSONObject: atlasFixture, options: [.sortedKeys])
+          .write(to: URL(fileURLWithPath: path))
+      }
+    }
     let output = try PhoneLink.snapshot(phoneData, now: d(2027,1,15))
     let projection = try JSONSerialization.jsonObject(with: output) as! [String:Any]
     try check(projection["pair"] as? String == pair.uuidString && projection["xp"] as? Int == Achievement(phoneData).total && projection["logs"] == nil && projection["clock"] == nil, "Projection contains receipts and XP and excludes raw focus history")

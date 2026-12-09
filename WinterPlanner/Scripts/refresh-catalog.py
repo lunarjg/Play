@@ -23,6 +23,14 @@ def validate(c):
     keys = {k["key"] for k in c["categories"]}
     ids = [b["id"] for b in c["books"]]
     assert len(ids) == len(set(ids)), "duplicate book ids"
+    known = set(ids)
+    for r in c.get("roads", []):
+        assert r["from"] in known and r["to"] in known, f"road with unknown book {r}"
+        assert r["kind"] in ("prereq", "next", "bridge"), f"unknown road kind {r}"
+    eras = {e["key"] for e in c.get("eras", [])}
+    for k in c["categories"]:
+        if k.get("era") and k["era"] not in eras:
+            print(f"note: field {k['key']} names unknown era {k['era']}; it gets the default style")
     for b in c["books"]:
         assert all(k in keys for k in b["categories"]), f"unknown category in {b['id']}"
         ns = [s["n"] for s in b["stages"]]
@@ -36,7 +44,11 @@ def compact(c):
     """The phone needs only what search, linking and chapter display use."""
     return {
         "version": c["version"],
-        "categories": [{"key": k["key"], "en": k["en"], "ko": k["ko"]} for k in c["categories"]],
+        "categories": [{key: k[key] for key in ("key", "en", "ko", "era", "origin") if k.get(key)}
+                       for k in c["categories"]],
+        "eras": [{key: e[key] for key in ("key", "en", "ko", "years", "style") if e.get(key)}
+                 for e in c.get("eras", [])],
+        "roads": [[r["from"], r["to"], r["kind"], r.get("why") or ""] for r in c.get("roads", [])],
         "books": [
             {
                 "id": b["id"], "title": b["title"], "author": b["author"],
