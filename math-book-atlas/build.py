@@ -49,6 +49,65 @@ def parse_categories():
     return cats, eras, book_cats, listed
 
 
+def parse_unlocks(cats, book_ids, field_xp):
+    """data/unlocks.txt: field unlock rules and quests. Requirements are AND groups of OR atoms."""
+    unlocks, quests = [], []
+    path = DATA / "unlocks.txt"
+    if not path.exists():
+        return unlocks, quests
+
+    def atom(text, n):
+        k, _, v = text.strip().partition(":")
+        k, v = k.strip(), v.strip()
+        if k == "book":
+            if v not in book_ids:
+                sys.exit(f"unlocks.txt:{n}: unknown book {v}")
+            return {"book": v}
+        if not v.isdigit():
+            sys.exit(f"unlocks.txt:{n}: bad requirement {text!r}")
+        if k in ("regions", "any", "xp"):
+            return {k: int(v)}
+        if k not in cats:
+            sys.exit(f"unlocks.txt:{n}: unknown field {k}")
+        if int(v) > field_xp.get(k, 0):
+            sys.exit(f"unlocks.txt:{n}: {k} needs {v} XP but its books hold only {field_xp.get(k, 0)}")
+        return {"field": k, "xp": int(v)}
+
+    def reqs(text, n):
+        return [[atom(a, n) for a in g.split("/")] for g in text.split(",") if g.strip()]
+
+    for n, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        kind, _, rest = line.partition(" ")
+        parts = [p.strip() for p in rest.split("|")]
+        if kind == "@unlock":
+            field, cond, why = parts
+            if field not in cats:
+                sys.exit(f"unlocks.txt:{n}: unknown field {field}")
+            unlocks.append({"field": field, "requires": reqs(cond, n), "why": why})
+        elif kind == "@quest":
+            qid, name, cond, title, why = parts
+            quests.append({"id": qid, "name": name, "requires": reqs(cond, n), "title": title, "why": why})
+        else:
+            sys.exit(f"unlocks.txt:{n}: unknown line")
+    missing = set(cats) - {u["field"] for u in unlocks}
+    if missing:
+        sys.exit("unlocks.txt: no @unlock for " + ", ".join(sorted(missing)))
+    # Every field must be reachable from the open ones.
+    open_, rules = set(), {u["field"]: u["requires"] for u in unlocks}
+    while True:
+        new = {f for f, groups in rules.items() if f not in open_ and
+               all(any(a.get("field") in open_ for a in g) for g in groups)}
+        if not new:
+            break
+        open_ |= new
+    if set(rules) - open_:
+        sys.exit("unlocks.txt: unreachable fields " + ", ".join(sorted(set(rules) - open_)))
+    return unlocks, quests
+
+
 def parse_roads(known):
     """data/roads.txt: from | to | kind | why. Roads touching books not yet listed are held back."""
     roads, held, seen = [], [], set()
@@ -251,6 +310,10 @@ def main():
                     [(r["book_id"], r["edition"], r["book"], r["author"], r["chapter"], r["label"],
                       r["title"], r["xp"], r["reason_ko"], r["source"]) for r in flat])
     roads, held = parse_roads({b["book_id"] for b in out_books})
+    field_xp = {}
+    for b in out_books:
+        field_xp[b["category"]] = field_xp.get(b["category"], 0) + int(b["total_xp"] or 0)
+    unlocks, quests = parse_unlocks(cats, {b["book_id"] for b in out_books}, field_xp)
     con.executemany("INSERT INTO roads VALUES (?,?,?,?)",
                     [(r["from"], r["to"], r["kind"], r["why"]) for r in roads])
     for b in out_books:
@@ -275,6 +338,8 @@ def main():
                         "why": r["reason"]} for r in chapters.get(b["book_id"], [])],
         } for b in out_books],
         "roads": roads,
+        "unlocks": unlocks,
+        "quests": quests,
     }
     (ROOT / "catalog.json").write_text(json.dumps(catalog, ensure_ascii=False, separators=(",", ":")),
                                        encoding="utf-8")
@@ -285,7 +350,7 @@ def main():
 
     scored = [b for b in out_books if b["stages"]]
     print(f"books {len(out_books)}, scored {len(scored)}, stages {len(flat)}, "
-          f"xp {sum(r['xp'] for r in flat)}, roads {len(roads)} (held {len(held)}), unscored {[b['book_id'] for b in out_books if not b['stages']]}")
+          f"xp {sum(r['xp'] for r in flat)}, roads {len(roads)} (held {len(held)}), unlocks {len(unlocks)}, quests {len(quests)}, unscored {[b['book_id'] for b in out_books if not b['stages']]}")
 
 
 if __name__ == "__main__":

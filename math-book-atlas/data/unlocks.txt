@@ -1,0 +1,65 @@
+# 분야 해금과 도전 과제
+#
+# @unlock 분야 | 조건 | 이유
+#   조건: 쉼표(,)는 "그리고", 슬래시(/)는 "또는". 원자는 "분야:XP" (그 분야를 대표 분야로 하는 책에서 얻은 XP).
+#   조건이 없는 분야는 처음부터 열려 있다. 잠긴 분야도 시작은 할 수 있다(권장 선행일 뿐, 막지 않는다).
+# @quest id | 이름 | 조건 | 칭호 | 설명
+#   조건 원자: "분야:XP", "book:책id"(그 책의 모든 스테이지 클리어), "regions:N"(XP를 얻은 분야 수),
+#   "any:XP"(어느 한 분야에서 그만큼), "xp:N"(총 XP).
+
+# ── 출발 지역
+@unlock linear-algebra | | 전공의 첫걸음. 처음부터 열려 있다.
+@unlock basic-analysis | | 전공의 첫걸음. 처음부터 열려 있다.
+@unlock elem-nt | | 정수만 있으면 시작할 수 있다.
+@unlock set-theory | | 논리와 집합만 있으면 시작할 수 있다.
+
+# ── 대수 대륙
+@unlock general-algebra | linear-algebra:200 | 벡터공간과 선형사상에 익숙해지면 군·환·체로 넘어갈 수 있다.
+@unlock group-theory | general-algebra:250 | 추상대수에서 군의 기초를 익히면 군론 자체로 들어간다.
+@unlock finite-groups | general-algebra:300 | 쉴로브 정리까지 익히면 유한군의 구조로 들어간다.
+@unlock rings | general-algebra:300 | 환과 가군의 기초 뒤에 환론으로 간다.
+@unlock fields | general-algebra:300 | 다항식환과 체 확장의 기초 뒤에 갈루아 이론으로 간다.
+@unlock commutative | general-algebra:400 | 이데알과 가군을 충분히 다룬 뒤 가환대수로 간다.
+@unlock category | general-algebra:300 | 군·환·가군의 예를 알아야 범주의 정의가 살아난다.
+@unlock homological | commutative:250 / rings:250 | 가군을 깊이 다뤄 봐야 Tor와 Ext가 필요해진다.
+@unlock k-theory | homological:300 | 유도함자와 완전열에 익숙해야 K이론을 읽을 수 있다.
+
+# ── 해석 대륙
+@unlock point-set | basic-analysis:250 | 거리공간을 겪어 봐야 일반위상의 동기가 보인다.
+@unlock measure | basic-analysis:400 | 리만 적분의 한계를 알아야 르베그 적분이 필요해진다.
+@unlock complex | basic-analysis:300 | 수렴과 연속, 급수를 알면 복소함수로 넘어간다.
+@unlock fourier | measure:300 | 르베그 적분과 Lp 공간이 푸리에 해석의 바탕이다.
+@unlock functional | measure:400, linear-algebra:300 | 측도론과 선형대수가 만나는 곳이 함수해석이다.
+@unlock pde | measure:300 | 약미분과 소볼레프 공간은 르베그 적분 위에 선다.
+@unlock probability | measure:300 | 현대 확률론은 측도론의 언어로 쓰인다.
+@unlock scv | complex:400 | 일변수 복소해석을 충분히 익힌 뒤 다변수로 간다.
+@unlock riemann-surfaces | complex:300, point-set:200 | 해석적 연속과 위상공간을 알면 리만 곡면으로 간다.
+
+# ── 기하·위상 대륙
+@unlock alg-top | point-set:300, general-algebra:250 | 위상공간과 군을 알아야 기본군과 호몰로지를 다룰 수 있다.
+@unlock diff-top | basic-analysis:400, point-set:200 | 역함수 정리와 위상공간이 다양체의 재료다.
+@unlock diff-geom | basic-analysis:300, linear-algebra:200 | 다변수 미적분과 선형대수로 곡선과 곡면을 시작한다.
+@unlock alg-geom | commutative:300 | 가환대수가 대수다양체와 스킴의 언어다.
+
+# ── 표현의 섬들
+@unlock rep-finite | general-algebra:300, linear-algebra:300 | 군과 선형대수를 함께 써야 표현론이 시작된다.
+@unlock rep-general | linear-algebra:400, general-algebra:300 | 리 대수의 표현은 선형대수를 깊이 쓴다.
+@unlock rep-compact | rep-finite:200, diff-top:200 | 유한군 표현을 리 군 위로 옮긴다.
+@unlock alg-groups | commutative:300, rep-general:200 | 가환대수와 리 이론이 만나는 곳이 대수군이다.
+
+# ── 정수론의 땅
+@unlock alg-nt | elem-nt:200, fields:250 | 합동식과 체 확장을 알면 수체로 들어간다.
+@unlock modular | complex:300, elem-nt:200 | 복소해석과 정수론이 만나는 곳이 모듈러 형식이다.
+
+# ── 도전 과제
+@quest first-steps | 첫걸음 | xp:100 | 견습 탐험가 | 어느 책이든 100 XP를 모은다.
+@quest first-book | 첫 정복 | any:200 | 정착민 | 한 분야에서 200 XP를 넘긴다.
+@quest trivium | 세 갈래 길 | general-algebra:300, basic-analysis:300, point-set:300 | 학사 | 대수·해석·위상에서 각각 300 XP를 모은다.
+@quest rudin-trilogy | 루딘의 길 | book:pma, book:rca | 루딘의 제자 | 루딘의 해석학 두 권을 완주한다.
+@quest galois | 갈루아의 유산 | fields:250, group-theory:200 | 갈루아의 후예 | 체론과 군론을 함께 익힌다.
+@quest bourbaki | 부르바키 | general-algebra:300, point-set:300, measure:300, category:200, set-theory:200 | 부르바키 회원 | 구조의 기초 다섯 분야를 모두 밟는다.
+@quest grothendieck | 떠오르는 바다 | commutative:400, homological:300, category:300, alg-geom:300 | 스킴의 항해자 | 가환대수·호몰로지·범주론·대수기하를 잇는다.
+@quest langlands | 랭글랜즈의 다리 | alg-nt:400, rep-general:300, modular:300 | 다리를 놓는 자 | 정수론·표현론·모듈러 형식을 모두 건넌다.
+@quest wanderer | 방랑자 | regions:10 | 방랑자 | 열 개 분야에서 XP를 얻는다.
+@quest cartographer | 지도 제작자 | regions:24 | 지도 제작자 | 스물네 개 분야에 발자국을 남긴다.
+@quest scholar | 대학자 | xp:10000 | 대학자 | 총 10,000 XP를 모은다.
