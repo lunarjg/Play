@@ -1,0 +1,123 @@
+# 분야별 목록(세 번째 첨부)에서 새로 들어온 책 중 출판사 DOI 기록이 없는 책.
+# 형식: @new id | 제목 | 저자 | 판본 | 목차 출처 | 메모
+
+@new apostol | Mathematical Analysis | Apostol | 2판 (1974) | https://proofwiki.org/wiki/Book:Tom_M._Apostol/Mathematical_Analysis/Second_Edition | 2판 16장. 색인 제외.
+1 | The Real and Complex Number Systems | 20 | 순서체·완비성과 복소수의 기본 성질을 정리한다.
+2 | Some Basic Notions of Set Theory | 20 | 함수·가산성 등 이후 증명에 쓸 집합론 언어를 다룬다.
+3 | Elements of Point Set Topology | 35 | 거리공간에서 콤팩트성·연결성을 정의하고 핵심 정리를 증명한다.
+4 | Limits and Continuity | 35 | 거리공간 사이 연속함수의 성질과 균등연속을 증명한다.
+5 | Derivatives | 30 | 평균값 정리와 테일러 정리를 실함수·복소함수에 적용한다.
+6 | Functions of Bounded Variation and Rectifiable Curves | 35 | 유계변동 함수를 분해하고 곡선의 길이를 정의한다.
+7 | The Riemann-Stieltjes Integral | 45 | 적분가능 조건과 부분적분·변수변환을 유계변동 적분자로 증명한다.
+8 | Infinite Series and Infinite Products | 40 | 수렴 판정과 재배열·이중급수·무한곱의 조건을 구분한다.
+9 | Sequences of Functions | 45 | 균등수렴과 극한 교환, 멱급수의 성질을 증명한다.
+10 | The Lebesgue Integral | 55 | 계단함수의 극한으로 르벡 적분을 세우고 수렴 정리를 증명한다.
+11 | Fourier Series and Fourier Integrals | 55 | 르벡 적분으로 푸리에급수·적분의 수렴과 근사를 다룬다.
+12 | Multivariable Differential Calculus | 45 | 전미분을 선형사상으로 정의하고 연쇄법칙·평균값 정리를 증명한다.
+13 | Implicit Functions and Extremum Problems | 50 | 역함수·음함수 정리와 조건부 극값 문제를 증명한다.
+14 | Multiple Riemann Integrals | 45 | 다중 리만 적분과 반복적분의 관계를 증명한다.
+15 | Multiple Lebesgue Integrals | 55 | 다중 르벡 적분에서 푸비니 정리와 변수변환을 다룬다.
+16 | Cauchy's Theorem and the Residue Calculus | 50 | 코시 정리와 유수 계산을 해석학의 도구로 증명한다.
+
+@new am | Introduction to Commutative Algebra | Atiyah, Macdonald | 1969 | https://proofwiki.org/wiki/Book:M.F._Atiyah/Introduction_to_Commutative_Algebra | 11장. 장 끝 연습문제가 본문 못지않게 중요한 책. 색인 제외.
+1 | Rings and Ideals | 30 | 소 아이디얼·극대 아이디얼·근기와 확장·축약을 다룬다.
+2 | Modules | 40 | 완전열과 텐서곱의 완전성을 증명한다.
+3 | Rings and Modules of Fractions | 40 | 국소화와 국소적 성질을 아이디얼 대응으로 판정한다.
+4 | Primary Decomposition | 45 | 준소분해의 존재와 유일성 정리를 증명한다.
+5 | Integral Dependence and Valuations | 50 | 정수적 확장과 going-up/going-down, 값매김환을 다룬다.
+6 | Chain Conditions | 30 | 사슬 조건과 합성열의 기본 성질을 정리한다.
+7 | Noetherian Rings | 45 | 힐베르트 기저정리와 뇌터환의 준소분해를 증명한다.
+8 | Artin Rings | 40 | 아르틴환의 구조 정리를 증명한다.
+9 | Discrete Valuation Rings and Dedekind Domains | 50 | DVR과 데데킨트 정역의 동치 조건, 분수 아이디얼을 다룬다.
+10 | Completions | 55 | 필터 위상의 완비화와 아르틴-리스 보조정리를 다룬다.
+11 | Dimension Theory | 60 | 힐베르트 함수로 뇌터 국소환의 차원 정리를 증명한다.
+
+@new adamek | Abstract and Concrete Categories: The Joy of Cats | Adámek, Herrlich, Strecker | 온라인판 (2004) | http://katmat.math.uni-bremen.de/acc/acc.pdf | 저자들이 공개한 온라인판 PDF의 북마크로 대조. 0장은 집합·클래스·콩글로머릿 기초라 낮은 보상으로 포함. 참고문헌·표·색인 제외.
+0 | Introduction | 15 | 범주론에 쓸 집합·클래스·콩글로머릿의 기초를 정한다.
+I | Categories, Functors, and Natural Transformations | 35 | 범주·함자·자연변환을 넓은 예로 익힌다.
+II | Objects and Morphisms | 40 | 특수한 사상과 대상, 부분대상·몫대상을 다룬다.
+III | Sources and Sinks | 50 | 소스·싱크로 극한과 여극한을 일반화한다.
+IV | Factorization Structures | 60 | 인수분해 구조의 존재와 성질을 증명한다.
+V | Adjoints and Monads | 60 | 수반과 모나드, 대수의 범주를 다룬다.
+VI | Topological and Algebraic Categories | 70 | 위상적·대수적 범주를 구조적으로 특징짓는다.
+VII | Cartesian Closedness and Partial Morphisms | 70 | 데카르트 닫힘과 준토포스를 다룬다.
+
+@new cartan-af | Elementary Theory of Analytic Functions of One or Several Complex Variables | Cartan | Dover 재판 (1995) | https://www.schweitzer-online.de/ebook/Cartan/Elementary-Theory-Analytic-Functions-One-Several-Complex-Variables/9780486318677/A22447414 | 1963년 영역본의 Dover 재판, 7장. 장 제목은 서점 목차로 대조. 1장 제목의 Differential Calculus와는 다른 책.
+I | Power Series in One Variable | 35 | 형식적·수렴 멱급수로 로그·지수와 해석함수를 정의한다.
+II | Holomorphic Functions; Cauchy's Integral | 45 | 곡선적분과 닫힌 형식의 원시함수로 코시 적분을 증명한다.
+III | Taylor and Laurent Expansions | 45 | 최대 절댓값 원리·슈바르츠 보조정리·유수 정리를 다룬다.
+IV | Analytic Functions of Several Variables; Harmonic Functions | 55 | 다변수 멱급수와 조화함수, 디리클레 문제를 다룬다.
+V | Convergence of Sequences of Holomorphic or Meromorphic Functions; Series, Infinite Products; Normal Families | 55 | 정칙함수열의 수렴과 무한곱, 정규족을 다룬다.
+VI | Holomorphic Transformations | 60 | 등각사상의 기본정리와 복소다양체·리만 곡면을 다룬다.
+VII | Holomorphic Systems of Differential Equations | 55 | 정칙 미분방정식계의 존재·유일성과 매개변수 의존성을 증명한다.
+
+@new may | A Concise Course in Algebraic Topology | May | 1999 | http://www.math.uchicago.edu/~may/CONCISE/ConciseRevised.pdf | 저자가 공개한 개정 PDF의 목차로 대조. 장이 짧고 압축적이다. 서론·더 읽을거리 제외.
+1 | The fundamental group and some of its applications | 30 | 기본군을 계산해 브라우어르 고정점 정리와 대수학의 기본정리를 증명한다.
+2 | Categorical language and the van Kampen theorem | 40 | 기본군체와 극한의 언어로 판 캄펀 정리를 증명한다.
+3 | Covering spaces | 45 | 군체의 덮개로 덮개공간을 분류하고 구성한다.
+4 | Graphs | 30 | 그래프의 호모토피 유형과 덮개를 군론에 적용한다.
+5 | Compactly generated spaces | 35 | 콤팩트 생성 공간의 범주를 갖춘다.
+6 | Cofibrations | 40 | 여올뭉치사상의 판정 기준과 사상기둥을 다룬다.
+7 | Fibrations | 45 | 올뭉치사상과 경로 올림 함수, 올의 변화를 다룬다.
+8 | Based cofiber and fiber sequences | 50 | 원뿔·현수·고리로 올·여올 열을 만들고 관계를 증명한다.
+9 | Higher homotopy groups | 50 | 고차 호모토피군의 긴 완전열을 계산에 쓴다.
+10 | CW complexes | 50 | 화이트헤드 정리와 세포 근사 정리를 증명한다.
+11 | The homotopy excision and suspension theorems | 60 | 호모토피 절제와 프로이덴탈 현수 정리를 증명한다.
+12 | A little homological algebra | 30 | 사슬 복합체와 사슬 호모토피를 정리한다.
+13 | Axiomatic and cellular homology theory | 55 | 호몰로지 공리에서 세포 호몰로지를 세운다.
+14 | Derivations of properties from the axioms | 50 | 공리만으로 호몰로지의 성질을 끌어낸다.
+15 | The Hurewicz and uniqueness theorems | 55 | 후레비츠 정리와 호몰로지 이론의 유일성을 증명한다.
+16 | Singular homology theory | 50 | 특이 호몰로지를 구성하고 공리를 검증한다.
+17 | Some more homological algebra | 40 | 보편계수정리와 퀴네트 정리를 위한 대수를 정리한다.
+18 | Axiomatic and cellular cohomology theory | 50 | 코호몰로지 공리와 세포 코호몰로지를 세운다.
+19 | Derivations of properties from the axioms | 50 | 컵곱 등 코호몰로지의 성질을 공리에서 끌어낸다.
+20 | The Poincaré duality theorem | 60 | 방향 다양체의 푸앵카레 쌍대성을 증명한다.
+21 | The index of manifolds; manifolds with boundary | 55 | 지표와 경계 있는 다양체의 쌍대성을 다룬다.
+22 | Homology, cohomology, and K(π, n)s | 60 | 에일렌베르크-매클레인 공간으로 코호몰로지를 표현한다.
+23 | Characteristic classes of vector bundles | 65 | 분류공간으로 특성류를 정의하고 계산한다.
+24 | An introduction to K-theory | 65 | 위상적 K이론과 보트 주기성을 소개한다.
+25 | An introduction to cobordism | 70 | 코보디즘 환과 톰 스펙트럼을 소개한다.
+
+@new docarmo-cs | Differential Geometry of Curves and Surfaces | do Carmo | 개정 2판 (Dover 2016) | https://www.barnesandnoble.com/w/differential-geometry-of-curves-and-surfaces-manfredo-p-do-carmo/1128928510 | 분야별 목록의 “Do Carmo”를 곡선·곡면 교재로 추정. Riemannian Geometry를 뜻했다면 따로 추가해야 함. 장이 크고 절이 많아 장당 보상이 높다. 부록 제외.
+1 | Curves | 30 | 곡률·비틀림과 프레네 틀로 곡선을 결정한다.
+2 | Regular Surfaces | 40 | 정칙 곡면과 접평면·미분을 좌표 변환에 무관하게 정의한다.
+3 | The Geometry of the Gauss Map | 55 | 가우스 사상으로 제2기본형식과 주곡률을 계산한다.
+4 | The Intrinsic Geometry of Surfaces | 65 | 가우스의 빼어난 정리, 측지선, 가우스-보네 정리를 증명한다.
+5 | Global Differential Geometry | 75 | 국소 곡률 정보를 곡면의 전역적 성질로 잇는 긴 증명을 다룬다.
+
+@new spivak | A Comprehensive Introduction to Differential Geometry, Vol. 1 | Spivak | 3판 1권 | https://mathpop.com/pages/spivak-differential-geometry-vol-1-table-of-contents | 전 5권 중 1권만 채점. 2–5권은 판본별 목차 대조 후 따로 추가.
+1 | Manifolds | 30 | 다양체의 정의와 기본 예, 위상적 성질을 다룬다.
+2 | Differential Structures | 35 | 매끄러운 구조와 매끄러운 함수·사상을 정의한다.
+3 | The Tangent Bundle | 40 | 접다발·벡터다발·방향을 좌표에 무관하게 구성한다.
+4 | Tensors | 40 | 쌍대다발과 텐서장의 성질을 다룬다.
+5 | Vector Fields and Differential Equations | 45 | 적분곡선·국소 흐름·리 미분과 괄호를 다룬다.
+6 | Integral Manifolds | 50 | 프로베니우스 정리를 국소·전역으로 증명한다.
+7 | Differential Forms | 50 | 외미분과 당김, 닫힌형식·완전형식을 다룬다.
+8 | Integration | 55 | 다양체 위의 적분과 스토크스 정리, 드람 코호몰로지를 다룬다.
+9 | Riemannian Metrics | 50 | 리만 계량과 거리 구조, 측지선을 다룬다.
+10 | Lie Groups | 55 | 리 군과 리 대수, 지수사상을 다룬다.
+11 | Excursion in the Realm of Algebraic Topology | 60 | 드람 이론을 대수적 위상수학의 결과와 연결한다.
+
+@new niven | An Introduction to the Theory of Numbers | Niven, Zuckerman, Montgomery | 5판 (1991) | https://proofwiki.org/wiki/Book:Ivan_Niven/An_Introduction_to_the_Theory_of_Numbers/Fifth_Edition | 5판 11장. 부록·힌트와 해답 제외.
+1 | Divisibility | 20 | 나눗셈 정리와 소인수분해의 유일성을 증명한다.
+2 | Congruences | 30 | 합동식 풀이와 원시근, 중국인의 나머지 정리를 다룬다.
+3 | Quadratic Reciprocity and Quadratic Forms | 45 | 이차 상호법칙과 이차형식의 축약 이론을 증명한다.
+4 | Some Functions of Number Theory | 35 | 곱셈적 함수와 뫼비우스 반전을 다룬다.
+5 | Some Diophantine Equations | 45 | 피타고라스 세 쌍과 곡선 위 유리점 등 디오판토스 방정식을 다룬다.
+6 | Farey Fractions and Irrational Numbers | 35 | 패리 수열로 무리수를 유리수로 근사한다.
+7 | Simple Continued Fractions | 40 | 연분수로 최선 근사와 펠 방정식을 다룬다.
+8 | Primes and Multiplicative Number Theory | 50 | 소수 분포의 기초 추정과 디리클레 급수를 다룬다.
+9 | Algebraic Numbers | 50 | 대수적 정수와 이차체의 아이디얼 인수분해를 다룬다.
+10 | The Partition Function | 45 | 분할 함수의 생성함수와 항등식을 증명한다.
+11 | The Density of Sequences of Integers | 50 | 정수열의 밀도와 슈니렐만 정리를 다룬다.
+
+@new ash | A Course in Algebraic Number Theory | Ash | Dover 재판 (2010) | https://faculty.math.illinois.edu/~r-ash/ANT.html | 2003년 강의노트의 Dover 재판. 6–8장 제목은 저자 페이지 검색 결과로 대조, 나머지 장 제목은 같은 노트의 구성 기준으로 재확인 필요.
+1 | Introduction | 35 | 정수적 확장과 국소화를 대수적 정수론에 맞게 다시 정리한다.
+2 | Norms, Traces and Discriminants | 40 | 노름·대각합·판별식을 정의하고 정수 기저를 계산한다.
+3 | Dedekind Domains | 45 | 데데킨트 정역에서 아이디얼의 소인수분해를 증명한다.
+4 | Factoring of Prime Ideals in Extensions | 50 | 쿰머 정리로 확대체에서 소 아이디얼의 분해를 계산한다.
+5 | The Ideal Class Group | 50 | 민코프스키 경계로 아이디얼 류군의 유한성을 증명한다.
+6 | The Dirichlet Unit Theorem | 55 | 디리클레 단수정리를 증명하고 이차체의 단수를 계산한다.
+7 | Cyclotomic Extensions | 45 | 원분체의 정수환과 판별식을 계산한다.
+8 | Factoring of Prime Ideals in Galois Extensions | 55 | 분해군·관성군과 프로베니우스 자기동형을 다룬다.
+9 | Local Fields | 60 | 완비화와 국소체에서 분해 이론을 다시 본다.

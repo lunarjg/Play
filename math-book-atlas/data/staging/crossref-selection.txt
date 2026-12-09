@@ -1,0 +1,53 @@
+grillet|Abstract Algebra|Grillet|10.1007||9780387715681,9780387715674
+isaacs-fgt|Finite Group Theory|Isaacs|10.1090||9780821843444
+kurzweil|The Theory of Finite Groups|Kurzweil|10.1007||9780387218434,9780387405100
+robinson|A Course in the Theory of Groups|Robinson|10.1007|1996|9780387944616
+rotman-gt|An Introduction to the Theory of Groups|Rotman|10.1007|1995|9780387942858
+lam1|A First Course in Noncommutative Rings|Lam|10.1007|2001|9780387953250,9780387951836
+lam2|Lectures on Modules and Rings|Lam|10.1007|1999|9780387984285
+eisenbud|Commutative Algebra|Eisenbud|10.1007|1995|9783540942696,9783540942689
+reid|Undergraduate Commutative Algebra|Reid|10.1017||9780521458894,9780521452557
+rotman-ha|An Introduction to Homological Algebra|Rotman|10.1007|2009|9780387683249,9780387245270
+vermani|An Elementary Approach to Homological Algebra|Vermani|10.1201||9781584884002
+berrick|Categories and Modules with K-Theory in View|Berrick|10.1017||9780521632768
+awodey|Category Theory|Awodey|10.1093||9780199587360,9780199237180,9780198568612
+mitchell|Theory of Categories|Mitchell|10.1016|1965|
+roman-ala|Advanced Linear Algebra|Roman|10.1007|2008|9780387728292,9780387728285
+golan|The Linear Algebra a Beginning Graduate Student Ought to Know|Golan|10.1007|2012|9789400726369,9789400726352
+morandi|Field and Galois Theory|Morandi|10.1007|1996|9780387947532
+roman-ft|Field Theory|Roman|10.1007|2006|9780387276786,9780387276779
+freitag1|Complex Analysis|Freitag|10.1007|2009|9783540939832,9783540939825
+varolin|Riemann Surfaces by Way of Complex Analytic Geometry|Varolin|10.1090||9780821853696
+freitag2|Complex Analysis 2|Freitag|10.1007|2011|9783642205545,9783642205538
+forster|Lectures on Riemann Surfaces|Forster|10.1007|1981|
+donaldson|Riemann Surfaces|Donaldson|10.1093||9780198526391,9780199606740
+gunning|Analytic Functions of Several Complex Variables|Gunning|10.1090||9780821821657
+ebeling|Functions of Several Complex Variables and Their Singularities|Ebeling|10.1090||9780821833193
+steen|Counterexamples in Topology|Steen|10.1007|1978|
+kelley|General Topology|Kelley|10.1007|1975|
+gp|Differential Topology|Guillemin|10.1090||9780821851937
+milnor-tdv|Topology from the Differentiable Viewpoint|Milnor|10.1515||9780691048338
+bredon|Topology and Geometry|Bredon|10.1007|1993|9780387979267
+botttu|Differential Forms in Algebraic Topology|Bott|10.1007|1982|
+massey|A Basic Course in Algebraic Topology|Massey|10.1007|1991|9780387974309
+jost|Riemannian Geometry and Geometric Analysis|Jost|10.1007|2017|9783319618609,9783319618593
+serre-rep|Linear Representations of Finite Groups|Serre|10.1007|1977|
+steinberg|Representation Theory of Finite Groups|Steinberg|10.1007|2012|9781461407768,9781461407751
+jl|Representations and Characters of Groups|James|10.1017|2001|9780521003926,9780521812054
+isaacs-ct|Character Theory of Finite Groups|Isaacs|10.1016|1976|
+fh|Representation Theory|Fulton|10.1007|1991|9780387974958,9780387975276
+humph-lie|Introduction to Lie Algebras and Representation Theory|Humphreys|10.1007|1972|9781461263982
+hall|Lie Groups, Lie Algebras, and Representations|Hall|10.1007|2015|9783319134673,9783319134666
+btd|Representations of Compact Lie Groups|Brocker|10.1007|1985|
+sepanski|Compact Lie Groups|Sepanski|10.1007|2007|9780387491585,9780387302638
+springer-lag|Linear Algebraic Groups|Springer|10.1007|1998|9780817640217,9780817648398
+humph-lag|Linear Algebraic Groups|Humphreys|10.1007|1975|
+ireland|A Classical Introduction to Modern Number Theory|Ireland|10.1007|1990|9780387973296
+lorenzini|An Invitation to Arithmetic Geometry|Lorenzini|10.1090||9780821802670
+neukirch|Algebraic Number Theory|Neukirch|10.1007|1999|9783540653998,9783662039834
+marcus|Number Fields|Marcus|10.1007|2018|9783319902333,9783319902326
+washington|Introduction to Cyclotomic Fields|Washington|10.1007|1997|9780387947624
+katz|An Introduction to Harmonic Analysis|Katznelson|10.1017|2004|9780521543590,9780521838290
+ds|A First Course in Modular Forms|Diamond|10.1007|2005|9780387232294
+wstein|Modular Forms A Computational Approach|Stein|10.1090||9780821839607
+rotman-ama|Advanced Modern Algebra|Rotman|10.1090|2010|9780821847411

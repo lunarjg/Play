@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>수학 교재 챕터 XP 도감</title>
+<style>
+:root{--ink:#172c31;--muted:#4a6260;--line:#d5dfda;--soft:#eaf3ec;--accent:#175747;--bg:#fafbf8;--card:#fff}
+@media (prefers-color-scheme:dark){:root{--ink:#e3ece8;--muted:#a3b6b1;--line:#34433f;--soft:#1f2e2a;--accent:#7fcfb2;--bg:#121a18;--card:#18221f}}
+*{box-sizing:border-box}
+body{font:16px/1.55 system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;max-width:68rem;margin:0 auto;padding:1.5rem 1rem 4rem;color:var(--ink);background:var(--bg)}
+h1{margin:.2rem 0 .3rem;font-size:1.6rem}
+p{margin:.4rem 0}
+.lede{color:var(--muted);max-width:52rem}
+.controls{position:sticky;top:0;background:var(--bg);padding:.8rem 0 .6rem;z-index:2;border-bottom:1px solid var(--line)}
+.row{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+input[type=search]{font:inherit;flex:1 1 22rem;padding:.55rem .7rem;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
+select{font:inherit;padding:.5rem;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.55rem;max-height:7.5rem;overflow:auto}
+.chip{font:inherit;font-size:.86rem;padding:.2rem .6rem;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);cursor:pointer}
+.chip[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+.chip small{opacity:.75}
+#count{color:var(--muted);font-size:.9rem;margin:.6rem 0 0}
+h2{font-size:1.1rem;margin:1.6rem 0 .3rem;padding-bottom:.2rem;border-bottom:2px solid var(--soft)}
+h2 small{font-weight:normal;color:var(--muted)}
+details{background:var(--card);border:1px solid var(--line);border-radius:7px;margin:.5rem 0;padding:.65rem .85rem}
+summary{cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+.t{font-weight:650}
+.meta{color:var(--muted);font-size:.88rem}
+.xp{float:right;font-variant-numeric:tabular-nums;font-weight:650;margin-left:1rem}
+.tag{display:inline-block;font-size:.75rem;padding:0 .45rem;border-radius:4px;background:var(--soft);margin-right:.25rem}
+.pending{color:#9a5b12}
+@media (prefers-color-scheme:dark){.pending{color:#e3b26b}}
+table{border-collapse:collapse;width:100%;font-size:.9rem;margin-top:.6rem}
+th,td{padding:.42rem .5rem;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:var(--soft);font-weight:600}
+td.n{white-space:nowrap;color:var(--muted)}
+td.x{white-space:nowrap;font-weight:650;text-align:right;font-variant-numeric:tabular-nums}
+tr.hit td{background:rgba(255,214,102,.28)}
+a{color:var(--accent)}
+.note{font-size:.88rem;color:var(--muted)}
+mark{background:rgba(255,214,102,.55);color:inherit;padding:0 .1em;border-radius:2px}
+</style>
+</head>
+<body>
+<main>
+<h1>수학 교재 챕터 XP 도감</h1>
+<p class="lede" id="lede"></p>
+<p class="lede">XP는 한 장의 핵심 정의·대표 증명과 예제를 스스로 설명할 수 있을 때 한 번 받는 제안값이다. 25 XP를 기초 전공 장의 기준으로 삼고, 선수 개념·새로운 추상 구조·증명의 결합 정도로 난이도를 매겼다. 측정한 공부 시간은 아니다. 참고문헌·색인·해답·부록은 제외했고, 판본이 바뀌면 따로 대조한다.</p>
+<div class="controls">
+  <div class="row">
+    <label for="q" class="note" style="flex-basis:100%">책 제목·저자·장 제목 검색</label>
+    <input id="q" type="search" placeholder="예: Rudin, Galois, 리만 곡면, Sheaves" autocomplete="off">
+    <select id="status" aria-label="채점 상태">
+      <option value="all">모든 책</option>
+      <option value="scored">XP 산정 완료</option>
+      <option value="pending">목차 확인 대기</option>
+    </select>
+    <select id="sort" aria-label="정렬">
+      <option value="field">분야별 묶기</option>
+      <option value="xp">총 XP 높은 순</option>
+      <option value="title">제목 순</option>
+    </select>
+  </div>
+  <div class="chips" id="chips" role="group" aria-label="분야"></div>
+  <p id="count" aria-live="polite"></p>
+</div>
+<div id="list"></div>
+</main>
+<script>
+const DATA=/*CATALOG*/null;
+const cats=new Map(DATA.categories.map(c=>[c.key,c]));
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const norm=s=>String(s??'').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g,'');
+const scored=DATA.books.filter(b=>b.stages.length);
+$('#lede').textContent=`후보 ${DATA.books.length}권 · 분야 ${DATA.categories.length}개 · 목차를 대조한 ${scored.length}권 · 보상 스테이지 ${scored.reduce((a,b)=>a+b.stages.length,0)}개`;
+const state={q:'',cat:'all',status:'all',sort:'field'};
+for(const b of DATA.books){b._k=norm([b.title,b.author,b.edition,...b.categories.map(k=>cats.get(k).ko+' '+cats.get(k).en)].join(' '));b._s=b.stages.map(s=>norm(s.title))}
+function chips(){
+  const n=k=>DATA.books.filter(b=>k==='all'||b.categories.includes(k)).length;
+  const all=[{key:'all',ko:'전체'}].concat(DATA.categories.filter(c=>n(c.key)));
+  $('#chips').innerHTML=all.map(c=>`<button class="chip" data-k="${c.key}" aria-pressed="${state.cat===c.key}" title="${esc(c.en||'')}">${esc(c.ko)} <small>${n(c.key)}</small></button>`).join('');
+}
+function hl(text,q){if(!q)return esc(text);const t=String(text);const i=norm(t).indexOf(q);return i<0?esc(t):esc(t.slice(0,i))+'<mark>'+esc(t.slice(i,i+q.length))+'</mark>'+esc(t.slice(i+q.length))}
+function card(b,q,hits){
+  const tags=b.categories.map(k=>`<span class="tag">${esc(cats.get(k).ko)}</span>`).join('');
+  const head=`<summary><span class="xp">${b.stages.length?b.totalXP+' XP':'<span class="pending">대기</span>'}</span><span class="t">${hl(b.title,q)}</span> · ${hl(b.author,q)}<br><span class="meta">${tags}${esc(b.edition)}${b.stages.length?` · ${b.stages.length} 스테이지`:` · ${esc(b.status)}`}</span></summary>`;
+  let body=`<p class="note">${esc(b.scope)}${b.notes?'. '+esc(b.notes):''}</p>`;
+  if(b.source)body+=`<p class="note"><a href="${esc(b.source)}" rel="noopener">대조한 목차 자료</a></p>`;
+  if(b.stages.length)body+=`<table><tr><th>장/절</th><th>제목</th><th style="text-align:right">XP</th><th>산정 근거</th></tr>${b.stages.map((s,i)=>`<tr${hits.has(i)?' class="hit"':''}><td class="n">${esc(s.label)}</td><td>${hl(s.title,q)}</td><td class="x">${s.xp}</td><td>${esc(s.why)}</td></tr>`).join('')}</table>`;
+  return `<details data-id="${b.id}"${hits.size?' open':''}>${head}${body}</details>`;
+}
+function render(){
+  const q=norm(state.q.trim());
+  const rows=[];
+  for(const b of DATA.books){
+    if(state.cat!=='all'&&!b.categories.includes(state.cat))continue;
+    if(state.status==='scored'&&!b.stages.length)continue;
+    if(state.status==='pending'&&b.stages.length)continue;
+    const hits=new Set();
+    if(q){b._s.forEach((s,i)=>{if(s.includes(q))hits.add(i)});if(!b._k.includes(q)&&!hits.size)continue}
+    rows.push([b,hits]);
+  }
+  let html='';
+  if(state.sort==='field'){
+    const keys=state.cat==='all'?DATA.categories.map(c=>c.key):[state.cat];
+    for(const k of keys){
+      const g=rows.filter(([b])=>state.cat==='all'?b.categories[0]===k:true);
+      if(!g.length)continue;
+      const c=cats.get(k);
+      html+=`<h2>${esc(c.ko)} <small>${esc(c.en)} · ${g.length}권</small></h2>`+g.map(([b,h])=>card(b,q,h)).join('');
+    }
+  }else{
+    rows.sort(state.sort==='xp'?((a,b)=>b[0].totalXP-a[0].totalXP):((a,b)=>a[0].title.localeCompare(b[0].title)));
+    html=rows.map(([b,h])=>card(b,q,h)).join('');
+  }
+  $('#list').innerHTML=html||'<p>조건에 맞는 책이 없다.</p>';
+  const st=rows.reduce((a,[,h])=>a+h.size,0);
+  $('#count').textContent=`${rows.length}권 표시`+(q&&st?` · 일치하는 장 ${st}개`:'');
+}
+$('#q').addEventListener('input',e=>{state.q=e.target.value;render()});
+$('#status').addEventListener('change',e=>{state.status=e.target.value;render()});
+$('#sort').addEventListener('change',e=>{state.sort=e.target.value;render()});
+$('#chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;state.cat=b.dataset.k;chips();render()});
+chips();render();
+</script>
+</body>
+</html>

@@ -1,0 +1,149 @@
+# 첫 도감에서 목차 미확인으로 남았던 책 중 목차를 확보한 12권.
+# 형식: @book id | edition | source | notes  (제목·저자는 books-v1.csv 값을 유지)
+#       장번호 | 장 제목 | XP | 산정 근거
+
+@book anton | 2003 | https://www.buecher.de/artikel/buch/contemporary-linear-algebra/11452221 | 장 순서는 서점 목차와 Wiley 소개(1–3장)로 대조. 부록 A·B 제외.
+1 | Vectors | 20 | 벡터 연산·내적과 직선·평면의 방정식을 계산한다.
+2 | Systems of Linear Equations | 20 | 소거법으로 해집합을 구하고 해의 존재 조건을 판정한다.
+3 | Matrices and Matrix Algebra | 25 | 행렬 연산과 역행렬을 연립방정식 판정 정리와 연결한다.
+4 | Determinants | 25 | 여인수 전개와 행 연산 성질로 가역성을 판정한다.
+5 | Matrix Models | 25 | 마르코프 연쇄·경제 모형 같은 응용에 행렬 계산을 적용한다.
+6 | Linear Transformations | 30 | 행렬을 변환으로 보고 합성·가역성을 기하적으로 해석한다.
+7 | Dimension and Structure | 35 | 기저·차원·랭크와 직교 분해·최소제곱을 한 구조로 묶는다.
+8 | Diagonalization | 40 | 고유값으로 대각화·직교대각화·이차형식·특잇값 분해를 다룬다.
+9 | General Vector Spaces | 35 | 수치 벡터에서 얻은 결과를 일반 벡터공간과 내적공간으로 옮긴다.
+
+@book elementary | 2판 미국판 (2008) | https://www.math.columbia.edu/~bayer/F07/LinearAlgebra/exercises2E.html | 2판(Prentice Hall, ISBN 9780131871410). 3–7장 제목은 절 목록으로 대조. International판과 Linear Algebra 5판은 별도 책.
+1 | Matrices, Vectors, and Systems of Linear Equations | 20 | 행렬-벡터 곱으로 연립방정식을 쓰고 생성·일차독립을 판정한다.
+2 | Matrices and Linear Transformations | 25 | 행렬 곱·역행렬을 선형변환의 합성·가역성으로 해석한다.
+3 | Determinants | 20 | 여인수 전개와 행렬식의 성질로 가역성을 판정한다.
+4 | Subspaces and Their Properties | 30 | 부분공간의 기저·차원과 좌표계, 행렬 표현을 연결한다.
+5 | Eigenvalues, Eigenvectors, and Diagonalization | 35 | 특성다항식으로 고유공간을 구하고 행렬과 연산자의 대각화를 판정한다.
+6 | Orthogonality | 35 | 정사영·최소제곱·직교행렬과 대칭행렬의 스펙트럼 분해를 다룬다.
+7 | Vector Spaces | 35 | Rⁿ의 결과를 일반 벡터공간·선형변환·내적공간으로 일반화한다.
+
+@book insuk | 개정판 (2015) | https://www.yes24.com/product/goods/17976995 | 서울대학교출판문화원 개정판, 16장. 참고문헌·찾아보기 제외.
+1 | 행렬과 Gauss 소거법 | 20 | 소거법과 기본행렬, 동치류·분할의 언어를 함께 익힌다.
+2 | 벡터공간 | 25 | 공리에서 출발해 부분공간·동형사상을 다룬다.
+3 | 기저와 차원 | 30 | 일차독립·기저의 존재와 차원의 유일성을 증명한다.
+4 | 선형사상 | 30 | 선형확장정리·차원정리·랭크정리를 증명한다.
+5 | 기본정리 | 35 | 선형사상과 행렬의 대응을 일반 기저에서 증명하고 기저 변환·닮음으로 정리한다.
+6 | 행렬식 | 35 | 교대 다중선형형식과 대칭군으로 행렬식을 정의하고 성질을 증명한다.
+7 | 특성다항식과 대각화 | 40 | 삼각화·Cayley-Hamilton·최소다항식으로 대각화 조건을 증명한다.
+8 | 분해정리 | 55 | 준소분해·순환분해를 거쳐 조르당 표준형의 존재를 증명한다.
+9 | Rⁿ의 Rigid Motion | 35 | 직교변환·반사와 O(2), SO(3)의 구조를 계산한다.
+10 | 내적 공간 | 40 | 그람-슈미트와 직교군·유니터리군, 수반행렬의 응용을 다룬다.
+11 | 군 | 35 | 군·준동형·순환군과 선형군의 기초 구조를 증명한다.
+12 | Quotient | 45 | 잉여류·몫군·몫공간과 동형정리를 선형대수에 다시 적용한다.
+13 | Bilinear Form | 50 | 이차형식·쌍대공간·쌍대성으로 직교군과 심플렉틱군을 다룬다.
+14 | Hermitian Form | 40 | 에르미트 형식에서 수반연산자를 정의하고 비퇴화 조건을 다룬다.
+15 | Spectral Theorem | 50 | 정규·대칭·직교 연산자의 스펙트럼 정리를 증명한다.
+16 | Topology 맛보기 | 40 | 행렬군의 동형과 콤팩트성·연결성을 위상적으로 판정한다.
+
+@book kim | 제2개정판 (2011) | https://www.yes24.com/product/goods/5724903 | 서울대학교출판문화원 제2개정판. 부록 「수의 체계」·참고문헌·찾아보기 제외. 초판·개정판과 장 구성이 다름.
+1 | 실수의 성질과 수열의 극한 | 25 | 완비성 공리로 수열의 수렴 판정과 상극한·하극한을 다룬다.
+2 | 좌표공간의 위상적 성질 | 35 | 열린집합·콤팩트성·연결성을 좌표공간에서 증명한다.
+3 | 연속함수의 성질 | 35 | 콤팩트 집합 위 연속함수의 최대·최소와 균등연속을 증명한다.
+4 | 미분가능함수의 성질 | 35 | 평균값 정리와 테일러 정리로 함수의 거동을 판정한다.
+5 | 리만-스틸체스 적분 | 40 | 적분가능 조건을 분할로 증명하고 적분과 미분의 관계를 다룬다.
+6 | 함수열 | 45 | 균등수렴과 극한·적분·미분의 교환 조건을 판정한다.
+7 | 여러 가지 함수공간 | 55 | 함수공간의 완비성·동등연속성과 근사 정리를 결합한다.
+8 | 적분으로 정의된 함수 | 45 | 매개변수 적분의 연속성·미분과 특수함수를 다룬다.
+9 | 푸리에급수 | 50 | 푸리에급수의 수렴과 근사를 함수공간의 결과와 연결한다.
+10 | 르벡적분 | 55 | 측도와 수렴 정리로 리만 적분의 한계를 넘는 적분을 구성한다.
+
+@book carmo | 1994 (Universitext) | https://doi.org/10.1007/978-3-642-57951-6 | Springer Universitext 6장. Crossref 장 기록으로 대조.
+1 | Differential Forms in Rⁿ | 35 | 외미분과 당김을 계산하고 성질을 증명한다.
+2 | Line Integrals | 35 | 1-형식의 선적분과 완전형식·닫힌형식의 차이를 다룬다.
+3 | Differentiable Manifolds | 45 | 좌표 계산을 국소 좌표에 무관한 다양체 위의 형식으로 옮긴다.
+4 | Integration on Manifolds; Stokes Theorem and Poincaré’s Lemma | 55 | 방향과 단위분할로 적분을 정의하고 스토크스 정리와 푸앵카레 보조정리를 증명한다.
+5 | Differential Geometry of Surfaces | 55 | 이동틀과 구조방정식으로 곡면의 곡률을 계산한다.
+6 | The Theorem of Gauss-Bonnet and the Theorem of Morse | 65 | 국소 곡률 계산을 가우스-보네와 모스 이론의 전역 결과로 잇는다.
+
+@book hy | Dover 재판 (1988) | https://www.bookshare.org/browse/book/1928580 | 1961년 Addison-Wesley판의 Dover 재판. 장 목록은 서지 목록으로 대조.
+1 | Topological Spaces and Functions | 30 | 위상공간·연속함수의 정의를 여러 예에 적용한다.
+2 | The Elements of Point-Set Topology | 40 | 분리공리·콤팩트성·연결성의 관계를 반례로 구분한다.
+3 | Further Topics in Point-Set Topology | 55 | 연속체 이론 같은 고급 점집합 주제를 긴 증명으로 다룬다.
+4 | The Elements of Homotopy Theory | 50 | 호모토피와 기본군을 계산하고 사상의 성질을 증명한다.
+5 | Polytopes and Triangulated Spaces | 45 | 기하적·추상 단체복합체와 세분을 다룬다.
+6 | Simplicial Homology Theory | 55 | 단체 호몰로지를 정의하고 위상 불변성을 계산에 쓴다.
+7 | Further Developments in Algebraic Topology | 65 | 호몰로지 도구를 결합해 고급 응용을 증명한다.
+8 | General Homology Theories | 70 | 체흐 이론 등 일반 호몰로지 이론을 비교한다.
+
+@book bor1 | 1994 (EMA 50) | https://doi.org/10.1017/CBO9780511525858 | Cambridge Encyclopedia of Mathematics and its Applications 50. 서문·참고문헌·색인 제외.
+1 | The language of categories | 35 | 범주·함자·자연변환을 넓은 예에서 다룬다.
+2 | Limits | 50 | 극한의 존재와 보존을 일반적인 구성으로 증명한다.
+3 | Adjoint functors | 50 | 수반의 동치 조건과 수반함자 정리를 증명한다.
+4 | Generators and projectives | 55 | 생성자·사영 대상으로 범주의 구조를 판정한다.
+5 | Categories of fractions | 60 | 사상의 국소화를 구성하고 보편성을 검증한다.
+6 | Flat functors and Cauchy completeness | 65 | 평탄 함자와 코시 완비성을 극한 구성과 연결한다.
+7 | Bicategories and distributors | 70 | 2-차원 범주와 분배자의 결합 법칙을 추적한다.
+8 | Internal category theory | 60 | 범주 안의 범주 대상으로 구성을 옮긴다.
+
+@book bor2 | 1994 (EMA 51) | https://doi.org/10.1017/CBO9780511525865 | Cambridge Encyclopedia of Mathematics and its Applications 51. 서론·참고문헌·색인 제외.
+1 | Abelian categories | 55 | 완전열과 아벨 범주의 공리로 호몰로지 도구를 세운다.
+2 | Regular categories | 55 | 정규 범주의 상분해와 관계의 합성을 다룬다.
+3 | Algebraic theories | 60 | 대수 이론과 다양체의 범주적 특징을 증명한다.
+4 | Monads | 60 | 모나드와 대수, 모나드성 정리를 다룬다.
+5 | Accessible categories | 70 | 접근가능·국소표현가능 범주의 크기 논증을 추적한다.
+6 | Enriched category theory | 70 | 풍부화된 범주에서 극한·수반을 다시 구성한다.
+7 | Topological categories | 60 | 위상적 함자와 초기 구조를 판정한다.
+8 | Fibred categories | 70 | 올뭉치 범주와 데카르트 사상으로 지표 구성을 다룬다.
+
+@book bor3 | 1994 (EMA 52) | https://doi.org/10.1017/CBO9780511525872 | Cambridge Encyclopedia of Mathematics and its Applications 52. 서문·서론·참고문헌·색인 제외.
+1 | Locales | 55 | 점 없는 위상인 로케일의 구조를 다룬다.
+2 | Sheaves | 60 | 위상공간과 로케일 위의 층을 구성한다.
+3 | Grothendieck toposes | 65 | 사이트 위의 층 범주로 토포스를 특징짓는다.
+4 | The classifying topos | 75 | 기하 이론을 분류하는 토포스를 구성한다.
+5 | Elementary toposes | 70 | 부분대상 분류자로 기초 토포스의 성질을 증명한다.
+6 | Internal logic of a topos | 75 | 토포스의 내부 언어로 직관주의 논리를 해석한다.
+7 | The law of excluded middle | 55 | 배중률이 성립하는 토포스를 판정한다.
+8 | The axiom of infinity | 60 | 자연수 대상과 무한 공리를 토포스 안에서 다룬다.
+9 | Sheaves in a topos | 70 | 토포스 안의 위상과 층화를 구성한다.
+
+@book swan | LNM 76 (1968) | https://doi.org/10.1007/BFb0080281 | Springer Lecture Notes in Mathematics 76, 19개 절. Crossref 절 기록으로 대조.
+1 | Category Theory | 35 | 아벨 범주와 함자의 기초를 K이론에 필요한 만큼 정리한다.
+2 | Quotient categories | 45 | 세르 부분범주와 몫범주를 구성한다.
+3 | Definition of K₀(A) and some examples | 40 | 그로텐디크 군을 정의하고 기본 예를 계산한다.
+4 | Krull-Schmidt theorems and applications | 45 | 직합 분해의 유일성을 K₀ 계산에 쓴다.
+5 | Definition of G(R) and examples | 40 | 유한생성 가군의 그로텐디크 군을 정의한다.
+6 | The connection between K₀(R) and G₀(R) | 45 | 유한 사영 분해로 두 군의 관계를 증명한다.
+7 | Localization and relation between G₀(R) and G₀(R_S) | 55 | 국소화 완전열을 세워 계산에 적용한다.
+8 | K₀ of graded rings | 50 | 등급환의 K₀을 계산한다.
+9 | Spec (R) and H(R) | 50 | 스펙트럼 위 계수 함수로 K₀의 정보를 추출한다.
+10 | Picard group and the determinant | 50 | 피카르 군과 행렬식 사상으로 K₀을 분해한다.
+11 | Basic topological remarks | 35 | 벡터다발과 사영가군의 대응을 위한 위상 준비.
+12 | Chain complexes and the nilpotence of … | 55 | 사슬 복합체로 감소 K₀의 원소가 멱영임을 증명한다. 출판 기록의 제목 끝부분이 누락돼 있다.
+13 | Serre's theorem | 55 | 사영가군의 자유 직합 성분에 관한 세르 정리를 증명한다.
+14 | Cancellation theorems | 55 | 안정 범위 조건으로 소거 정리를 증명한다.
+15 | K₁(A) | 55 | K₁을 정의하고 기본 완전열과 계산을 다룬다.
+16 | K₂(R) | 60 | 스타인버그 군으로 K₂를 정의한다.
+17 | The exact sequence of Kᵢ's | 60 | 저차 K군의 완전열을 결합한다.
+18 | Further results on K₁ and K₀ | 65 | 앞 절의 도구를 결합해 심화 결과를 증명한다.
+19 | Relations between algebraic and topological K theory | 65 | 대수적 K이론과 위상적 K이론을 비교한다.
+
+@book marg | 1992 (NHMS 173) | https://api.crossref.org/works?filter=isbn:9780444884343,type:book-chapter | North-Holland Mathematics Studies 173. 저자는 Margalef-Roig, Outerelo Domínguez. 서론·참고문헌·색인 제외. Crossref 장 기록으로 대조.
+1 | Real Differentiable Manifolds with Corners | 55 | 바나흐 공간 모형의 모서리 있는 다양체를 정의한다.
+2 | The Whitney Extension Theorem and the Inverse Mapping Theorem for Differentiable Manifolds with Corners | 65 | 휘트니 확장과 역사상 정리를 모서리 있는 경우로 증명한다.
+3 | Submanifolds and Immersions | 55 | 부분다양체와 몰입을 무한차원 설정에서 판정한다.
+4 | Submersions and Quotient Manifolds | 60 | 침몰과 몫다양체의 존재 조건을 증명한다.
+5 | Subimmersions | 60 | 부분몰입의 국소 표준형을 다룬다.
+6 | Lie Groups | 55 | 리 군과 작용을 다양체 이론에 연결한다.
+7 | Transversality | 60 | 횡단성의 정의와 기본 정리를 증명한다.
+8 | Parametrized Theorems of the Density of the Transversality | 75 | 매개변수 횡단성 정리를 긴 근사 논증으로 증명한다.
+9 | Spaces of Differentiable Maps | 75 | 미분가능 사상 공간의 위상과 다양체 구조를 다룬다.
+10 | Approximation of Differentiable Maps | 65 | 연속사상을 미분가능 사상으로 근사한다.
+11 | Openness and Density of the Transversality | 75 | 횡단 사상의 열린성과 조밀성을 증명한다.
+
+@book pinter | Dover (2014) | https://archive.org/details/charles-c.-pinter-2014-a-book-of-set-theory | 1971년판의 Dover 재판. 0장 역사적 도입과 참고문헌·색인은 보상에서 제외.
+1 | Classes and Sets | 20 | 클래스 대수와 순서쌍·곱을 정의한다.
+2 | Functions | 20 | 함수의 상·역상과 치환 공리를 다룬다.
+3 | Relations | 20 | 동치관계와 분할, 몫을 다룬다.
+4 | Partially Ordered Classes | 25 | 격자와 정렬 순서의 동형을 다룬다.
+5 | The Axiom of Choice and Related Principles | 35 | 선택공리·극대원리·정렬정리의 동치를 증명한다.
+6 | The Natural Numbers | 30 | 자연수를 구성하고 유한 귀납·재귀를 증명한다.
+7 | Finite and Infinite Sets | 30 | 대등성으로 유한·무한·가산 집합을 구분한다.
+8 | Arithmetic of Cardinal Numbers | 40 | 기수 연산과 무한 기수의 성질을 증명한다.
+9 | Arithmetic of the Ordinal Numbers | 45 | 서수 연산과 알레프, 연속체 가설을 다룬다.
+10 | Transfinite Recursion; Selected Topics in the Theory of Ordinals and Cardinals | 50 | 초한 재귀로 서수 거듭제곱·정규형·접근불가 기수를 다룬다.
+11 | Consistency and Independence in Set Theory | 55 | 모형과 구성가능 우주로 무모순성·독립성을 설명한다.

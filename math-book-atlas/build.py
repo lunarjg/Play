@@ -1,0 +1,232 @@
+#!/usr/bin/env python3
+"""Build the chapter-XP atlas from the files in data/.
+
+Inputs
+  data/books-v1.csv, data/chapters-v1.csv  first atlas (51 books)
+  data/additions-*.txt                       chapter lists added later
+  data/categories.txt                        fields and book-to-field mapping
+
+Outputs (next to this script)
+  books.csv, chapter-xp.csv, math-books.sqlite, catalog.json, index.html
+"""
+import csv, json, re, sqlite3, sys
+from pathlib import Path
+
+ROMAN = {r: i for i, r in enumerate(
+    "I II III IV V VI VII VIII IX X XI XII XIII XIV XV XVI XVII XVIII XIX XX".split(), 1)}
+ROOT = Path(__file__).resolve().parent
+DATA = ROOT / "data"
+
+
+def read_csv(path):
+    with open(path, encoding="utf-8-sig", newline="") as f:
+        return list(csv.DictReader(f))
+
+
+def parse_categories():
+    cats, book_cats, listed = {}, {}, set()
+    for raw in (DATA / "categories.txt").read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        if line.startswith("@cat "):
+            key, ko, en = [p.strip() for p in line[5:].split("|")]
+            cats[key] = {"key": key, "ko": ko, "en": en}
+        elif line.startswith("@listed "):
+            listed.update(p.strip() for p in line[8:].split(","))
+        else:
+            bid, keys = [p.strip() for p in line.split("|")]
+            book_cats[bid] = [k.strip() for k in keys.split(",")]
+    for bid, keys in book_cats.items():
+        for k in keys:
+            if k not in cats:
+                sys.exit(f"unknown category {k} for {bid}")
+    return cats, book_cats, listed
+
+
+def parse_additions():
+    """Yield (header, chapters) blocks from data/additions-*.txt."""
+    blocks = []
+    for path in sorted(DATA.glob("additions-*.txt")):
+        cur = None
+        for n, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            line = raw.strip()
+            if not line or line.startswith("#"):
+                continue
+            if line.startswith("@book ") or line.startswith("@new "):
+                kind, rest = line.split(" ", 1)
+                parts = [p.strip() for p in rest.split("|")]
+                if kind == "@book":
+                    bid, edition, source, notes = (parts + [""] * 4)[:4]
+                    cur = {"new": False, "id": bid, "edition": edition, "source": source, "notes": notes}
+                else:
+                    bid, title, author, edition, source, notes = (parts + [""] * 6)[:6]
+                    cur = {"new": True, "id": bid, "title": title, "author": author,
+                           "edition": edition, "source": source, "notes": notes}
+                cur["file"] = path.name
+                cur["chapters"] = []
+                blocks.append(cur)
+                continue
+            parts = [p.strip() for p in line.split("|")]
+            if cur is None or len(parts) != 4:
+                sys.exit(f"{path.name}:{n}: bad chapter line: {raw}")
+            label, title, xp, reason = parts
+            m = re.match(r"^(\d+)$", label)
+            num = int(m.group(1)) if m else ROMAN.get(label)
+            cur["chapters"].append({"label": label, "num": num,
+                                    "title": title, "xp": int(xp), "reason": reason})
+    return blocks
+
+
+def main():
+    cats, book_cats, listed = parse_categories()
+    books = {r["book_id"]: dict(r) for r in read_csv(DATA / "books-v1.csv")}
+    order = list(books)
+    chapters = {}
+    for r in read_csv(DATA / "chapters-v1.csv"):
+        chapters.setdefault(r["book_id"], []).append(
+            {"label": r["chapter"], "num": int(r["chapter"]), "title": r["title"],
+             "xp": int(r["xp"]), "reason": r["reason_ko"], "edition": r["edition"],
+             "source": r["source"]})
+
+    for b in parse_additions():
+        bid = b["id"]
+        if b["new"]:
+            if bid in books:
+                sys.exit(f"{bid} already exists")
+            books[bid] = {"book_id": bid, "title": b["title"], "author": b["author"],
+                          "edition": b["edition"], "scope": "분야별 목록", "status": "",
+                          "stages": "", "total_xp": "", "notes": b["notes"], "source": b["source"]}
+            order.append(bid)
+        else:
+            if bid not in books:
+                sys.exit(f"{bid} not in books-v1")
+            if chapters.get(bid):
+                sys.exit(f"{bid} already has chapters")
+            books[bid]["edition"] = b["edition"] or books[bid]["edition"]
+            books[bid]["source"] = b["source"]
+            books[bid]["notes"] = b["notes"]
+        if b["chapters"]:
+            seq = 0
+            rows = []
+            for c in b["chapters"]:
+                seq += 1
+                rows.append(dict(c, num=c["num"] if c["num"] is not None else seq,
+                                 edition=books[bid]["edition"], source=b["source"]))
+            nums = [r["num"] for r in rows]
+            if len(nums) != len(set(nums)):
+                sys.exit(f"{bid}: duplicate chapter numbers")
+            chapters[bid] = rows
+
+    for bid in listed:
+        if bid not in books:
+            sys.exit(f"listed id {bid} unknown")
+        if "분야별 목록" not in books[bid]["scope"]:
+            books[bid]["scope"] += " · 분야별 목록"
+
+    out_books = []
+    for bid in order:
+        b = books[bid]
+        rows = chapters.get(bid, [])
+        if bid not in book_cats:
+            sys.exit(f"no category for {bid}")
+        if rows:
+            b["status"] = "목차 대조·XP 산정"
+            b["stages"] = len(rows)
+            b["total_xp"] = sum(r["xp"] for r in rows)
+        else:
+            b["stages"], b["total_xp"] = "", ""
+            if not b["status"] or b["status"] == "목차 대조·XP 산정":
+                b["status"] = "목차 미확인"
+        b["category"] = book_cats[bid][0]
+        b["categories"] = ";".join(book_cats[bid])
+        out_books.append(b)
+    waiting = [bid for bid in book_cats if bid not in books]
+    if waiting:
+        print(f"분야만 등록되고 아직 목록에 없는 책 {len(waiting)}권: {', '.join(waiting)}")
+
+    # CSV
+    bcols = ["book_id", "title", "author", "edition", "category", "categories", "scope",
+             "status", "stages", "total_xp", "notes", "source"]
+    with open(ROOT / "books.csv", "w", encoding="utf-8-sig", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=bcols, extrasaction="ignore")
+        w.writeheader()
+        w.writerows(out_books)
+    ccols = ["book_id", "edition", "book", "author", "category", "chapter", "label", "title",
+             "xp", "reason_ko", "source"]
+    flat = []
+    for b in out_books:
+        for r in chapters.get(b["book_id"], []):
+            flat.append({"book_id": b["book_id"], "edition": b["edition"], "book": b["title"],
+                         "author": b["author"], "category": b["category"], "chapter": r["num"],
+                         "label": r["label"], "title": r["title"], "xp": r["xp"],
+                         "reason_ko": r["reason"], "source": r["source"]})
+    with open(ROOT / "chapter-xp.csv", "w", encoding="utf-8-sig", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=ccols)
+        w.writeheader()
+        w.writerows(flat)
+
+    # SQLite
+    db = ROOT / "math-books.sqlite"
+    if db.exists():
+        db.unlink()
+    con = sqlite3.connect(db)
+    con.executescript("""
+      PRAGMA foreign_keys=ON;
+      CREATE TABLE categories (key TEXT PRIMARY KEY, name_ko TEXT NOT NULL, name_en TEXT NOT NULL, position INTEGER NOT NULL);
+      CREATE TABLE books (book_id TEXT PRIMARY KEY, title TEXT NOT NULL, author TEXT, edition TEXT,
+        category TEXT NOT NULL REFERENCES categories(key), scope TEXT, status TEXT, stages INTEGER,
+        total_xp INTEGER, notes TEXT, source TEXT);
+      CREATE TABLE book_categories (book_id TEXT REFERENCES books(book_id), category TEXT REFERENCES categories(key),
+        PRIMARY KEY(book_id, category));
+      CREATE TABLE chapters (book_id TEXT NOT NULL REFERENCES books(book_id), edition TEXT, book TEXT, author TEXT,
+        chapter INTEGER NOT NULL, label TEXT, title TEXT NOT NULL, xp INTEGER NOT NULL CHECK(xp>0), reason_ko TEXT,
+        source TEXT, PRIMARY KEY(book_id, edition, chapter));
+      CREATE VIRTUAL TABLE search USING fts5(book_id UNINDEXED, text, tokenize='trigram');
+    """)
+    con.executemany("INSERT INTO categories VALUES (?,?,?,?)",
+                    [(c["key"], c["ko"], c["en"], i) for i, c in enumerate(cats.values())])
+    con.executemany("INSERT INTO books VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                    [(b["book_id"], b["title"], b["author"], b["edition"], b["category"], b["scope"],
+                      b["status"], b["stages"] or None, b["total_xp"] or None, b["notes"], b["source"])
+                     for b in out_books])
+    con.executemany("INSERT INTO book_categories VALUES (?,?)",
+                    [(b["book_id"], k) for b in out_books for k in b["categories"].split(";")])
+    con.executemany("INSERT INTO chapters VALUES (?,?,?,?,?,?,?,?,?,?)",
+                    [(r["book_id"], r["edition"], r["book"], r["author"], r["chapter"], r["label"],
+                      r["title"], r["xp"], r["reason_ko"], r["source"]) for r in flat])
+    for b in out_books:
+        text = " ".join([b["title"], b["author"], b["edition"]] +
+                        [cats[k]["ko"] + " " + cats[k]["en"] for k in b["categories"].split(";")] +
+                        [r["title"] for r in chapters.get(b["book_id"], [])])
+        con.execute("INSERT INTO search VALUES (?,?)", (b["book_id"], text))
+    con.commit()
+    con.close()
+
+    # Catalog for the planner and the page
+    catalog = {
+        "version": 2,
+        "xpRule": "장/절 클리어 XP는 한 번만 적립. 25 XP가 기초 전공 장의 기준.",
+        "categories": list(cats.values()),
+        "books": [{
+            "id": b["book_id"], "title": b["title"], "author": b["author"], "edition": b["edition"],
+            "categories": b["categories"].split(";"), "scope": b["scope"], "status": b["status"],
+            "notes": b["notes"], "source": b["source"], "totalXP": b["total_xp"] or 0,
+            "stages": [{"n": r["num"], "label": r["label"], "title": r["title"], "xp": r["xp"],
+                        "why": r["reason"]} for r in chapters.get(b["book_id"], [])],
+        } for b in out_books],
+    }
+    (ROOT / "catalog.json").write_text(json.dumps(catalog, ensure_ascii=False, separators=(",", ":")),
+                                       encoding="utf-8")
+
+    template = (ROOT / "page.html").read_text(encoding="utf-8")
+    payload = json.dumps(catalog, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    (ROOT / "index.html").write_text(template.replace("/*CATALOG*/null", payload), encoding="utf-8")
+
+    scored = [b for b in out_books if b["stages"]]
+    print(f"books {len(out_books)}, scored {len(scored)}, stages {len(flat)}, "
+          f"xp {sum(r['xp'] for r in flat)}, unscored {[b['book_id'] for b in out_books if not b['stages']]}")
+
+
+if __name__ == "__main__":
+    main()

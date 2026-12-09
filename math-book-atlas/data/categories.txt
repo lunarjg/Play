@@ -1,0 +1,147 @@
+# 분야 정의: key | 한국어 이름 | English name
+@cat basic-analysis | 기초 해석학 | Basic Analysis
+@cat measure | 측도론·실해석 | Measure Theory
+@cat general-algebra | 대수학 일반 | General Algebra
+@cat linear-algebra | 선형대수 | Linear Algebra
+@cat finite-groups | 유한군론 | Finite Group Theory
+@cat group-theory | 군론 일반 | General Group Theory
+@cat rings | 환론 | Ring Theory
+@cat commutative | 가환대수 | Commutative Algebra
+@cat homological | 호몰로지 대수 | Homological Algebra
+@cat k-theory | 대수적 K이론 | Algebraic K-Theory
+@cat category | 범주론 | Category Theory
+@cat fields | 체론 | Field Theory
+@cat set-theory | 집합론 | Set Theory
+@cat complex | 복소해석 | Complex Analysis
+@cat riemann-surfaces | 리만 곡면 | Riemann Surfaces
+@cat scv | 다변수 복소해석 | Several Complex Variables
+@cat point-set | 점집합 위상수학 | Point-set Topology
+@cat diff-top | 미분위상수학 | Differential Topology
+@cat alg-top | 대수적 위상수학 | Algebraic Topology
+@cat diff-geom | 미분기하 | Differential Geometry
+@cat rep-finite | 유한군 표현론 | Representation Theory of Finite Groups
+@cat rep-general | 표현론 일반 | General Representation Theory
+@cat rep-compact | 콤팩트군 표현론 | Representation Theory of Compact Groups
+@cat alg-groups | 대수군 | (Linear) Algebraic Groups
+@cat elem-nt | 초등 정수론 | Elementary Number Theory
+@cat alg-nt | 대수적 정수론 | Algebraic Number Theory
+@cat fourier | 푸리에·조화해석 | Fourier Analysis
+@cat modular | 모듈러 형식 | Modular Forms
+
+# 책별 분야: id | 분야 키(첫 번째가 대표 분야)
+leon | linear-algebra
+anton | linear-algebra
+elementary | linear-algebra
+hoffman | linear-algebra
+insuk | linear-algebra, group-theory
+fried | linear-algebra
+wade | basic-analysis
+pma | basic-analysis
+kim | basic-analysis
+cartan | basic-analysis
+bartle | measure
+royden | measure
+folland | measure
+rca | measure, complex
+stein-r | measure
+bress | measure
+fraleigh | general-algebra
+df | general-algebra
+hunger | general-algebra
+lang | general-algebra
+munkres | point-set, alg-top
+hy | point-set, alg-top
+lee-top | alg-top, point-set
+pressley | diff-geom
+oneill | diff-geom
+carmo | diff-geom
+lee-riem | diff-geom
+tu | diff-geom
+lee-smooth | diff-top, diff-geom
+marg | diff-top
+silver | complex
+conway | complex
+ahlfors | complex
+stein-c | complex
+hr | set-theory
+jech | set-theory
+pinter | set-theory
+weil | elem-nt
+burton | elem-nt
+lein | category
+maclane | category
+bor1 | category
+bor2 | category
+bor3 | category
+swan | k-theory
+weibel | homological
+rotman | alg-top
+dieck | alg-top
+munk-at | alg-top
+hatcher | alg-top
+stein-h | fourier
+apostol | basic-analysis
+rotman-ama | general-algebra
+grillet | general-algebra
+isaacs-fgt | finite-groups
+kurzweil | finite-groups
+robinson | group-theory
+rotman-gt | group-theory
+lam1 | rings
+lam2 | rings
+eisenbud | commutative
+am | commutative
+reid | commutative
+rotman-ha | homological
+vermani | homological
+adamek | category
+berrick | category, k-theory
+awodey | category
+mitchell | category
+roman-ala | linear-algebra
+golan | linear-algebra
+morandi | fields
+roman-ft | fields
+cartan-af | complex, scv
+freitag1 | complex
+varolin | riemann-surfaces
+freitag2 | riemann-surfaces, scv
+forster | riemann-surfaces
+donaldson | riemann-surfaces
+gunning | scv
+ebeling | scv
+steen | point-set
+kelley | point-set
+gp | diff-top
+milnor-tdv | diff-top
+bredon | alg-top, diff-top
+may | alg-top
+botttu | alg-top, diff-geom
+massey | alg-top
+docarmo-cs | diff-geom
+spivak | diff-geom
+jost | diff-geom
+serre-rep | rep-finite
+steinberg | rep-finite
+jl | rep-finite
+isaacs-ct | rep-finite
+fh | rep-general
+humph-lie | rep-general
+hall | rep-general, rep-compact
+btd | rep-compact
+sepanski | rep-compact
+springer-lag | alg-groups
+humph-lag | alg-groups
+niven | elem-nt
+ireland | elem-nt, alg-nt
+ash | alg-nt
+lorenzini | alg-nt
+neukirch | alg-nt
+marcus | alg-nt
+washington | alg-nt
+katz | fourier
+ds | modular
+wstein | modular
+
+# 분야별 목록(세 번째 첨부)에서 기존 책을 다시 가리키는 항목
+@listed pma, royden, folland, df, lang, weibel, maclane, hoffman, ahlfors, munkres, lee-smooth, rotman, dieck, lee-riem
