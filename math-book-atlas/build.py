@@ -355,7 +355,8 @@ def main():
             "id": b["book_id"], "title": b["title"], "author": b["author"], "edition": b["edition"],
             "categories": b["categories"].split(";"), "scope": b["scope"], "status": b["status"],
             "notes": b["notes"], "source": b["source"], "totalXP": b["total_xp"] or 0,
-            "cover": {"series": cover_series(b)},
+            "cover": {"series": cover_series(b), **({"image": f"covers/{b['book_id']}.png"}
+                      if (ROOT / "site/covers" / f"{b['book_id']}.png").exists() else {})},
             "stages": [{"n": r["num"], "label": r["label"], "title": r["title"], "xp": r["xp"],
                         "why": r["reason"]} for r in chapters.get(b["book_id"], [])],
         } for b in out_books],
