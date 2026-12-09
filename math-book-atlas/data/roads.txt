@@ -227,3 +227,62 @@ stein-r | stein-h | next | 실해석 뒤에 조화해석으로 간다.
 katz | stein-h | next | 입문 조화해석 뒤에 대학원 표준서로 간다.
 katz | grafakos | next | 고전 푸리에 해석을 대학원 수준으로 넓힌다.
 ss-fourier | katz | next | 입문 푸리에 해석 뒤에 조화해석으로 간다.
+
+# ── 조사로 새로 들어온 책들
+pugh | folland | next | 그림 중심의 해석학 뒤에 대학원 실해석으로 간다.
+abbott | tao-a1 | next | 동기 중심 입문 뒤에 실수 구성부터 다시 쌓는다.
+tao-a1 | tao-mt | next | 같은 저자의 해석학 뒤에 측도론으로 간다.
+pma | axler-mira | prereq | 해석학 기초 위에서 측도와 적분을 다룬다.
+axler-mira | folland | next | 측도론 입문 뒤에 대학원 실해석 표준서로 간다.
+folland | williams | bridge | 측도론이 마팅게일 확률론의 언어가 된다.
+williams | durrett | next | 마팅게일 입문 뒤에 확률론 표준서로 간다.
+folland | conway-fa | next | 르베그 공간에서 함수해석으로 넓힌다.
+rca | conway-fa | next | 바나흐·힐베르트 공간의 기초 뒤에 함수해석 표준서로 간다.
+folland | brezis | next | 측도론 뒤에 소볼레프 공간과 함수해석으로 간다.
+brezis | evans | next | 소볼레프 공간을 익힌 뒤 편미분방정식으로 간다.
+pma | evans | prereq | 다변수 미적분과 해석학이 편미분방정식의 전제다.
+halmos-fdvs | hoffman | next | 할모스의 짧은 고전 뒤에 표준 교재로 간다.
+df | af | next | 환과 가군 기초 뒤에 가군 범주로 넓힌다.
+lam1 | gw | next | 비가환환 기초 뒤에 뇌터 환론으로 간다.
+af | gw | next | 가군 이론 뒤에 비가환 뇌터 환으로 간다.
+df | hs | prereq | 가군이 호몰로지 대수의 기본 재료다.
+hs | weibel | next | 고전 입문 뒤에 표준 교재로 간다.
+aluffi | weibel | next | 범주론적 대수학 뒤에 호몰로지 대수로 간다.
+aluffi | lein | bridge | 대수학 속 범주론을 본격적인 범주론으로 넓힌다.
+lein | simmons | next | 입문 범주론을 다른 짧은 교재로 다시 본다.
+fraleigh | halmos-nst | bridge | 대수 입문과 함께 집합론의 기초를 다진다.
+hr | enderton | next | 공리적 집합론 입문을 다른 관점에서 다시 본다.
+hr | kunen | next | 입문 뒤에 독립성 증명과 강제법으로 간다.
+kunen | jech | next | 강제법 입문 뒤에 대학원 표준서로 간다.
+ahlfors | lang-ca | next | 고전 교재 뒤에 랭의 복소해석으로 간다.
+stein-c | remmert | next | 입문 뒤에 역사적 맥락이 풍부한 복소함수론으로 간다.
+forster | fk | next | 리만 곡면 이론을 더 깊게 다룬다.
+miranda | hartshorne | bridge | 대수곡선에서 대수기하 전반으로 간다.
+cartan-af | range | next | 다변수의 기초 뒤에 적분 표현으로 간다.
+reid-uag | shaf | next | 학부 대수기하 뒤에 고전 대학원 교재로 간다.
+am | reid-uag | prereq | 가환대수의 이데알과 국소화가 대수다양체의 언어다.
+shaf | hartshorne | next | 고전 대수기하 뒤에 스킴 이론으로 간다.
+am | hartshorne | prereq | 가환대수가 스킴 이론의 기반이다.
+eisenbud | hartshorne | next | 기하적 가환대수 뒤에 대수기하로 간다.
+gp | hirsch | next | 미분위상 입문 뒤에 대학원 교재로 간다.
+lee-smooth | milnor-mt | next | 다양체 뒤에 모스 이론으로 간다.
+milnor-tdv | milnor-mt | next | 같은 저자의 미분위상 뒤에 모스 이론으로 간다.
+hatcher | dk | next | 호몰로지 뒤에 대학원 대수적 위상으로 간다.
+dk | ms | next | 특성류를 더 깊게 다룬다.
+isaacs-ct | alperin | next | 지표 이론 뒤에 모듈러 표현론으로 간다.
+jl | etingof | next | 유한군 표현 뒤에 표현론 전반으로 간다.
+serre-rep | simon-rep | next | 유한군에서 콤팩트군 표현으로 넓힌다.
+simon-rep | btd | next | 표현론 입문 뒤에 콤팩트 리 군으로 간다.
+hall | bump | next | 리 군 입문 뒤에 넓은 리 군 교재로 간다.
+humph-lag | milne-ag | next | 고전 대수군 뒤에 스킴 관점의 대수군으로 간다.
+springer-lag | milne-ag | next | 선형 대수군 뒤에 현대적 관점으로 간다.
+burton | hw | next | 입문 정수론 뒤에 하디–라이트의 고전으로 간다.
+burton | apostol-ant | next | 입문 정수론 뒤에 해석적 정수론으로 간다.
+pma | apostol-ant | prereq | 급수와 적분이 해석적 정수론의 도구다.
+apostol-ant | serre-ca | next | 해석적 정수론 뒤에 산술 강의로 간다.
+neukirch | serre-lf | next | 대수적 정수론 뒤에 국소체로 간다.
+marcus | ft | next | 수체 입문 뒤에 대학원 대수적 정수론으로 간다.
+ireland | koblitz | next | 정수론 뒤에 타원곡선과 모듈러 형식으로 간다.
+koblitz | ds | next | 입문 뒤에 모듈러 형식 표준 교재로 간다.
+serre-ca | ds | next | 세르의 모듈러 형식 장 뒤에 본격적인 교재로 간다.
+katz | duo | next | 조화해석 입문 뒤에 특이적분으로 간다.

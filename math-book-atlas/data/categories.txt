@@ -34,6 +34,10 @@
 @cat alg-nt | 대수적 정수론 | Algebraic Number Theory | c19 | 쿰머·데데킨트·힐베르트 『수론 보고서』(1897)
 @cat fourier | 푸리에·조화해석 | Fourier Analysis | early-modern | 푸리에의 열 이론(1807)
 @cat modular | 모듈러 형식 | Modular Forms | c19 | 아이젠슈타인·클라인(1870s)에서 헤케(1930s)까지
+@cat alg-geom | 대수기하 | Algebraic Geometry | c19 | 리만·막스 뇌터와 이탈리아 학파(1850–1900)에서 그로텐디크의 스킴(1960)까지
+@cat functional | 함수해석 | Functional Analysis | belle-epoque | 힐베르트 공간(1906)과 바나흐 『선형 연산 이론』(1932)
+@cat pde | 편미분방정식 | Partial Differential Equations | early-modern | 달랑베르의 파동방정식(1747)과 오일러·라플라스
+@cat probability | 확률론 | Probability | early-modern | 파스칼–페르마 서신(1654)에서 콜모고로프 공리(1933)까지
 
 # 책별 분야: id | 분야 키(첫 번째가 대표 분야)
 leon | linear-algebra
