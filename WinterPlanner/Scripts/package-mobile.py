@@ -10,6 +10,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument("archive", type=Path)
 args = parser.parse_args()
 mobile = Path(__file__).resolve().parents[1] / "Mobile"
+sys.dont_write_bytecode = True
 spec = importlib.util.spec_from_file_location("refresh_catalog", Path(__file__).with_name("refresh-catalog.py"))
 refresh = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(refresh)

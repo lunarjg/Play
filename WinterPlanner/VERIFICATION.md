@@ -1,5 +1,7 @@
 # Winter Planner 1.0 · 구현 및 검증 보고서
 
+**교재 카탈로그(1.2 개발본).** Linux x86_64의 Swift 6.3에서 Core 소스와 CoreChecks를 컴파일해 84개 검사를 통과했습니다. 이때 임시 사본에서만 Combine을 작은 대체 정의로 바꿨습니다. Node 22로 모바일 검사 20개와 배포 ZIP 검사 3개를 실행했고, Playwright Chromium에서 모바일 화면의 교재 검색·연결과 장 제목 표시를 확인했습니다. SwiftUI 편집기(Find textbook, 프로젝트·목표 편집기, XP 내역)는 Mac에서 빌드하거나 화면을 확인하지 않았습니다. Android 실기기도 미검증입니다.
+
 1.1의 Android 연동 검증 범위는 [Android 연결 안내](Mobile/GUIDE-KO.md)와 Verification/CoreMobile.txt, MobileFiles.txt, MobileJS.txt, CalendarMobile.txt에 있습니다. 아래는 기존 Mac 기능 검증 기록입니다.
 
 **검증 환경**은 MacBook Air M1, macOS 27.0.1, Apple Swift 6.4, macOS 27 SDK입니다. SwiftUI·AppKit·EventKit·UserNotifications·ServiceManagement·Swift Charts와 Foundation을 사용합니다. 배포 ZIP에서 꺼낸 arm64 Mach-O의 최소 OS 표기는 14.0이고 로컬 서명 검증을 통과했습니다.
