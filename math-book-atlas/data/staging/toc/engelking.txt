@@ -1,0 +1,10 @@
+@book engelking | General Topology | Ryszard Engelking | Revised and completed ed., Sigma Series in Pure Mathematics 6, Heldermann 1989 | point-set | https://proofwiki.org/wiki/Book:Ryszard_Engelking/General_Topology/Revised_and_Completed_Edition | ProofWiki 목차로 확인. 'Introduction'(I.1–I.5: 집합·기수·순서수·선택공리·실수)은 수학 예비 장이라 라벨 I로 포함. 각 장의 Problems 절은 장에 포함. 서문, 참고문헌, 표, 기호표, 색인 제외.
+I | Introduction
+1 | Topological spaces
+2 | Operations on topological spaces
+3 | Compact spaces
+4 | Metric and metrizable spaces
+5 | Paracompact spaces
+6 | Connected spaces
+7 | Dimension of topological spaces
+8 | Uniform spaces and proximity spaces

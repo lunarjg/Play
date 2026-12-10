@@ -1,0 +1,16 @@
+@book yosida | Functional Analysis | Kôsaku Yosida | 6th ed., Grundlehren 123, Springer 1980 (Classics in Mathematics reprint 1995) | functional | https://proofwiki.org/wiki/Book:K%C3%B6saku_Yosida/Functional_Analysis/Sixth_Edition | ProofWiki 목차로 확인. 0장 Preliminaries(집합·위상·측도·선형공간)는 수학 예비 장이라 포함. V장·X장 뒤의 부록(Appendix to Chapter V/X)은 해당 장에 포함한 것으로 보고 별도 단원으로 넣지 않음. 참고문헌, 색인 제외.
+0 | Preliminaries
+I | Semi-norms
+II | Applications of the Baire-Hausdorff Theorem
+III | The Orthogonal Projection and F. Riesz' Representation Theorem
+IV | The Hahn-Banach Theorems
+V | Strong Convergence and Weak Convergence
+VI | Fourier Transform and Differential Equations
+VII | Dual Operators
+VIII | Resolvent and Spectrum
+IX | Analytical Theory of Semi-groups
+X | Compact Operators
+XI | Normed Rings and Spectral Representation
+XII | Other Representation Theorems in Linear Spaces
+XIII | Ergodic Theory and Diffusion Theory
+XIV | The Integration of the Equation of Evolution

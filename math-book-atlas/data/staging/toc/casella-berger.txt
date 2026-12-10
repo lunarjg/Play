@@ -1,0 +1,13 @@
+@book casella-berger | Statistical Inference | George Casella, Roger L. Berger | 2판, Duxbury 2002 | statistics, prob-intro | http://www.gbv.de/dms/bowker/toc/9780534243128.pdf | 2판(ISBN 0534243126; CRC 2024 재간 동일) 목차 PDF(GBV/Bowker)로 장 제목·순서 대조. 목차 PDF에 장 번호가 없어 1–12는 순서에 따라 매김. 부록 Computer Algebra, 분포표, 참고문헌, 색인 제외.
+1 | Probability Theory
+2 | Transformations and Expectations
+3 | Common Families of Distributions
+4 | Multiple Random Variables
+5 | Properties of a Random Sample
+6 | Principles of Data Reduction
+7 | Point Estimation
+8 | Hypothesis Testing
+9 | Interval Estimation
+10 | Asymptotic Evaluations
+11 | Analysis of Variance and Regression
+12 | Regression Models

@@ -1,0 +1,10 @@
+@book shoenfield | Mathematical Logic | Joseph R. Shoenfield | Addison-Wesley 1967 (ASL/A K Peters 2001 재간) | logic | http://www.gbv.de/dms/bowker/toc/9781568811352.pdf | ASL/A K Peters 재간(ISBN 1568811357, 1967년판과 본문 동일) 목차 PDF(GBV/Bowker)로 장 제목·순서 대조. 목차 PDF에 장 번호가 없어 1–9는 순서에 따라 매김. 부록 The Word Problem, 색인 제외.
+1 | The Nature of Mathematical Logic
+2 | First-Order Theories
+3 | Theorems in First-Order Theories
+4 | The Characterization Problem
+5 | The Theory of Models
+6 | Incompleteness and Undecidability
+7 | Recursion Theory
+8 | The Natural Numbers
+9 | Set Theory

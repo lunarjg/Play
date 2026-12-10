@@ -1,0 +1,40 @@
+@book rockafellar-ca | Convex Analysis | R. Tyrrell Rockafellar | Princeton Mathematical Series 28, Princeton University Press 1970 (Princeton Landmarks 1997 재간) | optimization | http://www.gbv.de/dms/bowker/toc/9780691015866.pdf | Princeton Landmarks판(ISBN 0691015864, 1970년판과 본문 동일) 목차 PDF(GBV/Bowker)로 대조. 책이 8개 Part 아래 통번호 절(Section 1–39)로 나뉘어 절 단위로 수록. 절 번호는 목차 순서에 따름. 서문, 'Introductory Remarks: A Guide for the Reader', 주석과 참고문헌, 참고문헌 목록, 색인 제외.
+1 | Affine Sets
+2 | Convex Sets and Cones
+3 | The Algebra of Convex Sets
+4 | Convex Functions
+5 | Functional Operations
+6 | Relative Interiors of Convex Sets
+7 | Closures of Convex Functions
+8 | Recession Cones and Unboundedness
+9 | Some Closedness Criteria
+10 | Continuity of Convex Functions
+11 | Separation Theorems
+12 | Conjugates of Convex Functions
+13 | Support Functions
+14 | Polars of Convex Sets
+15 | Polars of Convex Functions
+16 | Dual Operations
+17 | Carathéodory's Theorem
+18 | Extreme Points and Faces of Convex Sets
+19 | Polyhedral Convex Sets and Functions
+20 | Some Applications of Polyhedral Convexity
+21 | Helly's Theorem and Systems of Inequalities
+22 | Linear Inequalities
+23 | Directional Derivatives and Subgradients
+24 | Differential Continuity and Monotonicity
+25 | Differentiability of Convex Functions
+26 | The Legendre Transformation
+27 | The Minimum of a Convex Function
+28 | Ordinary Convex Programs and Lagrange Multipliers
+29 | Bifunctions and Generalized Convex Programs
+30 | Adjoint Bifunctions and Dual Programs
+31 | Fenchel's Duality Theorem
+32 | The Maximum of a Convex Function
+33 | Saddle-Functions
+34 | Closures and Equivalence Classes
+35 | Continuity and Differentiability of Saddle-functions
+36 | Minimax Problems
+37 | Conjugate Saddle-functions and Minimax Theorems
+38 | The Algebra of Bifunctions
+39 | Convex Processes

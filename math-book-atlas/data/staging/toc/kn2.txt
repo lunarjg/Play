@@ -1,0 +1,7 @@
+@book kn2 | Foundations of Differential Geometry, Volume II | Shoshichi Kobayashi, Katsumi Nomizu | Wiley 1969 (Wiley Classics Library 1996, ISBN 9780471157328) | diff-geom | https://www.yes24.com/Product/Goods/606628 | Yes24 목차(장 제목만)로 확인. 장 번호 VII–XII는 기억에 따름(1권에서 이어지는 번호). 부록, Notes, 참고문헌, 기호 요약, 색인 제외.
+VII | Submanifolds
+VIII | Variations of the Length Integral
+IX | Complex Manifolds
+X | Homogeneous Spaces
+XI | Symmetric Spaces
+XII | Characteristic Classes

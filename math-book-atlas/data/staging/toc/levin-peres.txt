@@ -1,0 +1,27 @@
+@book levin-peres | Markov Chains and Mixing Times | David A. Levin, Yuval Peres (with Elizabeth L. Wilmer) | 2nd ed., AMS 2017 (author-hosted PDF, Version 2.2) | probability | https://pages.uoregon.edu/dlevin/MARKOV/mcmt2e.pdf | 저자 홈페이지 2판 PDF 목차로 확인. Part I Basic Methods and Examples(1–12), Part II The Plot Thickens(13–26). *표시 장(20, 21)은 선택 장. 26장 'Open Problems'는 번호 있는 장이라 포함. 부록 A–D(배경, 시뮬레이션, 에르고드 정리, 풀이), 참고문헌, 색인 제외.
+1 | Introduction to Finite Markov Chains
+2 | Classical (and Useful) Markov Chains
+3 | Markov Chain Monte Carlo: Metropolis and Glauber Chains
+4 | Introduction to Markov Chain Mixing
+5 | Coupling
+6 | Strong Stationary Times
+7 | Lower Bounds on Mixing Times
+8 | The Symmetric Group and Shuffling Cards
+9 | Random Walks on Networks
+10 | Hitting Times
+11 | Cover Times
+12 | Eigenvalues
+13 | Eigenfunctions and Comparison of Chains
+14 | The Transportation Metric and Path Coupling
+15 | The Ising Model
+16 | From Shuffling Cards to Shuffling Genes
+17 | Martingales and Evolving Sets
+18 | The Cutoff Phenomenon
+19 | Lamplighter Walks
+20 | Continuous-Time Chains
+21 | Countable State Space Chains
+22 | Monotone Chains
+23 | The Exclusion Process
+24 | Cesàro Mixing Time, Stationary Times, and Hitting Large Sets
+25 | Coupling from the Past
+26 | Open Problems

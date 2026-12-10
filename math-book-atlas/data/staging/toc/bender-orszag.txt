@@ -1,0 +1,12 @@
+@book bender-orszag | Advanced Mathematical Methods for Scientists and Engineers I: Asymptotic Methods and Perturbation Theory | Carl M. Bender, Steven A. Orszag | Springer 1999 (초판 McGraw-Hill 1978) | classical-ode | http://www.gbv.de/dms/bowker/toc/9780387989310.pdf | Springer 1999년판(ISBN 0387989315) 목차 PDF(GBV/Bowker)로 장 제목·순서 대조. 목차 PDF에 번호가 없어 장 번호 1–11은 기억에 따름(Part I 기초 1–2, II 국소 해석 3–6, III 섭동법 7–8, IV 전역 해석 9–11). 서문·부록·참고문헌·색인 제외.
+1 | Ordinary Differential Equations
+2 | Difference Equations
+3 | Approximate Solution of Linear Differential Equations
+4 | Approximate Solution of Nonlinear Equations
+5 | Approximate Solution of Difference Equations
+6 | Asymptotic Expansion of Integrals
+7 | Perturbation Series
+8 | Summation of Series
+9 | Boundary Layer Theory
+10 | WKB Theory
+11 | Multiple Scales Analysis

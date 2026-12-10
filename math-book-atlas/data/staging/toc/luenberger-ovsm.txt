@@ -1,0 +1,11 @@
+@book luenberger-ovsm | Optimization by Vector Space Methods | David G. Luenberger | Wiley 1969 (Wiley Professional Paperback 1997 재쇄) | optimization, functional | http://www.gbv.de/dms/ilmenau/toc/243197209.PDF | Wiley 재쇄(ISBN 047118117X, 1969년판과 본문 동일) 목차 스캔(GBV/일메나우)으로 대조. 1장 Introduction은 번호 붙은 본문 장(10쪽)이라 포함. 10개 장, 색인 제외. 대문자 표기를 일반 대소문자로 바꿈.
+1 | Introduction
+2 | Linear Spaces
+3 | Hilbert Space
+4 | Least-Squares Estimation
+5 | Dual Spaces
+6 | Linear Operators and Adjoints
+7 | Optimization of Functionals
+8 | Global Theory of Constrained Optimization
+9 | Local Theory of Constrained Optimization
+10 | Iterative Methods of Optimization

@@ -1,0 +1,51 @@
+@book mackay-itila | Information Theory, Inference, and Learning Algorithms | David J. C. MacKay | Cambridge University Press 2003 | info-theory, statistics | https://www.inference.org.uk/itprnn/book.pdf | CUP 2003(ISBN 0521642981), 저자 공개 PDF(Version 7.2, 4쇄 2005)의 목차로 대조. 1–3장은 Part I 앞의 도입 장이지만 번호 붙은 본문이라 포함. Part I Data Compression(4–7), II Noisy-Channel Coding(8–11), III Further Topics(12–19), IV Probabilities and Inference(20–37), V Neural Networks(38–46), VI Sparse Graph Codes(47–50). Part VII 부록·참고문헌·색인 제외. 장이 짧은 편(5–30쪽)이라 장 50개.
+1 | Introduction to Information Theory
+2 | Probability, Entropy, and Inference
+3 | More about Inference
+4 | The Source Coding Theorem
+5 | Symbol Codes
+6 | Stream Codes
+7 | Codes for Integers
+8 | Dependent Random Variables
+9 | Communication over a Noisy Channel
+10 | The Noisy-Channel Coding Theorem
+11 | Error-Correcting Codes and Real Channels
+12 | Hash Codes: Codes for Efficient Information Retrieval
+13 | Binary Codes
+14 | Very Good Linear Codes Exist
+15 | Further Exercises on Information Theory
+16 | Message Passing
+17 | Communication over Constrained Noiseless Channels
+18 | Crosswords and Codebreaking
+19 | Why have Sex? Information Acquisition and Evolution
+20 | An Example Inference Task: Clustering
+21 | Exact Inference by Complete Enumeration
+22 | Maximum Likelihood and Clustering
+23 | Useful Probability Distributions
+24 | Exact Marginalization
+25 | Exact Marginalization in Trellises
+26 | Exact Marginalization in Graphs
+27 | Laplace’s Method
+28 | Model Comparison and Occam’s Razor
+29 | Monte Carlo Methods
+30 | Efficient Monte Carlo Methods
+31 | Ising Models
+32 | Exact Monte Carlo Sampling
+33 | Variational Methods
+34 | Independent Component Analysis and Latent Variable Modelling
+35 | Random Inference Topics
+36 | Decision Theory
+37 | Bayesian Inference and Sampling Theory
+38 | Introduction to Neural Networks
+39 | The Single Neuron as a Classifier
+40 | Capacity of a Single Neuron
+41 | Learning as Inference
+42 | Hopfield Networks
+43 | Boltzmann Machines
+44 | Supervised Learning in Multilayer Networks
+45 | Gaussian Processes
+46 | Deconvolution
+47 | Low-Density Parity-Check Codes
+48 | Convolutional Codes and Turbo Codes
+49 | Repeat–Accumulate Codes
+50 | Digital Fountain Codes

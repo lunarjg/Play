@@ -1,0 +1,10 @@
+@book flajolet-sedgewick | Analytic Combinatorics | Philippe Flajolet, Robert Sedgewick | Cambridge University Press 2009 | combinatorics | https://assets.cambridge.org/97805218/98065/toc/9780521898065_toc.pdf | CUP 2009(ISBN 9780521898065; 저자 웹 공개판 있음) Cambridge 목차 PDF로 대조. Part A Symbolic Methods(I–III), B Complex Asymptotics(IV–VIII), C Random Structures(IX). 번호 없는 'An Invitation to Analytic Combinatorics'(12쪽), Part D 부록 A–C, 서문·참고문헌·색인 제외. 소형 대문자 표기를 일반 대소문자로 바꿈. IX장은 100쪽이 넘음.
+I | Combinatorial Structures and Ordinary Generating Functions
+II | Labelled Structures and Exponential Generating Functions
+III | Combinatorial Parameters and Multivariate Generating Functions
+IV | Complex Analysis, Rational and Meromorphic Asymptotics
+V | Applications of Rational and Meromorphic Asymptotics
+VI | Singularity Analysis of Generating Functions
+VII | Applications of Singularity Analysis
+VIII | Saddle-Point Asymptotics
+IX | Multivariate Asymptotics and Limit Laws

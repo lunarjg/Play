@@ -1,0 +1,8 @@
+@book fong-spivak | An Invitation to Applied Category Theory: Seven Sketches in Compositionality | Brendan Fong, David I. Spivak | CUP 2019 (arXiv 'Seven Sketches in Compositionality' 무료판 있음) | category | https://assets.cambridge.org/97811084/82295/toc/9781108482295_toc.pdf | CUP 목차 PDF로 확인. 서문, 부록(연습문제 풀이), 참고문헌, 색인 제외. arXiv 1803.05316 무료판도 같은 7장 구성으로 알려져 있으나 대조는 안 함.
+1 | Generative Effects: Orders and Galois Connections
+2 | Resource Theories: Monoidal Preorders and Enrichment
+3 | Databases: Categories, Functors, and Universal Constructions
+4 | Collaborative Design: Profunctors, Categorification, and Monoidal Categories
+5 | Signal Flow Graphs: Props, Presentations, and Proofs
+6 | Electric Circuits: Hypergraph Categories and Operads
+7 | Logic of Behavior: Sheaves, Toposes, and Internal Languages

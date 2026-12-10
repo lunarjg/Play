@@ -1,0 +1,5 @@
+@book hatcher-vbkt | Vector Bundles and K-Theory | Allen Hatcher | author-hosted draft, Version 2.2 (November 2017), 미완성 무료판 | k-theory, alg-top | https://pi.math.cornell.edu/~hatcher/VBKT/VB.pdf | 저자 홈페이지 무료 PDF(124쪽)의 목차로 확인. 미완성 원고라 장 구성이 바뀔 수 있음. 서론·참고문헌 제외.
+1 | Vector Bundles
+2 | K–Theory
+3 | Characteristic Classes
+4 | The J–Homomorphism

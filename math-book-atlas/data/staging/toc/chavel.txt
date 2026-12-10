@@ -1,0 +1,10 @@
+@book chavel | Riemannian Geometry: A Modern Introduction | Isaac Chavel | 2nd ed., Cambridge Studies in Advanced Mathematics 98, CUP 2006 | diff-geom | https://assets.cambridge.org/97805218/53682/toc/9780521853682_toc.pdf | CUP 목차 PDF로 확인. 서문, 연습문제 힌트(Hints and Sketches), 참고문헌, 색인 제외. 각 장 끝 'Notes and Exercises'는 장에 포함.
+I | Riemannian Manifolds
+II | Riemannian Curvature
+III | Riemannian Volume
+IV | Riemannian Coverings
+V | Surfaces
+VI | Isoperimetric Inequalities (Constant Curvature)
+VII | The Kinematic Density
+VIII | Isoperimetric Inequalities (Variable Curvature)
+IX | Comparison and Finiteness Theorems

@@ -1,0 +1,13 @@
+@book webb | A Course in Finite Group Representation Theory | Peter Webb | Cambridge Studies in Advanced Mathematics 161, CUP 2016 | rep-finite | https://assets.cambridge.org/97811071/62396/toc/9781107162396_toc.pdf | CUP 목차 PDF로 확인. 서문, 부록 A(이산 값매김 환)·B(지표표), 참고문헌, 색인 제외.
+1 | Representations, Maschke’s Theorem, and Semisimplicity
+2 | The Structure of Algebras for Which Every Module Is Semisimple
+3 | Characters
+4 | The Construction of Modules and Characters
+5 | More on Induction and Restriction: Theorems of Mackey and Clifford
+6 | Representations of p-Groups in Characteristic p and the Radical
+7 | Projective Modules for Finite-Dimensional Algebras
+8 | Projective Modules for Group Algebras
+9 | Changing the Ground Ring: Splitting Fields and the Decomposition Map
+10 | Brauer Characters
+11 | Indecomposable Modules
+12 | Blocks

@@ -1,0 +1,24 @@
+@book whittaker-watson | A Course of Modern Analysis | E. T. Whittaker, G. N. Watson | 4판, Cambridge University Press 1927 (1996 Cambridge Mathematical Library 재간) | classical-ode, complex | http://www.gbv.de/dms/goettingen/213927411.pdf | 4판 재쇄(CUP 1996, ISBN 0521588073) 목차 스캔(괴팅겐 GBV)으로 대조. Part I The Processes of Analysis(I–XI장), Part II The Transcendental Functions(XII–XXIII장). 책의 로마 숫자 I–XXIII을 아라비아 숫자 1–23으로 적음(XX 넘는 로마 숫자는 라벨로 쓰지 않음). 부록·인용 저자 목록·색인 제외. 2021년 5판(V. H. Moll 편집)은 장 구성이 다름.
+1 | Complex Numbers
+2 | The Theory of Convergence
+3 | Continuous Functions and Uniform Convergence
+4 | The Theory of Riemann Integration
+5 | The Fundamental Properties of Analytic Functions; Taylor's, Laurent's, and Liouville's Theorems
+6 | The Theory of Residues; Application to the Evaluation of Definite Integrals
+7 | The Expansion of Functions in Infinite Series
+8 | Asymptotic Expansions and Summable Series
+9 | Fourier Series and Trigonometrical Series
+10 | Linear Differential Equations
+11 | Integral Equations
+12 | The Gamma Function
+13 | The Zeta Function of Riemann
+14 | The Hypergeometric Function
+15 | Legendre Functions
+16 | The Confluent Hypergeometric Function
+17 | Bessel Functions
+18 | The Equations of Mathematical Physics
+19 | Mathieu Functions
+20 | Elliptic Functions. General Theorems and the Weierstrassian Functions
+21 | The Theta Functions
+22 | The Jacobian Elliptic Functions
+23 | Ellipsoidal Harmonics and Lamé's Equation

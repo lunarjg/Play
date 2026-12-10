@@ -1,0 +1,20 @@
+@book feller2 | An Introduction to Probability Theory and Its Applications, Volume II | William Feller | 2nd ed., Wiley 1971 (ISBN 9780471257097) | probability | https://www.yes24.com/Product/Goods/608155 | Yes24 목차(절까지 포함)로 확인. XVI장 제목 끝의 쉼표는 Yes24 표기 오류로 보고 제거. 답, 참고도서 목록, 색인 제외. 1권(3판 1968)은 Yes24에 목차가 없어 미작성.
+I | The Exponential and the Uniform Densities
+II | Special Densities. Randomization
+III | Densities in Higher Dimensions. Normal Densities and Processes
+IV | Probability Measures and Spaces
+V | Probability Distributions in Rr
+VI | A Survey of Some Important Distributions and Processes
+VII | Laws of Large Numbers. Applications in Analysis
+VIII | The Basic Limit Theorems
+IX | Infinitely Divisible Distributions and Semi-Groups
+X | Markov Processes and Semi-Groups
+XI | Renewal Theory
+XII | Random Walks in R1
+XIII | Laplace Transforms. Tauberian Theorems. Resolvents
+XIV | Applications of Laplace Transforms
+XV | Characteristic Functions
+XVI | Expansions Related to the Central Limit Theorem
+XVII | Infinitely Divisible Distributions
+XVIII | Applications of Fourier Methods to Random Walks
+XIX | Harmonic Analysis

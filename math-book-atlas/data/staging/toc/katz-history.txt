@@ -1,0 +1,19 @@
+@book katz-history | A History of Mathematics: An Introduction | Victor J. Katz | 2판, Addison-Wesley 1998 | history | http://www.gbv.de/dms/goettingen/239596587.pdf | 2판(ISBN 0321016181) 목차 스캔(괴팅겐 GBV)으로 대조. Part One 6세기 이전(1–5장), Two 중세 500–1400(6–8장), Three 근세 1400–1700(9–12장), Four 근대 1700–2000(13–18장). 8장 뒤의 Interchapter 'Mathematics Around the World'와 17장 뒤 11A 'Geometry in N Dimensions'는 번호 장이 아니어서 제외. 서문·답·참고문헌·색인 제외. 3판(2009)은 장 구성이 다름(21장 체제).
+1 | Ancient Mathematics
+2 | The Beginnings of Mathematics in Greece
+3 | Archimedes and Apollonius
+4 | Mathematical Methods in Hellenistic Times
+5 | The Final Chapters of Greek Mathematics
+6 | Medieval China and India
+7 | The Mathematics of Islam
+8 | Mathematics in Medieval Europe
+9 | Algebra in the Renaissance
+10 | Mathematical Methods in the Renaissance
+11 | Geometry, Algebra, and Probability in the Seventeenth Century
+12 | The Beginnings of Calculus
+13 | Analysis in the Eighteenth Century
+14 | Probability, Algebra, and Geometry in the Eighteenth Century
+15 | Algebra in the Nineteenth Century
+16 | Analysis in the Nineteenth Century
+17 | Geometry in the Nineteenth Century
+18 | Aspects of the Twentieth Century

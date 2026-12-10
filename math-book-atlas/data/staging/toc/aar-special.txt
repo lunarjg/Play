@@ -1,0 +1,13 @@
+@book aar-special | Special Functions | George E. Andrews, Richard Askey, Ranjan Roy | Encyclopedia of Mathematics and its Applications 71, Cambridge University Press 1999 | classical-ode | http://www.gbv.de/dms/goettingen/24513557X.pdf | CUP 1999 초판(ISBN 0521623219; 2000년 문고판 동일) 목차 스캔(괴팅겐 GBV)으로 대조. 12개 장. 서문·부록 A–F(무한곱, 총합가능성과 분수 적분, 오일러–매클로린 공식, 라그랑주 반전 공식, 미분방정식의 급수해 등)·참고문헌·색인 제외. 스캔의 '^-Series'를 'q-Series'로 바로잡음.
+1 | The Gamma and Beta Functions
+2 | The Hypergeometric Functions
+3 | Hypergeometric Transformations and Identities
+4 | Bessel Functions and Confluent Hypergeometric Functions
+5 | Orthogonal Polynomials
+6 | Special Orthogonal Polynomials
+7 | Topics in Orthogonal Polynomials
+8 | The Selberg Integral and Its Applications
+9 | Spherical Harmonics
+10 | Introduction to q-Series
+11 | Partitions
+12 | Bailey Chains

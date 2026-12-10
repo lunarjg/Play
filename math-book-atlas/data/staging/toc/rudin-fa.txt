@@ -1,0 +1,14 @@
+@book rudin-fa | Functional Analysis | Walter Rudin | 2nd ed., McGraw-Hill 1991 | functional | https://proofwiki.org/wiki/Book:Walter_Rudin/Functional_Analysis/Second_Edition | ProofWiki 목차로 확인. Part I General Theory(1–5), Part II Distributions and Fourier Transforms(6–9), Part III Banach Algebras and Spectral Theory(10–13). 서문, 부록 A·B, 참고문헌, 기호표, 색인 제외. 제목 대소문자는 ProofWiki 표기 그대로.
+1 | Topological Vector Spaces
+2 | Completeness
+3 | Convexity
+4 | Duality in Banach Spaces
+5 | Some applications
+6 | Test Functions and Distributions
+7 | Fourier Transforms
+8 | Applications to Differential Equations
+9 | Tauberian Theory
+10 | Banach algebras
+11 | Commutative Banach Algebras
+12 | Bounded Operators on a Hilbert Space
+13 | Unbounded operators

@@ -1,0 +1,38 @@
+@book devaney-chaos | An Introduction to Chaotic Dynamical Systems | Robert L. Devaney | 2판, Addison-Wesley 1989 (Westview 2003 재간) | dynamical | http://www.gbv.de/dms/bowker/toc/9780813340852.pdf | 2판(Westview 재간 ISBN 9780813340852) 목차 PDF(GBV/Bowker)로 대조. 장이 셋(1장 One-Dimensional Dynamics, 2장 Higher Dimensional Dynamics, 3장 Complex Analytic Dynamics)뿐이고 각 장이 100쪽 안팎이라 번호 붙은 절 단위(1.1–1.20, 2.1–2.9, 3.1–3.10)로 나눔. 절 번호는 목차 순서에 따라 매김. 서문·컬러 도판·색인 제외. CRC 3판(2021)과는 구성이 다름.
+1.1 | Examples of dynamical systems
+1.2 | Preliminaries from calculus
+1.3 | Elementary definitions
+1.4 | Hyperbolicity
+1.5 | An example: the quadratic family
+1.6 | Symbolic dynamics
+1.7 | Topological conjugacy
+1.8 | Chaos
+1.9 | Structural stability
+1.10 | Sharkovskii's theorem
+1.11 | The Schwarzian derivative
+1.12 | Bifurcation theory
+1.13 | Another view of period three
+1.14 | Maps of the circle
+1.15 | Morse-Smale diffeomorphisms
+1.16 | Homoclinic points and bifurcations
+1.17 | The period-doubling route to chaos
+1.18 | The kneading theory
+1.19 | Genealogy of periodic points
+2.1 | Preliminaries from linear algebra and advanced calculus
+2.2 | The dynamics of linear maps: two and three dimensions
+2.3 | The horseshoe map
+2.4 | Hyperbolic toral automorphisms
+2.5 | Attractors
+2.6 | The stable and unstable manifold theorem
+2.7 | Global results and hyperbolic sets
+2.8 | The Hopf bifurcation
+2.9 | The Hénon map
+3.1 | Preliminaries from complex analysis
+3.2 | Quadratic maps revisited
+3.3 | Normal families and exceptional points
+3.4 | Periodic points
+3.5 | The Julia set
+3.6 | The geometry of Julia sets
+3.7 | Neutral periodic points
+3.8 | The Mandelbrot set
+3.9 | An example: the exponential function

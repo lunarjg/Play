@@ -1,0 +1,13 @@
+@book golub-vanloan | Matrix Computations | Gene H. Golub, Charles F. Van Loan | 4판, Johns Hopkins University Press 2013 | numerical, linear-algebra | http://www.gbv.de/dms/bowker/toc/9781421407944.pdf | 4판(ISBN 9781421407944) 목차 PDF(GBV/Bowker)로 장 제목·순서 대조. 목차 PDF에 번호가 없어 장 번호 1–12는 순서에 따라 매김(기억과도 일치). 서문, 참고문헌 안내(Global References, Other Books, Useful URLs), 기호표, 색인 제외.
+1 | Matrix Multiplication
+2 | Matrix Analysis
+3 | General Linear Systems
+4 | Special Linear Systems
+5 | Orthogonalization and Least Squares
+6 | Modified Least Squares Problems and Methods
+7 | Unsymmetric Eigenvalue Problems
+8 | Symmetric Eigenvalue Problems
+9 | Functions of Matrices
+10 | Large Sparse Eigenvalue Problems
+11 | Large Sparse Linear System Problems
+12 | Special Topics

@@ -1,0 +1,9 @@
+@book fulton-curves | Algebraic Curves: An Introduction to Algebraic Geometry | William Fulton | 2008 free edition (Third Preface, January 28, 2008; 원판 W. A. Benjamin 1969) | alg-geom | https://dept.math.lsa.umich.edu/~wfulton/CurveBook.pdf | 저자가 무료 배포를 허락한 2008년판 PDF의 목차로 확인(저자 페이지 링크가 현재 404라 같은 PDF의 강의 사이트 사본 https://www.ms.uky.edu/~sohum/ma561/affgeom/CurveBook.pdf 에서 읽음). 서문, 부록 A(양의 표수)·B(더 읽을거리)·C(기호), 참고문헌, 색인 제외.
+1 | Affine Algebraic Sets
+2 | Affine Varieties
+3 | Local Properties of Plane Curves
+4 | Projective Varieties
+5 | Projective Plane Curves
+6 | Varieties, Morphisms, and Rational Maps
+7 | Resolution of Singularities
+8 | Riemann-Roch Theorem

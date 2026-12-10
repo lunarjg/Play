@@ -1,0 +1,22 @@
+@book carter-lie | Lie Algebras of Finite and Affine Type | Roger Carter | Cambridge Studies in Advanced Mathematics 96, CUP 2005 | rep-general | https://assets.cambridge.org/97805218/51381/toc/9780521851381_toc.pdf | CUP 목차 PDF로 확인. 1–13장 유한차원 반단순 리 대수, 14–21장 Kac–Moody·Borcherds 대수. 서문, 부록(각 형의 요약표), 참고문헌, 색인 제외.
+1 | Basic concepts
+2 | Representations of soluble and nilpotent Lie algebras
+3 | Cartan subalgebras
+4 | The Cartan decomposition
+5 | The root system and the Weyl group
+6 | The Cartan matrix and the Dynkin diagram
+7 | The existence and uniqueness theorems
+8 | The simple Lie algebras
+9 | Some universal constructions
+10 | Irreducible modules for semisimple Lie algebras
+11 | Further properties of the universal enveloping algebra
+12 | Character and dimension formulae
+13 | Fundamental modules for simple Lie algebras
+14 | Generalised Cartan matrices and Kac–Moody algebras
+15 | The classification of generalised Cartan matrices
+16 | The invariant form, Weyl group and root system
+17 | Kac–Moody algebras of affine type
+18 | Realisations of affine Kac–Moody algebras
+19 | Some representations of symmetrisable Kac–Moody algebras
+20 | Representations of affine Kac–Moody algebras
+21 | Borcherds Lie algebras

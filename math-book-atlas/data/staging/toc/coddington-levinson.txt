@@ -1,0 +1,18 @@
+@book coddington-levinson | Theory of Ordinary Differential Equations | Earl A. Coddington, Norman Levinson | McGraw-Hill 1955 | classical-ode | http://www.gbv.de/dms/hbz/toc/ht000518133.pdf | McGraw-Hill 1955년판 목차 스캔(hbz/GBV)으로 대조. Krieger·Tata McGraw-Hill 재판도 같은 본문. 17개 장 수록, 서문·참고문헌·색인 제외. 스캔의 대문자 표기를 일반 대소문자로 바꿈.
+1 | Existence and Uniqueness of Solutions
+2 | Existence and Uniqueness of Solutions (continued)
+3 | Linear Differential Equations
+4 | Linear Systems with Isolated Singularities: Singularities of the First Kind
+5 | Linear Systems with Isolated Singularities: Singularities of the Second Kind
+6 | Asymptotic Behavior of Linear Systems Containing a Large Parameter
+7 | Self-adjoint Eigenvalue Problems on a Finite Interval
+8 | Oscillation and Comparison Theorems for Second-order Linear Equations and Applications
+9 | Singular Self-adjoint Boundary-value Problems for Second-order Equations
+10 | Singular Self-adjoint Boundary-value Problems for nth-order Equations
+11 | Algebraic Properties of Linear Boundary-value Problems on a Finite Interval
+12 | Non-self-adjoint Boundary-value Problems
+13 | Asymptotic Behavior of Nonlinear Systems: Stability
+14 | Perturbation of Systems Having a Periodic Solution
+15 | Perturbation Theory of Two-dimensional Real Autonomous Systems
+16 | The Poincaré–Bendixson Theory of Two-dimensional Autonomous Systems
+17 | Differential Equations on a Torus

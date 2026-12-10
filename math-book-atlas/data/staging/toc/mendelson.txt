@@ -1,0 +1,6 @@
+@book mendelson | Introduction to Topology | Bert Mendelson | 3rd ed., Allyn & Bacon 1975 (Dover reprint 1990, ISBN 0-486-66352-3) | point-set | https://proofwiki.org/wiki/Book:Bert_Mendelson/Introduction_to_Topology/Third_Edition | ProofWiki 목차로 확인. 서문, 참고문헌, 색인 제외.
+1 | Theory of Sets
+2 | Metric Spaces
+3 | Topological Spaces
+4 | Connectedness
+5 | Compactness

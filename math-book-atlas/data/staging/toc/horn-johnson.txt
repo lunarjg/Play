@@ -1,0 +1,10 @@
+@book horn-johnson | Matrix Analysis | Roger A. Horn, Charles R. Johnson | 2nd ed., CUP 2012 (hb ISBN 9780521839402) | linear-algebra | https://assets.cambridge.org/97805218/39402/toc/9780521839402_toc.pdf | CUP 목차 PDF로 확인. 0장 'Review and Miscellanea'는 번호 있는 수학 예비 장이라 포함. 서문, 부록(A부터), 참고문헌·색인 등 권말 자료 제외.
+0 | Review and Miscellanea
+1 | Eigenvalues, Eigenvectors, and Similarity
+2 | Unitary Similarity and Unitary Equivalence
+3 | Canonical Forms for Similarity and Triangular Factorizations
+4 | Hermitian Matrices, Symmetric Matrices, and Congruences
+5 | Norms for Vectors and Matrices
+6 | Location and Perturbation of Eigenvalues
+7 | Positive Definite and Semidefinite Matrices
+8 | Positive and Nonnegative Matrices

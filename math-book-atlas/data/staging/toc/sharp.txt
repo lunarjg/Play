@@ -1,0 +1,18 @@
+@book sharp | Steps in Commutative Algebra | R. Y. Sharp | 2nd ed., LMS Student Texts 51, CUP 2000 | commutative | https://assets.cambridge.org/97805216/46239/toc/9780521646239_toc.pdf | CUP 목차 PDF(스캔 이미지)를 직접 읽어 확인. 서문, 참고문헌, 색인 제외.
+1 | Commutative rings and subrings
+2 | Ideals
+3 | Prime ideals and maximal ideals
+4 | Primary decomposition
+5 | Rings of fractions
+6 | Modules
+7 | Chain conditions on modules
+8 | Commutative Noetherian rings
+9 | More module theory
+10 | Modules over principal ideal domains
+11 | Canonical forms for square matrices
+12 | Some applications to field theory
+13 | Integral dependence on subrings
+14 | Affine algebras over fields
+15 | Dimension theory
+16 | Regular sequences and grade
+17 | Cohen–Macaulay rings

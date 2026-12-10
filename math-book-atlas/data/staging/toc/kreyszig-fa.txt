@@ -1,0 +1,12 @@
+@book kreyszig-fa | Introductory Functional Analysis with Applications | Erwin Kreyszig | Wiley 1978 (Wiley Classics Library 1989 reprint, ISBN 9780471504597) | functional | https://www.yes24.com/Product/Goods/611645 | Yes24 목차(장 제목만, 번호 없음)로 확인. Yes24 목록에는 10개 장만 있고 6장 'Further Applications: Approximation Theory'가 빠져 있음 — 6장 제목과 전체 장 번호(1–11)는 기억에 따름. Yes24 표기의 ';'·'.' 구분을 '. '로 정리. 부록·참고문헌·색인 제외.
+1 | Metric Spaces
+2 | Normed Spaces. Banach Spaces
+3 | Inner Product Spaces. Hilbert Spaces
+4 | Fundamental Theorems for Normed and Banach Spaces
+5 | Further Applications: Banach Fixed Point Theorem
+6 | Further Applications: Approximation Theory
+7 | Spectral Theory of Linear Operators in Normed Spaces
+8 | Compact Linear Operators on Normed Spaces and Their Spectrum
+9 | Spectral Theory of Bounded Self-Adjoint Linear Operators
+10 | Unbounded Linear Operators in Hilbert Space
+11 | Unbounded Linear Operators in Quantum Mechanics

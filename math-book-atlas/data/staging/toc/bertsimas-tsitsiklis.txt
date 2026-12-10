@@ -1,0 +1,13 @@
+@book bertsimas-tsitsiklis | Introduction to Linear Optimization | Dimitris Bertsimas, John N. Tsitsiklis | Athena Scientific 1997 | optimization | http://www.gbv.de/dms/ilmenau/toc/226515281.PDF | Athena Scientific 1997(ISBN 1886529191) 목차 스캔(GBV/일메나우)으로 대조. 1장 Introduction은 40쪽 분량의 본문 장이라 포함. 12개 장, 서문·참고문헌·색인 제외. 소문자 표기를 대소문자로 고침.
+1 | Introduction
+2 | The Geometry of Linear Programming
+3 | The Simplex Method
+4 | Duality Theory
+5 | Sensitivity Analysis
+6 | Large Scale Optimization
+7 | Network Flow Problems
+8 | Complexity of Linear Programming and the Ellipsoid Method
+9 | Interior Point Methods
+10 | Integer Programming Formulations
+11 | Integer Programming Methods
+12 | The Art in Linear Optimization

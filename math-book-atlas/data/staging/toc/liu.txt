@@ -1,0 +1,11 @@
+@book liu | Algebraic Geometry and Arithmetic Curves | Qing Liu (tr. Reinie Erné) | Oxford Graduate Texts in Mathematics 6, OUP 2002 (pb 2006, ISBN 9780199202492) | alg-geom, alg-nt | https://www.yes24.com/Product/Goods/2082513 | Yes24 목차(장 단위)로 확인. 2장 대소문자를 다른 장과 맞춤(General Properties→properties), 5장 제목의 Yes24 오타 'cohmology'를 'cohomology'로, 'Cech'는 그대로 둠. Introduction, 참고문헌, 색인 제외.
+1 | Some topics in commutative algebra
+2 | General properties of schemes
+3 | Morphisms and base change
+4 | Some local properties
+5 | Coherent sheaves and Čech cohomology
+6 | Sheaves of differentials
+7 | Divisors and applications to curves
+8 | Birational geometry of surfaces
+9 | Regular surfaces
+10 | Reduction of algebraic curves

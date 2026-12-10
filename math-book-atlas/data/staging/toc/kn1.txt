@@ -1,0 +1,7 @@
+@book kn1 | Foundations of Differential Geometry, Volume I | Shoshichi Kobayashi, Katsumi Nomizu | Wiley 1963 (Wiley Classics Library 1996, ISBN 9780471157335) | diff-geom | https://www.yes24.com/Product/Goods/11677368 | Yes24 목차(장 제목만)로 확인. 장 번호 I–VI는 기억에 따름(2권이 VII장부터 이어짐). 부록, Notes, 기호 요약, 참고문헌, 색인 제외.
+I | Differentiable Manifolds
+II | Theory of Connections
+III | Linear and Affine Connections
+IV | Riemannian Connections
+V | Curvature and Space Forms
+VI | Transformations

@@ -1,0 +1,14 @@
+@book grimmett-stirzaker | Probability and Random Processes | Geoffrey Grimmett, David Stirzaker | 3rd ed., OUP 2001 (ISBN 9780198572220) | probability, prob-intro | https://proofwiki.org/wiki/Book:Geoffrey_Grimmett/Probability_and_Random_Processes/Third_Edition | ProofWiki 목차(3판)로 확인. 부록 I–VI, 참고문헌, 색인 제외. 4판(2020)은 장 구성 미확인.
+1 | Events and their probabilities
+2 | Random variables and their distributions
+3 | Discrete random variables
+4 | Continuous random variables
+5 | Generating functions and their applications
+6 | Markov chains
+7 | Convergence of random variables
+8 | Random processes
+9 | Stationary processes
+10 | Renewals
+11 | Queues
+12 | Martingales
+13 | Diffusion processes

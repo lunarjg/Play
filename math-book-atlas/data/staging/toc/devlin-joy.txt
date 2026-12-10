@@ -1,0 +1,8 @@
+@book devlin-joy | The Joy of Sets: Fundamentals of Contemporary Set Theory | Keith Devlin | 2nd ed., Undergraduate Texts in Mathematics, Springer 1993 | set-theory | https://proofwiki.org/wiki/Book:Keith_Devlin/The_Joy_of_Sets%3A_Fundamentals_of_Contemporary_Set_Theory/Second_Edition | ProofWiki 목차로 확인(1장 'Naive Set Theory', 2장 'The Zermelo-Fraenkel Axioms'는 페이지 서식 때문에 줄이 나뉘어 있어 이어 붙임). 서문, 참고문헌, 색인 제외.
+1 | Naive Set Theory
+2 | The Zermelo-Fraenkel Axioms
+3 | Ordinal and Cardinal Numbers
+4 | Topics in Pure Set Theory
+5 | The Axiom of Constructibility
+6 | Independence Proofs in Set Theory
+7 | Non-Well-Founded Set Theory

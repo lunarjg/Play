@@ -1,0 +1,10 @@
+@book barr-wells | Toposes, Triples and Theories | Michael Barr, Charles Wells | Springer 1985; TAC Reprints No. 12 (2005), 무료 | category | http://www.tac.mta.ca/tac/reprints/articles/12/tr12.pdf | TAC 재판 PDF 목차로 확인(Grundlehren 278 원판과 장 구성이 같은지는 대조 안 함). 서문, 참고문헌, 연습문제 색인 제외.
+1 | Categories
+2 | Toposes
+3 | Triples
+4 | Theories
+5 | Properties of Toposes
+6 | Permanence Properties of Toposes
+7 | Representation Theorems
+8 | Cocone Theories
+9 | More on Triples

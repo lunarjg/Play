@@ -1,0 +1,10 @@
+@book courant-robbins | What Is Mathematics? An Elementary Approach to Ideas and Methods | Richard Courant, Herbert Robbins (2판 개정 Ian Stewart) | 2판, Oxford University Press 1996 | general-math | http://www.gbv.de/dms/goettingen/193028115.pdf | 2판(OUP 1996, ISBN 0195105192; Stewart가 IX장 Recent Developments 추가) 목차 스캔(괴팅겐 GBV)으로 대조. I–IX장 수록. 각 장의 보충(Supplement to Chapter I, II, VI, VIII)과 IV·V장 부록은 해당 장에 포함한 것으로 보고 따로 세우지 않음. 서문, 'What Is Mathematics?' 머리글, 권말 부록(Supplementary Remarks, Problems, and Exercises), 읽을거리, 색인 제외. 대문자 표기를 일반 대소문자로 바꿈.
+I | The Natural Numbers
+II | The Number System of Mathematics
+III | Geometrical Constructions. The Algebra of Number Fields
+IV | Projective Geometry. Axiomatics. Non-Euclidean Geometries
+V | Topology
+VI | Functions and Limits
+VII | Maxima and Minima
+VIII | The Calculus
+IX | Recent Developments

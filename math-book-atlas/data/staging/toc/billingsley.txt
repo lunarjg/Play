@@ -1,0 +1,8 @@
+@book billingsley | Probability and Measure | Patrick Billingsley | 3rd ed., Wiley 1995 (ISBN 9780471007104) | probability, measure | https://www.yes24.com/Product/Goods/153519 | Yes24 목차(장 단위)로 확인. 실제 학습 단위는 절(Section 1–38)이지만 절 제목은 미확인이라 7개 장으로 기록. 부록·참고문헌·색인 제외. 기념판(Anniversary ed. 2012)도 같은 3판 내용으로 알려져 있음(미확인).
+1 | Probability
+2 | Measure
+3 | Integration
+4 | Random Variables and Expected Values
+5 | Convergence of Distributions
+6 | Derivatives and Conditional Probability
+7 | Stochastic Processes

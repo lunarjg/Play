@@ -1,0 +1,17 @@
+@book marshall | Complex Analysis | Donald E. Marshall | Cambridge Mathematical Textbooks, CUP 2019 | complex, riemann-surfaces | https://assets.cambridge.org/97811071/34829/toc/9781107134829_toc.pdf | CUP 목차 PDF로 확인. Part I(1–6), Part II(7–11), Part III(12–16; 리만 곡면·균일화 정리). 그림 목록, 서문, Prerequisites, 부록, 참고문헌, 색인 제외.
+1 | Preliminaries
+2 | Analytic Functions
+3 | The Maximum Principle
+4 | Integration and Approximation
+5 | Cauchy’s Theorem
+6 | Elementary Maps
+7 | Harmonic Functions
+8 | Conformal Maps and Harmonic Functions
+9 | Calculus of Residues
+10 | Normal Families
+11 | Series and Products
+12 | Conformal Maps to Jordan Regions
+13 | The Dirichlet Problem
+14 | Riemann Surfaces
+15 | The Uniformization Theorem
+16 | Meromorphic Functions on a Riemann Surface

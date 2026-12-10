@@ -1,0 +1,19 @@
+@book riehl-cht | Categorical Homotopy Theory | Emily Riehl | New Mathematical Monographs 24, CUP 2014 | category, alg-top | https://assets.cambridge.org/97811070/48454/toc/9781107048454_toc.pdf | CUP 목차 PDF로 확인. 4부(Derived functors and homotopy (co)limits / Enriched homotopy theory / Model categories and weak factorization systems / Quasi-categories) 18장. 서문, 참고문헌, 기호표, 색인 제외.
+1 | All concepts are Kan extensions
+2 | Derived functors via deformations
+3 | Basic concepts of enriched category theory
+4 | The unreasonably effective (co)bar construction
+5 | Homotopy limits and colimits: The theory
+6 | Homotopy limits and colimits: The practice
+7 | Weighted limits and colimits
+8 | Categorical tools for homotopy (co)limit computations
+9 | Weighted homotopy limits and colimits
+10 | Derived enrichment
+11 | Weak factorization systems in model categories
+12 | Algebraic perspectives on the small object argument
+13 | Enriched factorizations and enriched lifting properties
+14 | A brief tour of Reedy category theory
+15 | Preliminaries on quasi-categories
+16 | Simplicial categories and homotopy coherence
+17 | Isomorphisms in quasi-categories
+18 | A sampling of 2-categorical aspects of quasi-category theory

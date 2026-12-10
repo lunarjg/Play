@@ -1,0 +1,13 @@
+@book burden-faires | Numerical Analysis | Richard L. Burden, J. Douglas Faires | 8판, Thomson Brooks/Cole 2005 | numerical | http://www.gbv.de/dms/bowker/toc/9780534392000.pdf | 8판(ISBN 0534392008) 목차 PDF(GBV/Bowker)로 장 제목·순서 대조. 목차 PDF에 번호가 없어 장 번호 1–12는 순서에 따라 매김. 장 제목이 소문자로 나와 대소문자를 고침. 이후 판(9–10판, Burden–Faires–Burden)도 장 구성은 거의 같음. 참고문헌·답·색인 제외.
+1 | Mathematical Preliminaries
+2 | Solutions of Equations in One Variable
+3 | Interpolation and Polynomial Approximation
+4 | Numerical Differentiation and Integration
+5 | Initial-Value Problems for Ordinary Differential Equations
+6 | Direct Methods for Solving Linear Systems
+7 | Iterative Techniques in Matrix Algebra
+8 | Approximation Theory
+9 | Approximating Eigenvalues
+10 | Numerical Solutions of Nonlinear Systems of Equations
+11 | Boundary-Value Problems for Ordinary Differential Equations
+12 | Numerical Solutions to Partial Differential Equations

@@ -1,0 +1,6 @@
+@book koblitz-padic | p-adic Numbers, p-adic Analysis, and Zeta-Functions | Neal Koblitz | 2nd ed., Graduate Texts in Mathematics 58, Springer 1984 | alg-nt | https://proofwiki.org/wiki/Book:Neal_Koblitz/p-adic_Numbers%2C_p-adic_Analysis%2C_and_Zeta-Functions | ProofWiki 목차로 확인. 참고문헌, 색인 제외.
+I | p-adic numbers
+II | p-adic interpolation of the Riemann zeta-function
+III | Building up Ω
+IV | p-adic power series
+V | Rationality of the zeta-function of a set of equations over a finite field

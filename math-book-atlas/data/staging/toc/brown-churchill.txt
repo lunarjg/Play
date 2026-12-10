@@ -1,0 +1,13 @@
+@book brown-churchill | Complex Variables and Applications | James Ward Brown, Ruel V. Churchill | 7th ed., McGraw-Hill 2004 | complex | https://proofwiki.org/wiki/Book:James_Ward_Brown/Complex_Variables_and_Applications/Seventh_Edition | ProofWiki 목차(7판)로 확인. 서문, 부록, 색인 제외. 최신판(9판 2014 등)의 장 구성은 미확인.
+1 | Complex Numbers
+2 | Analytic Functions
+3 | Elementary Functions
+4 | Integrals
+5 | Series
+6 | Residues and Poles
+7 | Applications of Residues
+8 | Mapping by Elementary Functions
+9 | Conformal Mapping
+10 | Applications of Conformal Mapping
+11 | The Schwarz-Christoffel Transformation
+12 | Integral Formulas of the Poisson Type

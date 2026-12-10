@@ -1,0 +1,27 @@
+@book altman-kleiman | A Term of Commutative Algebra | Allen Altman, Steven Kleiman | Worldwide Center of Mathematics 2013 (Version of September 1, 2013; CC BY-NC-SA 무료판) | commutative | https://web.mit.edu/18.705/www/13Ed.pdf | 저자 배포 PDF 목차로 확인. 장 사이의 짧은 부록(Fitting Ideals, Jacobson Rings, Homogeneity, Cohen–Macaulayness)은 앞 장에 붙은 것으로 보고 제외, 권말 풀이(Solutions)·참고문헌·색인 제외.
+1 | Rings and Ideals
+2 | Prime Ideals
+3 | Radicals
+4 | Modules
+5 | Exact Sequences
+6 | Direct Limits
+7 | Filtered Direct Limits
+8 | Tensor Products
+9 | Flatness
+10 | Cayley–Hamilton Theorem
+11 | Localization of Rings
+12 | Localization of Modules
+13 | Support
+14 | Krull–Cohen–Seidenberg Theory
+15 | Noether Normalization
+16 | Chain Conditions
+17 | Associated Primes
+18 | Primary Decomposition
+19 | Length
+20 | Hilbert Functions
+21 | Dimension
+22 | Completion
+23 | Discrete Valuation Rings
+24 | Dedekind Domains
+25 | Fractional Ideals
+26 | Arbitrary Valuation Rings

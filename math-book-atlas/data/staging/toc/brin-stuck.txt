@@ -1,0 +1,10 @@
+@book brin-stuck | Introduction to Dynamical Systems | Michael Brin, Garrett Stuck | Cambridge University Press 2002 | dynamical | https://api.crossref.org/works?filter=isbn:9780511755316,type:book-chapter | CUP 2002(ISBN 0521808413, 전자판 9780511755316; 2015 문고판 동일). Crossref 장 목록 9개. 앞의 2쪽짜리 Introduction(로마 숫자 쪽)과 참고문헌·색인 제외. 장 번호 1–9는 Crossref DOI 순서(.002–.010)에 따름.
+1 | Examples and Basic Concepts
+2 | Topological Dynamics
+3 | Symbolic Dynamics
+4 | Ergodic Theory
+5 | Hyperbolic Dynamics
+6 | Ergodicity of Anosov Diffeomorphisms
+7 | Low-Dimensional Dynamics
+8 | Complex Dynamics
+9 | Measure-Theoretic Entropy

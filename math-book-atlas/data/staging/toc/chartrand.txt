@@ -1,0 +1,21 @@
+@book chartrand | Mathematical Proofs: A Transition to Advanced Mathematics | Gary Chartrand, Albert D. Polimeni, Ping Zhang | 4th ed., Pearson 2018 (ISBN 9780134746753) | proofs | https://www.pearson.com/store/p/mathematical-proofs-a-transition-to-advanced-mathematics/P200000006146/9780134746753 | Pearson 상품 페이지 목차로 확인. 0장 'Communicating Mathematics'(수학 글쓰기)는 번호 있는 장이라 포함. 16–19장은 온라인 전용 장. 각 장의 보충 연습문제는 장에 포함. 답·참고문헌·기호 색인·색인 제외.
+0 | Communicating Mathematics
+1 | Sets
+2 | Logic
+3 | Direct Proof and Proof by Contrapositive
+4 | More on Direct Proof and Proof by Contrapositive
+5 | Existence and Proof by Contradiction
+6 | Mathematical Induction
+7 | Reviewing Proof Techniques
+8 | Prove or Disprove
+9 | Equivalence Relations
+10 | Functions
+11 | Cardinalities of Sets
+12 | Proofs in Number Theory
+13 | Proofs in Combinatorics
+14 | Proofs in Calculus
+15 | Proofs in Group Theory
+16 | Proofs in Ring Theory (Online)
+17 | Proofs in Linear Algebra (Online)
+18 | Proofs with Real and Complex Numbers (Online)
+19 | Proofs in Topology (Online)

@@ -1,0 +1,6 @@
+@book arnold-ode | Ordinary Differential Equations | Vladimir I. Arnold (tr. Roger Cooke) | Universitext, Springer 1992 (3rd Russian ed. translation; 2006 printing ISBN 9783540345633) | ode | https://api.crossref.org/works?filter=isbn:9783540345633,type:book-chapter | Crossref 장 목록(Springer 2006 인쇄본)으로 확인. 5개 장(각 장은 여러 절로 나뉨; 절 단위는 미확인). 1–12쪽 서문·도입부, 참고문헌·색인 제외. MIT Press 1973년 영역본(1판 번역)은 대상 아님(그 장 구성은 미확인).
+1 | Basic Concepts
+2 | Basic Theorems
+3 | Linear Systems
+4 | Proofs of the Main Theorems
+5 | Differential Equations on Manifolds

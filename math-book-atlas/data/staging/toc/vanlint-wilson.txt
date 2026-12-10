@@ -1,0 +1,39 @@
+@book vanlint-wilson | A Course in Combinatorics | J. H. van Lint, R. M. Wilson | 2판, Cambridge University Press 2001 | combinatorics | https://assets.cambridge.org/97805210/06019/toc/9780521006019_toc.pdf | 2판(CUP 2001, ISBN 0521006015) Cambridge 목차 PDF로 대조. 장 38개(장당 10–20쪽). 부록 1(문제 힌트)·부록 2(형식적 멱급수), 서문, 인명·주제 색인 제외. 두 줄에 걸친 9·10장 제목을 이어 붙이고, 9장 제목에서 빠진 기호 *를 보충. 제목은 책의 문장식 대소문자를 따름.
+1 | Graphs
+2 | Trees
+3 | Colorings of graphs and Ramsey’s theorem
+4 | Turán’s theorem and extremal graphs
+5 | Systems of distinct representatives
+6 | Dilworth’s theorem and extremal set theory
+7 | Flows in networks
+8 | De Bruijn sequences
+9 | Two (0, 1, *) problems: addressing for graphs and a hash-coding scheme
+10 | The principle of inclusion and exclusion; inversion formulae
+11 | Permanents
+12 | The Van der Waerden conjecture
+13 | Elementary counting; Stirling numbers
+14 | Recursions and generating functions
+15 | Partitions
+16 | (0, 1)-Matrices
+17 | Latin squares
+18 | Hadamard matrices, Reed–Muller codes
+19 | Designs
+20 | Codes and designs
+21 | Strongly regular graphs and partial geometries
+22 | Orthogonal Latin squares
+23 | Projective and combinatorial geometries
+24 | Gaussian numbers and q-analogues
+25 | Lattices and Möbius inversion
+26 | Combinatorial designs and projective geometries
+27 | Difference sets and automorphisms
+28 | Difference sets and the group ring
+29 | Codes and symmetric designs
+30 | Association schemes
+31 | (More) algebraic techniques in graph theory
+32 | Graph connectivity
+33 | Planarity and coloring
+34 | Whitney Duality
+35 | Embeddings of graphs on surfaces
+36 | Electrical networks and squared squares
+37 | Pólya theory of counting
+38 | Baranyai’s theorem

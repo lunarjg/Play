@@ -1,0 +1,9 @@
+@book milne-cft | Class Field Theory | J. S. Milne | course notes, Version 4.03 (August 2020), 무료 | alg-nt | https://www.jmilne.org/math/CourseNotes/CFT.pdf | 저자 홈페이지 PDF 목차로 확인. 서론, 부록 A(연습문제)·B(풀이), 참고문헌, 색인 제외. VIII장 'Complements'는 번호 있는 장이라 포함.
+I | Local Class Field Theory: Lubin-Tate Theory
+II | The Cohomology of Groups
+III | Local Class Field Theory: Cohomology
+IV | Brauer Groups
+V | Global Class Field Theory: Statements
+VI | L-Series and the Density of Primes
+VII | Global Class Field Theory: Proofs
+VIII | Complements

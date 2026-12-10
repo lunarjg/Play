@@ -1,0 +1,30 @@
+@book vakil | The Rising Sea: Foundations of Algebraic Geometry | Ravi Vakil | October 21, 2025 public draft (author-hosted, 무료); Princeton University Press 2025 출간본 있음 | alg-geom | http://math.stanford.edu/~vakil/216blog/FOAGoct2125public.pdf | 저자 무료 공개판(2025-10-21 draft, 852쪽) 목차로 확인. Part I–VI. ⋆ 표시 장(20, 22, 29)은 선택 장. Princeton 출간본과의 장 번호 일치 여부는 미확인(출판사 페이지 접근 차단). 서문, 참고문헌, 색인 제외.
+1 | Just enough category theory to be dangerous
+2 | Sheaves
+3 | Toward Affine Schemes: The underlying Set, and Topological Space
+4 | The structure sheaf, and the definition of schemes in general
+5 | Some properties of schemes
+6 | Rings Are to Modules as Schemes Are to ...
+7 | Morphisms of schemes
+8 | Useful classes of morphisms of schemes
+9 | Closed embeddings and related notions
+10 | Fibered products of schemes, and base change
+11 | Separated and proper morphisms, and (finally!) varieties
+12 | Dimension
+13 | Regularity and smoothness
+14 | More on quasicoherent and coherent sheaves
+15 | Line bundles, maps to projective space, and divisors
+16 | Maps to projective space, and properties of line bundles
+17 | Projective morphisms, and relative versions of Spec and Proj
+18 | Čech cohomology of quasicoherent sheaves
+19 | Application: Curves
+20 | Application: A glimpse of intersection theory
+21 | Differentials
+22 | Blowing up
+23 | Derived functors
+24 | Flatness
+25 | Cohomology and base change theorems
+26 | Depth and Cohen-Macaulayness
+27 | The twenty-seven lines on a cubic surface
+28 | Power series and the Theorem on Formal Functions
+29 | Proof of Serre duality

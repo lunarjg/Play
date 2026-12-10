@@ -1,0 +1,12 @@
+@book bartle-sherbert | Introduction to Real Analysis | Robert G. Bartle, Donald R. Sherbert | 3rd ed., Wiley 2000 (ISBN 9780471321484) | basic-analysis | https://www.yes24.com/Product/Goods/609096 | Yes24 목차(3판)로 확인. 부록 A–E, 참고문헌, 힌트, 색인 제외. 4판(Wiley 2011, ISBN 9780471433316)도 ProofWiki 목차상 같은 11장 구성.
+1 | Preliminaries
+2 | The Real Numbers
+3 | Sequences and Series
+4 | Limits
+5 | Continuous Functions
+6 | Differentiation
+7 | The Riemann Integral
+8 | Sequences of Functions
+9 | Infinite Series
+10 | The Generalized Riemann Integral
+11 | A Glimpse into Topology

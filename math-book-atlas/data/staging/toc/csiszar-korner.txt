@@ -1,0 +1,18 @@
+@book csiszar-korner | Information Theory: Coding Theorems for Discrete Memoryless Systems | Imre Csiszár, János Körner | 2판, Cambridge University Press 2011 | info-theory | https://assets.cambridge.org/97805211/96819/toc/9780521196819_toc.pdf | 2판(CUP 2011, ISBN 9780521196819; 초판 Academic Press 1981) Cambridge 목차 PDF로 대조. Part I 단순 부호화 문제의 정보량(1–5), II 두 단말 시스템(6–12), III 다단말 시스템(13–17). 서문·기호 안내·번호 없는 Introduction·참고문헌·색인 제외. 8장 제목의 빠진 기호를 Δ로 보충.
+1 | Source Coding and Hypothesis Testing; Information Measures
+2 | Types and Typical Sequences
+3 | Formal Properties of Shannon's Information Measures
+4 | Non-block Source Coding
+5 | Blowing Up Lemma: A Combinatorial Digression
+6 | The Noisy Channel Coding Problem
+7 | Rate-Distortion Trade-off in Source Coding and the Source–Channel Transmission Problem
+8 | Computation of Channel Capacity and Δ-Distortion Rates
+9 | A Covering Lemma and the Error Exponent in Source Coding
+10 | A Packing Lemma and the Error Exponent in Channel Coding
+11 | The Compound Channel Revisited: Zero-Error Information Theory and Extremal Combinatorics
+12 | Arbitrarily Varying Channels
+13 | Separate Coding of Correlated Sources
+14 | Multiple-Access Channels
+15 | Entropy and Image Size Characterization
+16 | Source and Channel Networks
+17 | Information-Theoretic Security

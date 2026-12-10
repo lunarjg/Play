@@ -1,0 +1,15 @@
+@book olver-asym | Asymptotics and Special Functions | Frank W. J. Olver | AKP Classics, A K Peters 1997 (CRC Press 재쇄 2010; 초판 Academic Press 1974) | classical-ode | http://www.gbv.de/dms/ilmenau/toc/663646200.PDF | A K Peters판(CRC 재쇄, ISBN 9781568810690) 목차 스캔(GBV/일메나우)으로 대조. 본문은 1974년 Academic Press판과 같음. 14개 장, 서문·연습문제 답·참고문헌·기호 색인·색인 제외.
+1 | Introduction to Asymptotic Analysis
+2 | Introduction to Special Functions
+3 | Integrals of a Real Variable
+4 | Contour Integrals
+5 | Differential Equations with Regular Singularities; Hypergeometric and Legendre Functions
+6 | The Liouville–Green Approximation
+7 | Differential Equations with Irregular Singularities; Bessel and Confluent Hypergeometric Functions
+8 | Sums and Sequences
+9 | Integrals: Further Methods
+10 | Differential Equations with a Parameter: Expansions in Elementary Functions
+11 | Differential Equations with a Parameter: Turning Points
+12 | Differential Equations with a Parameter: Simple Poles and Other Transition Points
+13 | Connection Formulas for Solutions of Differential Equations
+14 | Estimation of Remainder Terms

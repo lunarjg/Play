@@ -1,0 +1,8 @@
+@book griffiths-harris | Principles of Algebraic Geometry | Phillip Griffiths, Joseph Harris | Wiley 1978 (Wiley Classics Library 1994, ISBN 9780471050599) | alg-geom, complex | https://www.yes24.com/Product/Goods/605557 | Yes24 목차(장 제목만)로 확인. 장 번호 0–6은 기억에 따름(첫 장 'Foundational Material'이 0장). 색인 제외.
+0 | Foundational Material
+1 | Complex Algebraic Varieties
+2 | Riemann Surfaces and Algebraic Curves
+3 | Further Techniques
+4 | Surfaces
+5 | Residues
+6 | The Quadric Line Complex

@@ -1,0 +1,8 @@
+@book liberzon-cvoc | Calculus of Variations and Optimal Control Theory: A Concise Introduction | Daniel Liberzon | Princeton University Press 2012 | optimization | http://www.gbv.de/dms/ilmenau/toc/684034530.PDF | PUP 2012(ISBN 9780691151878) 목차 스캔(GBV/일메나우)으로 대조. 1장 Introduction은 25쪽 분량의 본문 장이라 포함. 6·7장은 스캔에서 번호가 지워져 순서로 매김. 서문·참고문헌·색인 제외.
+1 | Introduction
+2 | Calculus of Variations
+3 | From Calculus of Variations to Optimal Control
+4 | The Maximum Principle
+5 | The Hamilton–Jacobi–Bellman Equation
+6 | The Linear Quadratic Regulator
+7 | Advanced Topics

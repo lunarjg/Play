@@ -1,0 +1,16 @@
+@book titchmarsh-zeta | The Theory of the Riemann Zeta-Function | E. C. Titchmarsh (2판 개정 D. R. Heath-Brown) | 2판, Oxford (Clarendon Press) 1986 | analytic-nt | http://www.gbv.de/dms/bowker/toc/9780198533696.pdf | 2판(ISBN 0198533691; 1999·2007 재쇄 동일) 목차 PDF(GBV/Bowker)로 장 제목·순서 대조. 로마 숫자 I–XV는 목차 PDF의 'VI.' 표기와 순서에 따름. 목차 PDF의 'Zetas', '(Capital Omega)'를 ζ(s), Ω로 바로잡음(V장과 VI장 제목이 한 줄로 붙어 나온 것을 나눔). 참고문헌 제외.
+I | The Zeta-Function and the Dirichlet Series Related to It
+II | The Analytic Character of ζ(s), and the Functional Equation
+III | The Theorem of Hadamard and de la Vallée Poussin, and Its Consequences
+IV | Approximate Formulae
+V | The Order of ζ(s) in the Critical Strip
+VI | Vinogradov's Method
+VII | Mean-Value Theorems
+VIII | Ω-Theorems
+IX | The General Distribution of Zeros
+X | The Zeros on the Critical Line
+XI | The General Distribution of Values of ζ(s)
+XII | Divisor Problems
+XIII | The Lindelöf Hypothesis
+XIV | Consequences of the Riemann Hypothesis
+XV | Calculations Relating to the Zeros

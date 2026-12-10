@@ -1,0 +1,7 @@
+@book maccluer | Elementary Functional Analysis | Barbara D. MacCluer | Graduate Texts in Mathematics 253, Springer 2009 | functional | https://proofwiki.org/wiki/Book:Barbara_D._MacCluer/Elementary_Functional_Analysis | ProofWiki 목차로 확인. 서문, 부록 A(실해석 주제), 참고문헌, 색인 제외.
+1 | Hilbert Space Preliminaries
+2 | Operator Theory Basics
+3 | The Big Three
+4 | Compact Operators
+5 | Banach and C*-Algebras
+6 | The Spectral Theorem

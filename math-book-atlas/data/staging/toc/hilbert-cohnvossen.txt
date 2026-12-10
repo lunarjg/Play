@@ -1,0 +1,7 @@
+@book hilbert-cohnvossen | Geometry and the Imagination | David Hilbert, Stephan Cohn-Vossen (tr. P. Neményi) | AMS Chelsea 1999 (Chelsea 1952 영역판 재간) | general-math, diff-geom | http://www.gbv.de/dms/bowker/toc/9780821819982.pdf | AMS Chelsea판(ISBN 0821819984) 목차 PDF(GBV/Bowker)로 장 제목·순서 대조(목차 PDF는 장 제목만 한 줄로 나열). 로마 숫자 I–VI은 기억에 따름. 각 장 끝 부록(appendix)은 장에 포함. 색인 제외.
+I | The Simplest Curves and Surfaces
+II | Regular Systems of Points
+III | Projective Configurations
+IV | Differential Geometry
+V | Kinematics
+VI | Topology

@@ -1,0 +1,9 @@
+@book west-graph | Introduction to Graph Theory | Douglas B. West | 2판, Prentice Hall 2001 | combinatorics, discrete | http://www.gbv.de/dms/ilmenau/toc/312958366.PDF | 2판(Prentice Hall 2001, ISBN 0130144002) 목차 스캔(GBV/일메나우)으로 대조. 8장은 스캔에서 장 제목 줄이 빠져 절(8.1 Perfect Graphs–8.6 Eigenvalues of Graphs)만 보이므로 제목 'Additional Topics'는 기억에 따름(선택 주제 장). 부록 A–F(수학 배경, 최적화와 복잡도, 힌트, 용어집, 추가 읽을거리, 참고문헌)·색인 제외. 스캔 글자 사이 공백을 정리함.
+1 | Fundamental Concepts
+2 | Trees and Distance
+3 | Matchings and Factors
+4 | Connectivity and Paths
+5 | Coloring of Graphs
+6 | Planar Graphs
+7 | Edges and Cycles
+8 | Additional Topics
