@@ -6,6 +6,8 @@ MA.ui = (() => {
   const FRAME = ['.kkkkkkkkkk.', 'kllllllllllk', 'klppppppppsk', 'klppppppppsk', 'klppppppppsk', 'klppppppppsk', 'klppppppppsk', 'klppppppppsk', 'klppppppppsk', 'klppppppppsk', 'kssssssssssk', '.kkkkkkkkkk.'];
   const BTN = ['.kkkkkkkkkk.', 'kllllllllllk', 'klppppppppsk', 'klppppppppsk', 'klppppppppsk', 'klppppppppsk', 'klppppppppsk', 'klppppppppsk', 'klppppppppsk', 'kssssssssssk', 'kssssssssssk', '.kkkkkkkkkk.'];
   const BTN_DOWN = ['.kkkkkkkkkk.', 'kssssssssssk', 'kssssssssssk', 'kspppppppplk', 'kspppppppplk', 'kspppppppplk', 'kspppppppplk', 'kspppppppplk', 'kspppppppplk', 'kspppppppplk', 'kllllllllllk', '.kkkkkkkkkk.'];
+  // Wax seal: a red button with a rough, darker rim.
+  const SEAL = ['..kkkkkkkk..', '.kllllllllk.', 'klppppppppsk', 'klppppppppsk', 'klppppppppsk', 'klppppppppsk', 'klppppppppsk', 'klppppppppsk', 'klppppppppsk', 'kspppppppssk', '.kssssssssk.', '..kkkkkkkk..'];
   const ICONS = {
     quest: ['.kkkkkkkkk..', 'kpppppppppk.', '.kpppkkpppk.', '.kpppkkpppk.', '.kpppkkpppk.', '.kpppkkpppk.', '.kpppkkpppk.', '.kppppppppk.', '.kpppkkpppk.', '.kpppkkpppk.', 'kpppppppppk.', '.kkkkkkkkk..'],
     shelf: ['.kkk........', '.krk.kkk....', '.krk.kbk..kk', '.kgk.kbk.kgk', '.krk.kbk.kgk', '.krk.kwk.kgk', '.krk.kbk.kgk', '.kgk.kbk.kgk', '.krk.kbk.kgk', '.krk.kbk.kgk', 'kkkkkkkkkkkk', 'ks........sk'],
@@ -19,19 +21,19 @@ MA.ui = (() => {
   const CHECK = ['kkkkkkkk', 'kggggggk', 'kgggggkk', 'kggggkgk', 'kkggkggk', 'kgkkgggk', 'kggggggk', 'kkkkkkkk'];
   const RIBBON = ['kkkk', 'krrk', 'krrk', 'krrk', 'krrk', 'krrk', 'krrk', 'krrk', 'k..k'];
   const PALETTE = {
-    day: { k: '#2e2218', l: '#ffffff', p: '#fff6d8', s: '#c9ab72', b: '#f1e2b8', r: '#c8302a', g: '#f0c040', w: '#fff6d8' },
-    night: { k: '#d8c8a0', l: '#5a4c36', p: '#3a3226', s: '#1e1a12', b: '#2e281e', r: '#e8503a', g: '#f8d060', w: '#3a3226' },
+    day: { k: '#3b2412', l: '#f8ecd0', p: '#efdfb6', s: '#b8935a', b: '#e2c994', r: '#a8321e', g: '#c89a3a', w: '#f4e6c0' },
+    night: { k: '#d8b46a', l: '#6c4e32', p: '#4a3420', s: '#1e130a', b: '#3c2a18', r: '#e0644a', g: '#e8c060', w: '#4a3420' },
   };
   let styleEl = null;
   function chrome(night) {
     const P = PALETTE[night ? 'night' : 'day'], url = (rows, cols) => 'url(' + MA.art.spriteURL(rows, cols, 2) + ')';
-    const btn = { ...P, p: night ? '#2e281e' : '#f1e2b8' };
-    const icon = { k: P.k, p: P.p, r: P.r, g: P.g, b: night ? '#5a7c92' : '#3a74a6', w: night ? '#d8c8a0' : '#fff6d8', s: P.s };
+    const btn = { ...P, p: night ? '#3c2a18' : '#e6d0a0' };
+    const icon = { k: night ? '#f0dcb0' : '#3b2412', p: P.p, r: P.r, g: P.g, b: night ? '#9aa8a8' : '#6a7a80', w: night ? '#f0dcb0' : '#f4e6c0', s: P.s };
     const vars = {
       '--panel-img': url(FRAME, P), '--btn-img': url(BTN, btn), '--btn-down-img': url(BTN_DOWN, btn),
-      '--btn-primary-img': url(BTN, { k: '#2e2218', l: '#ff7a5a', p: '#c8302a', s: '#8a1e18' }),
-      '--toast-img': url(FRAME, { k: '#f0c040', l: '#5a4c36', p: '#2e2218', s: '#140e08' }),
-      '--check-img': url(CHECK, { k: '#2e2218', g: '#f0c040' }), '--ribbon-img': url(RIBBON, { k: '#2e2218', r: '#c8302a' }),
+      '--btn-primary-img': url(SEAL, { k: '#4a140a', l: '#d0563c', p: '#a8321e', s: '#6e1c10' }),
+      '--toast-img': url(FRAME, { k: '#c89a3a', l: '#6a4428', p: '#3b2412', s: '#1e1208' }),
+      '--check-img': url(CHECK, { k: '#3b2412', g: '#c89a3a' }), '--ribbon-img': url(RIBBON, { k: '#3b2412', r: '#a8321e' }),
     };
     let css = ':root{' + Object.entries(vars).map(([k, v]) => k + ':' + v).join(';') + '}';
     for (const [name, rows] of Object.entries(ICONS)) css += '.ic-' + name + '{background-image:' + url(rows, icon) + '}';

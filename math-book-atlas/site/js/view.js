@@ -77,26 +77,48 @@ MA.view = (() => {
 
     // ---- drawing ----
     function font(px, bold) { return (bold ? '' : '') + (px * v.dpr) + 'px ' + (bold ? '"Galmuri11 Bold", Galmuri11' : 'Galmuri11') + ', sans-serif' }
+    // Ink colours for labels, matching the parchment palette.
+    const INK = () => v.night ? { paper: '#5a4028', light: '#6c4e32', ink: '#f0dcb0', soft: '#c8a878', faint: '#8a6e4a', red: '#e0644a', halo: '#3e2a18', fold: '#4a3420' }
+      : { paper: '#e8d3a2', light: '#f4e6c0', ink: '#3b2412', soft: '#6e4a2a', faint: '#a8875a', red: '#a8321e', halo: '#f1e0b6', fold: '#d2b680' };
+    // Labels: 'ribbon' (a banner with forked tails), 'halo' (ink text with a paper halo) or
+    // 'title' (big Korean with spaced English capitals). Labels that collide are skipped.
     function plaque(text, x, y, opt = {}) {
-      const d = v.dpr, size = opt.size || 11;
-      const lines = Array.isArray(text) ? text : [text], sizes = lines.map((t, i) => i === 0 ? size : opt.sub || size);
+      const d = v.dpr, size = opt.size || 11, style = opt.style || 'ribbon', C = INK();
+      const lines = Array.isArray(text) ? text : [text], sizes = lines.map((t, i) => i === 0 ? size : opt.sub || 11);
       const widths = lines.map((t, i) => { ctx.font = font(sizes[i], i === 0 && opt.bold); return Math.ceil(ctx.measureText(t).width) });
-      const lhs = sizes.map(z => Math.round(z * 1.35) * d), w = Math.max(...widths) + 8 * d, h = lhs.reduce((a, b) => a + b, 0) + 4 * d;
-      let px = Math.round(x * d - (opt.align === 'left' ? 0 : w / 2)), py = Math.round(y * d);
-      // Skip a plaque that would overlap one already drawn or sit under the HUD.
-      const box = { x: px / d - 2, y: py / d - 1, w: w / d + 4, h: h / d + 2 };
+      const lhs = sizes.map(z => Math.round(z * 1.3) * d), tail = style === 'ribbon' ? 7 * d : 0;
+      const w = Math.max(...widths) + 10 * d, h = lhs.reduce((a, b) => a + b, 0) + 4 * d;
+      const px = Math.round(x * d - w / 2), py = Math.round(y * d);
+      const box = { x: (px - tail) / d - 2, y: py / d - 1, w: (w + 2 * tail) / d + 4, h: h / d + 4 };
       const hits = r => box.x < r.x + r.w && r.x < box.x + box.w && box.y < r.y + r.h && r.y < box.y + box.h;
       if (taken.some(hits) || (!opt.force && v.blocked.some(hits))) return null;
       taken.push(box);
-      const P = v.night ? { bg: '#3a3226', fg: '#f0e4c8', edge: '#e8dcc0', shadow: '#00000080' } : { bg: '#fff6d8', fg: '#2e2218', edge: '#2e2218', shadow: '#2e221840' };
-      const bg = opt.bg || P.bg, fg = opt.fg || P.fg, edge = opt.edge || P.edge;
-      ctx.fillStyle = P.shadow; ctx.fillRect(px + d, py + d, w, h);
-      ctx.fillStyle = edge; ctx.fillRect(px, py, w, h);
-      ctx.fillStyle = bg; ctx.fillRect(px + d, py + d, w - 2 * d, h - 2 * d);
-      ctx.fillStyle = fg; ctx.textBaseline = 'top';
-      let ly = py + 3 * d; lines.forEach((t, i) => { ctx.font = font(sizes[i], i === 0 && opt.bold); ctx.fillText(t, px + 4 * d, ly); ly += lhs[i] });
-      return { x: px / d, y: py / d, w: w / d, h: h / d };
+      const fg = opt.fg || C.ink, bg = opt.bg || C.light, edge = opt.edge || C.ink;
+      if (style === 'ribbon') {
+        // Tails: folded ends behind the band, with a V notch cut into the outer end.
+        for (const side of [-1, 1]) {
+          const ty = py + 3 * d;
+          for (let j = -d; j < h + d; j += d) {
+            const notch = Math.max(0, 4 * d - Math.abs(j - Math.round(h / 2 / d) * d)), len = tail - notch, x0 = side < 0 ? px - tail + notch : px + w, rim = j < 0 || j >= h;
+            ctx.fillStyle = rim ? edge : opt.fold || C.fold; ctx.fillRect(x0, ty + j, len, d);
+            if (!rim) { ctx.fillStyle = edge; ctx.fillRect(side < 0 ? x0 - d : x0 + len, ty + j, d, d) }
+          }
+        }
+        ctx.fillStyle = edge; ctx.fillRect(px, py - d, w, h + 2 * d);
+        ctx.fillStyle = bg; ctx.fillRect(px, py, w, h);
+        ctx.fillStyle = edge; ctx.fillRect(px - d, py, d, h);  ctx.fillRect(px + w, py, d, h);
+      }
+      ctx.textBaseline = 'top';
+      let ly = py + 2 * d + d;
+      lines.forEach((t, i) => {
+        ctx.font = font(sizes[i], i === 0 && opt.bold);
+        const tx = Math.round(x * d - widths[i] / 2);
+        if (style !== 'ribbon') { ctx.fillStyle = opt.halo || C.halo; for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1], [-1, 1], [1, -1]]) ctx.fillText(t, tx + ox * d, ly + oy * d) }
+        ctx.fillStyle = i === 0 ? fg : opt.subFg || (style === 'ribbon' ? C.soft : fg); ctx.fillText(t, tx, ly); ly += lhs[i];
+      });
+      return box;
     }
+    const spaced = t => t.toUpperCase().split('').join(' ');
     const shortAuthor = b => (b.author || '').split(/[,&]/)[0].trim();
     let taken = [];
     function fitText(t, px, maxW) { ctx.font = font(px); if (ctx.measureText(t).width <= maxW * v.dpr) return t; while (t.length > 1 && ctx.measureText(t + "…").width > maxW * v.dpr) t = t.slice(0, -1); return t + '…' }
@@ -104,7 +126,7 @@ MA.view = (() => {
       if (!v.world || !v.image) return;
       const d = v.dpr, s = scale(), W = canvas.width, H = canvas.height;
       ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.fillStyle = v.night ? '#0f2238' : '#2b5d8c'; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = v.night ? '#120b06' : '#2a1d12'; ctx.fillRect(0, 0, W, H);
       const tx = Math.round(W / 2 - v.cam.x * s), ty = Math.round(H / 2 - v.cam.y * s);
       ctx.imageSmoothingEnabled = false;
       ctx.setTransform(s, 0, 0, s, tx, ty);
@@ -120,30 +142,30 @@ MA.view = (() => {
         // A small banner beside the settlement: 1 CSS px per cover pixel, more only when very close.
         const sc = Math.max(1, Math.floor(z / 4)) * d, bw = c.width * sc, bh = c.height * sc;
         const bx = Math.round(x * d + 9 * s), by = Math.round(y * d - 6 * s - bh);
-        ctx.fillStyle = '#2e2218'; ctx.fillRect(bx - d, by - d, bw + 2 * d, bh + 2 * d); ctx.fillRect(bx - d, by + bh, d, 6 * s);
+        ctx.fillStyle = INK().ink; ctx.fillRect(bx - d, by - d, bw + 2 * d, bh + 2 * d); ctx.fillRect(bx - d, by + bh, d, 6 * s);
         ctx.drawImage(c, bx, by, bw, bh);
       }
       // Level of detail: continents far out, field names in the middle, book labels close in.
       if (z < LOD.far) {
-        for (const c of world.conts) { const [x, y] = at(c.x + c.w / 2, c.y); plaque([c.ko, c.en], x, Math.max(4, y - 56), { size: 22, sub: 11, bold: true, force: true }) }
-        for (const p of world.provinces) { const [x, y] = at(p.x + p.w / 2, p.y + 8); if (inView(x, y)) plaque(map.region(p.key).ko, x, y, { size: 11 }) }
+        for (const c of world.conts) { const [x, y] = at(c.x + c.w / 2, c.y); plaque([c.ko, spaced(c.en)], x, Math.max(4, y - 50), { size: 22, sub: 11, bold: true, force: true, style: 'title', subFg: INK().soft }) }
+        for (const p of world.provinces) { const [x, y] = at(p.x + p.w / 2, p.y + 8); if (inView(x, y)) plaque(map.region(p.key).ko, x, y, { size: 11, style: 'halo', fg: map.game.state(p.key) === 'locked' ? INK().faint : undefined }) }
       } else {
         for (const p of world.provinces) {
           const r = map.region(p.key), st = map.game.state(p.key), [x, y] = at(p.x + p.w / 2, p.y + 4);
           if (!inView(x, y, 300)) continue;
-          const name = z >= 1.6 ? [r.ko + ' · ' + r.en] : [r.ko];
-          plaque(name, x, y, { bold: true, bg: st === 'locked' ? (v.night ? '#2a2a30' : '#e6eaee') : undefined });
-          if (!p.books.length && z >= 1.2) { const [cx, cy] = at(p.x + p.w / 2, p.y + p.h / 2 + 14); plaque(['곧 도착', 'Coming soon'], cx, cy, { size: 11, bg: '#2e2218', fg: '#fff6d8', edge: '#ffd860' }) }
+          const name = st === 'locked' ? [r.ko, '미지의 땅 · Terra Incognita'] : z >= 1.6 ? [r.ko, spaced(r.en)] : [r.ko];
+          plaque(name, x, y, { bold: true, sub: 11, fg: st === 'locked' ? INK().soft : undefined });
+          if (!p.books.length && z >= 1.2) { const [cx, cy] = at(p.x + p.w / 2, p.y + p.h / 2 + 14); plaque(['곧 도착', 'Coming soon'], cx, cy, { size: 11, style: 'halo', fg: INK().red }) }
           if (st === 'locked' && z >= 1.4) {
             const [lx, ly] = at(p.x + p.w / 2, p.y + p.h / 2 + 12), req = map.game.fields.get(p.key).requirement;
-            plaque(['도전 조건', ...req.text.split(' · ')], lx, ly, { size: 11, bg: v.night ? '#2e2218' : '#2e2218', fg: '#fff6d8', edge: '#ffd860' });
+            plaque(['도전 조건', ...req.text.split(' · ')], lx, ly + 6, { size: 11, bg: INK().red, fg: INK().light, subFg: INK().light, edge: INK().ink, fold: v.night ? '#8a3a28' : '#7a2414' });
           }
         }
         if (z >= LOD.near) for (const st of world.books.values()) {
           const [x, y] = at(st.x, st.y); if (!inView(x, y)) continue;
           const b = map.books.get(st.id), who = shortAuthor(b);
           const maxW = Math.max(60, world.layout.cellW * z - 10), lines = (who ? [who, b.title] : [b.title]).map(t => fitText(t, 11, maxW));
-          plaque(lines, x, y + 4 * z, { size: 11, bg: b.status === 'unexplored' ? (v.night ? '#2c2a26' : '#f4efe2') : undefined });
+          plaque(lines, x, y + 4 * z, { size: 11, style: 'halo', fg: b.status === 'unexplored' ? INK().soft : INK().ink, subFg: b.status === 'unexplored' ? INK().soft : INK().ink });
         }
       }
       // In-progress markers bob gently (still when reduced motion is on).
@@ -152,19 +174,21 @@ MA.view = (() => {
         const b = map.books.get(st.id); if (b.status !== 'in-progress') continue;
         const [x, y] = at(st.x, st.y - (st.tier >= 2 ? 18 : 12)); if (!inView(x, y)) continue;
         const m = Math.max(2, Math.round(z * 1.5)) * d, px = Math.round(x * d), py = Math.round(y * d - 3 * m + bob * d);
-        ctx.fillStyle = '#2e2218'; ctx.fillRect(px - m - d, py - m - d, 2 * m + 2 * d, 2 * m + 2 * d);
-        ctx.fillStyle = '#ffd860'; ctx.fillRect(px - m, py - m, 2 * m, 2 * m);
-        ctx.fillStyle = '#2e2218'; ctx.fillRect(px - d, py + m + d, 2 * d, m * 2);
+        // A red ink map pin.
+        const C = INK();
+        ctx.fillStyle = C.ink; ctx.fillRect(px - m - d, py - m - d, 2 * m + 2 * d, 2 * m + 2 * d); ctx.fillRect(px - d, py + m, 2 * d, m * 2);
+        ctx.fillStyle = C.red; ctx.fillRect(px - m, py - m, 2 * m, 2 * m);
+        ctx.fillStyle = C.light; ctx.fillRect(px - m + d, py - m + d, d * 2, d * 2);
       }
       // Selection: pixel corner brackets.
       if (v.selected && world.books.has(v.selected)) {
         const st = world.books.get(v.selected), [x, y] = at(st.x, st.y - 6), r = Math.max(10, 14 * z) * d, px = Math.round(x * d), py = Math.round(y * d), k = 4 * d;
-        ctx.fillStyle = '#e0402a';
+        ctx.fillStyle = (v.night ? '#e0644a' : '#a8321e');
         for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { ctx.fillRect(px + sx * r - (sx > 0 ? k : 0), py + sy * r - (sy > 0 ? d * 2 : 0), k, 2 * d); ctx.fillRect(px + sx * r - (sx > 0 ? 2 * d : 0), py + sy * r - (sy > 0 ? k : 0), 2 * d, k) }
       }
       if (v.focusProvince) {
         const p = world.provinces.find(q => q.key === v.focusProvince);
-        if (p) { const [x0, y0] = at(p.x, p.y), [x1, y1] = at(p.x + p.w, p.y + p.h); ctx.strokeStyle = '#e0402a'; ctx.lineWidth = 2 * d; ctx.setLineDash([6 * d, 4 * d]); ctx.strokeRect(Math.round(x0 * d), Math.round(y0 * d), Math.round((x1 - x0) * d), Math.round((y1 - y0) * d)); ctx.setLineDash([]) }
+        if (p) { const [x0, y0] = at(p.x, p.y), [x1, y1] = at(p.x + p.w, p.y + p.h); ctx.strokeStyle = (v.night ? '#e0644a' : '#a8321e'); ctx.lineWidth = 2 * d; ctx.setLineDash([6 * d, 4 * d]); ctx.strokeRect(Math.round(x0 * d), Math.round(y0 * d), Math.round((x1 - x0) * d), Math.round((y1 - y0) * d)); ctx.setLineDash([]) }
       }
       drawMini();
     }
@@ -173,7 +197,7 @@ MA.view = (() => {
       const mw = minimap.width, mh = minimap.height;
       mctx.imageSmoothingEnabled = false; mctx.drawImage(v.mini, 0, 0, mw, mh);
       const k = mw / v.world.W, s = scale() / v.dpr, hw = v.w / s, hh = v.h / s;
-      mctx.strokeStyle = '#e0402a'; mctx.lineWidth = 2;
+      mctx.strokeStyle = (v.night ? '#e0644a' : '#a8321e'); mctx.lineWidth = 2;
       mctx.strokeRect(Math.round((v.cam.x - hw / 2) * k) + 1, Math.round((v.cam.y - hh / 2) * k) + 1, Math.round(hw * k), Math.round(hh * k));
     }
     function loop(now) {
