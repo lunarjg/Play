@@ -1,8 +1,41 @@
 # Handoff: status and next steps
 
-Last updated: 2026-12-10 (website and app sync retested after the map update). Update this file whenever you stop working.
+Last updated: 2026-12-10 (chapter challenges, weighted geography and Combinatorics Island). Update this file whenever you stop working.
 
-## Latest verification
+## Current website
+
+- The map has seven continents and two islands. The combinatorics field and its eight books moved
+  from Foundations onto Combinatorics Island. Discrete Mathematics stays on Tutorial Island.
+  Concrete Mathematics now leads to Stanley, in addition to the existing road to Flajolet–Sedgewick.
+- Book territory scales with chapter count, XP and curriculum links. Outgoing prerequisite links
+  carry the most weight. A field's era scales book radius from 1.00 (mid-20th century) to 1.30
+  (ancient). Select a settlement to see the boundary of its patch of land.
+- Chapters with banks require a perfect two- or three-question attempt to clear. Missing banks are
+  marked in the chapter list. Previous saved XP, chapter ids and exports retain their format.
+  Run `node site/tests/questions.test.cjs` to see current coverage. Full tutorial coverage includes
+  35 primary-field books plus five books cross-listed in tutorial fields (40 books, 523 chapters).
+  All 119 chapters of the eight combinatorics books and all six Pugh chapters also have banks.
+  West belongs to both selections. Across the catalog, 48 books have playable challenges for
+  all 640 of their chapters, with 1,645 distinct question prompts. The remaining scored chapters
+  await authoring.
+- Public account software is in `server/` (Node 24, persistent SQLite) and the online part of
+  the friends panel. Public hosting requires an HTTPS origin and a persistent volume. The
+  previously published private Claude artifact is a separate build. A share code still works
+  offline. Chapter progress stays on the device, and server friends see only a player's explicitly
+  shared nickname, title, level and total XP.
+
+## Verification of this website build
+
+- Catalog build, all chapter bank checks, synthetic map geometry checks, and actual island membership
+  passed. The complete site served by the Node application passed 62 desktop/mobile Chromium checks.
+- Five server integration tests passed, including persistence across restart. Two isolated Chromium
+  sessions passed signup, login, friendship transitions and profile sharing/revocation. The production
+  Docker image built and answered its health endpoint.
+- The standalone offline HTML was tested from a local HTTP server with zero auxiliary requests, on
+  desktop and mobile Chromium. The Cloud browser blocks direct file navigation by policy.
+  Public HTTPS deployment and physical phone testing are still pending.
+
+## Earlier planner verification
 
 - Website baseline `ac3b013`. A clean catalog rebuild produced the totals below. All staged books
   already have scores and roads. The user confirmed that `weil` should stay on hold until its title
@@ -21,7 +54,7 @@ Last updated: 2026-12-10 (website and app sync retested after the map update). U
 ## Done
 
 - **Data**: 435 books, 432 with chapter XP (5,451 stages, 245,557 XP), 55 fields in 5 eras,
-  549 roads (none held), 55 unlock rules, 357 quests (none held). Still without chapters: `silver`
+  550 roads (none held), 55 unlock rules, 357 quests (none held). Still without chapters: `silver`
   (Silverman, *Complex Variables*), `weil` (title unclear), `cartan` (*Differential Calculus*) — only
   partial TOCs found. `weil` is also the only book without a road.
 - **additions-5** (2026-12-10): 201 staged books scored (2,753 chapters, 121,213 XP), including the
@@ -55,7 +88,7 @@ Last updated: 2026-12-10 (website and app sync retested after the map update). U
       "곧 도착" plaques) in the middle, author/title labels and mini cover banners when near.
       Plaques do not overlap each other or the HUD; the fit view keeps clear of the HUD.
     - Deterministic world: 7 continents (Foundations, Algebra, Representations, Analysis,
-      Geometry & Topology, Number Theory, Applied Mathematics) plus the **Tutorial Island**.
+      Geometry & Topology, Number Theory, Applied Mathematics) plus **Tutorial Island** and **Combinatorics Island**.
       All 55 fields are placed; empty fields show a building site and a "곧 도착" plaque.
       The map has coasts, shallows and waves, lakes, rivers, hills, mountains, forests, province
       borders, bridges and ferries, settlements in their era's style, frame, cartouche, compass,
@@ -64,7 +97,7 @@ Last updated: 2026-12-10 (website and app sync retested after the map update). U
       reduced motion), the road ahead is red and gold, and locked fields sit under fog with a padlock,
       signpost and requirement plaque.
     - Pixel 9-slice HUD (level, XP bar, title, short "다음:" challenge). Panels: book (stages
-      checklist, Start / next-chapter clear, roads in/out with authors), field (era, requirement
+      list, Start / next-chapter challenge, roads in/out with authors), field (era, requirement
       bars, rank, suggestions, books), quest log (tutorial checklist, next challenges, quests,
       per-field ranks and special titles collapsed, title picker grouped by kind), bookshelf, field
       list fallback, data (export/import/reset).
@@ -100,7 +133,7 @@ Last updated: 2026-12-10 (website and app sync retested after the map update). U
       book panel.
     - Social titles; export and reset include friends.
     - **No live sync**: codes must be re-shared to update. A backend option is future work.
-  - Tests: `site/tests/site.test.cjs` passed 57/57 in Chromium over localhost after adding an
+  - Previous run: `site/tests/site.test.cjs` passed 57/57 in Chromium over localhost after adding an
     offline compass favicon. Desktop and phone layouts used synthetic progress. See `site/README.md`
     for the server URL and browser executable options.
   - **Not verified**:
@@ -168,7 +201,8 @@ Last updated: 2026-12-10 (website and app sync retested after the map update). U
 
 ## Next
 
-1. Website: collect feedback on the map at desktop and phone sizes.
+1. Connect the Node service to a persistent public HTTPS host for public registration.
+   Collect map and challenge feedback from desktop and phone players and extend the remaining banks.
 2. Covers: replace only ones the user points out as clearly wrong (exact editions not needed).
 3. Tune unlock thresholds and quest conditions after real use.
 4. Score `silver` and `cartan` once full TOCs are found. Keep `weil` unscored until identified.
