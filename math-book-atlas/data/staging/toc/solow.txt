@@ -1,0 +1,19 @@
+@book solow | How to Read and Do Proofs: An Introduction to Mathematical Thought Processes | Daniel Solow | 6th ed., Wiley 2014 (ISBN 9781118164020) | proofs | https://www.yes24.com/Product/Goods/9335971 | Yes24 목차(쪽수 포함)로 확인. Part I Proofs(1–15장), Part II Other Mathematical Thinking Processes(16–18장). 15장 'Summary'는 번호 있는 장이라 포함. Foreword·서문, 부록 A–D(분야별 증명 예시), 풀이, 용어집, 참고문헌, 색인 제외.
+1 | The Truth of It All
+2 | The Forward-Backward Method
+3 | On Definitions and Mathematical Terminology
+4 | Quantifiers I: The Construction Method
+5 | Quantifiers II: The Choose Method
+6 | Quantifiers III: Specialization
+7 | Quantifiers IV: Nested Quantifiers
+8 | Nots of Nots Lead to Knots
+9 | The Contradiction Method
+10 | The Contrapositive Method
+11 | The Uniqueness Methods
+12 | Induction
+13 | The Either/Or Methods
+14 | The Max/Min Methods
+15 | Summary
+16 | Generalization
+17 | Creating Mathematical Definitions
+18 | Axiomatic Systems

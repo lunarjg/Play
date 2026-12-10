@@ -1,0 +1,12 @@
+@book boyd-cvx | Convex Optimization | Stephen Boyd, Lieven Vandenberghe | Cambridge University Press 2004 | optimization | https://web.stanford.edu/~boyd/cvxbook/bv_cvxbook.pdf | CUP 2004(ISBN 9780521833783), 저자 공개 PDF(2009년 7쇄 정정판)의 목차로 대조. 1장 Introduction은 번호 붙은 본문 장이라 포함. Part I Theory(2–5장), II Applications(6–8장), III Algorithms(9–11장). 부록 A–C(수학 배경, 이차함수 두 개의 문제, 수치선형대수 배경)·참고문헌·색인 제외.
+1 | Introduction
+2 | Convex Sets
+3 | Convex Functions
+4 | Convex Optimization Problems
+5 | Duality
+6 | Approximation and Fitting
+7 | Statistical Estimation
+8 | Geometric Problems
+9 | Unconstrained Minimization
+10 | Equality Constrained Minimization
+11 | Interior-Point Methods
