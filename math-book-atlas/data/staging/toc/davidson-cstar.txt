@@ -1,0 +1,10 @@
+@book davidson-cstar | C*-Algebras by Example | Kenneth R. Davidson | Fields Institute Monographs 6, AMS 1996 | operator-alg | http://www.gbv.de/dms/bowker/toc/9780821805992.pdf | AMS/Fields Institute 1996(ISBN 0821805991) 목차 PDF(GBV/Bowker)로 장 제목·순서 대조(목차 PDF는 장 제목만 줄바꿈 없이 이어 적음). 로마 숫자 I–IX는 기억에 따름. 참고문헌·색인 제외. 제목은 책의 문장식 대소문자를 따름.
+I | The basics of C*-algebras
+II | Normal operators and abelian C*-algebras
+III | Approximately finite dimensional (AF) C*-algebras
+IV | K-theory for AF C*-algebras
+V | C*-algebras of isometries
+VI | Irrational rotation algebras
+VII | Group C*-algebras
+VIII | Discrete crossed products
+IX | Brown–Douglas–Fillmore theory

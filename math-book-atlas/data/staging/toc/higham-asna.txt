@@ -1,0 +1,29 @@
+@book higham-asna | Accuracy and Stability of Numerical Algorithms | Nicholas J. Higham | 2판, SIAM 2002 | numerical | http://www.gbv.de/dms/hbz/toc/ht013455911.pdf | 2판(SIAM 2002, ISBN 0898715210) 목차 스캔(hbz/GBV, 이미지로 확인)으로 대조. 28개 장. 서문·그림/표 목록, 부록 A(문제 풀이)·B–D(소프트웨어, 프로그램 라이브러리, Matrix Computation Toolbox), 참고문헌, 색인 제외.
+1 | Principles of Finite Precision Computation
+2 | Floating Point Arithmetic
+3 | Basics
+4 | Summation
+5 | Polynomials
+6 | Norms
+7 | Perturbation Theory for Linear Systems
+8 | Triangular Systems
+9 | LU Factorization and Linear Equations
+10 | Cholesky Factorization
+11 | Symmetric Indefinite and Skew-Symmetric Systems
+12 | Iterative Refinement
+13 | Block LU Factorization
+14 | Matrix Inversion
+15 | Condition Number Estimation
+16 | The Sylvester Equation
+17 | Stationary Iterative Methods
+18 | Matrix Powers
+19 | QR Factorization
+20 | The Least Squares Problem
+21 | Underdetermined Systems
+22 | Vandermonde Systems
+23 | Fast Matrix Multiplication
+24 | The Fast Fourier Transform and Applications
+25 | Nonlinear Systems and Newton's Method
+26 | Automatic Error Analysis
+27 | Software Issues in Floating Point Arithmetic
+28 | A Gallery of Test Matrices

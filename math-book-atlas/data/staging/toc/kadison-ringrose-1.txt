@@ -1,0 +1,6 @@
+@book kadison-ringrose-1 | Fundamentals of the Theory of Operator Algebras, Volume I: Elementary Theory | Richard V. Kadison, John R. Ringrose | Academic Press 1983 (AMS GSM 15 재간 1997) | operator-alg, functional | http://www.gbv.de/dms/bowker/toc/9780821808191.pdf | AMS GSM 15 재간(1997, ISBN 0821808192; 1983년판과 본문 동일) 목차 PDF(GBV/Bowker)로 장 제목·순서 대조. 목차 PDF에 번호가 없어 장 번호 1–5는 순서에 따라 매김(2권이 6장부터 이어짐). 참고문헌·기호 색인·색인 제외. 장마다 연습문제 절 포함.
+1 | Linear Spaces
+2 | Basics of Hilbert Space and Linear Operators
+3 | Banach Algebras
+4 | Elementary C*-Algebra Theory
+5 | Elementary von Neumann Algebra Theory

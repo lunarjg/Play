@@ -1,0 +1,10 @@
+@book kadison-ringrose-2 | Fundamentals of the Theory of Operator Algebras, Volume II: Advanced Theory | Richard V. Kadison, John R. Ringrose | Academic Press 1986 (AMS GSM 16 재간 1997) | operator-alg | http://www.gbv.de/dms/bowker/toc/9780821808207.pdf | AMS GSM 16 재간(1997, ISBN 0821808206; 1986년판과 본문 동일) 목차 PDF(GBV/Bowker)로 장 제목·순서 대조. 1권에 이어 장 번호가 6부터 시작하며, 목차 PDF에 번호가 없어 6–14는 순서에 따라 매김. 참고문헌·기호 색인·색인 제외.
+6 | Comparison Theory of Projections
+7 | Normal States and Unitary Equivalence of von Neumann Algebras
+8 | The Trace
+9 | Algebra and Commutant
+10 | Special Representations of C*-Algebras
+11 | Tensor Products
+12 | Approximation by Matrix Algebras
+13 | Crossed Products
+14 | Direct Integrals and Decompositions
