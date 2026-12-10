@@ -4,16 +4,22 @@ Last updated: 2026-12-10 (additions-5 scored; parchment, artifact host, friends)
 
 ## Done
 
-- **Data**: 379 books, 376 with chapter XP (4,827 stages, 213,977 XP), 55 fields in 5 eras,
-  251 roads, 55 unlock rules, 345 quests (2 held: operator-alg, geom-top have too few books). Still
-  without chapters: `silver` (Silverman, *Complex Variables*), `weil` (title unclear), `cartan`
-  (*Differential Calculus*) — only partial TOCs found.
+- **Data**: 435 books, 432 with chapter XP (5,451 stages, 245,557 XP), 55 fields in 5 eras,
+  549 roads (none held), 55 unlock rules, 357 quests (none held). Still without chapters: `silver`
+  (Silverman, *Complex Variables*), `weil` (title unclear), `cartan` (*Differential Calculus*) — only
+  partial TOCs found. `weil` is also the only book without a road.
 - **additions-5** (2026-12-10): 201 staged books scored (2,753 chapters, 121,213 XP), including the
   36 tutorial-island books (482 chapters, 9,793 XP; 10–30 XP per chapter). Category lines added.
   Label fixes noted in each book's notes: `apostol-c1` intro parts 2–4 merged into stage 0,
   `polya` Part Ia–Ic merged into Part I, `engelking` intro relabelled 0. Nine of the staging files it
   used were still untracked when scored (bbi-metric, bridson-haefliger, davenport-mnt, egno-tensor,
   gromov-metric, heinonen-metric, iwaniec-kowalski, papadopoulos-metric, sontag-mct).
+- **additions-6** (2026-12-10): the last 56 staged books (operator-alg, geom-top, spectral incl.
+  Reed–Simon I–IV, statistics, symplectic, numerical, quantum-alg, logic, …), 624 chapters, 31,480 XP.
+  `reed-simon-3` is one heavy stage (XI, 90 XP).
+- **Roads for additions-5/-6** (2026-12-10): 298 roads (243 next, 43 prereq, 12 bridge) at the end of
+  `data/roads.txt`, grouped by field: study order inside each field, tutorial books into the core fields,
+  a few bridges. Every staged file in `data/staging/toc/` is now scored.
 - **List page** `index.html`: search (title, author, field, chapter titles), field chips, per-book
   stages, roads in/out with links, era and unlock condition per field.
 - **Mac/phone app** (branch `winter-planner`, last pushed `5dd2d94`): renamed to Math Atlas for users
