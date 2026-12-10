@@ -1,0 +1,13 @@
+@book degroot | Probability and Statistics | Morris H. DeGroot, Mark J. Schervish | 4th ed., Pearson 2012 (Classic Version 2018/2022 reissue) | prob-intro | https://www.pearson.com/en-us/subject-catalog/p/probability-and-statistics-classic-version/P200000006163/9780137981694 | Pearson 상품 페이지의 'Brief Contents'로 확인(장 제목만 나오고 번호는 없어 순서대로 1–12로 매김; 4판 장 번호와 일치하는 것으로 보이나 절 단위 미확인). 7장 이후는 통계학 내용(statistics 키는 다른 에이전트 담당이라 prob-intro만 부여). 부록·표·답·색인 제외.
+1 | Introduction to Probability
+2 | Conditional Probability
+3 | Random Variables and Distributions
+4 | Expectation
+5 | Special Distributions
+6 | Large Random Samples
+7 | Estimation
+8 | Sampling Distributions of Estimators
+9 | Testing Hypotheses
+10 | Categorical Data and Nonparametric Methods
+11 | Linear Statistical Models
+12 | Simulation

@@ -1,0 +1,7 @@
+@book polya | How to Solve It: A New Aspect of Mathematical Method | George Pólya | Princeton Science Library edition (2nd ed. 1957 text, foreword by John H. Conway), Princeton University Press 2004/2014 | proofs | https://api.crossref.org/works?filter=isbn:9781400828678,type:book-chapter | Crossref(De Gruyter eISBN 9781400828678) 항목으로 구성. 원서는 4부(Part I–IV)로, Part I 'In the Classroom'은 쪽수 기준 세 묶음(Purpose / Main divisions, main questions / More examples)이라 라벨 Ia–Ic는 편의상 붙인 것(책 자체 번호 아님; 각 묶음 안의 절 번호 1–20은 미확인). Part III 사전(약 70개 표제어)은 하나의 스테이지로 묶음. Part IV는 문제·힌트·풀이라 문제 부분만 포함 여부는 코디네이터 판단 — 여기서는 '문제' 단원으로 포함. 서문·How to Solve It 목록·Foreword·Introduction 제외.
+Ia | In the Classroom: Purpose
+Ib | In the Classroom: Main divisions, main questions
+Ic | In the Classroom: More examples
+II | How to Solve It: A Dialogue
+III | Short Dictionary of Heuristic
+IV | Problems, Hints, Solutions

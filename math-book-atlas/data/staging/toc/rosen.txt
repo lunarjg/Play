@@ -1,0 +1,14 @@
+@book rosen | Discrete Mathematics and Its Applications | Kenneth H. Rosen | McGraw-Hill, 2025 Release (International Student Edition, ISBN 9781266191541) | discrete, proofs | https://www.yes24.com/Product/Goods/152365071 | Yes24 목차(장 단위)로 확인. '2025 Release' ISE판(판 번호는 페이지에 표기 없음 — 8판 이후 개정본으로 보이나 미확인). 2장 제목은 Yes24 표기 'Sets, Functions, Sequences, Sums,Matrices'를 원서 표기대로 'Sums, and Matrices'로 다듬음(원서 표기는 기억에 따름). 부록(Appendices) 제외.
+1 | Foundations: Logic and Proofs
+2 | Basic Structures: Sets, Functions, Sequences, Sums, and Matrices
+3 | Algorithms
+4 | Number Theory and Cryptography
+5 | Induction and Recursion
+6 | Counting
+7 | Discrete Probability
+8 | Advanced Counting Techniques
+9 | Relations
+10 | Graphs
+11 | Trees
+12 | Boolean Algebra
+13 | Modeling Computation

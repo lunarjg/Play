@@ -1,0 +1,11 @@
+@book ross | A First Course in Probability | Sheldon Ross | 10th ed., Pearson 2018 (© 2019) | prob-intro | https://www.pearson.com/en-us/subject-catalog/p/first-course-in-probability-a/P200000006334 | Pearson 상품 페이지 목차(10판)로 확인. 각 장 끝의 요약·문제·연습문제는 장에 포함. 부록(답·표)과 색인 제외.
+1 | Combinatorial Analysis
+2 | Axioms of Probability
+3 | Conditional Probability and Inference
+4 | Random Variables
+5 | Continuous Random Variables
+6 | Jointly Distributed Random Variables
+7 | Properties of Expectation
+8 | Limit Theorems
+9 | Additional Topics in Probability
+10 | Simulation

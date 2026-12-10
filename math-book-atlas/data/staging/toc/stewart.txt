@@ -1,0 +1,18 @@
+@book stewart | Calculus: Early Transcendentals | James Stewart, Daniel Clegg, Saleem Watson | 9th ed., Cengage 2021 (ISBN 9781337613927) | calculus | https://www.cengage.com/c/calculus-early-transcendentals-9e-stewart-clegg-watson/9781337613927 | Cengage 상품 페이지 목차로 확인. Diagnostic Tests, A Preview of Calculus, 부록(Appendixes), 답, 색인 제외. 메트릭판·단변수판(1–11장)·다변수판(10–16장)은 같은 장 구성의 부분집합.
+1 | Functions and Models
+2 | Limits and Derivatives
+3 | Differentiation Rules
+4 | Applications of Differentiation
+5 | Integrals
+6 | Applications of Integration
+7 | Techniques of Integration
+8 | Further Applications of Integration
+9 | Differential Equations
+10 | Parametric Equations and Polar Coordinates
+11 | Sequences, Series, and Power Series
+12 | Vectors and the Geometry of Space
+13 | Vector Functions
+14 | Partial Derivatives
+15 | Multiple Integrals
+16 | Vector Calculus
+17 | Second-Order Differential Equations

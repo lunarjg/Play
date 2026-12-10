@@ -1,0 +1,9 @@
+@book marsden-tromba | Vector Calculus | Jerrold E. Marsden, Anthony Tromba | 6th ed., W. H. Freeman 2012 (© 2012/2013, ISBN 9781429215084) | calculus | https://www.numerade.com/books/vector-calculus-6th/ | 출판사(Macmillan) 페이지에는 목차가 없어 Numerade 교재 페이지(6판, ISBN 9781429215084 명시)의 장 목록을 사용 — 2차 출처임. 장 구성은 저자 홈페이지(cds.caltech.edu)의 5판 강의계획서 절 번호 1.1–8.4와 일치하고 기억과도 맞음. 'Historical Introduction', 'Prerequisites and Notation', 답, 색인 제외. 3장 구분 기호(';' vs ':')는 판본마다 다를 수 있음.
+1 | The Geometry of Euclidean Space
+2 | Differentiation
+3 | Higher-Order Derivatives; Maxima and Minima
+4 | Vector-Valued Functions
+5 | Double and Triple Integrals
+6 | The Change of Variables Formula and Applications of Integration
+7 | Integrals Over Paths and Surfaces
+8 | The Integral Theorems of Vector Analysis

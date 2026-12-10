@@ -1,0 +1,13 @@
+@book epp | Discrete Mathematics with Applications | Susanna S. Epp | 5th ed., Cengage 2020 (ISBN 9781337694193) | discrete, proofs | https://www.cengage.com/c/discrete-mathematics-with-applications-5e-epp/9781337694193PF/ | Cengage 상품 페이지 목차로 확인. 부록 A(실수의 성질), 부록 B(답), 색인 제외.
+1 | Speaking Mathematically
+2 | The Logic of Compound Statements
+3 | The Logic of Quantified Statements
+4 | Elementary Number Theory and Methods of Proof
+5 | Sequences, Mathematical Induction, and Recursion
+6 | Set Theory
+7 | Properties of Functions
+8 | Properties of Relations
+9 | Counting and Probability
+10 | Theory of Graphs and Trees
+11 | Analysis of Algorithm Efficiency
+12 | Regular Expressions and Finite-State Automata

@@ -1,0 +1,12 @@
+@book boyce | Elementary Differential Equations and Boundary Value Problems | William E. Boyce, Richard C. DiPrima | 9판, Wiley 2009 | ode, pde | https://proofwiki.org/wiki/Book:William_E._Boyce/Elementary_Differential_Equations_and_Boundary_Value_Problems/Ninth_Edition | 9판(2009, ISBN 9780470039403). ProofWiki 9판 목차로 대조. 최신 12판(2021)은 목차를 확인하지 못해 9판으로 함. 1장 'Introduction'은 모형·방향장·분류를 다루는 본문이라 포함. 10장 뒤 부록 A·B(열·파동 방정식 유도), 답, 색인 제외.
+1 | Introduction
+2 | First Order Differential Equations
+3 | Second Order Linear Equations
+4 | Higher Order Linear Equations
+5 | Series Solutions of Second Order Linear Equations
+6 | The Laplace Transform
+7 | Systems of First Order Linear Equations
+8 | Numerical Methods
+9 | Nonlinear Differential Equations and Stability
+10 | Partial Differential Equations and Fourier Series
+11 | Boundary Value Problems

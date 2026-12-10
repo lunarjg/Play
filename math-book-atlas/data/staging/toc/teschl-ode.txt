@@ -1,0 +1,14 @@
+@book teschl-ode | Ordinary Differential Equations and Dynamical Systems | Gerald Teschl | GSM 140, AMS 2012 | classical-ode, dynamical | https://api.crossref.org/works?filter=isbn:9780821883280,type:book-chapter | AMS GSM 140(2012, ISBN 9780821883280). 저자 홈페이지에 무료 원고판 PDF 있음. Crossref 장 목록 13개(Part 1 고전 이론 1–5장, Part 2 동역학계 6–9장, Part 3 혼돈 10–13장). 1장 'Introduction'은 30쪽 분량의 본문 장이라 포함. 참고문헌·색인 제외.
+1 | Introduction
+2 | Initial Value Problems
+3 | Linear Equations
+4 | Differential Equations in the Complex Domain
+5 | Boundary Value Problems
+6 | Dynamical Systems
+7 | Planar Dynamical Systems
+8 | Higher Dimensional Dynamical Systems
+9 | Local Behavior near Fixed Points
+10 | Discrete Dynamical Systems
+11 | Discrete Dynamical Systems in One Dimension
+12 | Periodic Solutions
+13 | Chaos in Higher Dimensional Systems

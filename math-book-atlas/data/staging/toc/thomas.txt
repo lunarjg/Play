@@ -1,0 +1,20 @@
+@book thomas | Thomas' Calculus: Early Transcendentals | Joel R. Hass, Christopher E. Heil, Maurice D. Weir, Przemyslaw Bogacki | 15th ed., Pearson 2022 (© 2023) | calculus | https://www.pearson.com/en-us/subject-catalog/p/thomas-calculus-early-transcendentals/P200000007104/9780137559824 | Pearson 상품 페이지 목차로 확인(장 번호는 절 번호 1.1, 2.1, … 19.1로 확인). 18–19장은 온라인 전용 장. 부록 A·B(온라인), 홀수 문제 답, 색인, 적분표 제외. 17장(2계 미분방정식)도 판에 따라 온라인 장으로 제공되나 Pearson 페이지에는 표시 없음.
+1 | Functions
+2 | Limits and Continuity
+3 | Derivatives
+4 | Applications of Derivatives
+5 | Integrals
+6 | Applications of Definite Integrals
+7 | Integrals and Transcendental Functions
+8 | Techniques of Integration
+9 | First-Order Differential Equations
+10 | Infinite Sequences and Series
+11 | Parametric Equations and Polar Coordinates
+12 | Vectors and the Geometry of Space
+13 | Vector-Valued Functions and Motion in Space
+14 | Partial Derivatives
+15 | Multiple Integrals
+16 | Integrals and Vector Fields
+17 | Second-Order Differential Equations
+18 | Complex Functions (online)
+19 | Fourier Series and Wavelets (online)

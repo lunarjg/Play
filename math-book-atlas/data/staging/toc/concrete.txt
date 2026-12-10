@@ -1,0 +1,10 @@
+@book concrete | Concrete Mathematics: A Foundation for Computer Science | Ronald L. Graham, Donald E. Knuth, Oren Patashnik | 2판, Addison-Wesley 1994 | discrete | https://proofwiki.org/wiki/Book:Ronald_L._Graham/Concrete_Mathematics:_A_Foundation_for_Computer_Science/Second_Edition | 2판(1994, ISBN 0201558025). ProofWiki 2판 목차로 대조. ProofWiki 목록에는 장 번호가 없어 1–9는 목록 순서에 따른 번호. 부록 A(연습문제 답)·B(참고문헌)·C(출처)·색인 제외. 'combinatorics'는 다른 연구 담당 분야라 discrete로만 분류.
+1 | Recurrent Problems
+2 | Sums
+3 | Integer Functions
+4 | Number Theory
+5 | Binomial Coefficients
+6 | Special Numbers
+7 | Generating Functions
+8 | Discrete Probability
+9 | Asymptotics
