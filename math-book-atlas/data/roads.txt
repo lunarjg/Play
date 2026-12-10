@@ -302,7 +302,7 @@ spivak-calc | pma | next | 증명 중심 미적분 뒤에 루딘의 해석학으
 spivak-calc | abbott | next | 엡실론 논법에 익숙해진 뒤 해석학 입문을 읽는다.
 apostol-c1 | apostol | next | 같은 저자의 미적분 뒤에 수학적 해석으로 간다.
 courant-john | bartle-sherbert | next | 고전적 미적분 뒤에 실수의 완비성부터 해석학을 세운다.
-kim-calc2 | kim | next | 미적분 교재 뒤에 같은 학교의 해석개론으로 간다.
+kim-calc2 | kim | next | 한국어 미적분 교재를 마친 뒤 한국어 해석개론으로 엄밀한 해석학에 들어간다.
 marsden-tromba | spivak-com | next | 벡터 미적분의 적분 정리를 다양체 위 미분형식으로 일반화한다.
 apostol-c2 | spivak-com | next | 다변수 미적분 뒤에 다양체 위의 미적분으로 간다.
 apostol-c2 | axler-ladr | bridge | 미적분 속 선형공간 장을 본격적인 선형대수로 넓힌다.
