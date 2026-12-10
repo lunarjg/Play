@@ -60,7 +60,7 @@ function json(res,status,data) {
   res.end(JSON.stringify(data));
 }
 
-export function createAtlasServer({ database, origin, trustedProxy='', registrationMode='invite' }) {
+export function createAtlasServer({ database, origin, trustedProxy='', registrationMode='public' }) {
   if (!['invite','public'].includes(registrationMode)) throw Error('ATLAS_REGISTRATION must be invite or public.');
   const canonical = new URL(origin);
   if (!['https:','http:'].includes(canonical.protocol) || canonical.origin!==origin) {

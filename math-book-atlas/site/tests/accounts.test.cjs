@@ -9,7 +9,7 @@ async function main() {
   const { createAtlasServer } = await import('../../server/index.mjs');
   const port = Number(process.env.ATLAS_ACCOUNT_TEST_PORT || 36338);
   const origin = 'http://127.0.0.1:' + port;
-  const registrationMode = process.env.ATLAS_REGISTRATION || 'invite';
+  const registrationMode = process.env.ATLAS_REGISTRATION;
   const server = createAtlasServer({ database: ':memory:', origin, registrationMode });
   server.listen(port, '127.0.0.1');
   await once(server, 'listening');
@@ -37,7 +37,7 @@ async function main() {
     }
     const password = 'synthetic-Account-149';
     async function signup(page, user) {
-      if (registrationMode === 'public') {
+      if (registrationMode !== 'invite') {
         if (page === bob) await btn(page, '계정으로 친구 연결').click();
         await btn(page, '새 계정 만들기').click();
       } else {

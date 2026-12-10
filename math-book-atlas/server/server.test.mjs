@@ -49,7 +49,7 @@ test('accounts persist across restart; session rotation, logout and credential s
   t.after(()=>rm(dir,{recursive:true,force:true}));
   const database=join(dir,'users.sqlite');
   let f=await fixture(t,database);
-  assert.deepEqual((await f.send('GET','/api/session')).data,{user:null,profile:null,registrationMode:'invite'});
+  assert.deepEqual((await f.send('GET','/api/session')).data,{user:null,profile:null,registrationMode:'public'});
   const s=await f.signup('Atlas_123');
   assert.deepEqual(s.data,{user:{username:'atlas_123'},profile:null});
   const header=s.headers['set-cookie'][0];
@@ -142,7 +142,7 @@ test('public origins use HTTPS and databases live outside site assets',()=>{
 });
 
 test('signup needs a live one-use invite, including during concurrent claims', async t => {
-  const {send,signup,invite} = await fixture(t);
+  const {send,signup,invite} = await fixture(t,':memory:','invite');
   const register = (username, token) => send('POST','/api/signup',{username,password,invite:token});
   assert.equal((await register('uninvited', undefined)).status, 400);
   assert.equal((await register('uninvited', '0'.repeat(64))).status, 403);
@@ -177,7 +177,7 @@ test('operators can open and close registration on the same database', async t =
   const dir = await mkdtemp(join(tmpdir(),'atlas-registration-'));
   t.after(() => rm(dir,{recursive:true,force:true}));
   const path = join(dir,'accounts.sqlite');
-  let f = await fixture(t,path,'public');
+  let f = await fixture(t,path);
   const credentials = {username:'walk_in',password};
   assert.equal((await f.send('GET','/api/session')).data.registrationMode,'public');
   assert.equal((await f.send('POST','/api/signup',credentials)).status,201);

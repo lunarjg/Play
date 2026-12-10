@@ -23,7 +23,7 @@ export function username(value) {
   return value.toLowerCase();
 }
 
-export function openStore(filename, registrationMode = 'invite') {
+export function openStore(filename, registrationMode = 'public') {
   const db = new DatabaseSync(filename);
   db.exec(`
     PRAGMA journal_mode=WAL;
