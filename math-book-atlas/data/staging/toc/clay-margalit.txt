@@ -1,0 +1,19 @@
+@book clay-margalit | Office Hours with a Geometric Group Theorist | Matt Clay, Dan Margalit (eds.) | Princeton University Press 2017 | group-theory | https://api.crossref.org/works?filter=isbn:9781400885398,type:book-chapter | Crossref(De Gruyter eISBN) 장 목록으로 확인(번호 1–18, 장마다 저자가 다른 편저). 서문, 감사의 글, 참고문헌, 색인 제외.
+1 | Groups
+2 | ... and Spaces
+3 | Groups Acting on Trees
+4 | Free Groups and Folding
+5 | The Ping-Pong Lemma
+6 | Automorphisms of Free Groups
+7 | Quasi-isometries
+8 | Dehn Functions
+9 | Hyperbolic Groups
+10 | Ends of Groups
+11 | Asymptotic Dimension
+12 | Growth of Groups
+13 | Coxeter Groups
+14 | Right-Angled Artin Groups
+15 | Lamplighter Groups
+16 | Thompson’s Group
+17 | Mapping Class Groups
+18 | Braids

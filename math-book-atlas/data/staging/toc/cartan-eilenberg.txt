@@ -1,0 +1,18 @@
+@book cartan-eilenberg | Homological Algebra | Henri Cartan, Samuel Eilenberg | Princeton Mathematical Series 19, Princeton University Press 1956 (Princeton Landmarks 1999) | homological | https://api.crossref.org/works?filter=isbn:9781400883844,type:book-chapter | Crossref(De Gruyter eISBN) 장 목록으로 확인. 서문, 부록(Exact Categories), 기호표, 용어 색인 제외.
+I | Rings and Modules
+II | Additive Functors
+III | Satellites
+IV | Homology
+V | Derived Functors
+VI | Derived Functors of ⊗ and Hom
+VII | Integral Domains
+VIII | Augmented Rings
+IX | Associative Algebras
+X | Supplemented Algebras
+XI | Products
+XII | Finite Groups
+XIII | Lie Algebras
+XIV | Extensions
+XV | Spectral Sequences
+XVI | Applications of Spectral Sequences
+XVII | Hyperhomology

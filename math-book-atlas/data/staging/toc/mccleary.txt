@@ -1,0 +1,14 @@
+@book mccleary | A User's Guide to Spectral Sequences | John McCleary | 2nd ed., Cambridge Studies in Advanced Mathematics 58, CUP 2001 | alg-top, homological | https://api.crossref.org/works?filter=isbn:9780521561419,type:book-chapter | Crossref 장 목록(CUP hb ISBN)으로 확인; 번호는 순서대로 1–13(Part I Algebra 1–3, Part II Topology 4–12, Part III Sins of Omission 13으로 기억). 서문, 서론, 참고문헌, 색인 제외. (CUP 목차 PDF는 403으로 접근 불가.)
+1 | An Informal Introduction
+2 | What is a Spectral Sequence?
+3 | Convergence of Spectral Sequences
+4 | Topological Background
+5 | The Leray-Serre spectral sequence I
+6 | The Leray-Serre spectral sequence II
+7 | The Eilenberg-Moore Spectral Sequence I
+8 | The Eilenberg-Moore Spectral Sequence II
+9 | Nontrivial Fundamental Groups
+10 | The Adams Spectral Sequence
+11 | The Bockstein spectral sequence
+12 | More Spectral Sequences in Topology
+13 | Spectral sequences in Algebra, Geometry and Analysis

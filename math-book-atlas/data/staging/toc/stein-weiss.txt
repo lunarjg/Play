@@ -1,0 +1,8 @@
+@book stein-weiss | Introduction to Fourier Analysis on Euclidean Spaces | Elias M. Stein, Guido Weiss | Princeton Mathematical Series 32, Princeton University Press 1971 | fourier | https://api.crossref.org/works?filter=isbn:9781400883899,type:book-chapter | Crossref(De Gruyter eISBN) 장 목록으로 확인. III장 제목은 Crossref에서 'H^p'의 위첨자가 잘려 있어 'The Theory of H^p Spaces'로 복원(기억에 따름). 서문, 참고문헌, 색인 제외.
+I | The Fourier Transform
+II | Boundary Values of Harmonic Functions
+III | The Theory of H^p Spaces
+IV | Symmetry Properties of the Fourier Transform
+V | Interpolation of Operators
+VI | Singular Integrals and Systems of Conjugate Harmonic Functions
+VII | Multiple Fourier Series

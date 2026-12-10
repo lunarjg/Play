@@ -1,0 +1,11 @@
+@book bogachev | Measure Theory (Vols. I–II) | Vladimir I. Bogachev | Springer 2007, 2 vols | measure | https://api.crossref.org/works?filter=isbn:9783540345145,type:book-chapter | Crossref 장 목록(두 권이 한 ISBN으로 묶여 846쪽까지 나옴)으로 확인; 번호는 순서대로 1–10(1권 1–5장, 2권 6–10장으로 기억). 8·10장 제목은 Crossref에서 잘려 있어 'Weak convergence of measures', 'Conditional measures and conditional expectations'로 복원(기억에 따름). 참고문헌, 색인 제외.
+1 | Constructions and extensions of measures
+2 | The Lebesgue integral
+3 | Operations on measures and functions
+4 | The spaces Lp and spaces of measures
+5 | Connections between the integral and derivative
+6 | Borel, Baire and Souslin sets
+7 | Measures on topological spaces
+8 | Weak convergence of measures
+9 | Transformations of measures and isomorphisms
+10 | Conditional measures and conditional expectations

@@ -1,0 +1,7 @@
+@book morita | Geometry of Differential Forms | Shigeyuki Morita | Translations of Mathematical Monographs 201, AMS 2001 | diff-geom, diff-top | https://api.crossref.org/works?filter=isbn:9780821810453,type:book-chapter | Crossref 장 목록으로 확인; 번호는 순서대로 1–6. 마지막 'Perspectives'(4쪽), 풀이, 참고문헌, 색인 제외.
+1 | Manifolds
+2 | Differential forms
+3 | The de Rham theorem
+4 | Laplacian and harmonic forms
+5 | Vector bundles and characteristic classes
+6 | Fiber bundles and characteristic classes

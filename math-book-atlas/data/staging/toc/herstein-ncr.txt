@@ -1,0 +1,9 @@
+@book herstein-ncr | Noncommutative Rings | I. N. Herstein | Carus Mathematical Monographs 15, MAA 1968 (reissue 2005) | rings | https://api.crossref.org/works?filter=isbn:9780883850152,type:book-chapter | Crossref 장 목록으로 확인; 번호는 순서대로 1–8. 서문, Afterword, 참고문헌, 색인 제외.
+1 | The Jacobson radical
+2 | Semisimple rings
+3 | Commutativity theorems
+4 | Simple algebras
+5 | Representations of finite groups
+6 | Polynomial identities
+7 | Goldie’s theorem
+8 | The Golod-Shafarevitch theorem

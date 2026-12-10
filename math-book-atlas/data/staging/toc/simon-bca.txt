@@ -1,0 +1,12 @@
+@book simon-bca | Basic Complex Analysis: A Comprehensive Course in Analysis, Part 2A | Barry Simon | AMS 2015 | complex | https://api.crossref.org/works?filter=isbn:9781470411008,type:book-chapter | Crossref 장 목록으로 확인; 번호는 순서대로 1–11(1장 Preliminaries 포함). 참고문헌, 색인 제외. Part 2B(Advanced Complex Analysis)는 별도.
+1 | Preliminaries
+2 | The Cauchy integral theorem: Basics
+3 | Consequences of the Cauchy integral formula
+4 | Chains and the ultimate Cauchy integral theorem
+5 | More consequences of the CIT
+6 | Spaces of analytic functions
+7 | Fractional linear transformations
+8 | Conformal maps
+9 | Zeros of analytic functions and product formulae
+10 | Elliptic functions
+11 | Selected additional topics

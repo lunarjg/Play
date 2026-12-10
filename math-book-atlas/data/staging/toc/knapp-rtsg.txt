@@ -1,0 +1,17 @@
+@book knapp-rtsg | Representation Theory of Semisimple Groups: An Overview Based on Examples | Anthony W. Knapp | Princeton Mathematical Series 36, Princeton University Press 1986 (Princeton Landmarks 2001) | rep-general | https://api.crossref.org/works?filter=isbn:9781400883974,type:book-chapter | Crossref(De Gruyter eISBN) 장 목록으로 확인. III장 제목은 Crossref에서 'C^∞'가 잘려 있어 'C^∞ Vectors and the Universal Enveloping Algebra'로 복원(기억에 따름). 서문, 부록 A–C, Notes, 참고문헌, 색인 제외.
+I | Scope of the Theory
+II | Representations of SU(2), SL(2, R) and SL(2, C)
+III | C^∞ Vectors and the Universal Enveloping Algebra
+IV | Representations of Compact Lie Groups
+V | Structure Theory for Noncompact Groups
+VI | Holomorphic Discrete Series
+VII | Induced Representations
+VIII | Admissible Representations
+IX | Construction of Discrete Series
+X | Global Characters
+XI | Introduction to Plancherel Formula
+XII | Exhaustion of Discrete Series
+XIII | Plancherel Formula
+XIV | Irreducible Tempered Representations
+XV | Minimal K Types
+XVI | Unitary Representations

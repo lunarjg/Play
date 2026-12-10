@@ -1,0 +1,13 @@
+@book needham | Visual Complex Analysis | Tristan Needham | 25th anniversary ed., OUP 2023 (1st ed. 1997) | complex | https://api.crossref.org/works?filter=isbn:9780192868916,type:book-chapter | Crossref(Oxford Academic) 장 목록으로 확인; 번호는 순서대로 1–12. 6장의 '*'(선택 장 표시)는 제목에서 뺌. 서문, 참고문헌, 색인 제외.
+1 | Geometry and Complex Arithmetic
+2 | Complex Functions as Transformations
+3 | Möbius Transformations and Inversion
+4 | Differentiation: The Amplitwist Concept
+5 | Further Geometry of Differentiation
+6 | Non-Euclidean Geometry
+7 | Winding Numbers and Topology
+8 | Complex Integration: Cauchy’s Theorem
+9 | Cauchy’s Formula and Its Applications
+10 | Vector Fields: Physics and Topology
+11 | Vector Fields and Complex Integration
+12 | Flows and Harmonic Functions

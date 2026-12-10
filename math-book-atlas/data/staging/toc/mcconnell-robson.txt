@@ -1,0 +1,17 @@
+@book mcconnell-robson | Noncommutative Noetherian Rings | J. C. McConnell, J. C. Robson | revised ed., Graduate Studies in Mathematics 30, AMS 2001 | rings | https://api.crossref.org/works?filter=isbn:9780821821695,type:book-chapter | Crossref 장 목록으로 확인. 장 번호는 'Preliminaries'를 0장으로 보고 0–15로 매김(기억에 따름; Part I Basic Theory, Part II Dimensions, Part III Extensions). 참고문헌, 색인 제외.
+0 | Preliminaries
+1 | Some Noetherian rings
+2 | Quotient rings and Goldie’s theorem
+3 | Structure of semiprime Goldie rings
+4 | Semiprime ideals in Noetherian rings
+5 | Some Dedekind-like rings
+6 | Krull dimension
+7 | Global dimension
+8 | Gelfand-Kirillov dimension
+9 | The Nullstellensatz
+10 | Prime ideals in extension rings
+11 | Stability
+12 | K₀ and extension rings
+13 | Polynomial identity rings
+14 | Enveloping algebras of Lie algebras
+15 | Rings of differential operators on algebraic varieties

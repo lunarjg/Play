@@ -1,0 +1,10 @@
+@book folland-pde | Introduction to Partial Differential Equations | Gerald B. Folland | 2nd ed., Princeton University Press 1995 (Crossref eISBN 9780691213033) | pde | https://api.crossref.org/works?filter=isbn:9780691213033,type:book-chapter | Crossref(De Gruyter) 장 목록으로 확인. 0장 Preliminaries는 수학 예비 장이라 포함. 원문 대문자 표기를 제목식으로 바꿈. 서문, 참고문헌, 기호표, 색인 제외.
+0 | Preliminaries
+1 | Local Existence Theory
+2 | The Laplace Operator
+3 | Layer Potentials
+4 | The Heat Operator
+5 | The Wave Operator
+6 | The L² Theory of Derivatives
+7 | Elliptic Boundary Value Problems
+8 | Pseudodifferential Operators

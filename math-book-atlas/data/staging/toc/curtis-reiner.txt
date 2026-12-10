@@ -1,0 +1,13 @@
+@book curtis-reiner | Representation Theory of Finite Groups and Associative Algebras | Charles W. Curtis, Irving Reiner | Interscience 1962 (AMS Chelsea reprint 2006) | rep-finite, rings | https://api.crossref.org/works?filter=isbn:9780821840665,type:book-chapter | Crossref 장 목록(AMS Chelsea판)으로 확인. 장 번호 I–XII(로마 숫자)는 기억에 따름. 참고문헌, 색인 제외.
+I | Background from group theory
+II | Representations and modules
+III | Algebraic number theory
+IV | Semi-simple rings and group algebras
+V | Group characters
+VI | Induced characters
+VII | Induced representations
+VIII | Non-semi-simple rings
+IX | Frobenius algebras
+X | Splitting fields and separable algebras
+XI | Integral representations
+XII | Modular representations

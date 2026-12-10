@@ -1,0 +1,10 @@
+@book cheeger-ebin | Comparison Theorems in Riemannian Geometry | Jeff Cheeger, David G. Ebin | North-Holland 1975 (AMS Chelsea reprint 2008) | diff-geom | https://api.crossref.org/works?filter=isbn:9780821844175,type:book-chapter | Crossref 장 목록(AMS Chelsea판)으로 확인; 번호는 순서대로 1–9. 참고문헌, 색인 제외.
+1 | Basic concepts and results
+2 | Toponogov’s theorem
+3 | Homogeneous spaces
+4 | Morse theory
+5 | Closed geodesics and the cut locus
+6 | The sphere theorem and its generalizations
+7 | The differentiable sphere theorem
+8 | Complete manifolds of nonnegative curvature
+9 | Compact manifolds of nonpositive curvature

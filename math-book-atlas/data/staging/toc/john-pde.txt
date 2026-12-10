@@ -1,0 +1,9 @@
+@book john-pde | Partial Differential Equations | Fritz John | 4th ed., Applied Mathematical Sciences 1, Springer 1982 | pde | https://api.crossref.org/works?filter=isbn:9781468493337,type:book-chapter | Crossref 장 목록으로 확인; 번호는 순서대로 1–8(eISBN이 4판인지는 기억에 따름). 8장 제목의 Crossref 오타 'Lewey'를 'Lewy'로 고침. 참고문헌, 용어 해설, 색인 제외.
+1 | The Single First-Order Equation
+2 | Second-Order Equations: Hyperbolic Equations for Functions of Two Independent Variables
+3 | Characteristic Manifolds and the Cauchy Problem
+4 | The Laplace Equation
+5 | Hyperbolic Equations in Higher Dimensions
+6 | Higher-Order Elliptic Equations with Constant Coefficients
+7 | Parabolic Equations
+8 | H. Lewy’s Example of a Linear Equation without Solutions
