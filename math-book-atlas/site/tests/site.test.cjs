@@ -20,7 +20,7 @@ function check(ok, name, detail = '') {
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
 async function open(browser, { viewport = DESKTOP, scheme = 'light', progress = null, phone = false, name }) {
-  const ctx = await browser.newContext({ viewport, colorScheme: scheme, deviceScaleFactor: phone ? 2 : 1, isMobile: phone, hasTouch: phone, acceptDownloads: true });
+  const ctx = await browser.newContext({ viewport, colorScheme: scheme, deviceScaleFactor: phone ? 2 : 1, isMobile: phone, hasTouch: phone, acceptDownloads: true, permissions: ['clipboard-read', 'clipboard-write'] });
   // Seed progress once per context (a marker in localStorage stops reseeding on reload).
   await ctx.addInitScript(([key, json]) => {
     if (location.protocol === 'file:' && !localStorage.getItem('test-seeded')) { localStorage.setItem('test-seeded', '1'); if (json) localStorage.setItem(key, json); else localStorage.removeItem(key) }
@@ -28,7 +28,7 @@ async function open(browser, { viewport = DESKTOP, scheme = 'light', progress = 
   const page = await ctx.newPage();
   page.on('console', m => { if (m.type() === 'error') errors.push(name + ': ' + m.text()) });
   page.on('pageerror', e => errors.push(name + ': ' + e.message));
-  page.on('dialog', d => d.accept());
+  page.on('dialog', d => { errors.push(name + ': native dialog used: ' + d.message()); d.dismiss() });
   await page.goto(SITE);
   await page.waitForSelector('body[data-ready]', { timeout: 60000 });
   await wait(300);
@@ -153,12 +153,21 @@ async function lookAt(page, key, z) {
     const exported = JSON.parse(fs.readFileSync(file, 'utf8'));
     const stored = await app(page, key => JSON.parse(localStorage.getItem(key)), KEY);
     check(JSON.stringify(exported) === JSON.stringify(stored), 'export matches stored progress');
-    await page.click('#resetBtn'); await wait(300);
+    await page.click('#resetBtn'); await page.click('[data-dialog=true]'); await wait(300);
     check(await total(page) === 0, 'reset clears progress');
-    await page.setInputFiles('#importFile', file); await wait(500);
+    await page.setInputFiles('#importFile', file); await page.click('[data-dialog=true]'); await wait(500);
     check(await total(page) === xp1, 'import restores progress', String(await total(page)));
     const again = await app(page, key => JSON.parse(localStorage.getItem(key)), KEY);
     check(JSON.stringify(again.cleared) === JSON.stringify(exported.cleared), 'import round trip is exact');
+    // Clipboard copy, then import by pasting into the textarea.
+    await page.click('#btnData'); await wait(150);
+    await page.click('#copyBtn'); await wait(200);
+    const copied = await app(page, () => navigator.clipboard.readText()).catch(() => null);
+    check(copied && JSON.parse(copied).cleared && JSON.stringify(JSON.parse(copied).cleared) === JSON.stringify(exported.cleared), 'copy puts the progress JSON on the clipboard');
+    await page.click('#resetBtn'); await page.click('[data-dialog=true]'); await wait(300);
+    await page.click('#btnData'); await wait(150);
+    await page.fill('#importText', fs.readFileSync(file, 'utf8')); await page.click('#importTextBtn'); await page.click('[data-dialog=true]'); await wait(400);
+    check(await total(page) === xp1, 'import from pasted text restores progress');
     await page.reload(); await page.waitForSelector('body[data-ready]');
     { const t = await total(page); check(t === xp1, 'progress survives a reload', t + ' vs ' + xp1) }
     await ctx.close();
@@ -214,6 +223,77 @@ async function lookAt(page, key, z) {
     await page.click('#btnQuests'); await wait(200);
     await shot(page, 'phone-' + scheme + '-quests.png');
     await ctx.close();
+  }
+
+  // ---- friends: share codes (synthetic cards only), validation, map marks, compare ----
+  {
+    const { ctx, page } = await open(browser, { progress: fixture, name: 'friends' });
+    const mk = (id, nick, t, extra = {}) => ({ v: 1, id, nick, avatar: 3, title: '정착민', level: 5, totalXP: 900, fieldXP: { 'linear-algebra': 420, 'basic-analysis': 300, 'general-algebra': 180 },
+      cleared: ['leon', 'abbott', 'anton'], reading: [['pugh', 2, 6], ['wade', 4, 14]], quests: ['first-steps'], updatedAt: t, books: 178, ...extra });
+    const T1 = '2026-12-01T10:00:00.000Z', T2 = '2026-12-05T10:00:00.000Z', T0 = '2026-11-20T10:00:00.000Z';
+    const a = mk('a1b2c3d4e5f60718', '수학하는 고양이', T1);
+    const rt = await app(page, async c => { const code = await MA.friends.encode(c), r = await MA.friends.decode(code, MA.app.cat); return { code, card: r.card, want: MA.friends.sanitize(c, MA.app.cat) } }, a);
+    check(rt.code.startsWith('MA1.z.') && JSON.stringify(rt.card) === JSON.stringify(rt.want), 'friend code round trip (compressed)', rt.code.slice(0, 20));
+    const bad = await app(page, async code => {
+      const D = c => MA.friends.decode(c, MA.app.cat).then(r => !!r.error);
+      const mid = Math.floor(code.length / 2), flip = code.slice(0, mid) + (code[mid] === 'A' ? 'B' : 'A') + code.slice(mid + 1);
+      const plain = o => 'MA1.j.' + btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      return { truncated: await D(code.slice(0, -12)), flipped: await D(flip), oversized: await D('MA1.j.' + 'A'.repeat(20000)), garbage: await D('hello world'), badChars: await D('MA1.z.!!!!'),
+        badId: await D(plain({ v: 1, id: 'xyz', nick: 'n', updatedAt: '2026-12-01' })), noDate: await D(plain({ v: 1, id: 'a1b2c3d4e5f60718', nick: 'n' })), bomb: await D('MA1.z.' + 'A'.repeat(16000)) };
+    }, rt.code);
+    check(Object.values(bad).every(Boolean), 'tampered, oversized and garbage codes are rejected', JSON.stringify(bad));
+    // Add through the UI with HTML in the nickname: shown as text, never parsed.
+    const evil = mk('0f0e0d0c0b0a0908', '<img src=x onerror="window.__xss=1">', T1, { reading: [['pugh', 1, 6]] });
+    const evilCode = await app(page, c => MA.friends.encode(c), evil);
+    await page.keyboard.press('f'); await wait(150);
+    await page.fill('#friendCode', evilCode); await page.click('#friendCheck'); await wait(300);
+    await page.click('#friendAdd'); await wait(300);
+    const shown = await app(page, () => ({ text: document.getElementById('panelBody').textContent, img: !!document.querySelector('#panel img[src="x"]'), xss: window.__xss === 1 }));
+    check(shown.text.includes('<img src=x') && !shown.img && !shown.xss, 'HTML in a nickname is shown as text');
+    const codeA = rt.code;
+    await page.fill('#friendCode', codeA); await page.click('#friendCheck'); await wait(300); await page.click('#friendAdd'); await wait(300);
+    check(await app(page, () => MA.friends.list(MA.app.progress).length) === 2, 'two friends added');
+    const upd = await app(page, async ([c2, c0]) => [MA.app.addFriend(MA.friends.sanitize(c2, MA.app.cat)), MA.app.addFriend(MA.friends.sanitize(c0, MA.app.cat))], [{ ...a, totalXP: 1200, level: 6, updatedAt: T2 }, { ...a, updatedAt: T0 }]);
+    check(upd[0] === 'updated' && upd[1] === 'older' && await app(page, () => MA.friends.list(MA.app.progress).find(f => f.id === 'a1b2c3d4e5f60718').totalXP) === 1200, 'newer card replaces, older is ignored', JSON.stringify(upd));
+    check(await app(page, () => ['social-first-friend', 'social-same-road'].every(id => MA.app.map.game.quests.find(q => q.id === id).done)), 'social quests: first friend and same road');
+    await shot(page, 'desktop-light-friends.png');
+    // Map marks and their toggle.
+    check(await app(page, () => MA.app.view.v.friendMarks.size) > 0, 'friend marks on the map');
+    await page.uncheck('[data-friend-toggle="a1b2c3d4e5f60718"]'); await page.uncheck('[data-friend-toggle="0f0e0d0c0b0a0908"]'); await wait(200);
+    check(await app(page, () => MA.app.view.v.friendMarks.size) === 0, 'friend marks toggle off');
+    await page.check('[data-friend-toggle="a1b2c3d4e5f60718"]'); await page.check('[data-friend-toggle="0f0e0d0c0b0a0908"]'); await wait(200);
+    // Compare view and share card.
+    await page.click('[data-compare="a1b2c3d4e5f60718"]'); await wait(200);
+    check((await page.textContent('#panelBody')).includes('같이 가는 길'), 'compare view');
+    await shot(page, 'desktop-light-compare.png');
+    await page.keyboard.press('f'); await wait(150);
+    await page.click('#shareBtn'); await wait(400);
+    const code = await page.inputValue('#shareCode');
+    check(code.startsWith('MA1.') && (await page.textContent('#panelBody')).includes('아래 내용만 공유됩니다'), 'share card shows what is shared and the code');
+    const mine = await app(page, async c => (await MA.friends.decode(c, MA.app.cat)).card, code);
+    check(mine && Object.keys(mine).sort().join() === 'avatar,books,cleared,fieldXP,id,level,nick,quests,reading,title,totalXP,updatedAt,v', 'shared card holds only the listed fields');
+    await shot(page, 'desktop-light-share.png');
+    await page.click('#copyCode'); await wait(150);
+    check(await app(page, () => navigator.clipboard.readText()) === code, 'copy friend code');
+    check(await app(page, async c => (await MA.friends.decode(c, MA.app.cat)).card && MA.app.addFriend((await MA.friends.decode(c, MA.app.cat)).card), code) === 'self', 'own card cannot be added as a friend');
+    // Book panel lists friends; map shows pennants.
+    await app(page, () => MA.app.openBook('leon')); await wait(150);
+    check((await page.textContent('#panelBody')).includes('수학하는 고양이'), 'book panel lists friends who cleared it');
+    await app(page, () => MA.app.closePanel());
+    await lookAt(page, 'basic-analysis', 3);
+    await shot(page, 'desktop-light-friend-pennants.png');
+    // Export carries friends; remove one.
+    check(await app(page, key => JSON.parse(localStorage.getItem(key)).friends.length, KEY) === 2, 'saved progress includes friends');
+    await page.keyboard.press('f'); await wait(150);
+    await page.click('[data-remove="0f0e0d0c0b0a0908"]'); await page.click('[data-dialog=true]'); await wait(200);
+    check(await app(page, () => MA.friends.list(MA.app.progress).length) === 1, 'remove a friend');
+    await ctx.close();
+    // Phone layout of the friends panel.
+    const ph = await open(browser, { viewport: PHONE, phone: true, progress: { ...fixture, friends: [a], showFriends: { [a.id]: true } }, name: 'phone-friends' });
+    await ph.page.click('#btnFriends'); await wait(200);
+    check(await ph.page.isVisible('#nickInput'), 'friends panel on phone');
+    await shot(ph.page, 'phone-light-friends.png');
+    await ph.ctx.close();
   }
 
   // ---- cover gallery: about 24 covers, real and procedural, with status overlays ----

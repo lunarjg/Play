@@ -84,8 +84,6 @@ MA.art = (() => {
       const h = hash(x, y, 7), g = (h >>> 8) & 15;
       if (g === 0) c = mix(c, P.grainDark, 0.4); else if (g === 1) c = mix(c, P.grainLight, 0.45); else if (h % 211 === 0) c = mix(c, P.stain, 0.6);
       if (x === (W >> 1) || y === (H >> 1)) c = mix(c, P.grainDark, 0.35); else if (x === (W >> 1) + 1 || y === (H >> 1) + 1) c = mix(c, P.grainLight, 0.35);
-      const e = Math.min(x, y, W - 1 - x, H - 1 - y);
-      if (e < 44) c = mix(c, P.burn, Math.pow(1 - e / 44, 2.2) * 0.75);
       return c;
     };
   }
@@ -206,13 +204,7 @@ MA.art = (() => {
     for (const sh of world.decor.ships) s.sprite(SHIP, sh.x - 8, sh.y - 10, { k: P.ink, w: P.light, m: P.inkFaint });
     for (const m of world.decor.monsters) s.sprite(SERPENT, m.x - 10, m.y - 4, { k: P.ink, m: mix(P.paper, P.green, 0.35), w: P.light });
     for (const [[cx, cy], R] of roses) compass(s, cx, cy, R, P);
-    // Frame: ragged burnt edge, torn corners, double ink rule with a red rubric line between.
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const e = Math.min(x, y, W - 1 - x, H - 1 - y), jag = hash(Math.min(x, W - 1 - x) < Math.min(y, H - 1 - y) ? y >> 1 : x >> 1, e < 4 ? 1 : 2, 91) % 5;
-      const cx = Math.min(x, W - 1 - x), cy = Math.min(y, H - 1 - y), torn = cx + cy < 22 + (hash(cx, cy, 93) % 4);
-      if (e < jag || torn) s.px[y * W + x] = P.desk;
-      else if (e < jag + 2 || cx + cy < 25) s.px[y * W + x] = P.burn;
-    }
+    // Neatline: a double ink rule with a red rubric line between; the sea chart continues beyond it.
     s.outline(14, 14, W - 28, H - 28, P.ink); s.outline(15, 15, W - 30, H - 30, P.ink);
     s.outline(18, 18, W - 36, H - 36, mix(P.red, P.paper, 0.3)); s.outline(21, 21, W - 42, H - 42, P.ink);
     // Cartouche: a scroll with rolled ends and the pixel title.
@@ -242,6 +234,22 @@ MA.art = (() => {
         if (r.cross ? k % 4 < 2 : k % 2 === 0) s.set(x, y, P.inkSoft);
       });
     }
+  }
+
+  // A repeating tile of open sea paper (grain, faint stains, wave strokes) that fills the screen
+  // around the map at every zoom.
+  function seaTile(isNight) {
+    const P = isNight ? NIGHT : DAY, N = 192, s = surface(N, N);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      let c = P.paperSea;
+      const st = (Math.sin(x * Math.PI * 2 / N) + Math.sin(y * Math.PI * 4 / N + 1) + Math.sin((x + y) * Math.PI * 2 / N)) / 3;
+      if (st > 0.55) c = mix(c, P.stain, (st - 0.55) * 0.9);
+      const h = hash(x, y, 7), g = (h >>> 8) & 15;
+      if (g === 0) c = mix(c, P.grainDark, 0.4); else if (g === 1) c = mix(c, P.grainLight, 0.45); else if (h % 211 === 0) c = mix(c, P.stain, 0.6);
+      s.px[y * N + x] = c;
+    }
+    for (let k = 0; k < 9; k++) { const x = hash(k, 1, 97) % (N - 8), y = 4 + hash(k, 2, 97) % (N - 8); for (const [dx, dy] of [[0, 0], [1, -1], [2, -1], [3, 0], [4, 0], [5, -1]]) s.set(x + dx, y + dy, P.inkSoft) }
+    return s;
   }
 
   // ---- progress layer over a copy of the base ----
@@ -302,5 +310,5 @@ MA.art = (() => {
     rows.forEach((row, j) => { for (let i = 0; i < row.length; i++) { const col = colors[row[i]]; if (col === undefined) continue; g.fillStyle = typeof col === 'string' ? col : MA.util.css(col); g.fillRect(i * scale, j * scale, scale, scale) } });
     return c.toDataURL();
   }
-  return { DAY, NIGHT, ERAS, BUILDINGS, HUT, FLAG, PADLOCK, SIGNPOST, GLYPH, surface, paintBase, paintDynamic, toImageData, spriteURL, night };
+  return { seaTile, DAY, NIGHT, ERAS, BUILDINGS, HUT, FLAG, PADLOCK, SIGNPOST, GLYPH, surface, paintBase, paintDynamic, toImageData, spriteURL, night };
 })();

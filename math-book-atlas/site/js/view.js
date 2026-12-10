@@ -130,6 +130,11 @@ MA.view = (() => {
       const tx = Math.round(W / 2 - v.cam.x * s), ty = Math.round(H / 2 - v.cam.y * s);
       ctx.imageSmoothingEnabled = false;
       ctx.setTransform(s, 0, 0, s, tx, ty);
+      // The sea chart continues past the map edge, so every zoom fills the screen.
+      if (v.seaTile) {
+        if (v.patternOf !== v.seaTile) { v.pattern = ctx.createPattern(v.seaTile, 'repeat'); v.patternOf = v.seaTile }
+        ctx.fillStyle = v.pattern; ctx.fillRect(Math.floor(-tx / s) - 2, Math.floor(-ty / s) - 2, Math.ceil(W / s) + 4, Math.ceil(H / s) + 4);
+      }
       ctx.drawImage(v.image, 0, 0);
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       const z = s / d, map = v.map, world = v.world; taken = [];
@@ -180,6 +185,31 @@ MA.view = (() => {
         ctx.fillStyle = C.red; ctx.fillRect(px - m, py - m, 2 * m, 2 * m);
         ctx.fillStyle = C.light; ctx.fillRect(px - m + d, py - m + d, d * 2, d * 2);
       }
+      // Friends' marks: a pennant with their initial on books they cleared, footprints where they read.
+      if (v.friendMarks && v.friendMarks.size && z >= 1.2) {
+        const C = INK();
+        for (const st of world.books.values()) {
+          const m = v.friendMarks.get(st.id); if (!m) continue;
+          const [x, y] = at(st.x - 14, st.y); if (!inView(x, y)) continue;
+          let px = Math.round(x * d), py = Math.round(y * d);
+          if (m.cleared.length) {
+            const f = m.cleared[0], fw = 13 * d, fh = 11 * d, pole = 22 * d;
+            ctx.fillStyle = C.ink; ctx.fillRect(px - d, py - pole, 2 * d, pole); ctx.fillRect(px + d, py - pole - d, fw + d, fh + 2 * d);
+            ctx.fillStyle = f.color; ctx.fillRect(px + d, py - pole, fw, fh);
+            ctx.fillStyle = '#f4e6c0'; ctx.font = font(9).replace('Galmuri11', 'Galmuri9'); ctx.textBaseline = 'top'; ctx.fillText(f.initial, px + 3 * d, py - pole + d);
+            if (m.cleared.length > 1) { ctx.font = font(9).replace('Galmuri11', 'Galmuri9'); const t = '+' + (m.cleared.length - 1), tw = ctx.measureText(t).width; ctx.fillStyle = C.ink; ctx.fillRect(px + fw + 2 * d, py - pole, tw + 4 * d, 11 * d); ctx.fillStyle = C.light; ctx.fillText(t, px + fw + 4 * d, py - pole + d) }
+            px -= 4 * d;
+          }
+          if (m.reading.length) {
+            const f = m.reading[0];
+            for (const [ox, oy] of [[-6, 2], [-2, -3]]) { ctx.fillStyle = C.ink; ctx.fillRect(px + ox * d - d, py + oy * d - d, 4 * d, 6 * d); ctx.fillStyle = f.color; ctx.fillRect(px + ox * d, py + oy * d, 2 * d, 4 * d) }
+            if (m.reading.length > 1) { ctx.font = font(9).replace('Galmuri11', 'Galmuri9'); ctx.fillStyle = C.ink; ctx.textBaseline = 'top'; ctx.fillText('×' + m.reading.length, px - 16 * d, py + 4 * d) }
+          }
+        }
+      }
+      // Worn sheet edge at the screen border.
+      { const C = v.night ? [18, 11, 6] : [74, 44, 20];
+        for (let k = 0; k < 6; k++) { ctx.fillStyle = 'rgba(' + C + ',' + (0.32 - k * 0.05) + ')'; const b = k * 3 * d; ctx.fillRect(b, b, W - 2 * b, 3 * d); ctx.fillRect(b, H - b - 3 * d, W - 2 * b, 3 * d); ctx.fillRect(b, b + 3 * d, 3 * d, H - 2 * b - 6 * d); ctx.fillRect(W - b - 3 * d, b + 3 * d, 3 * d, H - 2 * b - 6 * d) } }
       // Selection: pixel corner brackets.
       if (v.selected && world.books.has(v.selected)) {
         const st = world.books.get(v.selected), [x, y] = at(st.x, st.y - 6), r = Math.max(10, 14 * z) * d, px = Math.round(x * d), py = Math.round(y * d), k = 4 * d;
