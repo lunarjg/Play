@@ -18,17 +18,21 @@ Last updated: 2026-12-10 (chapter challenges, weighted geography and Combinatori
   West belongs to both selections. Across the catalog, 48 books have playable challenges for
   all 640 of their chapters, with 1,645 distinct question prompts. The remaining scored chapters
   await authoring.
-- Public account software is in `server/` (Node 24, persistent SQLite) and the online part of
+- Invite-only account software is in `server/` (Node 24, persistent SQLite) and the online part of
   the friends panel. Public hosting requires an HTTPS origin and a persistent volume. The
   previously published private Claude artifact is a separate build. A share code still works
   offline. Chapter progress stays on the device, and server friends see only a player's explicitly
   shared nickname, title, level and total XP.
 
+- New accounts require an operator-issued link. Run `node server/index.mjs invite` on the host
+  using the running server's database and canonical origin. Invites expire after seven days.
+  A successful signup consumes one invite atomically. Existing accounts use the usual login.
+
 ## Verification of this website build
 
 - Catalog build, all chapter bank checks, synthetic map geometry checks, and actual island membership
   passed. The complete site served by the Node application passed 62 desktop/mobile Chromium checks.
-- Five server integration tests passed, including persistence across restart. Two isolated Chromium
+- Seven server integration tests passed, including invite expiry, simultaneous redemption and persistence across restart. Two isolated Chromium
   sessions passed signup, login, friendship transitions and profile sharing/revocation. The production
   Docker image built and answered its health endpoint.
 - The standalone offline HTML was tested from a local HTTP server with zero auxiliary requests, on
@@ -201,7 +205,7 @@ Last updated: 2026-12-10 (chapter challenges, weighted geography and Combinatori
 
 ## Next
 
-1. Connect the Node service to a persistent public HTTPS host for public registration.
+1. Connect the Node service to a persistent public HTTPS host for invite-only registration.
    Collect map and challenge feedback from desktop and phone players and extend the remaining banks.
 2. Covers: replace only ones the user points out as clearly wrong (exact editions not needed).
 3. Tune unlock thresholds and quest conditions after real use.

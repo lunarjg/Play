@@ -2,6 +2,7 @@
 // cards have their own storage. This panel only sends a learning summary on an explicit share.
 'use strict';
 MA.accounts = (() => {
+  const inviteToken = () => /^#invite=([0-9a-f]{64})$/.exec(location.hash)?.[1];
   async function api(path, method = 'GET', data) {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 15000);
@@ -75,7 +76,7 @@ MA.accounts = (() => {
       return showSession();
     }
     async function showSession() {
-      if (!session.user) { auth(false); return }
+      if (!session.user) { auth(Boolean(inviteToken())); return }
       lists = null;
       account();
       lists = await api('friends');
@@ -90,13 +91,16 @@ MA.accounts = (() => {
         })),
         signup ? h('small', null, '아이디는 영문·숫자·밑줄 3~32자, 비밀번호는 10~128자예요. 친구는 이 아이디로 요청을 보낼 수 있어요.') : null,
         h('div', { class: 'row' }, submit(signup ? '가입하기' : '로그인'),
-          button(signup ? '로그인으로' : '새 계정 만들기', () => { status.textContent = ''; auth(!signup) })));
+          inviteToken() ? button(signup ? '로그인으로' : '초대로 가입', () => { status.textContent = ''; auth(!signup) })
+            : h('small', null, '새 계정은 운영자에게 받은 초대 링크에서 만들 수 있어요.')));
       form.addEventListener('submit', e => {
         e.preventDefault();
         run(async () => {
           session = await api(signup ? 'signup' : 'login', 'POST', {
             username: form.elements.username.value.trim(), password: form.elements.password.value,
+            ...(signup ? { invite: inviteToken() } : {}),
           });
+          if (signup) history.replaceState(history.state, '', location.pathname + location.search);
           form.elements.password.value = '';
           await showSession();
           return signup ? '가입했어요.' : '로그인했어요.';
@@ -175,7 +179,8 @@ MA.accounts = (() => {
     }
 
     body.append(button('계정으로 친구 연결', () => run(connect)));
+    if (inviteToken()) run(connect);
     return section;
   }
-  return { panel };
+  return { panel, inviteToken };
 })();

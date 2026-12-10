@@ -104,11 +104,12 @@ export function createAtlasServer({ database, origin, trustedProxy='' }) {
       const user=store.getUser(token);
       if (route==='GET /api/session') return json(res,200,store.session(user));
       if (route==='POST /api/signup' || route==='POST /api/login') {
-        const data=await body(req,['username','password']);
+        const keys = route === 'POST /api/signup' ? ['username','password','invite'] : ['username','password'];
+        const data=await body(req,keys);
         let ip=req.socket.remoteAddress||'';
         const forwarded=req.headers['x-real-ip'];
         if (trustedProxy && ip===trustedProxy && typeof forwarded==='string' && isIP(forwarded)) ip=forwarded;
-        const fresh=await store.authenticate(path.slice(5),data.username,data.password,ip,token);
+        const fresh=await store.authenticate(path.slice(5),data.username,data.password,ip,token,data.invite);
         res.setHeader('Set-Cookie',cookie(fresh));
         return json(res,route==='POST /api/signup'?201:200,store.session(store.getUser(fresh)));
       }
@@ -137,6 +138,8 @@ export function createAtlasServer({ database, origin, trustedProxy='' }) {
       json(res,error.status||500,{error:error.status ? error.message : '요청 처리에 실패했어요.'});
     }
   });
+  // Operator command and test fixtures use this in-process method. No HTTP route issues invites.
+  server.issueInvite = () => origin + '/#invite=' + store.issueInvite();
   server.once('close',()=>store.close());
   return server;
 }
@@ -150,8 +153,18 @@ if (process.argv[1] && import.meta.url===pathToFileURL(resolve(process.argv[1]))
   if (prod && (!process.env.ATLAS_DB || process.env.ATLAS_DB===':memory:' || !origin.startsWith('https://'))) {
     throw Error('Production needs a persistent ATLAS_DB and HTTPS PUBLIC_ORIGIN.');
   }
+  if (process.argv[2] === 'invite' && process.env.ATLAS_DB === ':memory:') {
+    throw Error('Issuing an invite requires a persistent ATLAS_DB.');
+  }
   const server=createAtlasServer({database:process.env.ATLAS_DB||join(homedir(),'.local/share/math-atlas/accounts.sqlite'),
     origin,trustedProxy:process.env.TRUST_PROXY_ADDRESS});
-  server.listen(port,host,()=>console.log('Math Atlas listening at '+host+':'+port+' for '+origin));
-  for (const signal of ['SIGTERM','SIGINT']) process.once(signal,()=>server.close());
+  if (process.argv[2] === 'invite') {
+    try { console.log(server.issueInvite()); } finally { server.close(); }
+  } else if (process.argv.length > 2) {
+    server.close();
+    throw Error('Usage: node server/index.mjs [invite]');
+  } else {
+    server.listen(port,host,()=>console.log('Math Atlas listening at '+host+':'+port+' for '+origin));
+    for (const signal of ['SIGTERM','SIGINT']) process.once(signal,()=>server.close());
+  }
 }

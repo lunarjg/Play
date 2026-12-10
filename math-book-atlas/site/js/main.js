@@ -283,6 +283,9 @@
     $('loading').hidden = true;
     for (const x of first.fresh) ui.toast(x.text);
     wire();
+    const openInvitation = () => { if (MA.accounts.inviteToken()) $('btnFriends').click(); };
+    window.addEventListener('hashchange', openInvitation);
+    openInvitation();
     document.body.dataset.ready = '1';
   }
 

@@ -35,12 +35,13 @@ async function fixture(t, database=':memory:') {
     return {...result, data:result.headers['content-type']?.startsWith('application/json') ? JSON.parse(result.raw) : null,
       cookie:result.headers['set-cookie']?.[0]?.split(';')[0]};
   }
+  const invite = () => new URL(server.issueInvite()).hash.slice('#invite='.length);
   async function signup(username) {
-    const result=await send('POST','/api/signup',{username,password});
+    const result=await send('POST','/api/signup',{username,password,invite:invite()});
     assert.equal(result.status,201,result.raw);
     return result;
   }
-  return {send,signup,stop};
+  return {send,signup,stop,invite};
 }
 
 test('accounts persist across restart; session rotation, logout and credential storage',async t=>{
@@ -53,7 +54,7 @@ test('accounts persist across restart; session rotation, logout and credential s
   assert.deepEqual(s.data,{user:{username:'atlas_123'},profile:null});
   const header=s.headers['set-cookie'][0];
   for(const attribute of ['__Host-atlas_session=','Secure','HttpOnly','SameSite=Lax','Path=/']) assert.ok(header.includes(attribute));
-  assert.equal((await f.send('POST','/api/signup',{username:'ATLAS_123',password})).status,409);
+  assert.equal((await f.send('POST','/api/signup',{username:'ATLAS_123',password,invite:f.invite()})).status,409);
   assert.equal((await f.send('POST','/api/login',{username:'atlas_123',password:'incorrect password'})).status,401);
   await f.stop();
   const db=new DatabaseSync(database);
@@ -106,8 +107,8 @@ test('friend actions are scoped to sender/recipient and profile sharing needs co
 });
 
 test('two simultaneous signups or friend requests create at most one row',async t=>{
-  const {send,signup}=await fixture(t);
-  const signupBoth=await Promise.all([1,2].map(()=>send('POST','/api/signup',{username:'runner',password})));
+  const {send,signup,invite}=await fixture(t);
+  const signupBoth=await Promise.all([1,2].map(()=>send('POST','/api/signup',{username:'runner',password,invite:invite()})));
   assert.deepEqual(signupBoth.map(r=>r.status).sort(),[201,409]);
   const a=signupBoth.find(r=>r.status===201).cookie, b=(await signup('sender')).cookie;
   const requests=await Promise.all([
@@ -118,12 +119,12 @@ test('two simultaneous signups or friend requests create at most one row',async 
 });
 
 test('public site serves only release assets and enforces origin, format, size and auth quotas',async t=>{
-  const {send,signup}=await fixture(t);
+  const {send,signup,invite}=await fixture(t);
   assert.equal((await send('GET','/api/health')).data.ok,true);
   assert.match((await send('GET','/')).raw,/Math Atlas/);
   assert.equal((await send('GET','/server/storage.mjs')).status,404);
   assert.equal((await send('GET','/tests/fixture-progress.json')).status,404);
-  const data={username:'sample',password};
+  const data={username:'sample',password,invite:invite()};
   assert.equal((await send('POST','/api/signup',data,'',{origin:'https://other.example'})).status,403);
   assert.equal((await send('POST','/api/signup',data,'',{host:'elsewhere.example'})).status,400);
   assert.equal((await send('POST','/api/signup',data,'',{'content-type':'text/plain'})).status,415);
@@ -131,11 +132,43 @@ test('public site serves only release assets and enforces origin, format, size a
   assert.equal((await send('POST','/api/signup',{...data,password:'too short'})).status,400);
   const account=await signup('sample');
   for(let n=0;n<9;n++) assert.equal((await send('POST','/api/signup',data)).status,409);
-  assert.equal((await send('POST','/api/signup',{username:'second',password})).status,429);
+  assert.equal((await send('POST','/api/signup',{username:'second',password,invite:invite()})).status,429);
   assert.equal((await send('GET','/api/session',undefined,account.cookie)).data.user.username,'sample');
 });
 
 test('public origins use HTTPS and databases live outside site assets',()=>{
   assert.throws(()=>createAtlasServer({database:':memory:',origin:'http://atlas.example.test'}),/HTTPS/);
   assert.throws(()=>createAtlasServer({database:new URL('../site/private.sqlite',import.meta.url).pathname,origin}),/outside/);
+});
+
+test('signup needs a live one-use invite, including during concurrent claims', async t => {
+  const {send,signup,invite} = await fixture(t);
+  const register = (username, token) => send('POST','/api/signup',{username,password,invite:token});
+  assert.equal((await register('uninvited', undefined)).status, 400);
+  assert.equal((await register('uninvited', '0'.repeat(64))).status, 403);
+  await signup('taken');
+  const token = invite();
+  assert.equal((await register('taken', token)).status, 409);
+  const results = await Promise.all(['new_alice','new_bob'].map(name => register(name, token)));
+  assert.deepEqual(results.map(r => r.status).sort(), [201,403]);
+  assert.equal((await register('reuse', token)).status, 403);
+});
+
+test('invites persist as digests and expire before redemption', async t => {
+  const dir = await mkdtemp(join(tmpdir(),'atlas-invite-'));
+  t.after(() => rm(dir,{recursive:true,force:true}));
+  const path = join(dir,'users.sqlite');
+  let f = await fixture(t,path);
+  const stale = f.invite();
+  await f.stop();
+  const db = new DatabaseSync(path);
+  assert.notEqual(db.prepare('SELECT digest FROM signup_invites').get().digest, stale);
+  db.exec('UPDATE signup_invites SET expires=0');
+  db.close();
+  f = await fixture(t,path);
+  const valid = f.invite();
+  await f.stop();
+  f = await fixture(t,path);
+  assert.equal((await f.send('POST','/api/signup',{username:'expired',password,invite:stale})).status,403);
+  assert.equal((await f.send('POST','/api/signup',{username:'invited',password,invite:valid})).status,201);
 });

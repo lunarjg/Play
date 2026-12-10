@@ -32,6 +32,9 @@ export function openStore(filename) {
     CREATE TABLE IF NOT EXISTS users (
       id INTEGER PRIMARY KEY, username TEXT UNIQUE NOT NULL, salt BLOB NOT NULL, password_hash BLOB NOT NULL
     ) STRICT;
+    CREATE TABLE IF NOT EXISTS signup_invites (
+      digest TEXT PRIMARY KEY, expires INTEGER NOT NULL
+    ) STRICT;
     CREATE TABLE IF NOT EXISTS sessions (
       digest TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires INTEGER NOT NULL
     ) STRICT;
@@ -58,6 +61,7 @@ export function openStore(filename) {
   }
   function tidy() {
     const now = Date.now();
+    stmt('DELETE FROM signup_invites WHERE expires<=?').run(now);
     stmt('DELETE FROM limits WHERE expires<=?').run(now);
     stmt('DELETE FROM sessions WHERE expires<=?').run(now);
   }
@@ -99,7 +103,12 @@ export function openStore(filename) {
   function logout(token) {
     if (token) stmt('DELETE FROM sessions WHERE digest=?').run(hash(token));
   }
-  async function authenticate(action, name, password, ip, previous) {
+  function issueInvite() {
+    const token = randomBytes(32).toString('hex');
+    stmt('INSERT INTO signup_invites(digest,expires) VALUES (?,?)').run(hash(token), Date.now() + 7 * DAY);
+    return token;
+  }
+  async function authenticate(action, name, password, ip, previous, invite) {
     limit('auth-ip:' + ip, 60, 15 * 60000);
     name = username(name);
     if (typeof password !== 'string' || [...password].length < 10 || [...password].length > 128) {
@@ -107,8 +116,14 @@ export function openStore(filename) {
     }
     if (action === 'signup') {
       limit('signup-ip:' + ip, 10, 60 * 60000);
+      const invalid = () => new HttpError(403, '사용할 수 없는 초대 링크예요. 운영자에게 새 링크를 요청해 주세요.');
+      if (typeof invite !== 'string' || !/^[0-9a-f]{64}$/.test(invite)) throw invalid();
+      const digest = hash(invite);
+      if (!stmt('SELECT 1 FROM signup_invites WHERE digest=? AND expires>?').get(digest, Date.now())) throw invalid();
       const salt = randomBytes(16), key = await passwordKey(password, salt);
       return transaction(() => {
+        const consumed = stmt('DELETE FROM signup_invites WHERE digest=? AND expires>?').run(digest, Date.now());
+        if (!consumed.changes) throw invalid();
         const row = stmt('INSERT INTO users(username,salt,password_hash) VALUES(?,?,?) ON CONFLICT(username) DO NOTHING RETURNING id')
           .get(name, salt, key);
         if (!row) throw new HttpError(409, '이미 사용 중인 아이디예요.');
@@ -188,6 +203,6 @@ export function openStore(filename) {
       return friends(id);
     });
   }
-  return { authenticate, getUser, logout, session, saveProfile, unshare, friends, changeTie,
+  return { issueInvite, authenticate, getUser, logout, session, saveProfile, unshare, friends, changeTie,
     close() { clearInterval(maintenance); db.close(); } };
 }
