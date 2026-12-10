@@ -1,0 +1,17 @@
+@book chari-pressley | A Guide to Quantum Groups | Vyjayanthi Chari, Andrew Pressley | Cambridge University Press 1994 (문고판 1995) | quantum-alg | https://assets.cambridge.org/97805215/58846/toc/9780521558846_toc.pdf | 문고판(CUP 1995, ISBN 0521558840; 1994년판과 본문 동일) Cambridge 목차 PDF(이미지로 확인)로 대조. 16개 장. 번호 없는 Introduction(14쪽), 부록 Kac–Moody algebras, 참고문헌, 기호 색인, 색인 제외.
+1 | Poisson–Lie Groups and Lie Bialgebras
+2 | Coboundary Poisson–Lie Groups and the Classical Yang–Baxter Equation
+3 | Solutions of the Classical Yang–Baxter Equation
+4 | Quasitriangular Hopf Algebras
+5 | Representations and Quasitensor Categories
+6 | Quantization of Lie Bialgebras
+7 | Quantized Function Algebras
+8 | Structure of QUE Algebras: The Universal R-Matrix
+9 | Specializations of QUE Algebras
+10 | Representations of QUE Algebras: The Generic Case
+11 | Representations of QUE Algebras: The Root of Unity Case
+12 | Infinite-Dimensional Quantum Groups
+13 | Quantum Harmonic Analysis
+14 | Canonical Bases
+15 | Quantum Group Invariants of Knots and 3-Manifolds
+16 | Quasi-Hopf Algebras and the Knizhnik–Zamolodchikov Equation
