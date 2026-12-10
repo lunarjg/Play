@@ -7,7 +7,7 @@ MA.view = (() => {
 
   function create(canvas, minimap, hooks) {
     const ctx = canvas.getContext('2d'), mctx = minimap.getContext('2d');
-    const v = { insets: { top: 0, bottom: 0, left: 0, right: 0 }, world: null, map: null, image: null, mini: null, cam: { x: 0, y: 0, z: 2 }, target: null, dpr: 1, w: 0, h: 0, dirty: true, hover: null, selected: null, focusProvince: null, night: false, reduce: false, covers: null };
+    const v = { blocked: [], insets: { top: 0, bottom: 0, left: 0, right: 0 }, world: null, map: null, image: null, mini: null, cam: { x: 0, y: 0, z: 2 }, target: null, dpr: 1, w: 0, h: 0, dirty: true, hover: null, selected: null, focusProvince: null, night: false, reduce: false, covers: null };
     const pointers = new Map();
     let drag = null, pinch = null, snapTimer = 0, anchor = null;
 
@@ -83,7 +83,11 @@ MA.view = (() => {
       const widths = lines.map((t, i) => { ctx.font = font(sizes[i], i === 0 && opt.bold); return Math.ceil(ctx.measureText(t).width) });
       const lhs = sizes.map(z => Math.round(z * 1.35) * d), w = Math.max(...widths) + 8 * d, h = lhs.reduce((a, b) => a + b, 0) + 4 * d;
       let px = Math.round(x * d - (opt.align === 'left' ? 0 : w / 2)), py = Math.round(y * d);
-      if (opt.maxWidth && w > opt.maxWidth * d) { /* trimmed below */ }
+      // Skip a plaque that would overlap one already drawn or sit under the HUD.
+      const box = { x: px / d - 2, y: py / d - 1, w: w / d + 4, h: h / d + 2 };
+      const hits = r => box.x < r.x + r.w && r.x < box.x + box.w && box.y < r.y + r.h && r.y < box.y + box.h;
+      if (taken.some(hits) || (!opt.force && v.blocked.some(hits))) return null;
+      taken.push(box);
       const P = v.night ? { bg: '#3a3226', fg: '#f0e4c8', edge: '#e8dcc0', shadow: '#00000080' } : { bg: '#fff6d8', fg: '#2e2218', edge: '#2e2218', shadow: '#2e221840' };
       const bg = opt.bg || P.bg, fg = opt.fg || P.fg, edge = opt.edge || P.edge;
       ctx.fillStyle = P.shadow; ctx.fillRect(px + d, py + d, w, h);
@@ -94,6 +98,8 @@ MA.view = (() => {
       return { x: px / d, y: py / d, w: w / d, h: h / d };
     }
     const shortAuthor = b => (b.author || '').split(/[,&]/)[0].trim();
+    let taken = [];
+    function fitText(t, px, maxW) { ctx.font = font(px); if (ctx.measureText(t).width <= maxW * v.dpr) return t; while (t.length > 1 && ctx.measureText(t + "…").width > maxW * v.dpr) t = t.slice(0, -1); return t + '…' }
     function draw() {
       if (!v.world || !v.image) return;
       const d = v.dpr, s = scale(), W = canvas.width, H = canvas.height;
@@ -104,19 +110,22 @@ MA.view = (() => {
       ctx.setTransform(s, 0, 0, s, tx, ty);
       ctx.drawImage(v.image, 0, 0);
       ctx.setTransform(1, 0, 0, 1, 0, 0);
-      const z = s / d, map = v.map, world = v.world;
+      const z = s / d, map = v.map, world = v.world; taken = [];
       const at = (wx, wy) => [(wx * s + tx) / d, (wy * s + ty) / d];
       const inView = (x, y, m = 80) => x > -m && y > -m && x < v.w + m && y < v.h + m;
       // Mini covers as settlement banners when close.
       if (z >= LOD.near && v.covers) for (const st of world.books.values()) {
         const [x, y] = at(st.x, st.y); if (!inView(x, y)) continue;
         const c = v.covers.mini(st.id); if (!c) continue;
-        const sc = Math.max(1, Math.round(z / 2)) * d;
-        ctx.drawImage(c, Math.round(x * d + 10 * s), Math.round(y * d - 26 * s), c.width * sc, c.height * sc);
+        // A small banner beside the settlement: 1 CSS px per cover pixel, more only when very close.
+        const sc = Math.max(1, Math.floor(z / 4)) * d, bw = c.width * sc, bh = c.height * sc;
+        const bx = Math.round(x * d + 9 * s), by = Math.round(y * d - 6 * s - bh);
+        ctx.fillStyle = '#2e2218'; ctx.fillRect(bx - d, by - d, bw + 2 * d, bh + 2 * d); ctx.fillRect(bx - d, by + bh, d, 6 * s);
+        ctx.drawImage(c, bx, by, bw, bh);
       }
       // Level of detail: continents far out, field names in the middle, book labels close in.
       if (z < LOD.far) {
-        for (const c of world.conts) { const [x, y] = at(c.x + c.w / 2, c.y); plaque([c.ko, c.en], x, Math.max(4, y - 46), { size: 22, sub: 11, bold: true }) }
+        for (const c of world.conts) { const [x, y] = at(c.x + c.w / 2, c.y); plaque([c.ko, c.en], x, Math.max(4, y - 56), { size: 22, sub: 11, bold: true, force: true }) }
         for (const p of world.provinces) { const [x, y] = at(p.x + p.w / 2, p.y + 8); if (inView(x, y)) plaque(map.region(p.key).ko, x, y, { size: 11 }) }
       } else {
         for (const p of world.provinces) {
@@ -133,8 +142,8 @@ MA.view = (() => {
         if (z >= LOD.near) for (const st of world.books.values()) {
           const [x, y] = at(st.x, st.y); if (!inView(x, y)) continue;
           const b = map.books.get(st.id), who = shortAuthor(b);
-          let t = (who ? who + ' · ' : '') + b.title; if (t.length > 34) t = t.slice(0, 33) + '…';
-          plaque(t, x, y + 4 * z, { size: 11, bg: b.status === 'unexplored' ? (v.night ? '#2c2a26' : '#f4efe2') : undefined });
+          const maxW = Math.max(60, world.layout.cellW * z - 10), lines = (who ? [who, b.title] : [b.title]).map(t => fitText(t, 11, maxW));
+          plaque(lines, x, y + 4 * z, { size: 11, bg: b.status === 'unexplored' ? (v.night ? '#2c2a26' : '#f4efe2') : undefined });
         }
       }
       // In-progress markers bob gently (still when reduced motion is on).

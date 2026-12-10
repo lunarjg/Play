@@ -23,7 +23,7 @@ async function open(browser, { viewport = DESKTOP, scheme = 'light', progress = 
   const ctx = await browser.newContext({ viewport, colorScheme: scheme, deviceScaleFactor: phone ? 2 : 1, isMobile: phone, hasTouch: phone, acceptDownloads: true });
   // Seed progress once per tab (window.name survives reloads; not reseeded then).
   await ctx.addInitScript(([key, json]) => {
-    if (window.name !== 'seeded') { window.name = 'seeded'; if (json) localStorage.setItem(key, json); else localStorage.removeItem(key) }
+    if (location.protocol === 'file:' && window.name !== 'seeded') { window.name = 'seeded'; if (json) localStorage.setItem(key, json); else localStorage.removeItem(key) }
   }, [KEY, progress ? JSON.stringify(progress) : null]);
   const page = await ctx.newPage();
   page.on('console', m => { if (m.type() === 'error') errors.push(name + ': ' + m.text()) });

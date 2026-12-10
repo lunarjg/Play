@@ -7,14 +7,15 @@ MA.world = (() => {
 
   // Continents (areas) and where they sit on the map: column and row of a loose 3×3 grid.
   const AREAS = [
-    { key: 'foundations', en: 'Logic, Sets & Categories', ko: '논리·집합·범주', fields: ['set-theory', 'category'], col: 0, row: 0 },
+    { key: 'foundations', en: 'Foundations', ko: '기초·논리', fields: ['set-theory', 'logic', 'category', 'combinatorics', 'general-math', 'history'], col: 0, row: 0 },
     { key: 'algebra', en: 'Algebra', ko: '대수학', fields: ['linear-algebra', 'general-algebra', 'group-theory', 'finite-groups', 'rings', 'fields', 'commutative', 'homological', 'k-theory'], col: 1, row: 0 },
-    { key: 'representations', en: 'Representation Theory', ko: '표현론', fields: ['rep-finite', 'rep-general', 'rep-compact', 'alg-groups'], col: 2, row: 0 },
-    { key: 'analysis', en: 'Analysis', ko: '해석학', fields: ['basic-analysis', 'measure', 'complex', 'scv', 'fourier', 'functional', 'pde', 'probability'], col: 0, row: 1 },
-    { key: 'geometry', en: 'Geometry & Topology', ko: '기하·위상', fields: ['point-set', 'alg-top', 'diff-top', 'diff-geom', 'riemann-surfaces', 'alg-geom'], col: 1, row: 1 },
-    { key: 'numbers', en: 'Number Theory', ko: '정수론', fields: ['elem-nt', 'alg-nt', 'modular'], col: 2, row: 1 },
+    { key: 'representations', en: 'Representation Theory', ko: '표현론', fields: ['rep-finite', 'rep-general', 'rep-compact', 'alg-groups', 'quantum-alg'], col: 2, row: 0 },
+    { key: 'analysis', en: 'Analysis', ko: '해석학', fields: ['basic-analysis', 'measure', 'complex', 'scv', 'fourier', 'functional', 'spectral', 'operator-alg', 'classical-ode', 'pde', 'dynamical', 'probability'], col: 0, row: 1 },
+    { key: 'geometry', en: 'Geometry & Topology', ko: '기하·위상', fields: ['point-set', 'alg-top', 'geom-top', 'diff-top', 'diff-geom', 'symplectic', 'metric-geom', 'riemann-surfaces', 'alg-geom'], col: 1, row: 1 },
+    { key: 'numbers', en: 'Number Theory', ko: '정수론', fields: ['elem-nt', 'alg-nt', 'analytic-nt', 'modular'], col: 2, row: 1 },
+    { key: 'applied', en: 'Applied Mathematics', ko: '응용수학', fields: ['numerical', 'optimization', 'statistics', 'math-phys', 'info-theory'], col: 0, row: 2 },
   ];
-  const TUTORIAL = { key: 'tutorial', en: 'Tutorial Island', ko: '튜토리얼 섬', fields: [], col: 2, row: 2 };
+  const TUTORIAL = { key: 'tutorial', en: 'Tutorial Island', ko: '튜토리얼 섬', fields: [], col: 1, row: 2 };
   const L = { cellW: 60, cellH: 50, padX: 16, padTop: 26, padBottom: 14, gap: 14, sea: 150, margin: 170 };
 
   // Terrain classes (indices into the palettes in art.js).

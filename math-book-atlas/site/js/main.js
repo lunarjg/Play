@@ -53,13 +53,13 @@
     const top = A.stack[A.stack.length - 1]; if (!top) return closePanel();
     const body = $('panelBody'), panel = $('panel'), y = panel.scrollTop;
     body.replaceChildren(...[top()].flat(Infinity).filter(Boolean));
-    panel.hidden = false; document.body.classList.add('panel-open');
+    panel.hidden = false; document.body.classList.add('panel-open'); measureInsets();
     $('panelBack').hidden = A.stack.length < 2;
     if (focus) { panel.scrollTop = 0; body.querySelector('h2')?.focus({ preventScroll: true }) } else panel.scrollTop = y;
   }
   function openPanel(render, push) { if (!push) A.stack = []; A.stack.push(render); renderPanel(true) }
   function closePanel() {
-    A.stack = []; $('panel').hidden = true; document.body.classList.remove('panel-open');
+    A.stack = []; $('panel').hidden = true; document.body.classList.remove('panel-open'); measureInsets();
     if (A.view) { A.view.v.selected = null; A.view.v.focusProvince = null; A.view.redraw() }
   }
   function openBook(id, o = {}) {
@@ -128,6 +128,8 @@
   function measureInsets() {
     if (!A.view) return;
     const r = id => $(id).hidden ? null : $(id).getBoundingClientRect(), hud = r('hud'), tools = r('tools'), phone = innerWidth <= 700;
+    A.view.v.blocked = ['hud', 'tools', 'tutorialCard', 'zoom', 'miniWrap', 'panel'].map(r).filter(x => x && x.width).map(x => ({ x: x.left, y: x.top, w: x.width, h: x.height }));
+    A.view.redraw();
     A.view.v.insets = phone ? { top: hud ? hud.bottom + 4 : 0, bottom: tools ? innerHeight - tools.top + 4 : 0, left: 0, right: 0 }
       : { top: Math.max(hud ? hud.bottom : 0, tools ? tools.bottom : 0) + 4, bottom: 0, left: 0, right: 0 };
   }
