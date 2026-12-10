@@ -16,6 +16,7 @@ MA.ui = (() => {
     plus: ['............', '.....kk.....', '.....kk.....', '.....kk.....', '.....kk.....', '.kkkkkkkkkk.', '.kkkkkkkkkk.', '.....kk.....', '.....kk.....', '.....kk.....', '.....kk.....', '............'],
     minus: ['............', '............', '............', '............', '............', '.kkkkkkkkkk.', '.kkkkkkkkkk.', '............', '............', '............', '............', '............'],
     fit: ['kkkk....kkkk', 'k..........k', 'k..........k', 'k..........k', '............', '....kkkk....', '....kkkk....', '............', 'k..........k', 'k..........k', 'k..........k', 'kkkk....kkkk'],
+    friends: ['............', '..kkk...kkk.', '.kpppk.kpppk', '.kpppk.kpppk', '.kpppk.kpppk', '..kkk...kkk.', '...k.....k..', '.kkkkk.kkkkk', 'krrrrrkbbbbk', 'krrrrrkbbbbk', 'krrrrrkbbbbk', 'kkkkkkkkkkkk'],
     close: ['............', '.kk......kk.', '.kkk....kkk.', '..kkk..kkk..', '...kkkkkk...', '....kkkk....', '....kkkk....', '...kkkkkk...', '..kkk..kkk..', '.kkk....kkk.', '.kk......kk.', '............'],
   };
   const CHECK = ['kkkkkkkk', 'kggggggk', 'kgggggkk', 'kggggkgk', 'kkggkggk', 'kgkkgggk', 'kggggggk', 'kkkkkkkk'];
@@ -74,6 +75,24 @@ MA.ui = (() => {
     t.style.top = Math.round(y + 16 + r.height > H ? y - r.height - 8 : y + 16) + 'px';
   }
   const hideTip = () => { document.getElementById('tip').hidden = true };
+  // In-page pixel dialog (the artifact host blocks confirm/alert). Resolves with the button value,
+  // or null on Escape.
+  function dialog(title, body, buttons) {
+    return new Promise(resolve => {
+      const prev = document.activeElement;
+      const close = value => { wrap.remove(); if (prev && prev.focus) prev.focus(); resolve(value) };
+      const box = h('div', { class: 'px-panel dialog', role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
+        h('h2', null, title), body,
+        h('div', { class: 'row' }, buttons.map(b => h('button', { class: 'px-btn' + (b.primary ? ' primary' : ''), type: 'button', 'data-dialog': String(b.value), onclick: () => close(b.value) }, b.label))));
+      const wrap = h('div', { id: 'dialogWrap', class: 'dialog-wrap', onkeydown: e => {
+        if (e.key === 'Escape') { e.stopPropagation(); close(null) }
+        if (e.key === 'Tab') { const f = [...box.querySelectorAll('button,input,textarea,select')]; const i = f.indexOf(document.activeElement); if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus() } else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus() } }
+      } }, box);
+      document.body.append(wrap);
+      (box.querySelector('.px-btn.primary') || box.querySelector('button')).focus();
+    });
+  }
+  const confirmBox = (title, text, ok = '확인') => dialog(title, h('p', null, text), [{ label: '취소', value: false }, { label: ok, value: true, primary: true }]);
 
   // ---- shared bits ----
   const KIND = { prereq: '선수', next: '다음 단계', bridge: '연결' };
@@ -122,6 +141,8 @@ MA.ui = (() => {
           h('span', { class: 'xp' }, (s.n in got ? got[s.n] : s.xp) + ' XP')))] : null,
       ins.length ? [h('h3', null, '들어오는 길 · Roads in'), ins.map(r => roadLine(r, r.from))] : null,
       outs.length ? [h('h3', null, '나가는 길 · Roads out'), outs.map(r => roadLine(r, r.to))] : null,
+      (() => { const on = MA.friends.onBook(A.progress, id); return on.length ? [h('h3', null, '동료 · Friends'), on.map(({ f, status, r }) => h('button', { class: 'line', type: 'button', onclick: () => A.openPanel(() => compare(A, f.id), true) },
+        avatar(f.avatar, 2), h('div', null, h('span', null, f.nick), h('small', null, status === 'cleared' ? '완주' : '읽는 중 · ' + r[1] + '/' + r[2] + '장'))))] : null })(),
     ];
   }
   function field(A, key) {
@@ -232,9 +253,14 @@ MA.ui = (() => {
       h('p', null, '진행 상황은 이 브라우저(localStorage)에만 저장됩니다. 계정도 서버도 없습니다.'),
       h('p', null, 'Lv ' + lv.level + ' · 총 ' + lv.total + ' XP · 완주 ' + [...A.map.books.values()].filter(b => b.status === 'cleared').length + '권'),
       h('div', { class: 'row' },
-        h('button', { class: 'px-btn', type: 'button', id: 'exportBtn', onclick: () => A.exportProgress() }, '내보내기 (JSON)'),
-        h('button', { class: 'px-btn', type: 'button', id: 'importBtn', onclick: () => document.getElementById('importFile').click() }, '가져오기'),
+        h('button', { class: 'px-btn', type: 'button', id: 'exportBtn', onclick: () => A.exportProgress() }, '파일로 내보내기'),
+        h('button', { class: 'px-btn', type: 'button', id: 'copyBtn', onclick: () => A.copyProgress() }, '복사'),
+        h('button', { class: 'px-btn', type: 'button', id: 'importBtn', onclick: () => document.getElementById('importFile').click() }, '파일 가져오기'),
         h('button', { class: 'px-btn', type: 'button', id: 'resetBtn', onclick: () => A.resetProgress() }, '초기화')),
+      h('p', null, h('small', null, '내보내기에는 진행, 프로필, 친구 목록이 함께 들어갑니다.')),
+      h('label', { for: 'importText' }, '붙여넣어 가져오기'),
+      h('textarea', { id: 'importText', rows: '4', placeholder: '내보낸 JSON을 여기에 붙여넣으세요', spellcheck: 'false' }),
+      h('div', { class: 'row' }, h('button', { class: 'px-btn', type: 'button', id: 'importTextBtn', onclick: () => A.importText(document.getElementById('importText').value) }, '붙여넣은 내용 가져오기')),
       h('h3', null, '단축키 · Keys'),
       h('p', null, '+ / − 확대·축소 · 0 전체 지도 · 화살표 이동 · / 검색 · Q 퀘스트 · B 책장 · L 목록 · Esc 닫기'),
       h('h3', null, '표지 · Covers'),
@@ -243,5 +269,82 @@ MA.ui = (() => {
       h('p', null, 'Galmuri (SIL Open Font License 1.1) — fonts/LICENSE.txt'),
     ];
   }
-  return { chrome, h, toast, tip, hideTip, panels: { book, field, quests, shelf, list, data }, tutorial, KIND, STATUS, coverOf };
+  // ---- friends ----
+  const avatar = (i, scale = 3) => h('img', { class: 'avatar', src: MA.friends.avatarURL(i, scale), width: String(12 * scale), height: String(14 * scale), alt: '' });
+  const fieldName = (A, k) => A.cat.catByKey.get(k)?.ko || k;
+  const when = iso => { const d = new Date(iso); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') };
+  // A friend card; every friend-supplied string goes in as a text node.
+  function friendCard(A, f, actions) {
+    const top = Object.entries(f.fieldXP).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, x]) => fieldName(A, k) + ' ' + x);
+    return h('div', { class: 'friend', style: 'border-left-color:' + MA.friends.colorOf(f.id) },
+      avatar(f.avatar),
+      h('div', { class: 'friend-body' },
+        h('strong', { class: 'nick' }, f.nick), f.title ? h('span', { class: 'title' }, " '" + f.title + "'") : null,
+        h('small', null, 'Lv ' + f.level + ' · ' + f.totalXP + ' XP · 완주 ' + f.cleared.length + '권 · 갱신 ' + when(f.updatedAt)),
+        top.length ? h('small', null, top.join(' · ')) : null,
+        actions || null));
+  }
+  function friends(A) {
+    const pr = MA.friends.profileOf(A.progress), fs = MA.friends.list(A.progress);
+    const me = { nick: pr.nick || '탐험가', level: A.map.level.level, totalXP: A.map.level.total, me: true };
+    const ranking = [me, ...fs].sort((a, b) => b.totalXP - a.totalXP || b.level - a.level);
+    return [
+      heading('동료 · Friends', '친구 ' + fs.length + '명 · 서버 없이 코드로 주고받습니다'),
+      h('h3', null, '내 프로필'),
+      h('div', { class: 'row' }, avatar(pr.avatar),
+        h('label', { for: 'nickInput' }, '닉네임'),
+        h('input', { id: 'nickInput', type: 'text', maxlength: '20', value: pr.nick, autocomplete: 'off', onchange: e => A.setProfile({ nick: e.target.value }) })),
+      h('div', { class: 'avatars', role: 'group', 'aria-label': '아바타' }, MA.friends.AVATARS.map((a, i) => h('button', { class: 'avatar-btn', type: 'button', title: a.ko, 'aria-label': a.ko, 'aria-pressed': String(i === pr.avatar), onclick: () => A.setProfile({ avatar: i }) }, avatar(i, 2)))),
+      h('div', { class: 'row' }, h('button', { class: 'px-btn primary', type: 'button', id: 'shareBtn', onclick: () => A.openShare() }, '내 카드 공유')),
+      h('h3', null, '친구 추가'),
+      h('label', { for: 'friendCode', class: 'sr' }, '친구 코드'),
+      h('textarea', { id: 'friendCode', rows: '3', placeholder: MA.friends.PREFIX + ' 로 시작하는 친구 코드를 붙여넣으세요', spellcheck: 'false' }),
+      h('div', { class: 'row' }, h('button', { class: 'px-btn', type: 'button', id: 'friendCheck', onclick: () => A.previewFriend(document.getElementById('friendCode').value) }, '코드 확인')),
+      h('div', { id: 'friendPreview', 'aria-live': 'polite' }),
+      h('h3', null, '친구 목록'),
+      fs.length ? fs.map(f => friendCard(A, f, h('div', { class: 'row' },
+        h('label', { class: 'toggle' }, h('input', { type: 'checkbox', checked: MA.friends.shown(A.progress, f.id), 'data-friend-toggle': f.id, onchange: e => A.showFriend(f.id, e.target.checked) }), '지도에 표시'),
+        h('button', { class: 'px-btn', type: 'button', 'data-compare': f.id, onclick: () => A.openPanel(() => compare(A, f.id), true) }, '비교'),
+        h('button', { class: 'px-btn', type: 'button', 'data-remove': f.id, onclick: () => A.removeFriend(f.id) }, '삭제'))))
+        : h('p', null, '아직 친구가 없습니다. 서로 카드 코드를 주고받아 보세요.'),
+      fs.length ? [h('h3', null, '순위 · Ranking'), h('ol', { class: 'ranking' }, ranking.map(r => h('li', { class: r.me ? 'me' : '' }, r.nick + (r.me ? ' (나)' : '') + ' — Lv ' + r.level + ' · ' + r.totalXP + ' XP')))] : null,
+      h('p', null, h('small', null, '실시간 동기화는 없습니다. 친구의 진행이 바뀌면 새 코드를 다시 받아야 갱신됩니다.')),
+    ];
+  }
+  function share(A, c, code) {
+    const rows = [['닉네임', c.nick], ['아바타', MA.friends.AVATARS[c.avatar].ko], ['칭호', c.title || '없음'], ['레벨 · 총 XP', 'Lv ' + c.level + ' · ' + c.totalXP + ' XP'],
+      ['분야별 XP', Object.keys(c.fieldXP).length + '개 분야'], ['완주한 책', c.cleared.length + '권'], ['읽는 중', c.reading.length + '권 (장 진행 포함)'],
+      ['달성한 퀘스트', c.quests.length + '개'], ['카드 만든 시각', when(c.updatedAt)], ['카탈로그 책 수', c.books + '권'], ['프로필 ID', c.id]];
+    return [
+      heading('내 카드 공유', '아래 내용만 공유됩니다'),
+      h('table', { class: 'shared' }, rows.map(([k, v]) => h('tr', null, h('th', null, k), h('td', null, v)))),
+      h('details', null, h('summary', null, 'JSON 원문 보기'), h('pre', { class: 'json' }, JSON.stringify(c, null, 1))),
+      h('label', { for: 'shareCode' }, '친구 코드 (' + code.length + '자)'),
+      h('textarea', { id: 'shareCode', rows: '4', readonly: true, spellcheck: 'false' }, code),
+      h('div', { class: 'row' }, h('button', { class: 'px-btn primary', type: 'button', id: 'copyCode', onclick: () => A.copyText(code, document.getElementById('shareCode')) }, '코드 복사')),
+      h('p', null, h('small', null, '친구가 이 코드를 [동료 → 친구 추가]에 붙여넣으면 됩니다. 진행이 바뀌면 다시 공유하세요. 노트, 설정, 다른 친구 정보는 들어가지 않습니다.')),
+    ];
+  }
+  function compare(A, id) {
+    const f = MA.friends.list(A.progress).find(x => x.id === id); if (!f) return [heading('친구를 찾을 수 없습니다')];
+    const pr = MA.friends.profileOf(A.progress), books = A.map.books, mineCleared = new Set([...books.values()].filter(b => b.status === 'cleared').map(b => b.id));
+    const mineReading = new Set([...books.values()].filter(b => b.status === 'in-progress').map(b => b.id)), theirs = new Set(f.cleared), theirReading = new Set(f.reading.map(r => r[0]));
+    const keys = [...new Set([...A.map.regions.filter(r => r.xp > 0).map(r => r.key), ...Object.keys(f.fieldXP)])];
+    const max = Math.max(1, ...keys.map(k => Math.max(A.map.region(k)?.xp || 0, f.fieldXP[k] || 0)));
+    keys.sort((a, b) => Math.max(A.map.region(b)?.xp || 0, f.fieldXP[b] || 0) - Math.max(A.map.region(a)?.xp || 0, f.fieldXP[a] || 0));
+    const pair = (label, mine, their) => h('div', { class: 'cmp' }, h('small', null, label),
+      h('div', { class: 'cmp-bar me' }, h('span', { style: 'width:' + Math.round(100 * mine / max) + '%' }), h('em', null, String(mine))),
+      h('div', { class: 'cmp-bar them' }, h('span', { style: 'width:' + Math.round(100 * their / max) + '%;background:' + MA.friends.colorOf(f.id) }), h('em', null, String(their))));
+    const theyNotMe = f.cleared.filter(x => !mineCleared.has(x)), meNotThey = [...mineCleared].filter(x => !theirs.has(x)), together = [...mineReading].filter(x => theirReading.has(x));
+    return [
+      heading('비교 · ' + f.nick),
+      h('div', { class: 'row vs' }, avatar(pr.avatar), h('strong', null, (pr.nick || '나') + ' Lv ' + A.map.level.level), h('span', null, ' vs '), avatar(f.avatar), h('strong', null, f.nick + ' Lv ' + f.level)),
+      h('p', null, h('small', null, '위 막대: 나 · 아래 막대: ' + f.nick)),
+      h('h3', null, '분야별 XP'), keys.length ? keys.map(k => pair(fieldName(A, k), A.map.region(k)?.xp || 0, f.fieldXP[k] || 0)) : h('p', null, '아직 둘 다 XP가 없습니다.'),
+      h('h3', null, '같이 가는 길 · 둘 다 읽는 중'), together.length ? together.map(x => bookLine(A, x, '함께 읽는 중')) : h('p', null, '없음'),
+      h('h3', null, f.nick + '은(는) 완주, 나는 아직'), theyNotMe.length ? theyNotMe.map(x => bookLine(A, x, STATUS[books.get(x).status])) : h('p', null, '없음'),
+      h('h3', null, '나는 완주, ' + f.nick + '은(는) 아직'), meNotThey.length ? meNotThey.map(x => bookLine(A, x, '')) : h('p', null, '없음'),
+    ];
+  }
+  return { chrome, h, toast, tip, hideTip, dialog, confirmBox, avatar, friendCard, panels: { book, field, quests, shelf, list, data, friends, share, compare }, tutorial, KIND, STATUS, coverOf };
 })();

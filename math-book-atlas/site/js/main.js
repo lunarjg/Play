@@ -21,7 +21,10 @@
     const m = A.mini || (A.mini = document.createElement('canvas'));
     m.width = 400; m.height = Math.round(400 * A.world.H / A.world.W);
     const mg = m.getContext('2d'); mg.imageSmoothingEnabled = true; mg.imageSmoothingQuality = 'high'; mg.drawImage(c, 0, 0, m.width, m.height);
-    A.view.v.map = A.map; A.view.v.night = A.night;
+    A.view.v.map = A.map; A.view.v.night = A.night; A.view.v.friendMarks = MA.friends.marks(A.progress);
+    if (!A.tiles) A.tiles = {};
+    if (!A.tiles[key]) { const t = MA.art.seaTile(A.night), tc = document.createElement('canvas'); tc.width = t.w; tc.height = t.h; const tg = tc.getContext('2d'); tg.putImageData(MA.art.toImageData(t, tg), 0, 0); A.tiles[key] = tc }
+    A.view.v.seaTile = A.tiles[key];
     A.view.setImage(c, m);
   }
 
@@ -144,17 +147,62 @@
     const a = h('a', { href: url, download: 'math-atlas-progress-' + new Date().toISOString().slice(0, 10) + '.json' });
     document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
   }
-  async function importProgress(file) {
-    let p; try { p = JSON.parse(await file.text()) } catch { p = null }
-    if (!game.validProgress(p)) { ui.toast('가져오기 실패', '올바른 Math Atlas 진행 파일이 아닙니다.'); return }
-    if (!confirm('가져온 파일로 현재 진행 상황을 덮어쓸까요?')) return;
-    setProgress(game.normalize(p)); ui.toast('가져오기 완료', 'Lv ' + A.map.level.level + ' · ' + A.map.level.total + ' XP');
+  const tidy = p => MA.friends.ensureProfile(MA.friends.normalize(game.normalize(p), A.cat));
+  async function importText(text) {
+    let p; try { p = JSON.parse(text) } catch { p = null }
+    if (!game.validProgress(p)) { ui.toast('가져오기 실패', '올바른 Math Atlas 진행 데이터가 아닙니다.'); return false }
+    if (!await ui.confirmBox('가져오기', '가져온 데이터로 현재 진행, 프로필, 친구 목록을 덮어쓸까요?', '덮어쓰기')) return false;
+    setProgress(tidy(p)); ui.toast('가져오기 완료', 'Lv ' + A.map.level.level + ' · ' + A.map.level.total + ' XP');
+    return true;
   }
-  function resetProgress() {
-    if (!confirm('모든 진행 상황을 지울까요? 먼저 내보내기를 해 두면 되돌릴 수 있습니다.')) return;
-    setProgress(game.empty()); ui.toast('초기화했습니다');
+  const importProgress = async file => importText(await file.text());
+  async function resetProgress() {
+    if (!await ui.confirmBox('초기화', '진행, 프로필, 친구 목록을 모두 지울까요? 먼저 내보내기나 복사를 해 두면 되돌릴 수 있습니다.', '모두 지우기')) return;
+    setProgress(MA.friends.ensureProfile(game.empty())); ui.toast('초기화했습니다');
   }
-  Object.assign(A, { skipTutorial, openBook, openField, flyToBook, flyToField, closePanel, toggleStage, clearNext, start, setTitle, exportProgress, resetProgress, setProgress });
+  // Clipboard copy from a click; if the host refuses, select the text so it can be copied by hand.
+  async function copyText(text, field) {
+    try { await navigator.clipboard.writeText(text); ui.toast('복사했습니다'); return true }
+    catch {
+      if (!field) { field = h('textarea', { rows: '6', readonly: true, class: 'copy-field' }, text); ui.dialog('직접 복사하기', [h('p', null, '자동 복사가 막혔습니다. 아래 내용을 선택해 복사하세요.'), field], [{ label: '닫기', value: true, primary: true }]) }
+      field.focus(); field.select(); ui.toast('자동 복사가 막혔습니다', '선택된 내용을 Ctrl+C(⌘C)로 복사하세요');
+      return false;
+    }
+  }
+  const copyProgress = () => copyText(JSON.stringify(A.progress, null, 1));
+
+  // ---- friends ----
+  function setProfile(patch) {
+    const pr = MA.friends.profileOf(A.progress), next = { ...pr, ...patch };
+    next.nick = MA.friends.cleanText(next.nick, 20) || '탐험가';
+    setProgress({ ...A.progress, profile: next });
+  }
+  async function openShare() {
+    const card = MA.friends.card(A.cat, A.map, A.progress), code = await MA.friends.encode(card);
+    openPanel(() => ui.panels.share(A, card, code), true);
+  }
+  async function previewFriend(text) {
+    const box = $('friendPreview'); if (!box) return;
+    const r = await MA.friends.decode(text, A.cat);
+    if (r.error) { box.replaceChildren(h('p', { class: 'notice', role: 'alert' }, r.error)); return }
+    const old = MA.friends.list(A.progress).find(f => f.id === r.card.id);
+    box.replaceChildren(h('p', null, old ? '이미 있는 친구의 카드입니다. 더 새로운 카드면 갱신됩니다.' : '이 카드를 추가할까요?'),
+      ui.friendCard(A, r.card, h('div', { class: 'row' }, h('button', { class: 'px-btn primary', type: 'button', id: 'friendAdd', onclick: () => addFriend(r.card) }, old ? '갱신' : '추가'))));
+  }
+  function addFriend(card) {
+    const r = MA.friends.add(A.progress, card);
+    const msg = { added: ['친구 추가: ' + card.nick], updated: ['업데이트됨: ' + card.nick], older: ['더 오래된 카드입니다', '갖고 있는 카드가 더 새롭습니다.'], same: ['이미 같은 카드가 있습니다'], self: ['내 카드입니다', '내 카드는 친구로 추가할 수 없습니다.'] }[r.result];
+    ui.toast(msg[0], msg[1]);
+    if (r.progress !== A.progress) setProgress(r.progress);
+    return r.result;
+  }
+  async function removeFriend(id) {
+    const f = MA.friends.list(A.progress).find(x => x.id === id); if (!f) return;
+    if (!await ui.confirmBox('친구 삭제', f.nick + ' 님을 친구 목록에서 지울까요?', '삭제')) return;
+    setProgress(MA.friends.remove(A.progress, id));
+  }
+  const showFriend = (id, on) => setProgress({ ...A.progress, showFriends: { ...(A.progress.showFriends || {}), [id]: !!on } });
+  Object.assign(A, { openPanel, importText, copyProgress, copyText, setProfile, openShare, previewFriend, addFriend, removeFriend, showFriend, skipTutorial, openBook, openField, flyToBook, flyToField, closePanel, toggleStage, clearNext, start, setTitle, exportProgress, resetProgress, setProgress });
 
   // ---- search ----
   function search() {
@@ -215,7 +263,7 @@
     if (!window.CATALOG) return fail('catalog.js를 불러오지 못했습니다.');
     A.cat = game.prepare(window.CATALOG);
     MA.covers.init(A.cat, () => A.view && A.view.redraw());
-    const loaded = game.load();
+    const loaded = tidy(game.load());
     A.map = game.summarize(A.cat, loaded);
     const first = game.announce(loaded, A.map); A.progress = first.progress;
     try { game.save(A.progress) } catch { }
@@ -240,6 +288,7 @@
     $('btnShelf').onclick = () => openPanel(() => ui.panels.shelf(A));
     $('btnList').onclick = () => openPanel(() => ui.panels.list(A));
     $('btnData').onclick = () => openPanel(() => ui.panels.data(A));
+    $('btnFriends').onclick = () => openPanel(() => ui.panels.friends(A));
     $('panelClose').onclick = closePanel;
     $('panelBack').onclick = () => { A.stack.pop(); renderPanel(true) };
     $('importFile').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) importProgress(f) };
@@ -256,6 +305,7 @@
     });
     $('map').addEventListener('pointerleave', ui.hideTip);
     window.addEventListener('keydown', e => {
+      if ($('dialogWrap')) return;
       if (e.key === 'Escape') {
         if (!$('results').hidden) { $('results').hidden = true; s.focus() }
         else if (!$('tip').hidden) ui.hideTip();
@@ -268,6 +318,7 @@
       if (k === 'q') return $('btnQuests').click();
       if (k === 'b') return $('btnShelf').click();
       if (k === 'l') return $('btnList').click();
+      if (k === 'f') return $('btnFriends').click();
       if (e.key.startsWith('Arrow') && e.target.closest('#panel,#results')) return;
       A.view.key(e);
     });
