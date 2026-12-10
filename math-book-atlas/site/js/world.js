@@ -218,12 +218,17 @@ MA.world = (() => {
     // Land: within a noisy radius of the continent's provinces. Provinces claim land by a noisy
     // nearest-rectangle rule, which gives organic borders.
     const boxes = conts.map(c => ({ c, x0: c.x - 60, y0: c.y - 60, x1: c.x + c.w + 60, y1: c.y + c.h + 60, ps: c.provinces.map(p => provinces.indexOf(p)) }));
-    for (let y = 0; y < H; y++) {
-      for (let x = 0; x < W; x++) {
-        const i = y * W + x;
-        cls[i] = T.DEEP;
-        for (const b of boxes) {
-          if (x < b.x0 || x > b.x1 || y < b.y0 || y > b.y1) continue;
+    // Box by box (a later continent's box wins where two overlap); outside every box is deep sea
+    // (T.DEEP is 0, the arrays' initial value).
+    for (const b of boxes) {
+      for (let y = Math.max(0, b.y0); y <= Math.min(H - 1, b.y1); y++) {
+        for (let x = Math.max(0, b.x0); x <= Math.min(W - 1, b.x1); x++) {
+          const i = y * W + x;
+          // Deep inside a province (more than twice the wobble from its edge) it always wins; the
+          // full rule below gives the same answer, only slower.
+          let deep = -1;
+          for (const pi of b.ps) { const p = provinces[pi]; if (Math.min(x - p.x, p.x + p.w - x, y - p.y, p.y + p.h - y) > 23) { deep = pi; break } }
+          if (deep >= 0) { cls[i] = T.GRASS; prov[i] = deep + 1; continue }
           let nearest = 1e9;
           for (const pi of b.ps) {
             const p = provinces[pi], dx = Math.max(p.x - x, 0, x - (p.x + p.w)), dy = Math.max(p.y - y, 0, y - (p.y + p.h));
@@ -372,23 +377,42 @@ MA.world = (() => {
     return out;
   }
 
-  // Weighted A* (3× heuristic): not always the cheapest path but fast, and deterministic.
+  // Weighted A* (3× heuristic): not always the cheapest path but fast, and deterministic. The
+  // buffers are shared between searches (a stamp marks which cells this search has touched) and
+  // the open list is a binary heap over typed arrays, ordered by (f, cell) as before.
+  let buf = null;
   function search(start, goal, cost, cw, ch) {
-    const n = cw * ch, g = new Float64Array(n).fill(Infinity), parent = new Int32Array(n).fill(-1), heap = new Heap();
+    const n = cw * ch;
+    if (!buf || buf.n !== n) buf = { n, g: new Float64Array(n), parent: new Int32Array(n), seen: new Uint32Array(n), stamp: 0, hf: new Float64Array(1024), hi: new Int32Array(1024) };
+    const B = buf, g = B.g, parent = B.parent, seen = B.seen, stamp = ++B.stamp;
+    let hf = B.hf, hi = B.hi, size = 0;
+    const less = (i, j) => hf[i] < hf[j] || (hf[i] === hf[j] && hi[i] < hi[j]);
+    const swap = (i, j) => { const f = hf[i], k = hi[i]; hf[i] = hf[j]; hi[i] = hi[j]; hf[j] = f; hi[j] = k };
+    const push = (f, i) => {
+      if (size === hf.length) { const nf = new Float64Array(size * 2), ni = new Int32Array(size * 2); nf.set(hf); ni.set(hi); B.hf = hf = nf; B.hi = hi = ni }
+      hf[size] = f; hi[size] = i; let k = size++;
+      while (k > 0) { const up = (k - 1) >> 1; if (!less(k, up)) break; swap(k, up); k = up }
+    };
+    const pop = () => {
+      size--; swap(0, size); let k = 0;
+      for (;;) { const l = 2 * k + 1, r = l + 1; let m = k; if (l < size && less(l, m)) m = l; if (r < size && less(r, m)) m = r; if (m === k) break; swap(k, m); k = m }
+      return size;
+    };
+    const G = i => seen[i] === stamp ? g[i] : Infinity;
     const gx = goal % cw, gy = Math.floor(goal / cw);
     const h = i => { const dx = Math.abs(i % cw - gx), dy = Math.abs(Math.floor(i / cw) - gy); return 3 * (10 * (dx + dy) - 6 * Math.min(dx, dy)) };
-    g[start] = 0; heap.push([h(start), start]);
-    while (heap.size) {
-      const [f, i] = heap.pop(); if (i === goal) break; if (f > g[i] + h(i)) continue;
-      const x = i % cw, y = Math.floor(i / cw);
+    seen[start] = stamp; g[start] = 0; parent[start] = -1; push(h(start), start);
+    while (size) {
+      const at = pop(), f = hf[at], i = hi[at]; if (i === goal) break; if (f > G(i) + h(i)) continue;
+      const x = i % cw, y = Math.floor(i / cw), gi = g[i];
       for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
         if (!dx && !dy) continue;
         const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= cw || ny >= ch) continue;
-        const j = ny * cw + nx, step = (dx && dy ? 14 : 10) * cost[j], ng = g[i] + step;
-        if (ng < g[j]) { g[j] = ng; parent[j] = i; heap.push([ng + h(j), j]) }
+        const j = ny * cw + nx, ng = gi + (dx && dy ? 14 : 10) * cost[j];
+        if (ng < G(j)) { seen[j] = stamp; g[j] = ng; parent[j] = i; push(ng + h(j), j) }
       }
     }
-    if (g[goal] === Infinity) return [start, goal];
+    if (G(goal) === Infinity) return [start, goal];
     const path = [goal]; while (path[path.length - 1] !== start) path.push(parent[path[path.length - 1]]);
     return path.reverse();
   }
