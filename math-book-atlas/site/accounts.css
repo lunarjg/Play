@@ -1,0 +1,6 @@
+.online-form { display: grid; gap: 7px; margin: 8px 0 }
+.online-field { display: grid; gap: 3px }
+.online-field input[type=password] { font: inherit; color: var(--ink); background: var(--paper2); border: 2px solid var(--ink); padding: 4px 6px; min-height: 36px; min-width: 0 }
+.online-person { margin-bottom: 6px; overflow-wrap: anywhere }
+.online-person small { display: block }
+.online-status:empty { margin: 0 }

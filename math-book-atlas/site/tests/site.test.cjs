@@ -118,6 +118,32 @@ async function lookAt(page, key, z) {
     const stageXP = await app(page, () => MA.app.map.books.get('pugh').next.xp);
     const locked0 = await app(page, () => MA.app.map.game.state('measure'));
     await page.click('[data-action=clear-next]');
+    const quiz = page.getByRole('dialog');
+    const grade = quiz.getByRole('button', { name: '채점하기' });
+    check(await grade.isDisabled() && await total(page) === xp0, 'opening a challenge grants no XP');
+    const questions = quiz.locator('fieldset');
+    check([2, 3].includes(await questions.count()), 'a chapter draws two or three questions');
+    await page.keyboard.press('Escape');
+    check(!await quiz.count() && await total(page) === xp0, 'leaving a challenge preserves progress');
+    await page.click('[data-stage="4"]');
+    async function answerQuiz(shouldPass) {
+      const keys = await app(page, () => MA.challenge.bank('pugh', 4).map(q => [q.prompt, q.answer]));
+      for (const [i, group] of (await questions.all()).entries()) {
+        const prompt = (await group.locator('legend').textContent()).replace(/^\d+\. /, '');
+        const correct = keys.find(([text]) => text === prompt)[1];
+        for (const choice of await group.getByRole('radio').all()) {
+          if (((await choice.inputValue()) === correct) === (shouldPass || i > 0)) {
+            await choice.check(); break;
+          }
+        }
+      }
+      await grade.click();
+    }
+    await answerQuiz(false);
+    check(await quiz.getByRole('heading', { name: '오답 풀이' }).isVisible() && await total(page) === xp0,
+      'one wrong answer opens explanations and earns zero XP');
+    await quiz.getByRole('button', { name: '다시 도전' }).click();
+    await answerQuiz(true);
     await wait(300);
     const xp1 = await total(page);
     check(xp1 === xp0 + stageXP, 'clearing a chapter adds its XP', xp0 + ' + ' + stageXP + ' = ' + xp1);
@@ -216,11 +242,21 @@ async function lookAt(page, key, z) {
     check((await cam(page)).z > z0, 'pinch zooms in (' + scheme + ')');
     await shot(page, 'phone-' + scheme + '-near.png');
     await page.click('#zoomFit'); await settle(page);
+    await require('./world-labels.cjs')(page);
     await shot(page, 'phone-' + scheme + '-far.png');
     await app(page, () => MA.app.openBook('pugh', { fly: true })); await settle(page);
     const sheet = await app(page, () => { const r = document.getElementById('panel').getBoundingClientRect(); return r.bottom >= innerHeight - 1 && r.left <= 0 && r.top > innerHeight * 0.3 });
     check(sheet, 'book panel is a bottom sheet on phones (' + scheme + ')');
     await shot(page, 'phone-' + scheme + '-book-panel.png');
+    if (scheme === 'light') {
+      await app(page, () => MA.app.openBook('velleman', { fly: true }));
+      await page.click('[data-stage="1"]');
+      const modal = page.getByRole('dialog');
+      const fits = await modal.evaluate(el => el.getBoundingClientRect().width <= innerWidth && el.scrollWidth <= el.clientWidth);
+      check(fits && await modal.getByRole('radio').count() >= 6, 'phone challenge fits and shows answer choices');
+      await shot(page, 'phone-chapter-challenge.png');
+      await modal.getByRole('button', { name: '나가기' }).click();
+    }
     await page.click('#panelClose');
     await page.click('#btnQuests'); await wait(200);
     await shot(page, 'phone-' + scheme + '-quests.png');

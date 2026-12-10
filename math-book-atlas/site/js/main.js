@@ -111,11 +111,17 @@
     ui.toast('권장 선행 미충족', A.map.region(f).ko + ': ' + A.map.game.fields.get(f).requirement.text, 5200);
     A.progress = { ...A.progress, warned: [...A.progress.warned, f] };
   }
-  function toggleStage(id, n, on) {
+  async function toggleStage(id, n, on) {
+    const b = A.cat.byId.get(id);
+    const stage = b?.stages.find(s => s.n === n);
+    if (!stage || (n in (A.progress.cleared[id] || {})) === on || $('dialogWrap')) return;
+    if (on && !await ui.chapterChallenge(b, stage)) return;
+    if (!on && !MA.challenge.bank(id, n) && !await ui.confirmBox('이 장의 완료 기록을 지울까요?',
+      '획득한 XP가 차감됩니다. 이 장은 문제가 준비된 뒤에 다시 클리어할 수 있습니다.', '완료 취소')) return;
+    if ((n in (A.progress.cleared[id] || {})) === on) return;
     warnLocked(id);
-    const b = A.cat.byId.get(id), had = n in (A.progress.cleared[id] || {});
-    const next = game.clearStage(A.progress, b, n, on); setProgress(next);
-    if (on && !had) { const s = b.stages.find(x => x.n === n); ui.toast('+' + next.cleared[id][n] + ' XP', (s.label || n) + '. ' + s.title, 2600) }
+    setProgress(game.clearStage(A.progress, b, n, on));
+    if (on) ui.toast('+' + stage.xp + ' XP', stage.label + '. ' + stage.title, 2600);
   }
   const clearNext = id => { const b = A.map.books.get(id); if (b.next) toggleStage(id, b.next.n, true) };
   const start = id => { warnLocked(id); setProgress(game.start(A.progress, A.cat.byId.get(id))) };
