@@ -258,7 +258,7 @@ apostol-c1 | calculus, linear-algebra
 apostol-c2 | calculus, linear-algebra, ode
 armstrong | point-set, alg-top
 arnold-mmcm | math-phys, symplectic
-arnold-ode | ode
+arnold-ode | classical-ode, ode
 barr-wells | category
 bartle-sherbert | basic-analysis
 bbi-metric | metric-geom
