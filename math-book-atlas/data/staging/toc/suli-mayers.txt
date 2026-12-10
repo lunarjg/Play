@@ -1,0 +1,15 @@
+@book suli-mayers | An Introduction to Numerical Analysis | Endre Süli, David F. Mayers | Cambridge University Press 2003 | numerical | http://www.gbv.de/dms/bowker/toc/9780521810265.pdf | CUP 2003(ISBN 0521810264) 목차 PDF(GBV/Bowker)로 장 제목·순서 대조. 목차 PDF에 번호가 없어 장 번호 1–14는 순서에 따라 매김. 부록 A(실해석 결과 개관)·B(WWW 자료), 서문·참고문헌·색인 제외. OCR의 'ü-norm'을 '∞-norm'으로 바로잡음.
+1 | Solution of Equations by Iteration
+2 | Solution of Systems of Linear Equations
+3 | Special Matrices
+4 | Simultaneous Nonlinear Equations
+5 | Eigenvalues and Eigenvectors of a Symmetric Matrix
+6 | Polynomial Interpolation
+7 | Numerical Integration – I
+8 | Polynomial Approximation in the ∞-norm
+9 | Approximation in the 2-norm
+10 | Numerical Integration – II
+11 | Piecewise Polynomial Approximation
+12 | Initial Value Problems for ODEs
+13 | Boundary Value Problems for ODEs
+14 | The Finite Element Method

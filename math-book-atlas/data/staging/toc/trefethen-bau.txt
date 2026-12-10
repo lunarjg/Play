@@ -1,0 +1,41 @@
+@book trefethen-bau | Numerical Linear Algebra | Lloyd N. Trefethen, David Bau III | SIAM 1997 | numerical, linear-algebra | http://www.gbv.de/dms/goettingen/222962313.pdf | SIAM 1997(ISBN 0898713617) 목차 스캔(괴팅겐 GBV)으로 대조. 강의(Lecture) 40개가 Part I–VI(기초, QR과 최소제곱, 조건수와 안정성, 연립방정식, 고윳값, 반복법) 아래 통번호로 있어 강의 단위로 수록(강의당 6–10쪽). 서문, 부록 'The Definition of Numerical Analysis', 주석, 참고문헌, 색인 제외. 25주년판(2022)도 같은 구성.
+1 | Matrix-Vector Multiplication
+2 | Orthogonal Vectors and Matrices
+3 | Norms
+4 | The Singular Value Decomposition
+5 | More on the SVD
+6 | Projectors
+7 | QR Factorization
+8 | Gram–Schmidt Orthogonalization
+9 | MATLAB
+10 | Householder Triangularization
+11 | Least Squares Problems
+12 | Conditioning and Condition Numbers
+13 | Floating Point Arithmetic
+14 | Stability
+15 | More on Stability
+16 | Stability of Householder Triangularization
+17 | Stability of Back Substitution
+18 | Conditioning of Least Squares Problems
+19 | Stability of Least Squares Algorithms
+20 | Gaussian Elimination
+21 | Pivoting
+22 | Stability of Gaussian Elimination
+23 | Cholesky Factorization
+24 | Eigenvalue Problems
+25 | Overview of Eigenvalue Algorithms
+26 | Reduction to Hessenberg or Tridiagonal Form
+27 | Rayleigh Quotient, Inverse Iteration
+28 | QR Algorithm without Shifts
+29 | QR Algorithm with Shifts
+30 | Other Eigenvalue Algorithms
+31 | Computing the SVD
+32 | Overview of Iterative Methods
+33 | The Arnoldi Iteration
+34 | How Arnoldi Locates Eigenvalues
+35 | GMRES
+36 | The Lanczos Iteration
+37 | From Lanczos to Gauss Quadrature
+38 | Conjugate Gradients
+39 | Biorthogonalization Methods
+40 | Preconditioning

@@ -1,0 +1,40 @@
+@book bridson-haefliger | Metric Spaces of Non-Positive Curvature | Martin R. Bridson, André Haefliger | Grundlehren der mathematischen Wissenschaften 319, Springer 1999 | metric-geom, group-theory | http://www.gbv.de/dms/ilmenau/toc/27097007X.PDF | Springer 1999(ISBN 3540643249) 목차 스캔(GBV/일메나우, 이미지로 확인)으로 대조. 책의 장 표기(I.1–I.8, II.1–II.12, III.H.1–3, III.Γ.1–7, III.C.1–5, III.G.1–4(책은 필기체 G))를 라벨로 씀(라벨이 숫자가 아니어서 빌드에서 순서 번호가 붙음). 장 끝 부록(단체 복합체의 거리화, 조합적 2-복합체, 리만 다양체의 곡률, 구면·유클리드 빌딩, 작은 범주의 기본군과 피복), 서문·참고문헌·색인 제외. Part I 측지 거리공간, II CAT(κ) 공간, III 군 작용의 기하.
+I.1 | Basic Concepts
+I.2 | The Model Spaces M^n_κ
+I.3 | Length Spaces
+I.4 | Normed Spaces
+I.5 | Some Basic Constructions
+I.6 | More on the Geometry of M^n_κ
+I.7 | M_κ-Polyhedral Complexes
+I.8 | Group Actions and Quasi-Isometries
+II.1 | Definitions and Characterizations of CAT(κ) Spaces
+II.2 | Convexity and Its Consequences
+II.3 | Angles, Limits, Cones and Joins
+II.4 | The Cartan–Hadamard Theorem
+II.5 | M_κ-Polyhedral Complexes of Bounded Curvature
+II.6 | Isometries of CAT(0) Spaces
+II.7 | The Flat Torus Theorem
+II.8 | The Boundary at Infinity of a CAT(0) Space
+II.9 | The Tits Metric and Visibility Spaces
+II.10 | Symmetric Spaces
+II.11 | Gluing Constructions
+II.12 | Simple Complexes of Groups
+III.H.1 | Hyperbolic Metric Spaces
+III.H.2 | Area and Isoperimetric Inequalities
+III.H.3 | The Gromov Boundary of a δ-Hyperbolic Space
+III.Γ.1 | Isometries of CAT(0) Spaces
+III.Γ.2 | Hyperbolic Groups and Their Algorithmic Properties
+III.Γ.3 | Further Properties of Hyperbolic Groups
+III.Γ.4 | Semihyperbolic Groups
+III.Γ.5 | Subgroups of Cocompact Groups of Isometries
+III.Γ.6 | Amalgamating Groups of Isometries
+III.Γ.7 | Finite-Sheeted Coverings and Residual Finiteness
+III.C.1 | Small Categories Without Loops (Scwols)
+III.C.2 | Complexes of Groups
+III.C.3 | The Fundamental Group of a Complex of Groups
+III.C.4 | Local Developments of a Complex of Groups
+III.C.5 | Coverings of Complexes of Groups
+III.G.1 | Orbifolds
+III.G.2 | Étale Groupoids, Homomorphisms and Equivalences
+III.G.3 | The Fundamental Group and Coverings of Étale Groupoids
+III.G.4 | Proof of the Main Theorem

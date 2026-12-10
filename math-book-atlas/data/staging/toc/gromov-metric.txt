@@ -1,0 +1,10 @@
+@book gromov-metric | Metric Structures for Riemannian and Non-Riemannian Spaces | Misha Gromov (부록 M. Katz, P. Pansu, S. Semmes) | Progress in Mathematics 152, Birkhäuser 1999 (Modern Birkhäuser Classics 2007 재간) | metric-geom, diff-geom | http://www.gbv.de/dms/bowker/toc/9780817638986.pdf | 영어판(Birkhäuser 1999/2001 수정쇄, ISBN 0817638989) 목차 PDF(GBV/Bowker)로 장 제목·순서 대조. 책의 장 번호는 1, 2, 3, 3½, 4–8이지만 라벨 숫자가 겹치지 않도록 순서대로 1–9로 다시 매김(3½장 'Convergence and Concentration of Metrics and Measures'가 4, 책의 4–8장이 5–9). 번호 없는 'Introduction: Metrics Everywhere', 부록 A–D(Pansu의 준볼록 영역, Semmes의 여러 척도의 거리공간, Lévy 등주 부등식, Katz의 systolically free 다양체), 서문·참고문헌·기호·색인 제외. 목차 PDF의 소문자 표기를 대소문자로 고침. 3장은 목차 PDF에 'Metric structures'로만 나와 전체 제목은 기억에 따름.
+1 | Length Structures: Path Metric Spaces
+2 | Degree and Dilatation
+3 | Metric Structures on Families of Metric Spaces
+4 | Convergence and Concentration of Metrics and Measures
+5 | Loewner Rediscovered
+6 | Manifolds with Bounded Ricci Curvature
+7 | Isoperimetric Inequalities and Amenability
+8 | Morse Theory and Minimal Models
+9 | Pinching and Collapse

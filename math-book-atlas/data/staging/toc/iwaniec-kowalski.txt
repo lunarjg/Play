@@ -1,0 +1,27 @@
+@book iwaniec-kowalski | Analytic Number Theory | Henryk Iwaniec, Emmanuel Kowalski | AMS Colloquium Publications 53, AMS 2004 | analytic-nt | http://www.gbv.de/dms/goettingen/383983177.pdf | AMS Colloquium 53(2004, ISBN 0821836331) 목차 스캔(괴팅겐 GBV)으로 대조. 26개 장. 번호 없는 Introduction(8쪽), 서문·참고문헌·색인 제외.
+1 | Arithmetic Functions
+2 | Elementary Theory of Prime Numbers
+3 | Characters
+4 | Summation Formulas
+5 | Classical Analytic Theory of L-functions
+6 | Elementary Sieve Methods
+7 | Bilinear Forms and the Large Sieve
+8 | Exponential Sums
+9 | The Dirichlet Polynomials
+10 | Zero Density Estimates
+11 | Sums over Finite Fields
+12 | Character Sums
+13 | Sums over Primes
+14 | Holomorphic Modular Forms
+15 | Spectral Theory of Automorphic Forms
+16 | Sums of Kloosterman Sums
+17 | Primes in Arithmetic Progressions
+18 | The Least Prime in an Arithmetic Progression
+19 | The Goldbach Problem
+20 | The Circle Method
+21 | Equidistribution
+22 | Imaginary Quadratic Fields
+23 | Effective Bounds for the Class Number
+24 | The Critical Zeros of the Riemann Zeta Function
+25 | The Spacing of the Zeros of the Riemann Zeta-Function
+26 | Central Values of L-functions

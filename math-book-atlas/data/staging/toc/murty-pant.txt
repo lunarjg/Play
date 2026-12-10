@@ -1,0 +1,10 @@
+@book murty-pant | Problems in Analytic Number Theory | M. Ram Murty | GTM 206, Springer 2001 | analytic-nt | http://www.gbv.de/dms/goettingen/318380706.pdf | 초판(Springer 2001, ISBN 0387951431) 목차 스캔(괴팅겐 GBV)으로 대조. Part I 문제(1–9장)만 수록하고 Part II 풀이(같은 9개 장의 해답)는 답에 해당하므로 제외. 1·2장은 스캔 앞 페이지에서 장 제목 줄이 빠져 Part II 풀이 목록의 같은 번호 장 제목으로 확인. 참고문헌·색인 제외. 2판(2008)은 장이 추가됨.
+1 | Arithmetic Functions
+2 | Primes in Arithmetic Progressions
+3 | The Prime Number Theorem
+4 | The Method of Contour Integration
+5 | Functional Equations
+6 | Hadamard Products
+7 | Explicit Formulas
+8 | The Selberg Class
+9 | Sieve Methods

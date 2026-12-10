@@ -1,0 +1,30 @@
+@book davenport-mnt | Multiplicative Number Theory | Harold Davenport (3판 개정 Hugh L. Montgomery) | 3판, GTM 74, Springer 2000 | analytic-nt | http://www.gbv.de/dms/ilmenau/toc/316121193.PDF | 3판(Springer 2000, ISBN 0387950974) 목차 스캔(GBV/일메나우)으로 대조. 짧은 장 29개(장당 3–15쪽). 30장 'References to Other Work'는 문헌 안내라 제외. 서문·참고문헌·기호표·색인 제외. OCR로 깨진 기호를 ξ(s), ζ(s), L(s, χ), ψ(x), ψ(x, χ), Γ로 바로잡음(12장 ξ는 기억에 따름).
+1 | Primes in Arithmetic Progression
+2 | Gauss' Sum
+3 | Cyclotomy
+4 | Primes in Arithmetic Progression: The General Modulus
+5 | Primitive Characters
+6 | Dirichlet's Class Number Formula
+7 | The Distribution of the Primes
+8 | Riemann's Memoir
+9 | The Functional Equation of the L Functions
+10 | Properties of the Γ Function
+11 | Integral Functions of Order 1
+12 | The Infinite Products for ξ(s) and ξ(s, χ)
+13 | A Zero-Free Region for ζ(s)
+14 | Zero-Free Regions for L(s, χ)
+15 | The Number N(T)
+16 | The Number N(T, χ)
+17 | The Explicit Formula for ψ(x)
+18 | The Prime Number Theorem
+19 | The Explicit Formula for ψ(x, χ)
+20 | The Prime Number Theorem for Arithmetic Progressions (I)
+21 | Siegel's Theorem
+22 | The Prime Number Theorem for Arithmetic Progressions (II)
+23 | The Pólya–Vinogradov Inequality
+24 | Further Prime Number Sums
+25 | An Exponential Sum Formed with Primes
+26 | Sums of Three Primes
+27 | The Large Sieve
+28 | Bombieri's Theorem
+29 | An Average Result

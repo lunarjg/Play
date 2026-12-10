@@ -1,0 +1,16 @@
+@book heinonen-metric | Lectures on Analysis on Metric Spaces | Juha Heinonen | Universitext, Springer 2001 | metric-geom, measure | http://www.gbv.de/dms/goettingen/316120928.pdf | Springer 2001(ISBN 0387951040) 목차 스캔(괴팅겐 GBV)으로 대조. 강의 15개(장당 5–15쪽). 서문·참고문헌·색인 제외. 악센트(Poincaré) 보충.
+1 | Covering Theorems
+2 | Maximal Functions
+3 | Sobolev Spaces
+4 | Poincaré Inequality
+5 | Sobolev Spaces on Metric Spaces
+6 | Lipschitz Functions
+7 | Modulus of a Curve Family, Capacity, and Upper Gradients
+8 | Loewner Spaces
+9 | Loewner Spaces and Poincaré Inequalities
+10 | Quasisymmetric Maps: Basic Theory I
+11 | Quasisymmetric Maps: Basic Theory II
+12 | Quasisymmetric Embeddings of Metric Spaces in Euclidean Space
+13 | Existence of Doubling Measures
+14 | Doubling Measures and Quasisymmetric Maps
+15 | Conformal Gauges

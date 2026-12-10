@@ -1,0 +1,13 @@
+@book papadopoulos-metric | Metric Spaces, Convexity and Nonpositive Curvature | Athanase Papadopoulos | 2판, IRMA Lectures in Mathematics and Theoretical Physics 6, EMS 2014 | metric-geom | http://www.gbv.de/dms/tib-ub-hannover/777805413.pdf | 2판(EMS 2014, ISBN 9783037191323) 목차 스캔(TIB/GBV)으로 대조. 12개 장. 번호 없는 'Introduction: Some historical markers'(14쪽), 장 끝 주석(장에 포함), 서문·참고문헌·색인 제외. 제목은 책의 문장식 대소문자를 따름.
+1 | Lengths of paths in metric spaces
+2 | Length spaces and geodesic spaces
+3 | Maps between metric spaces
+4 | Distances
+5 | Convexity in vector spaces
+6 | Convex functions
+7 | Strictly convex normed vector spaces
+8 | Busemann spaces
+9 | Locally convex spaces
+10 | Asymptotic rays and the visual boundary
+11 | Isometries
+12 | Busemann functions, co-rays and horospheres

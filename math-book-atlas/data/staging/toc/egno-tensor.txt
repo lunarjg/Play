@@ -1,0 +1,10 @@
+@book egno-tensor | Tensor Categories | Pavel Etingof, Shlomo Gelaki, Dmitri Nikshych, Victor Ostrik | Mathematical Surveys and Monographs 205, AMS 2015 | quantum-alg, category | https://math.mit.edu/~etingof/egnobookfinal.pdf | AMS SURV 205(2015, ISBN 9781470420246) 저자 공개 최종 원고 PDF의 목차로 대조. 9개 장(7·8장은 60–80쪽으로 큼). 서문·참고문헌·색인 제외. 제목은 책의 문장식 대소문자를 따름.
+1 | Abelian categories
+2 | Monoidal categories
+3 | Z₊-rings
+4 | Tensor categories
+5 | Representation categories of Hopf algebras
+6 | Finite tensor categories
+7 | Module categories
+8 | Braided categories
+9 | Fusion categories

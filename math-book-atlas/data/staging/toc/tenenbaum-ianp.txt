@@ -1,0 +1,24 @@
+@book tenenbaum-ianp | Introduction to Analytic and Probabilistic Number Theory | Gérald Tenenbaum | 3판, GSM 163, AMS 2015 | analytic-nt, probability | http://www.gbv.de/dms/tib-ub-hannover/798453559.pdf | 3판(AMS GSM 163, 2015, ISBN 9780821898543) 목차 스캔(TIB/GBV)으로 대조. 책의 장 표기(Part I 초등적 방법 I.0–I.7, II 복소해석적 방법 II.0–II.8, III 확률론적 방법 III.1–III.6)를 라벨로 씀(라벨이 숫자가 아니어서 빌드에서 순서 번호가 붙음). I.0·II.0은 번호 붙은 예비 장이라 포함. 서문·기호·참고문헌·색인 제외. 제목은 책의 문장식 대소문자를 따름.
+I.0 | Some tools from real analysis
+I.1 | Prime numbers
+I.2 | Arithmetic functions
+I.3 | Average orders
+I.4 | Sieve methods
+I.5 | Extremal orders
+I.6 | The method of van der Corput
+I.7 | Diophantine approximation
+II.0 | The Euler Gamma function
+II.1 | Generating functions: Dirichlet series
+II.2 | Summation formulae
+II.3 | The Riemann zeta function
+II.4 | The prime number theorem and the Riemann hypothesis
+II.5 | The Selberg–Delange method
+II.6 | Two arithmetic applications
+II.7 | Tauberian theorems
+II.8 | Primes in arithmetic progressions
+III.1 | Densities
+III.2 | Limiting distributions of arithmetic functions
+III.3 | Normal order
+III.4 | Distribution of additive functions and mean values of multiplicative functions
+III.5 | Friable integers. The saddle-point method
+III.6 | Integers free of small prime factors

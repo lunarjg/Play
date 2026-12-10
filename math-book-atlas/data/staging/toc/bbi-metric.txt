@@ -1,0 +1,11 @@
+@book bbi-metric | A Course in Metric Geometry | Dmitri Burago, Yuri Burago, Sergei Ivanov | GSM 33, AMS 2001 | metric-geom | http://www.gbv.de/dms/goettingen/32565008X.pdf | AMS GSM 33(2001, ISBN 0821821296) 목차 스캔(괴팅겐 GBV)으로 대조. 10개 장. 서문·참고문헌·색인 제외.
+1 | Metric Spaces
+2 | Length Spaces
+3 | Constructions
+4 | Spaces of Bounded Curvature
+5 | Smooth Length Structures
+6 | Curvature of Riemannian Metrics
+7 | Space of Metric Spaces
+8 | Large-scale Geometry
+9 | Spaces of Curvature Bounded Above
+10 | Spaces of Curvature Bounded Below

@@ -1,0 +1,11 @@
+@book sontag-mct | Mathematical Control Theory: Deterministic Finite Dimensional Systems | Eduardo D. Sontag | 2판, Texts in Applied Mathematics 6, Springer 1998 | optimization, classical-ode | http://www.sontaglab.org/FTPDIR/sontag_mathematical_control_theory_springer98.pdf | 2판(Springer 1998, ISBN 0387984895) 저자 공개 PDF의 목차로 대조. 1장 Introduction은 24쪽 분량의 본문 장이라 포함. 10개 장. 서문, 부록 A–C(선형대수, 미분, 상미분방정식), 참고문헌, 기호표, 색인 제외.
+1 | Introduction
+2 | Systems
+3 | Reachability and Controllability
+4 | Nonlinear Controllability
+5 | Feedback and Stabilization
+6 | Outputs
+7 | Observers and Dynamic Feedback
+8 | Optimality: Value Function
+9 | Optimality: Multipliers
+10 | Optimality: Minimum-Time for Linear Systems

@@ -1,0 +1,14 @@
+@book quarteroni-sacco-saleri | Numerical Mathematics | Alfio Quarteroni, Riccardo Sacco, Fausto Saleri | 2판, Texts in Applied Mathematics 37, Springer 2007 | numerical | http://www.gbv.de/dms/bowker/toc/9783540346586.pdf | 2판(Springer 2007, ISBN 3540346589) 목차 PDF(GBV/Bowker)로 장 제목·순서 대조. 목차 PDF에 번호가 없어 각 장 끝 'Exercises'로 장 경계를 확인하고 1–13을 순서대로 매김(Part I 시작 1–2, II 수치선형대수 3–5, III 함수와 범함수 6–9, IV 변환·미분·이산화 10–13). 참고문헌·색인 제외.
+1 | Foundations of Matrix Analysis
+2 | Principles of Numerical Mathematics
+3 | Direct Methods for the Solution of Linear Systems
+4 | Iterative Methods for Solving Linear Systems
+5 | Approximation of Eigenvalues and Eigenvectors
+6 | Rootfinding for Nonlinear Equations
+7 | Nonlinear Systems and Numerical Optimization
+8 | Polynomial Interpolation
+9 | Numerical Integration
+10 | Orthogonal Polynomials in Approximation Theory
+11 | Numerical Solution of Ordinary Differential Equations
+12 | Two-Point Boundary Value Problems
+13 | Parabolic and Hyperbolic Initial Boundary Value Problems
