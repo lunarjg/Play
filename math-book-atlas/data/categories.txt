@@ -249,5 +249,208 @@ tao-mt | measure
 williams | probability, measure
 wilson-fsg | finite-groups
 
+# 조사 담당이 목차를 확인한 추가 도서(additions-5: 입문 섬, 기존 분야 3차, 새로 올라온 목차)
+aar-special | classical-ode
+abraham-marsden | math-phys, symplectic
+alon-spencer | combinatorics, probability
+altman-kleiman | commutative
+apostol-c1 | calculus, linear-algebra
+apostol-c2 | calculus, linear-algebra, ode
+armstrong | point-set, alg-top
+arnold-mmcm | math-phys, symplectic
+arnold-ode | ode
+barr-wells | category
+bartle-sherbert | basic-analysis
+bbi-metric | metric-geom
+bender-orszag | classical-ode
+bertsekas-nlp | optimization
+bertsimas-tsitsiklis | optimization
+billingsley | probability, measure
+blitzstein | prob-intro
+bogachev | measure
+bollobas-mgt | combinatorics
+bona | discrete
+bondy-murty | combinatorics
+boolos-burgess-jeffrey | logic
+bosch | commutative, alg-geom
+boyce | ode, pde
+boyd-cvx | optimization
+bridson-haefliger | metric-geom, group-theory
+brin-stuck | dynamical
+brown-churchill | complex
+brown-coh | homological, group-theory
+burden-faires | numerical
+cannas-lsg | symplectic
+cartan-eilenberg | homological
+carter-lie | rep-general
+casella-berger | statistics, prob-intro
+chang-keisler | logic
+chari-pressley | quantum-alg
+chartrand | proofs
+chavel | diff-geom
+cheeger-ebin | diff-geom
+childress | alg-nt
+chriss-ginzburg | rep-general
+clay-margalit | group-theory
+clo | alg-geom, commutative
+coddington-levinson | classical-ode
+cohn-measure | measure
+concrete | discrete
+courant-hilbert-1 | math-phys, pde
+courant-john | calculus, basic-analysis
+courant-robbins | general-math
+cover-thomas | info-theory
+crossley | point-set, alg-top
+csiszar-korner | info-theory
+curtis-reiner | rep-finite, rings
+davenport-mnt | analytic-nt
+davies-stdo | spectral
+degroot | prob-intro
+devaney-chaos | dynamical
+devlin-joy | set-theory
+diestel-graph | combinatorics
+dixon-mortimer | finite-groups, group-theory
+ebbinghaus-flum-thomas | logic
+egno-tensor | quantum-alg, category
+einsiedler-ward | dynamical, analytic-nt
+engelking | point-set
+epp | discrete, proofs
+erdmann-wildon | rep-general
+farb-dennis | rings
+feller2 | probability
+flajolet-sedgewick | combinatorics
+folland-pde | pde
+fomenko-fuchs | alg-top
+fong-spivak | category
+frankel-gp | math-phys, diff-geom
+fulton-curves | alg-geom
+gallot | diff-geom
+gamelin | complex
+gilbarg-trudinger | pde
+golub-vanloan | numerical, linear-algebra
+goodman-wallach | rep-general, alg-groups
+gortz-wedhorn | alg-geom
+gouvea | alg-nt
+griffiths-harris | alg-geom, complex
+grimmett-stirzaker | probability, prob-intro
+grinstead | prob-intro
+gromov-metric | metric-geom, diff-geom
+guckenheimer-holmes | dynamical, classical-ode
+guillemin-sternberg-stp | symplectic, math-phys
+hammack | proofs
+harris-ag | alg-geom
+hartman-ode | classical-ode
+hatcher-vbkt | k-theory, alg-top
+heinonen-metric | metric-geom, measure
+herstein-ncr | rings
+hilbert-cohnvossen | general-math, diff-geom
+hormander-alpdo1 | pde, fourier
+horn-johnson | linear-algebra
+houston | proofs
+hsd | ode
+iserles | numerical, pde
+iwaniec-kowalski | analytic-nt
+john-pde | pde
+kallenberg | probability
+karatzas-shreve | probability
+karoubi | k-theory, alg-top
+kashiwara-schapira | category, homological
+katok-hasselblatt | dynamical
+katz-history | history
+kim-calc1 | calculus
+kim-calc2 | calculus
+klenke | probability, measure
+kline-mt | history
+kn1 | diff-geom
+kn2 | diff-geom
+knapp-beyond | rep-general, rep-compact
+knapp-rtsg | rep-general
+koblitz-padic | alg-nt
+kreyszig-fa | functional
+lang-ant | alg-nt
+lax-fa | functional
+legall | probability
+levin | discrete, proofs
+levin-peres | probability
+liberzon-cvoc | optimization
+liu | alg-geom, alg-nt
+lpv | discrete
+luenberger-ovsm | optimization, functional
+maccluer | functional
+mackay-itila | info-theory, statistics
+maclane-moerdijk | category
+majid-qg | quantum-alg
+marsden-tromba | calculus
+marshall | complex, riemann-surfaces
+mccleary | alg-top, homological
+mcconnell-robson | rings
+megginson | functional
+mendelson | point-set
+mendelson-logic | logic
+milne-cft | alg-nt
+milnor-dyn | dynamical, complex
+milnor-k | k-theory
+miyake | modular
+montgomery-vaughan | analytic-nt
+morita | diff-geom, diff-top
+mumford-red | alg-geom
+narasimhan | complex, riemann-surfaces
+needham | complex
+oksendal | probability
+olver-asym | classical-ode
+openstax-c1 | calculus
+openstax-c2 | calculus
+openstax-c3 | calculus
+papadopoulos-metric | metric-geom
+pierce | rings
+polya | proofs
+polyanskiy-wu | info-theory, statistics
+revuz-yor | probability
+riehl-cht | category, alg-top
+rockafellar-ca | optimization
+rosen | discrete, proofs
+ross | prob-intro
+rudin-fa | functional
+schaefer | functional
+serre-trees | group-theory
+sharp | commutative
+shoenfield | logic
+silverman-aec | alg-nt, alg-geom
+silverman-tate | elem-nt, alg-nt
+simon-bca | complex
+solow | proofs
+sontag-mct | optimization, classical-ode
+spivak-calc | calculus, basic-analysis
+srinivas | k-theory
+stanley-ec1 | combinatorics
+stein-weiss | fourier
+stewart | calculus
+stillwell-elements | general-math
+stillwell-history | history
+strang-calc | calculus
+strang-laa | linear-algebra
+strogatz | ode
+switzer | alg-top
+taylor-pde1 | pde
+tenenbaum | ode
+teschl-mmqm | math-phys, spectral
+teschl-ode | classical-ode, dynamical
+thomas | calculus
+titchmarsh-zeta | analytic-nt
+vakil | alg-geom
+vandervaart-as | statistics
+vanlint-wilson | combinatorics
+velleman | proofs
+walters-ergodic | dynamical
+warner | diff-top, diff-geom
+wasserman | prob-intro
+webb | rep-finite
+west-graph | combinatorics, discrete
+whittaker-watson | classical-ode, complex
+yosida | functional
+zill | ode
+zorich1 | basic-analysis, calculus
+zorich2 | basic-analysis
+
 # 분야별 목록(세 번째 첨부)에서 기존 책을 다시 가리키는 항목
 @listed pma, royden, folland, df, lang, weibel, maclane, hoffman, ahlfors, munkres, lee-smooth, rotman, dieck, lee-riem
