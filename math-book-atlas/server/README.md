@@ -8,6 +8,14 @@ Node 24 and the standard library. It has no npm installation step.
 From the math-book-atlas directory run `node server/index.mjs`, then open
 `http://localhost:3000`. The default database is
 `~/.local/share/math-atlas/accounts.sqlite`. Set `ATLAS_DB` to choose a different path.
+## Registration
+
+Set `ATLAS_REGISTRATION=public` in the server environment and restart the process to let visitors
+choose **동료 → 계정으로 친구 연결 → 새 계정 만들기** on the ordinary site URL. For local use,
+run `ATLAS_REGISTRATION=public node server/index.mjs`. To close registration to uninvited
+visitors, set `ATLAS_REGISTRATION=invite` (the default) and restart against the same database.
+Existing accounts can sign in under either setting.
+
 Run `node server/index.mjs invite` once per recipient with the same `ATLAS_DB` and `PUBLIC_ORIGIN`
 as the running server. In Docker, run that command inside the running container. Give the printed
 link to the person you want to invite. It opens the signup form directly and expires after seven

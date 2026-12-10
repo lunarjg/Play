@@ -17,7 +17,7 @@ const ACTIONS = new Map([
   ['POST /api/friends/accept','accept'],['POST /api/friends/reject','reject'],['DELETE /api/friends','remove'],
 ]);
 
-async function body(req, keys) {
+async function body(req, keys, optional = []) {
   if (keys.length && req.headers['content-type']?.split(';')[0].trim().toLowerCase() !== 'application/json') {
     throw new HttpError(415, 'JSON 형식으로 보내 주세요.');
   }
@@ -33,7 +33,7 @@ async function body(req, keys) {
   try { data=size ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : {}; }
   catch { throw new HttpError(400, '잘못된 JSON 요청이에요.'); }
   if (!data || Array.isArray(data) || typeof data!=='object' ||
-      Object.keys(data).length !== keys.length || !keys.every(k => Object.hasOwn(data,k))) {
+      Object.keys(data).some(k => !keys.includes(k) && !optional.includes(k)) || !keys.every(k => Object.hasOwn(data,k))) {
     throw new HttpError(400, '허용된 항목만 보내 주세요.');
   }
   return data;
@@ -60,7 +60,8 @@ function json(res,status,data) {
   res.end(JSON.stringify(data));
 }
 
-export function createAtlasServer({ database, origin, trustedProxy='' }) {
+export function createAtlasServer({ database, origin, trustedProxy='', registrationMode='invite' }) {
+  if (!['invite','public'].includes(registrationMode)) throw Error('ATLAS_REGISTRATION must be invite or public.');
   const canonical = new URL(origin);
   if (!['https:','http:'].includes(canonical.protocol) || canonical.origin!==origin) {
     throw Error('PUBLIC_ORIGIN must be a canonical origin without a path or trailing slash.');
@@ -79,7 +80,7 @@ export function createAtlasServer({ database, origin, trustedProxy='' }) {
       throw Error('ATLAS_DB must be outside the website.');
     }
   }
-  const store = openStore(database);
+  const store = openStore(database, registrationMode);
   const cookieName = secure ? '__Host-atlas_session' : 'atlas_session';
   function cookie(token) {
     return cookieName+'='+token+'; Path=/; HttpOnly; SameSite=Lax; Max-Age='+
@@ -102,10 +103,12 @@ export function createAtlasServer({ database, origin, trustedProxy='' }) {
       }
       const token = (req.headers.cookie||'').split(';').map(s=>s.trim()).find(s=>s.startsWith(cookieName+'='))?.slice(cookieName.length+1);
       const user=store.getUser(token);
-      if (route==='GET /api/session') return json(res,200,store.session(user));
+      if (route==='GET /api/session') return json(res,200,{...store.session(user), registrationMode});
       if (route==='POST /api/signup' || route==='POST /api/login') {
-        const keys = route === 'POST /api/signup' ? ['username','password','invite'] : ['username','password'];
-        const data=await body(req,keys);
+        const signup = route === 'POST /api/signup';
+        const keys = ['username','password'];
+        if (signup && registrationMode === 'invite') keys.push('invite');
+        const data = await body(req, keys, signup && registrationMode === 'public' ? ['invite'] : []);
         let ip=req.socket.remoteAddress||'';
         const forwarded=req.headers['x-real-ip'];
         if (trustedProxy && ip===trustedProxy && typeof forwarded==='string' && isIP(forwarded)) ip=forwarded;
@@ -157,7 +160,7 @@ if (process.argv[1] && import.meta.url===pathToFileURL(resolve(process.argv[1]))
     throw Error('Issuing an invite requires a persistent ATLAS_DB.');
   }
   const server=createAtlasServer({database:process.env.ATLAS_DB||join(homedir(),'.local/share/math-atlas/accounts.sqlite'),
-    origin,trustedProxy:process.env.TRUST_PROXY_ADDRESS});
+    origin,registrationMode:process.env.ATLAS_REGISTRATION,trustedProxy:process.env.TRUST_PROXY_ADDRESS});
   if (process.argv[2] === 'invite') {
     try { console.log(server.issueInvite()); } finally { server.close(); }
   } else if (process.argv.length > 2) {

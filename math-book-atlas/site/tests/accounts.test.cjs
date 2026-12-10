@@ -9,7 +9,8 @@ async function main() {
   const { createAtlasServer } = await import('../../server/index.mjs');
   const port = Number(process.env.ATLAS_ACCOUNT_TEST_PORT || 36338);
   const origin = 'http://127.0.0.1:' + port;
-  const server = createAtlasServer({ database: ':memory:', origin });
+  const registrationMode = process.env.ATLAS_REGISTRATION || 'invite';
+  const server = createAtlasServer({ database: ':memory:', origin, registrationMode });
   server.listen(port, '127.0.0.1');
   await once(server, 'listening');
   let browser;
@@ -30,12 +31,19 @@ async function main() {
     await Promise.all([open(alice), open(bob)]);
     assert.equal(requests.length, 0, 'opening offline friend cards makes no account requests');
     await btn(alice, '계정으로 친구 연결').click();
-    await expectText(alice,'새 계정은 운영자에게 받은 초대 링크에서 만들 수 있어요.');
-    assert.equal(await btn(alice, '가입하기').count(),0);
+    if (registrationMode === 'invite') {
+      await expectText(alice,'새 계정은 운영자에게 받은 초대 링크에서 만들 수 있어요.');
+      assert.equal(await btn(alice, '가입하기').count(),0);
+    }
     const password = 'synthetic-Account-149';
     async function signup(page, user) {
-      await page.goto(server.issueInvite());
-      if (user === 'test_bob') await page.reload();
+      if (registrationMode === 'public') {
+        if (page === bob) await btn(page, '계정으로 친구 연결').click();
+        await btn(page, '새 계정 만들기').click();
+      } else {
+        await page.goto(server.issueInvite());
+        if (user === 'test_bob') await page.reload();
+      }
       await page.getByLabel('계정 아이디').fill(user);
       await page.getByLabel('비밀번호').fill(password);
       await btn(page, '가입하기').click();

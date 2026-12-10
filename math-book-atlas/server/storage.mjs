@@ -23,7 +23,7 @@ export function username(value) {
   return value.toLowerCase();
 }
 
-export function openStore(filename) {
+export function openStore(filename, registrationMode = 'invite') {
   const db = new DatabaseSync(filename);
   db.exec(`
     PRAGMA journal_mode=WAL;
@@ -117,13 +117,18 @@ export function openStore(filename) {
     if (action === 'signup') {
       limit('signup-ip:' + ip, 10, 60 * 60000);
       const invalid = () => new HttpError(403, '사용할 수 없는 초대 링크예요. 운영자에게 새 링크를 요청해 주세요.');
-      if (typeof invite !== 'string' || !/^[0-9a-f]{64}$/.test(invite)) throw invalid();
-      const digest = hash(invite);
-      if (!stmt('SELECT 1 FROM signup_invites WHERE digest=? AND expires>?').get(digest, Date.now())) throw invalid();
+      let digest;
+      if (registrationMode !== 'public' || invite !== undefined) {
+        if (typeof invite !== 'string' || !/^[0-9a-f]{64}$/.test(invite)) throw invalid();
+        digest = hash(invite);
+        if (!stmt('SELECT 1 FROM signup_invites WHERE digest=? AND expires>?').get(digest, Date.now())) throw invalid();
+      }
       const salt = randomBytes(16), key = await passwordKey(password, salt);
       return transaction(() => {
-        const consumed = stmt('DELETE FROM signup_invites WHERE digest=? AND expires>?').run(digest, Date.now());
-        if (!consumed.changes) throw invalid();
+        if (digest) {
+          const consumed = stmt('DELETE FROM signup_invites WHERE digest=? AND expires>?').run(digest, Date.now());
+          if (!consumed.changes) throw invalid();
+        }
         const row = stmt('INSERT INTO users(username,salt,password_hash) VALUES(?,?,?) ON CONFLICT(username) DO NOTHING RETURNING id')
           .get(name, salt, key);
         if (!row) throw new HttpError(409, '이미 사용 중인 아이디예요.');

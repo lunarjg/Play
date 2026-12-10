@@ -24,7 +24,8 @@ Last updated: 2026-12-10 (chapter challenges, weighted geography and Combinatori
   offline. Chapter progress stays on the device, and server friends see only a player's explicitly
   shared nickname, title, level and total XP.
 
-- New accounts require an operator-issued link. Run `node server/index.mjs invite` on the host
+- New accounts require an operator-issued link by default. Set `ATLAS_REGISTRATION=public` and restart
+  to enable signup from the ordinary site URL. Set it to `invite` to return to invitations. Run `node server/index.mjs invite` on the host
   using the running server's database and canonical origin. Invites expire after seven days.
   A successful signup consumes one invite atomically. Existing accounts use the usual login.
 
@@ -32,7 +33,7 @@ Last updated: 2026-12-10 (chapter challenges, weighted geography and Combinatori
 
 - Catalog build, all chapter bank checks, synthetic map geometry checks, and actual island membership
   passed. The complete site served by the Node application passed 62 desktop/mobile Chromium checks.
-- Seven server integration tests passed, including invite expiry, simultaneous redemption and persistence across restart. Two isolated Chromium
+- Eight server integration tests passed, including invite expiry, simultaneous redemption and persistence across restart. Two isolated Chromium
   sessions passed signup, login, friendship transitions and profile sharing/revocation. The production
   Docker image built and answered its health endpoint.
 - The standalone offline HTML was tested from a local HTTP server with zero auxiliary requests, on

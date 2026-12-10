@@ -13,8 +13,8 @@ const canonicalHost = new URL(origin).host;
 const password = '테스트 전용 합성 비밀번호 12';
 const profile = { nick:'합성 탐험가', title:'수학 입문', level:3, totalXP:250 };
 
-async function fixture(t, database=':memory:') {
-  const server = createAtlasServer({ database, origin });
+async function fixture(t, database=':memory:', registrationMode) {
+  const server = createAtlasServer({ database, origin, registrationMode });
   server.listen(0, '127.0.0.1');
   await once(server,'listening');
   const stop = () => new Promise(resolve => server.close(resolve));
@@ -49,7 +49,7 @@ test('accounts persist across restart; session rotation, logout and credential s
   t.after(()=>rm(dir,{recursive:true,force:true}));
   const database=join(dir,'users.sqlite');
   let f=await fixture(t,database);
-  assert.deepEqual((await f.send('GET','/api/session')).data,{user:null,profile:null});
+  assert.deepEqual((await f.send('GET','/api/session')).data,{user:null,profile:null,registrationMode:'invite'});
   const s=await f.signup('Atlas_123');
   assert.deepEqual(s.data,{user:{username:'atlas_123'},profile:null});
   const header=s.headers['set-cookie'][0];
@@ -171,4 +171,20 @@ test('invites persist as digests and expire before redemption', async t => {
   f = await fixture(t,path);
   assert.equal((await f.send('POST','/api/signup',{username:'expired',password,invite:stale})).status,403);
   assert.equal((await f.send('POST','/api/signup',{username:'invited',password,invite:valid})).status,201);
+});
+
+test('operators can open and close registration on the same database', async t => {
+  const dir = await mkdtemp(join(tmpdir(),'atlas-registration-'));
+  t.after(() => rm(dir,{recursive:true,force:true}));
+  const path = join(dir,'accounts.sqlite');
+  let f = await fixture(t,path,'public');
+  const credentials = {username:'walk_in',password};
+  assert.equal((await f.send('GET','/api/session')).data.registrationMode,'public');
+  assert.equal((await f.send('POST','/api/signup',credentials)).status,201);
+  assert.equal((await f.send('POST','/api/signup',credentials)).status,409);
+  await f.stop();
+  f = await fixture(t,path,'invite');
+  assert.equal((await f.send('POST','/api/signup',{username:'late',password})).status,400);
+  assert.equal((await f.send('POST','/api/login',credentials)).status,200);
+  assert.throws(() => createAtlasServer({database:':memory:',origin,registrationMode:'typo'}), /ATLAS_REGISTRATION/);
 });

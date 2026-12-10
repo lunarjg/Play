@@ -43,6 +43,7 @@ MA.accounts = (() => {
     }
 
     let session = null, lists = null;
+    let publicSignup = false;
     const button = (label, onClick) => h('button', { type: 'button', class: 'px-btn', onclick: onClick }, label);
     const submit = label => h('button', { type: 'submit', class: 'px-btn primary' }, label);
     function usernameInput(label, props) {
@@ -73,6 +74,7 @@ MA.accounts = (() => {
 
     async function connect() {
       session = await api('session');
+      publicSignup = session.registrationMode === 'public';
       return showSession();
     }
     async function showSession() {
@@ -91,7 +93,7 @@ MA.accounts = (() => {
         })),
         signup ? h('small', null, '아이디는 영문·숫자·밑줄 3~32자, 비밀번호는 10~128자예요. 친구는 이 아이디로 요청을 보낼 수 있어요.') : null,
         h('div', { class: 'row' }, submit(signup ? '가입하기' : '로그인'),
-          inviteToken() ? button(signup ? '로그인으로' : '초대로 가입', () => { status.textContent = ''; auth(!signup) })
+          (publicSignup || inviteToken()) ? button(signup ? '로그인으로' : (publicSignup ? '새 계정 만들기' : '초대로 가입'), () => { status.textContent = ''; auth(!signup) })
             : h('small', null, '새 계정은 운영자에게 받은 초대 링크에서 만들 수 있어요.')));
       form.addEventListener('submit', e => {
         e.preventDefault();
