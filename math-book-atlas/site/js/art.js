@@ -283,7 +283,7 @@ MA.art = (() => {
     }
     for (const i of locked) {
       const p = world.provinces[i - 1], cx = Math.round(p.x + p.w / 2), cy = Math.round(p.y + p.h / 2);
-      s.sprite(DRAGON, cx - p.w / 2 + 12, p.y + p.h - 22, { k: P.inkSoft, m: mix(P.paper, P.green, 0.25), w: P.light });
+      s.sprite(DRAGON, Math.round(cx - p.w * 0.18) - 8, Math.round(cy + p.h * 0.17) - 8, { k: P.inkSoft, m: mix(P.paper, P.green, 0.25), w: P.light });
       // Wax seal with a padlock.
       for (let yy = -8; yy <= 8; yy++) for (let xx = -8; xx <= 8; xx++) { const r = Math.hypot(xx, yy) + (hash(xx, yy, 95) % 3) * 0.3; if (r <= 8.4) s.set(cx + xx, cy - 2 + yy, r > 7 ? mix(P.red, 0x000000, 0.35) : r > 6 ? P.red : mix(P.red, 0xffffff, 0.12)) }
       s.sprite(PADLOCK, cx - 5, cy - 8, { k: mix(P.red, 0x000000, 0.5), G: mix(P.red, 0xffffff, 0.35) });

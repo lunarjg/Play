@@ -3,12 +3,13 @@
 // forests). Roads are routed over the terrain. Everything is in art pixels; the view scales it.
 'use strict';
 MA.world = (() => {
-  const { hash, unit, field, noise, rng, cmp, Heap } = MA.util;
+  const { hash, strHash, field, noise, rng, cmp } = MA.util;
 
   // Continents (areas) and where they start before the layout settles them (sx, sy, in units of
   // about 600 art pixels). The final places come from how close the fields are; see placeWorld.
   const AREAS = [
-    { key: 'foundations', en: 'Foundations', ko: '기초·논리', fields: ['set-theory', 'logic', 'category', 'combinatorics', 'general-math', 'history'], sx: -1.3, sy: -1.0 },
+    { key: 'foundations', en: 'Foundations', ko: '기초·논리', fields: ['set-theory', 'logic', 'category', 'general-math', 'history'], sx: -1.3, sy: -1.0 },
+    { key: 'combinatorics', en: 'Combinatorics Island', ko: '조합론 섬', fields: ['combinatorics'], sx: -0.50, sy: 0.30 },
     { key: 'algebra', en: 'Algebra', ko: '대수학', fields: ['linear-algebra', 'general-algebra', 'group-theory', 'finite-groups', 'rings', 'fields', 'commutative', 'homological', 'k-theory'], sx: 0, sy: -0.85 },
     { key: 'representations', en: 'Representation Theory', ko: '표현론', fields: ['rep-finite', 'rep-general', 'rep-compact', 'alg-groups', 'quantum-alg'], sx: 1.35, sy: -0.9 },
     { key: 'analysis', en: 'Analysis', ko: '해석학', fields: ['basic-analysis', 'measure', 'complex', 'scv', 'fourier', 'functional', 'spectral', 'operator-alg', 'classical-ode', 'pde', 'dynamical', 'probability'], sx: -1.35, sy: 0.3 },
@@ -17,7 +18,7 @@ MA.world = (() => {
     { key: 'applied', en: 'Applied Mathematics', ko: '응용수학', fields: ['numerical', 'optimization', 'statistics', 'math-phys', 'info-theory'], sx: -1.25, sy: 1.3 },
   ];
   const TUTORIAL = { key: 'tutorial', en: 'Tutorial Island', ko: '튜토리얼 섬', fields: [], sx: -0.1, sy: 1.35 };
-  const L = { cellW: 60, cellH: 50, padX: 16, padTop: 26, padBottom: 14, gap: 14, sea: 150, margin: 240 };
+  const L = { cellW: 60, margin: 240 };
 
   // Terrain classes (indices into the palettes in art.js).
   const T = { DEEP: 0, SEA: 1, SHALLOW: 2, FOAM: 3, SAND: 4, GRASS: 5, GRASS2: 6, FOREST_FLOOR: 7, HILL_FLOOR: 8, ROCK: 9, LAKE: 10, RIVER: 11, BORDER: 12, MARSH: 13 };
@@ -71,19 +72,68 @@ MA.world = (() => {
     return A;
   }
 
+  // Larger disks reserve more of a field for a book. Count chapters, their combined XP and
+  // curriculum connections, with diminishing returns so a single hub cannot swallow a field.
+  const ERA_SCALE = { ancient: 1.30, 'early-modern': 1.20, c19: 1.12, 'belle-epoque': 1.06, 'mid-c20': 1 };
+  function roadWeights(roads) {
+    const weights = new Map();
+    for (const r of roads) {
+      weights.set(r.from, (weights.get(r.from) || 0) + (r.kind === 'prereq' ? 2 : 1));
+      weights.set(r.to, (weights.get(r.to) || 0) + 0.5);
+    }
+    return weights;
+  }
+
+  function packProvince(key, area, era, order, weights, books) {
+    const scale = ERA_SCALE[era] || 1, rand = rng(strHash(key));
+    const stretch = 1.03 + rand() * 0.22, angle = rand() * Math.PI * 2;
+    const sites = [];
+    for (const b of order) {
+      const radius = scale * 0.90 * Math.sqrt(250 + 72 * Math.sqrt(b.stages.length)
+        + 10 * Math.sqrt(b.totalXP) + 98 * Math.sqrt(weights.get(b.id) || 0));
+      // Place each disk against an existing disk in the most compact free position.
+      // Different search angles keep the settlements off a grid.
+      let best = null, score = Infinity;
+      for (const other of sites) {
+        const separation = radius + other.radius + 2;
+        for (let k = 0; k < 20; k++) {
+          const theta = angle + sites.length * 2.39996 + k * Math.PI / 10;
+          const x = other.x + Math.cos(theta) * separation, y = other.y + Math.sin(theta) * separation;
+          const d = x * x + y * y;
+          if (d >= score || sites.some(s => (s.x - x) ** 2 + (s.y - y) ** 2 < (s.radius + radius) ** 2)) continue;
+          best = { x, y }; score = d;
+        }
+      }
+      if (!best) best = { x: sites.length ? Math.max(...sites.map(s => s.x + s.radius)) + radius + 2 : 0, y: 0 };
+      const site = { ...best, id: b.id, province: key, tier: tierOf(b), radius };
+      sites.push(site); books.set(b.id, site);
+    }
+    // Centre on the packed disks. The ellipse is used only for spacing and camera framing.
+    const cx = sites.length ? sites.reduce((sum, s) => sum + s.x, 0) / sites.length : 0;
+    const cy = sites.length ? sites.reduce((sum, s) => sum + s.y, 0) / sites.length : 0;
+    let extent = 32 * scale;
+    for (const s of sites) {
+      s.x -= cx; s.y -= cy;
+      extent = Math.max(extent, Math.hypot(s.x, s.y) + s.radius + 5);
+      s.x *= stretch;
+    }
+    return { key, area, era, w: Math.ceil(2 * extent * stretch), h: Math.ceil(2 * extent),
+      books: order.map(b => b.id), x: 0, y: 0 };
+  }
+
   // Place provinces like a world map: provinces of a continent cling together, related fields pull
   // towards each other (across seas too, so a field that bridges two continents ends up on the
   // facing coast), and the sea between two continents is narrow when they share much and wide when
-  // they share little. A small deterministic force layout followed by rectangle separation.
+  // they share little. A small deterministic force layout with free-angle separation of the fields’ elliptical envelopes.
   function placeWorld(cat, areas, provinces) {
     const keys = new Set(provinces.map(p => p.key)), idx = new Map(provinces.map((p, i) => [p.key, i]));
     const pairs = [...affinity(cat, keys)].map(([k, w]) => { const [a, b] = k.split('|'); return [idx.get(a), idx.get(b), w] });
     const used = areas.filter(a => provinces.some(p => p.area === a.key)), ci = new Map(used.map((a, i) => [a.key, i])), nC = used.length;
     const CA = Array.from({ length: nC }, () => new Float64Array(nC));
     for (const [i, j, w] of pairs) { const a = ci.get(provinces[i].area), b = ci.get(provinces[j].area); if (a !== b) { CA[a][b] += w; CA[b][a] += w } }
-    const sea = (a, b) => a === b ? L.gap + 4 : CA[a][b] >= 6 ? 120 : CA[a][b] >= 3 ? 150 : CA[a][b] >= 1 ? 190 : 250;
+    const sea = (a, b) => a === b ? 0 : CA[a][b] >= 6 ? 120 : CA[a][b] >= 3 ? 150 : CA[a][b] >= 1 ? 190 : 250;
     const P = provinces.map(p => ({ x: 0, y: 0, hw: p.w / 2, hh: p.h / 2, c: ci.get(p.area) }));
-    const UX = 900, UY = 560;
+    const UX = 840, UY = 520;
     used.forEach((a, c) => {
       const mine = P.filter(q => q.c === c);
       mine.forEach((q, k) => { const r = 40 * Math.sqrt(k), t = k * 2.39996; q.x = a.sx * UX + r * Math.cos(t); q.y = a.sy * UY + r * Math.sin(t) });
@@ -97,9 +147,11 @@ MA.world = (() => {
     const separate = () => {
       for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
         const a = P[i], b = P[j], g = sea(a.c, b.c), dx = b.x - a.x, dy = b.y - a.y;
-        const ox = a.hw + b.hw + g - Math.abs(dx), oy = a.hh + b.hh + g - Math.abs(dy);
-        if (ox <= 0 || oy <= 0) continue;
-        if (Math.abs(dx) / (a.hw + b.hw) > Math.abs(dy) / (a.hh + b.hh)) { const m = (dx < 0 ? -ox : ox) / 2; a.x -= m; b.x += m } else { const m = (dy < 0 ? -oy : oy) / 2; a.y -= m; b.y += m }
+        const distance = Math.hypot(dx, dy) || 1, nx = dx / distance, ny = dy / distance;
+        const gap = Math.hypot(nx * a.hw, ny * a.hh) + Math.hypot(nx * b.hw, ny * b.hh) + g - distance;
+        if (gap <= 0) continue;
+        a.x -= nx * gap / 2; a.y -= ny * gap / 2;
+        b.x += nx * gap / 2; b.y += ny * gap / 2;
       }
     };
     const N = 420;
@@ -141,12 +193,12 @@ MA.world = (() => {
     // Tutorial fields (and any field no area lists) form the Tutorial Island, open from the start.
     const tutorial = { ...TUTORIAL, fields: cat.categories.filter(k => k.tutorial).map(k => k.key).concat(cat.categories.map(k => k.key).filter(k => !placed.has(k) && !cat.catByKey.get(k).tutorial)) };
     if (tutorial.fields.length) areas.push(tutorial);
-    const provinces = [], books = new Map();
+    const provinces = [], books = new Map(), weights = roadWeights(cat.roads);
     for (const area of areas) {
       for (const key of area.fields) {
         const settled = cat.books.filter(b => b.primary === key);
         const ids = new Set(settled.map(b => b.id));
-        // Columns follow prerequisite depth inside the field, lighter books first.
+        // Foundational books settle first and anchor the field.
         const depth = new Map(settled.map(b => [b.id, 0]));
         const inner = cat.roads.filter(r => r.kind !== 'bridge' && ids.has(r.from) && ids.has(r.to));
         for (let i = 0; i < settled.length; i++) {
@@ -155,10 +207,7 @@ MA.world = (() => {
           if (!changed) break;
         }
         const order = settled.slice().sort((a, b) => cmp([depth.get(a.id), a.totalXP, a.id], [depth.get(b.id), b.totalXP, b.id]));
-        const n = Math.max(1, order.length), cols = Math.min(5, Math.max(2, Math.ceil(Math.sqrt(n * 1.5)))), rows = Math.max(1, Math.ceil(n / cols));
-        const p = { key, area: area.key, era: cat.eraOf(key)?.key || '', cols, rows, w: L.padX * 2 + cols * L.cellW, h: L.padTop + L.padBottom + rows * L.cellH, books: order.map(b => b.id), x: 0, y: 0 };
-        provinces.push(p);
-        order.forEach((b, i) => books.set(b.id, { id: b.id, province: key, col: Math.floor(i / rows), row: i % rows, tier: tierOf(b), x: 0, y: 0 }));
+        provinces.push(packProvince(key, area.key, cat.eraOf(key)?.key, order, weights, books));
       }
     }
     const conts = placeWorld(cat, areas, provinces);
@@ -187,12 +236,102 @@ MA.world = (() => {
     }
     for (const p of provinces) {
       for (const id of p.books) {
-        const s = books.get(id), h = hash(id.length, p.books.indexOf(id), 31);
-        s.x = Math.round(p.x + L.padX + s.col * L.cellW + L.cellW / 2 + ((h & 15) - 7));
-        s.y = Math.round(p.y + L.padTop + s.row * L.cellH + L.cellH / 2 + (((h >>> 4) & 7) - 3) + 6);
+        const s = books.get(id);
+        s.x = Math.round(p.x + p.w / 2 + s.x);
+        s.y = Math.round(p.y + p.h / 2 + s.y);
       }
     }
     return { W: Math.round(W), H: Math.round(H), provinces, conts, books };
+  }
+
+  function drawLand(W, H, provinces, conts, books, cls, prov, broadNoise, fineNoise) {
+    const depth = new Float32Array(W * H).fill(-Infinity);
+    const index = new Map(provinces.map((p, i) => [p.key, i + 1]));
+    const reach = 22;
+    function lobe(cx, cy, rx, ry, owner) {
+      const left = Math.max(0, Math.floor(cx - rx - reach)), right = Math.min(W - 1, Math.ceil(cx + rx + reach));
+      const top = Math.max(0, Math.floor(cy - ry - reach)), bottom = Math.min(H - 1, Math.ceil(cy + ry + reach));
+      const r = Math.min(rx, ry);
+      for (let y = top; y <= bottom; y++) {
+        const dy2 = ((y - cy) / ry) ** 2;
+        for (let x = left; x <= right; x++) {
+          const i = y * W + x, d = (1 - Math.sqrt(((x - cx) / rx) ** 2 + dy2)) * r;
+          if (d > depth[i]) { depth[i] = d; prov[i] = owner }
+        }
+      }
+    }
+
+    // Join neighbouring headlands so each continent has a continuous interior. The empty
+    // diameter-circle rule retains a connected skeleton without filling every bay with land.
+    for (const c of conts) {
+      const centres = c.provinces.map(p => ({ x: p.x + p.w / 2, y: p.y + p.h / 2,
+        radius: Math.min(p.w, p.h) / 2, owner: index.get(p.key) }));
+      for (let i = 0; i < centres.length; i++) for (let j = i + 1; j < centres.length; j++) {
+        const a = centres[i], b = centres[j], dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy);
+        if (centres.some(k => k !== a && k !== b && (k.x - a.x) * (k.x - b.x) + (k.y - a.y) * (k.y - b.y) < 0)) continue;
+        const breadth = Math.max(23, Math.min(a.radius, b.radius) * 0.63);
+        const sections = Math.ceil(len / (breadth * 0.5));
+        const bend = (hash(a.owner, b.owner, 53) % 2 ? 1 : -1) * Math.min(len * 0.09, breadth);
+        for (let k = 0; k <= sections; k++) {
+          const t = k / sections, bow = Math.sin(Math.PI * t) * bend;
+          lobe(a.x + dx * t - dy / len * bow, a.y + dy * t + dx / len * bow,
+            breadth, breadth, t < a.radius / (a.radius + b.radius) ? a.owner : b.owner);
+        }
+      }
+    }
+    for (const p of provinces) {
+      const owner = index.get(p.key), cx = p.x + p.w / 2, cy = p.y + p.h / 2;
+      lobe(cx, cy, p.w * 0.35, p.h * 0.35, owner);
+      for (const id of p.books) {
+        const s = books.get(id);
+        lobe(s.x, s.y, s.radius * 1.24, s.radius * 1.16, owner);
+      }
+    }
+    // Only the narrow coastal band needs noise. Broad inlets and fine shoreline detail use
+    // different wavelengths; province interiors stay solid even on a rough coast.
+    for (let i = 0; i < depth.length; i++) {
+      const d = depth[i];
+      if (d >= reach || (d > -reach && d > (broadNoise(i % W, Math.floor(i / W)) - 0.5) * 32
+        + (fineNoise(i % W, Math.floor(i / W)) - 0.5) * 9)) cls[i] = T.GRASS;
+    }
+
+    // A ring of neighbouring provinces can surround a triangular gap between their disks.
+    // Keep only water reachable from the ocean. Lakes are placed by the terrain pass below.
+    const stack = [0];
+    while (stack.length) {
+      const i = stack.pop();
+      if (cls[i] !== T.DEEP) continue;
+      const row = i - i % W;
+      let left = i, right = i;
+      while (left > row && cls[left - 1] === T.DEEP) left--;
+      while (right < row + W - 1 && cls[right + 1] === T.DEEP) right++;
+      cls.fill(T.SEA, left, right + 1);
+      for (const offset of [-W, W]) {
+        if (row + offset < 0 || row + offset >= cls.length) continue;
+        for (let j = left + offset; j <= right + offset; j++) {
+          if (cls[j] === T.DEEP && (j === left + offset || cls[j - 1] !== T.DEEP)) stack.push(j);
+        }
+      }
+    }
+    const fields = provinces.map(p => ({ cx: p.x + p.w / 2, cy: p.y + p.h / 2, r: Math.min(p.w, p.h) / 2 }));
+    for (const p of provinces) p.bounds = { left: W, top: H, right: 0, bottom: 0 };
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = y * W + x;
+      if (cls[i] === T.SEA) { cls[i] = T.DEEP; prov[i] = 0; continue }
+      if (cls[i] === T.DEEP) {
+        cls[i] = T.GRASS;
+        if (!prov[i]) {
+          let best = Infinity;
+          for (let j = 0; j < fields.length; j++) {
+            const f = fields[j], d = Math.hypot(x - f.cx, y - f.cy) - f.r;
+            if (d < best) { best = d; prov[i] = j + 1 }
+          }
+        }
+      }
+      const b = provinces[prov[i] - 1].bounds;
+      b.left = Math.min(b.left, x); b.right = Math.max(b.right, x);
+      b.top = Math.min(b.top, y); b.bottom = y;
+    }
   }
 
   function generate(cat) {
@@ -215,40 +354,7 @@ MA.world = (() => {
     for (const s of books.values()) {
       for (let y = s.y - 26; y <= s.y + 14; y++) for (let x = s.x - 22; x <= s.x + 22; x++) if (x >= 0 && y >= 0 && x < W && y < H) protect[y * W + x] = 1;
     }
-    // Land: within a noisy radius of the continent's provinces. Provinces claim land by a noisy
-    // nearest-rectangle rule, which gives organic borders.
-    const boxes = conts.map(c => ({ c, x0: c.x - 60, y0: c.y - 60, x1: c.x + c.w + 60, y1: c.y + c.h + 60, ps: c.provinces.map(p => provinces.indexOf(p)) }));
-    // Box by box (a later continent's box wins where two overlap); outside every box is deep sea
-    // (T.DEEP is 0, the arrays' initial value).
-    for (const b of boxes) {
-      for (let y = Math.max(0, b.y0); y <= Math.min(H - 1, b.y1); y++) {
-        for (let x = Math.max(0, b.x0); x <= Math.min(W - 1, b.x1); x++) {
-          const i = y * W + x;
-          // Deep inside a province (more than twice the wobble from its edge) it always wins; the
-          // full rule below gives the same answer, only slower.
-          let deep = -1;
-          for (const pi of b.ps) { const p = provinces[pi]; if (Math.min(x - p.x, p.x + p.w - x, y - p.y, p.y + p.h - y) > 23) { deep = pi; break } }
-          if (deep >= 0) { cls[i] = T.GRASS; prov[i] = deep + 1; continue }
-          let nearest = 1e9;
-          for (const pi of b.ps) {
-            const p = provinces[pi], dx = Math.max(p.x - x, 0, x - (p.x + p.w)), dy = Math.max(p.y - y, 0, y - (p.y + p.h));
-            nearest = Math.min(nearest, dx * dx + dy * dy);
-          }
-          nearest = Math.sqrt(nearest);
-          if (nearest >= 52 || nearest >= 12 + 40 * nf7(x, y)) continue;
-          // Provinces claim land by a noisy nearest-rectangle rule, which gives organic borders.
-          let best = 1e9, bestP = -1;
-          const wob = (nf2(x, y) - 0.5) * 22;
-          for (const pi of b.ps) {
-            const p = provinces[pi], dx = Math.max(p.x - x, 0, x - (p.x + p.w)), dy = Math.max(p.y - y, 0, y - (p.y + p.h)), d = Math.sqrt(dx * dx + dy * dy);
-            const inside = d > 0 ? d : -Math.min(x - p.x, p.x + p.w - x, y - p.y, p.y + p.h - y);
-            const score = inside + wob * (pi % 2 ? 1 : -1);
-            if (score < best) { best = score; bestP = pi }
-          }
-          cls[i] = T.GRASS; prov[i] = bestP + 1;
-        }
-      }
-    }
+    drawLand(W, H, provinces, conts, books, cls, prov, nf7, nf2);
     mark('land');
     // Small islands in the open sea.
     const r = rng(seed);
@@ -303,7 +409,7 @@ MA.world = (() => {
           for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
             const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
             const j = ny * W + nx, score = coast[j] + nf0(nx, ny) * 1.6;
-            if (score < bestScore && !onPath.has(j)) { bestScore = score; best = j }
+            if (score < bestScore && !protect[j] && !onPath.has(j)) { bestScore = score; best = j }
           }
           if (best < 0) break;
           i = best;

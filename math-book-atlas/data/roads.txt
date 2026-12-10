@@ -336,6 +336,7 @@ levin | bona | next | 이산수학 입문 뒤에 조합론 주제를 넓게 다�
 lpv | bona | next | 조합론 입문 뒤에 분할·순열·생성함수를 더 다룬다.
 lpv | west-graph | next | 그래프 기초 뒤에 그래프 이론 표준서로 간다.
 bona | vanlint-wilson | next | 조합론 입문 뒤에 설계·부호까지 넓은 조합론으로 간다.
+concrete | stanley-ec1 | next | 이항계수와 생성함수를 익힌 뒤 순열과 부분순서집합의 열거로 간다.
 concrete | flajolet-sedgewick | next | 생성함수와 점근 기법을 해석적 조합론으로 넓힌다.
 west-graph | diestel-graph | next | 그래프 이론 표준서 뒤에 대학원 그래프 이론으로 간다.
 west-graph | bondy-murty | next | 같은 수준의 그래프 이론을 더 넓은 주제로 다진다.
