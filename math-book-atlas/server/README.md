@@ -1,0 +1,34 @@
+# Run the Math Atlas website with accounts
+
+The Node server serves the map and its same-origin account API. It uses the SQLite module in
+Node 24 and the standard library. It has no npm installation step.
+
+## Local play
+
+From the math-book-atlas directory run `node server/index.mjs`, then open
+`http://localhost:3000`. The default database is
+`~/.local/share/math-atlas/accounts.sqlite`. Set `ATLAS_DB` to choose a different path.
+Two users can sign up from separate browser profiles, open **동료**, and add each other by username.
+New accounts have an empty friends list. A user can share or withdraw a summary with accepted
+friends. Chapter history and progress backups are stored in the player's browser.
+
+## Public deployment
+
+Run a single instance behind an HTTPS reverse proxy, with a persistent writable directory for
+SQLite and its journal. Set `PUBLIC_ORIGIN` to the exact external HTTPS origin without a trailing
+slash, configure the proxy to preserve the original Host header, and route both the site and
+`/api/` to this process. The origin and incoming request checks must agree for signups and logins.
+
+For a container service, build from `math-book-atlas/` using `server/Dockerfile`.
+Mount persistent storage at `/var/lib/math-atlas` writable by the image's node user, set
+`PUBLIC_ORIGIN`, and route HTTPS to its container port 3000. The image uses Node's production
+settings. A host running Node directly can instead set `NODE_ENV=production`, `PUBLIC_ORIGIN`,
+`ATLAS_DB` to a private persistent file, and `HOST` and `PORT` for its internal listener.
+
+The public host must have a fixed origin and allow inbound HTTPS and same-origin cookies.
+When using per-client rate limits behind a reverse proxy, set `TRUST_PROXY_ADDRESS` to the
+actual immediate proxy's IP and configure that proxy to overwrite the X-Real-IP header. Otherwise
+the service rate-limits by the actual connecting address, which may be shared by several players.
+
+`GET /api/health` returns a JSON health response. Back up the private database using SQLite's
+online backup facility or snapshot the entire data volume with the service stopped.
