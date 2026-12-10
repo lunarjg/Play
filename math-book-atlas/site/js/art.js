@@ -5,31 +5,22 @@ MA.art = (() => {
   const { hash, mix } = MA.util;
   const T = MA.world.T;
 
-  // Terrain colours by class (see world.T), day and night.
+  // Old-map palettes: aged paper and sepia ink by day, candle-lit paper and pale ink by night.
+  // Colour appears only as faded hand-tinting and red rubrication.
   const DAY = {
-    terrain: [0x2b5d8c, 0x3a74a6, 0x5f9cc6, 0xd6ecf2, 0xe6d29a, 0x8fb85a, 0x84ad52, 0x6c9a44, 0x9fae62, 0x9c9282, 0x5f9cc6, 0x4b88bf, 0x5a4630, 0x7f9f6a],
-    ink: 0x2e2218, paper: 0xf1e2b8, paperDark: 0xc9ab72, light: 0xfff6d8, road: 0x7a5432, roadLight: 0xb08a5a, ferry: 0xeef6fa,
-    ahead: 0xe0402a, aheadCore: 0xffd860, banner: 0xc8302a, gold: 0xf0c040, fog: 0xe6eaee, fogShade: 0xc4ccd4,
-    snow: 0xf6f8fa, rock: 0x8a8070, rockShade: 0x645c50, hill: 0x8aa050, hillShade: 0x6e8840, tree: 0x3f7a34, treeShade: 0x2c5a26, trunk: 0x6a4a2a,
-    wave: 0x8cc0e0, frame: 0x3a2a1a, frameLight: 0xd9b878,
+    paper: 0xe8d3a2, paperSea: 0xdcc391, light: 0xf4e6c0, grainDark: 0xcfb27c, grainLight: 0xf1e0b6, stain: 0xc49c62, burn: 0x7a4a22, desk: 0x2a1d12,
+    ink: 0x3b2412, inkSoft: 0x6e4a2a, inkFaint: 0xa8875a, red: 0xa8321e, redSoft: 0xc8644a, gold: 0xc89a3a, lake: 0x6a7a80, green: 0x5f7f3a, tree: 0xc9c58e,
   };
   const NIGHT = {
-    terrain: [0x0f2238, 0x15304c, 0x21486a, 0x5a7c92, 0x8a7c5c, 0x3f5a38, 0x3a5434, 0x2c4628, 0x4a5636, 0x55524c, 0x21486a, 0x2a5a86, 0x1c160e, 0x384c3a],
-    ink: 0xe8dcc0, paper: 0x3a3226, paperDark: 0x2a241a, light: 0x5a4c36, road: 0xc8a070, roadLight: 0x8a7050, ferry: 0x9ab8cc,
-    ahead: 0xff6a40, aheadCore: 0xffe080, banner: 0xe8503a, gold: 0xf8d060, fog: 0x56606c, fogShade: 0x424a54,
-    snow: 0xb8c4d0, rock: 0x5a5650, rockShade: 0x3c3a36, hill: 0x4a5a34, hillShade: 0x3a4828, tree: 0x24442a, treeShade: 0x18301c, trunk: 0x3a2a1a,
-    wave: 0x3a6488, frame: 0x0a0806, frameLight: 0x8a7048,
+    paper: 0x5a4028, paperSea: 0x4e3722, light: 0x6c4e32, grainDark: 0x4a3420, grainLight: 0x684a2e, stain: 0x3e2a18, burn: 0x1a1008, desk: 0x120b06,
+    ink: 0xf0dcb0, inkSoft: 0xc8a878, inkFaint: 0x8a6e4a, red: 0xe0644a, redSoft: 0xb85a40, gold: 0xe8c060, lake: 0x9aa8a8, green: 0xa8c080, tree: 0x6a6038,
   };
-  // Era palettes for settlements and province tint: land tint, outline, wall, shade, roof/accent, window, door.
+  // Era identity: border tint for the hand-coloured province edges and the settlement roof accent.
   const ERAS = {
-    '': { tint: 0x8fb85a, k: 0x2e2218, m: 0xd8cfb8, s: 0xa89c84, a: 0x9a3a2a, w: 0x3a4a6a, d: 0x4a3020 },
-    'ancient': { tint: 0xd9a066, k: 0x1e1a18, m: 0xf2e8d4, s: 0xc0ae92, a: 0xb5532a, w: 0x1e1a18, d: 0x5a2a18 },
-    'early-modern': { tint: 0xc8b48a, k: 0x3a2a18, m: 0xe4d4b0, s: 0xb09a74, a: 0x5a8a70, w: 0x2a3a5a, d: 0x4a3020 },
-    'c19': { tint: 0x9aa89e, k: 0x2c343c, m: 0xb85a40, s: 0x8a3e2c, a: 0x4a5a6a, w: 0xf0e0a0, d: 0x2c343c },
-    'belle-epoque': { tint: 0xa8bc84, k: 0x3a4e32, m: 0xeee2c0, s: 0xc0b08a, a: 0x6a9a72, w: 0xc8a848, d: 0x4a3a20 },
-    'mid-c20': { tint: 0xd8d6cc, k: 0x1c2430, m: 0xe8e6e0, s: 0xb0aea8, a: 0x2c5aa0, w: 0xe8b830, d: 0xc8402c },
+    '': { tint: 0x7f9a5a, a: 0x8a5a3a }, 'ancient': { tint: 0xc8902a, a: 0xb06a2a }, 'early-modern': { tint: 0xb85a4a, a: 0x9a3a2a },
+    'c19': { tint: 0x6a7f8e, a: 0x5a6a78 }, 'belle-epoque': { tint: 0x6f8f4a, a: 0x5a7a40 }, 'mid-c20': { tint: 0x8a6f9a, a: 0x6a5a8a },
   };
-  const night = c => mix(c, 0x101828, 0.45);
+  const night = c => mix(c, 0xf0dcb0, 0.35);
 
   // ---- sprites (k outline, m wall, s shade, a roof/accent, w window, d door, R banner, G gold) ----
   const BUILDINGS = {
