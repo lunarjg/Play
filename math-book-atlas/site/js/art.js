@@ -148,6 +148,10 @@ MA.art = (() => {
     s.rect(cx, cy, cw, 30, P.paper); s.outline(cx, cy, cw, 30, P.ink); s.outline(cx + 2, cy + 2, cw - 4, 26, P.paperDark);
     let gx = cx + 14; for (const ch of title) { if (GLYPH[ch]) s.sprite(GLYPH[ch], gx, cy + 8, { k: P.ink }, { scale: 2 }); gx += 12 }
     compass(s, W - 70, H - 80, P);
+    // Scale bar: five alternating segments with end ticks.
+    const sx = W - 190, sy = H - 26;
+    for (let k = 0; k < 5; k++) { s.rect(sx + k * 20, sy, 20, 4, k % 2 ? P.paper : P.ink); s.rect(sx + k * 20, sy - 3, 1, 3, P.ink) }
+    s.outline(sx - 1, sy - 1, 102, 6, P.ink); s.rect(sx + 100, sy - 3, 1, 3, P.ink);
     return s;
   }
   function paintRoad(s, r, P, ahead) {

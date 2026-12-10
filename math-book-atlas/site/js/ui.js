@@ -162,8 +162,8 @@ MA.ui = (() => {
     const skipped = A.progress.tutorial === 'skipped';
     if (compact && (skipped || !t.active)) return null;
     const items = t.steps.map((q, i) => q.done ? h('li', { class: 'tut done' }, '✓ ' + q.name)
-      : q === t.active ? h('li', { class: 'tut active' }, h('strong', null, (i + 1) + '. ' + q.name), q.why ? h('small', null, q.why) : null, compact ? h('small', null, q.requirement.text) : requirement(A, q.requirement))
-      : h('li', { class: 'tut later' }, (i + 1) + '. ???'));
+      : q === t.active ? h('li', { class: 'tut active' }, h('strong', null, q.name), q.why ? h('small', null, q.why) : null, compact ? h('small', null, q.requirement.text) : requirement(A, q.requirement))
+      : h('li', { class: 'tut later' }, '???'));
     return [
       h('ol', { class: 'tutorial' }, items),
       t.active ? h('button', { class: 'px-link', type: 'button', onclick: () => A.skipTutorial(!skipped) }, skipped ? '튜토리얼 다시 보기' : '튜토리얼 건너뛰기') : h('p', null, '튜토리얼을 마쳤습니다.'),

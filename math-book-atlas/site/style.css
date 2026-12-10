@@ -128,5 +128,5 @@ details.ranks summary { font-family: var(--font); min-height: 36px; display: lis
 #tutorialCard { position: fixed; left: 10px; top: 150px; width: 250px; padding: 0 6px; z-index: 5 }
 #tutorialCard h2 { font: 11px/1.4 var(--bold); margin: 0 }
 #tutorialCard ol { margin: 2px 0 }
-@media (max-width: 700px) { #tutorialCard { top: auto; bottom: 120px; left: 10px; width: calc(100vw - 96px) } body.panel-open #tutorialCard { display: none } }
+@media (max-width: 700px) { #tutorialCard .tut.done, #tutorialCard .tut.later, #tutorialCard .tut small:first-of-type { display: none } #tutorialCard ol { list-style: none; padding: 0 } #tutorialCard { top: auto; bottom: 120px; left: 10px; width: calc(100vw - 96px) } body.panel-open #tutorialCard { display: none } }
 #panel h2:focus { outline: none }
