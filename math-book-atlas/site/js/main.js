@@ -200,7 +200,7 @@
     let cam = null;
     if (fresh && tut) cam = frame(tut.x, tut.y, tut.w, tut.h, 3);
     else {
-      const key = going ? going.primary : (books.filter(b => b.earnedXP).sort((a, b) => b.earnedXP - a.earnedXP)[0] || {}).primary || A.map.game.challenges[0]?.field;
+      const last = p.last && A.map.books.get(p.last), key = last ? last.primary : going ? going.primary : (books.filter(b => b.earnedXP).sort((a, b) => b.earnedXP - a.earnedXP)[0] || {}).primary || A.map.game.challenges[0]?.field;
       const pr = key && A.world.provinces.find(q => q.key === key);
       if (pr) cam = frame(pr.x, pr.y, pr.w, pr.h, 3);
     }

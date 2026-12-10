@@ -1,0 +1,8 @@
+@book openstax-c3 | Calculus Volume 3 | Gilbert Strang, Edwin "Jed" Herman (senior contributing authors) | OpenStax 2016 (웹판) | calculus | https://openstax.org/books/calculus-volume-3/pages/preface | OpenStax 웹판 목차로 대조. 장 1–7 수록. 1장은 2권 7장과 겹침. 7장은 2계 상미분방정식. 부록·답·색인 제외.
+1 | Parametric Equations and Polar Coordinates
+2 | Vectors in Space
+3 | Vector-Valued Functions
+4 | Differentiation of Functions of Several Variables
+5 | Multiple Integration
+6 | Vector Calculus
+7 | Second-Order Differential Equations

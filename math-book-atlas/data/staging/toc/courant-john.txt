@@ -1,0 +1,10 @@
+@book courant-john | Introduction to Calculus and Analysis I | Richard Courant, Fritz John | Classics in Mathematics, Springer 1999 (1989년판 재간; 초판 Wiley 1965) | calculus, basic-analysis | https://api.crossref.org/works?filter=isbn:9783642586040,type:book-chapter | 1989년판의 Springer Classics 재간(1999, eISBN 9783642586040). Crossref 장 목록 9개. 1장 'Introduction'은 실수·함수·극한을 다루는 118쪽 분량의 본문이라 포함. 장 번호는 Crossref 순서에 따름. 부록·답·색인 제외.
+1 | Introduction
+2 | The Fundamental Ideas of the Integral and Differential Calculus
+3 | The Techniques of Calculus
+4 | Applications in Physics and Geometry
+5 | Taylor's Expansion
+6 | Numerical Methods
+7 | Infinite Sums and Products
+8 | Trigonometric Series
+9 | Differential Equations for the Simplest Types of Vibration

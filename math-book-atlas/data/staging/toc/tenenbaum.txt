@@ -1,0 +1,13 @@
+@book tenenbaum | Ordinary Differential Equations: An Elementary Textbook for Students of Mathematics, Engineering, and the Sciences | Morris Tenenbaum, Harry Pollard | Dover 1985 (1963년 Harper & Row판 재간, ISBN 0486649407) | ode | https://proofwiki.org/wiki/Book:Morris_Tenenbaum/Ordinary_Differential_Equations | Dover 재간(ISBN 0486649407). ProofWiki 목차로 대조. 장 1–12 수록(장 안의 Lesson 1–65는 넣지 않음). ProofWiki는 장 제목을 모두 대문자로 적어 대소문자만 바꿨고, 긴 11·12장 제목은 그대로 둠. 색인 제외.
+1 | Basic Concepts
+2 | Special Types of Differential Equations of the First Order
+3 | Problems Leading to Differential Equations of the First Order
+4 | Linear Differential Equations of Order Greater Than One
+5 | Operators and Laplace Transforms
+6 | Problems Leading to Linear Differential Equations of Order Two
+7 | Systems of Differential Equations. Linearization of First Order Systems
+8 | Problems Giving Rise to Systems of Equations. Special Types of Second Order Linear and Non-Linear Equations Solvable by Reducing to Systems
+9 | Series Methods
+10 | Numerical Methods
+11 | Existence and Uniqueness Theorem for the First Order Differential Equation y' = f(x, y). Picard's Method. Envelopes. Clairaut Equation.
+12 | Existence and Uniqueness Theorems for a System of First Order Differential Equations and for Linear and Nonlinear Differential Equations of Order Greater Than One. Wronskians.

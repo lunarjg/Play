@@ -182,7 +182,7 @@ MA.view = (() => {
       v.target = null; zoomAt(v.cam.z * k, x, y);
     }, { passive: false });
     canvas.addEventListener('pointerdown', e => {
-      canvas.setPointerCapture(e.pointerId); pointers.set(e.pointerId, pos(e)); v.target = null;
+      try { canvas.setPointerCapture(e.pointerId) } catch { } pointers.set(e.pointerId, pos(e)); v.target = null;
       if (pointers.size === 1) drag = { start: pos(e), cam: { ...v.cam }, moved: false };
       if (pointers.size === 2) { const [a, b] = [...pointers.values()]; pinch = { dist: Math.hypot(a[0] - b[0], a[1] - b[1]), z: v.cam.z }; drag = null }
     });
@@ -240,7 +240,7 @@ MA.view = (() => {
     minimap.addEventListener('pointerdown', e => {
       const r = minimap.getBoundingClientRect(), k = v.world.W / r.width;
       const go = ev => { v.cam.x = (ev.clientX - r.left) * k; v.cam.y = (ev.clientY - r.top) * (v.world.H / r.height); v.target = null; clampCam(); v.dirty = true };
-      go(e); minimap.setPointerCapture(e.pointerId);
+      go(e); try { minimap.setPointerCapture(e.pointerId) } catch { }
       const move = ev => go(ev), up = () => { minimap.removeEventListener('pointermove', move); minimap.removeEventListener('pointerup', up) };
       minimap.addEventListener('pointermove', move); minimap.addEventListener('pointerup', up);
     });

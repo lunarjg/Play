@@ -1,0 +1,21 @@
+@book bona | A Walk Through Combinatorics: An Introduction to Enumeration and Graph Theory | Miklós Bóna | 5판, World Scientific 2024 | discrete | https://api.crossref.org/works?filter=isbn:9789811277849,type:book-chapter | 5판(2024, ISBN 9789811277849, 장 DOI 10.1142/9789811277856_00nn). Crossref 장 목록 20개. 4판(2017)도 장 제목·순서가 같음(Crossref 9789813148840으로 대조). 'combinatorics'는 다른 연구 담당 분야라 discrete로만 분류. 부록·참고문헌·색인 제외.
+1 | Seven Is More Than Six. The Pigeon-Hole Principle
+2 | One Step at a Time. The Method of Mathematical Induction
+3 | There are a Lot of Them. Elementary Counting Problems
+4 | No Matter How You Slice It. The Binomial Theorem and Related Identities
+5 | Divide and Conquer. Partitions
+6 | Not So Vicious Cycles. Cycles in Permutations
+7 | You Shall Not Overcount. The Sieve
+8 | A Function is Worth Many Numbers. Generating Functions
+9 | Dots and Lines. The Origins of Graph Theory
+10 | Staying Connected. Trees
+11 | Finding A Good Match. Coloring and Matching
+12 | Do Not Cross. Planar Graphs
+13 | Does it Clique? Ramsey Theory
+14 | So Hard To Avoid. Subsequence Conditions on Permutations
+15 | Who Knows What it Looks Like, But it Exists. The Probabilistic Method
+16 | At Least Some Order. Partial Orders and Lattices
+17 | As Evenly As Possible. Block Designs and Error Correcting Codes
+18 | Are They Really Different? Counting Unlabeled Structures
+19 | The Sooner The Better. Combinatorial Algorithms
+20 | Does Many Mean More Than One? Computational Complexity

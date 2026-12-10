@@ -1,0 +1,15 @@
+@book hammack | Book of Proof | Richard Hammack | 3판(Edition 3.4), 저자 무료 공개판 2018 | proofs | https://richardhammack.github.io/BookOfProof/Main.pdf | 3판(v3.4) 저자 공개 PDF의 목차로 대조. Part I–IV 아래 장 1–14 수록. 3판에서 13장 'Proofs in Calculus'가 새로 생기고 기수 장이 14장으로 이동(3판 서문). 서문·해답·색인 제외.
+1 | Sets
+2 | Logic
+3 | Counting
+4 | Direct Proof
+5 | Contrapositive Proof
+6 | Proof by Contradiction
+7 | Proving Non-Conditional Statements
+8 | Proofs Involving Sets
+9 | Disproof
+10 | Mathematical Induction
+11 | Relations
+12 | Functions
+13 | Proofs in Calculus
+14 | Cardinality of Sets

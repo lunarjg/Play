@@ -1,0 +1,8 @@
+@book levin | Discrete Mathematics: An Open Introduction | Oscar Levin | 4판, 저자 무료 공개판 2024 | discrete, proofs | https://discrete.openmathbooks.org/dmoi4/frontmatter.html | 4판(2024년 8월 공개) 웹판 목차로 대조. 0장 'Introduction and Preliminaries'(집합·함수 등 예비 내용)부터 6장까지 수록. 6장 'Additional Topics'는 생성함수·정수론 등을 모은 장. 부록(기호 목록 등)·색인 제외. 장 수가 적고 장마다 분량이 큼.
+0 | Introduction and Preliminaries
+1 | Logic and Proofs
+2 | Graph Theory
+3 | Counting
+4 | Sequences
+5 | Discrete Structures Revisited
+6 | Additional Topics

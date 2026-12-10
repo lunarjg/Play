@@ -1,0 +1,18 @@
+@book hsd | Differential Equations, Dynamical Systems, and an Introduction to Chaos | Morris W. Hirsch, Stephen Smale, Robert L. Devaney | 3판, Academic Press 2013 | ode | https://api.crossref.org/works?filter=isbn:9780123820105,type:book-chapter | 3판(2013, ISBN 9780123820105). Crossref 장 목록에서 서문·참고문헌·색인 등을 빼고 1–17장 수록. 장 번호는 Crossref DOI 순번(.00001–.00017)에 따름. 'dynamical'은 다른 연구 담당 분야라 ode로만 분류.
+1 | First-Order Equations
+2 | Planar Linear Systems
+3 | Phase Portraits for Planar Systems
+4 | Classification of Planar Systems
+5 | Higher-Dimensional Linear Algebra
+6 | Higher-Dimensional Linear Systems
+7 | Nonlinear Systems
+8 | Equilibria in Nonlinear Systems
+9 | Global Nonlinear Techniques
+10 | Closed Orbits and Limit Sets
+11 | Applications in Biology
+12 | Applications in Circuit Theory
+13 | Applications in Mechanics
+14 | The Lorenz System
+15 | Discrete Dynamical Systems
+16 | Homoclinic Phenomena
+17 | Existence and Uniqueness Revisited

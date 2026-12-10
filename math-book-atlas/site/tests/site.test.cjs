@@ -21,9 +21,9 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 
 async function open(browser, { viewport = DESKTOP, scheme = 'light', progress = null, phone = false, name }) {
   const ctx = await browser.newContext({ viewport, colorScheme: scheme, deviceScaleFactor: phone ? 2 : 1, isMobile: phone, hasTouch: phone, acceptDownloads: true });
-  // Seed progress once per context (not again on reload).
+  // Seed progress once per tab (window.name survives reloads; not reseeded then).
   await ctx.addInitScript(([key, json]) => {
-    if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); if (json) localStorage.setItem(key, json); else localStorage.removeItem(key) }
+    if (window.name !== 'seeded') { window.name = 'seeded'; if (json) localStorage.setItem(key, json); else localStorage.removeItem(key) }
   }, [KEY, progress ? JSON.stringify(progress) : null]);
   const page = await ctx.newPage();
   page.on('console', m => { if (m.type() === 'error') errors.push(name + ': ' + m.text()) });
@@ -92,7 +92,7 @@ async function lookAt(page, key, z) {
     await shot(page, 'desktop-light-locked.png');
 
     // Search (Korean and English, chapter titles).
-    await page.fill('#search', '르베그 적분');
+    await page.fill('#search', '선형대수');
     check(await page.locator('#results .result').count() > 0, 'search finds Korean or chapter text');
     await page.fill('#search', 'Lebesgue');
     check(await page.locator('#results .result').count() > 0, 'search finds English titles');

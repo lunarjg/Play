@@ -1,0 +1,13 @@
+@book strogatz | Nonlinear Dynamics and Chaos: With Applications to Physics, Biology, Chemistry, and Engineering | Steven H. Strogatz | 3판, CRC Press 2024 | ode | https://api.crossref.org/works?filter=isbn:9780429398490,type:book-chapter | 3판(2024, eISBN 9780429398490). Crossref 14개 항목 중 1장 'Overview'(역사·개관 12쪽)와 'Answers to Selected Exercises'는 제외하고 2–13장 수록. 13장 'Kuramoto Model'은 3판에서 새로 생긴 장. 장 번호는 Crossref 순서에 따름. 'dynamical'은 다른 연구 담당 분야라 ode로만 분류.
+2 | Flows on the Line
+3 | Bifurcations
+4 | Flows on the Circle
+5 | Linear Systems
+6 | Phase Plane
+7 | Limit Cycles
+8 | Bifurcations Revisited
+9 | Lorenz Equations
+10 | One-Dimensional Maps
+11 | Fractals
+12 | Strange Attractors
+13 | Kuramoto Model

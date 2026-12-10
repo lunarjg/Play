@@ -1,0 +1,14 @@
+@book blitzstein | Introduction to Probability | Joseph K. Blitzstein, Jessica Hwang | 2판, Chapman & Hall/CRC 2019 | prob-intro | https://api.crossref.org/works?filter=isbn:9780429428357,type:book-chapter | 2판(2019, eISBN 9780429428357; 저자 사이트에 무료 PDF 공개). Crossref 장 목록 13개. 부록·표·참고문헌·색인 제외.
+1 | Probability and counting
+2 | Conditional probability
+3 | Random variables and their distributions
+4 | Expectation
+5 | Continuous random variables
+6 | Moments
+7 | Joint distributions
+8 | Transformations
+9 | Conditional expectation
+10 | Inequalities and limit theorems
+11 | Markov chains
+12 | Markov chain Monte Carlo
+13 | Poisson processes

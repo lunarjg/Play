@@ -1,0 +1,16 @@
+@book lpv | Discrete Mathematics: Elementary and Beyond | László Lovász, József Pelikán, Katalin Vesztergombi | Undergraduate Texts in Mathematics, Springer 2003 | discrete | https://api.crossref.org/works?filter=isbn:9780387217772,type:book-chapter | 2003년판(UTM, eISBN 9780387217772). Crossref 16개 항목 중 마지막 'Answers to Exercises'는 제외하고 1–15장 수록. 장 번호는 Crossref 순서에 따름. 색인 제외.
+1 | Let's Count!
+2 | Combinatorial Tools
+3 | Binomial Coefficients and Pascal's Triangle
+4 | Fibonacci Numbers
+5 | Combinatorial Probability
+6 | Integers, Divisors, and Primes
+7 | Graphs
+8 | Trees
+9 | Finding the Optimum
+10 | Matchings in Graphs
+11 | Combinatorics in Geometry
+12 | Euler's Formula
+13 | Coloring Maps and Graphs
+14 | Finite Geometries, Codes, Latin Squares, and Other Pretty Creatures
+15 | A Glimpse of Complexity and Cryptography

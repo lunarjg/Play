@@ -1,0 +1,7 @@
+@book openstax-c1 | Calculus Volume 1 | Gilbert Strang, Edwin "Jed" Herman (senior contributing authors) | OpenStax 2016 (웹판) | calculus | https://openstax.org/books/calculus-volume-1/pages/preface | OpenStax 웹판 목차(페이지에 내장된 목차 데이터)로 대조. 장 1–6 수록. 부록(표·삼각법 복습)·답·색인 제외. 5·6장은 2권 1·2장과 내용이 겹침.
+1 | Functions and Graphs
+2 | Limits
+3 | Derivatives
+4 | Applications of Derivatives
+5 | Integration
+6 | Applications of Integration

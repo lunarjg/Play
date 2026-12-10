@@ -25,7 +25,7 @@ MA.game = (() => {
   }
 
   // ---- progress ----
-  const empty = () => ({ format: 'math-atlas-progress', version: 1, cleared: {}, started: {}, announced: null, title: null, warned: [], tutorial: null });
+  const empty = () => ({ format: 'math-atlas-progress', version: 1, cleared: {}, started: {}, announced: null, title: null, warned: [], tutorial: null, last: null });
   function validProgress(p) {
     if (!p || typeof p !== 'object' || p.format !== 'math-atlas-progress' || p.version !== 1) return false;
     if (!p.cleared || typeof p.cleared !== 'object' || Array.isArray(p.cleared)) return false;
@@ -37,6 +37,7 @@ MA.game = (() => {
     if (p.announced != null && (!Array.isArray(p.announced) || !p.announced.every(x => typeof x === 'string'))) return false;
     if (p.title != null && typeof p.title !== 'string') return false;
     if (p.tutorial != null && p.tutorial !== 'skipped') return false;
+    if (p.last != null && typeof p.last !== 'string') return false;
     return true;
   }
   function normalize(p) { return { ...empty(), ...p, started: p.started || {}, warned: Array.isArray(p.warned) ? p.warned.filter(x => typeof x === 'string') : [], tutorial: p.tutorial === 'skipped' ? 'skipped' : null } }
@@ -51,10 +52,10 @@ MA.game = (() => {
     if (!stage) return next;
     if (on) { if (!(n in stages)) stages[n] = stage.xp } else delete stages[n];
     if (Object.keys(stages).length) next.cleared[book.id] = stages; else delete next.cleared[book.id];
-    next.started[book.id] = true;
+    next.started[book.id] = true; next.last = book.id;
     return next;
   }
-  function start(p, book) { const next = structuredClone(p); next.started[book.id] = true; return next }
+  function start(p, book) { const next = structuredClone(p); next.started[book.id] = true; next.last = book.id; return next }
 
   // Level 1 begins at 0, level 2 at 100 and level 3 at 250 XP (as in the planner app).
   const threshold = level => { const n = level - 1; return 100 * n + 25 * n * (n - 1) };

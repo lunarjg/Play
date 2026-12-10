@@ -1,0 +1,25 @@
+@book wasserman | All of Statistics: A Concise Course in Statistical Inference | Larry Wasserman | Springer Texts in Statistics, Springer 2004 | prob-intro | https://api.crossref.org/works?filter=isbn:9780387217369,type:book-chapter | 2004년판(eISBN 9780387217369). Crossref 장 목록 24개(Part I 확률 1–5, Part II 통계적 추론 6–12, Part III 통계 모형과 방법 13–24). 'statistics'는 다른 연구 담당 분야라 prob-intro로만 분류. 참고문헌·색인 제외.
+1 | Probability
+2 | Random Variables
+3 | Expectation
+4 | Inequalities
+5 | Convergence of Random Variables
+6 | Models, Statistical Inference and Learning
+7 | Estimating the CDF and Statistical Functionals
+8 | The Bootstrap
+9 | Parametric Inference
+10 | Hypothesis Testing and p-values
+11 | Bayesian Inference
+12 | Statistical Decision Theory
+13 | Linear and Logistic Regression
+14 | Multivariate Models
+15 | Inference About Independence
+16 | Causal Inference
+17 | Directed Graphs and Conditional Independence
+18 | Undirected Graphs
+19 | Log-Linear Models
+20 | Nonparametric Curve Estimation
+21 | Smoothing Using Orthogonal Functions
+22 | Classification
+23 | Probability Redux: Stochastic Processes
+24 | Simulation Methods

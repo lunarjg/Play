@@ -1,0 +1,18 @@
+@book strang-calc | Calculus | Gilbert Strang | 3판, Wellesley-Cambridge Press 2017 (MIT OCW 무료 공개) | calculus | https://ocw.mit.edu/courses/res-18-001-calculus-fall-2023/mitres_18_001_f17_toc.pdf | 3판(2017) 목차 PDF(MIT OCW RES.18-001)로 대조. 0장 'Highlights of Calculus'(동영상 강의 요약)부터 16장까지 수록. 16장 'Mathematics after Calculus'는 선형대수·미분방정식 등으로 이어지는 개관 장. 답·색인 제외.
+0 | Highlights of Calculus
+1 | Introduction to Calculus
+2 | Derivatives
+3 | Applications of the Derivative
+4 | Derivatives by the Chain Rule
+5 | Integrals
+6 | Exponentials and Logarithms
+7 | Techniques of Integration
+8 | Applications of the Integral
+9 | Polar Coordinates and Complex Numbers
+10 | Infinite Series
+11 | Vectors and Matrices
+12 | Motion Along a Curve
+13 | Partial Derivatives
+14 | Multiple Integrals
+15 | Vector Calculus
+16 | Mathematics after Calculus

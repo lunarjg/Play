@@ -1,0 +1,13 @@
+@book grinstead | Introduction to Probability | Charles M. Grinstead, J. Laurie Snell | 2판, AMS 1997 (GNU FDL 무료판 2006) | prob-intro | https://math.dartmouth.edu/~prob/prob/prob.pdf | AMS 2판의 GNU FDL 공개판(CHANCE 프로젝트, 2006년 7월 판)의 목차로 대조. 장 1–12 수록. 부록(표)·색인 제외. 인쇄본 2판과 장 구성이 같다고 봄.
+1 | Discrete Probability Distributions
+2 | Continuous Probability Densities
+3 | Combinatorics
+4 | Conditional Probability
+5 | Distributions and Densities
+6 | Expected Value and Variance
+7 | Sums of Random Variables
+8 | Law of Large Numbers
+9 | Central Limit Theorem
+10 | Generating Functions
+11 | Markov Chains
+12 | Random Walks

@@ -1,0 +1,8 @@
+@book openstax-c2 | Calculus Volume 2 | Gilbert Strang, Edwin "Jed" Herman (senior contributing authors) | OpenStax 2016 (웹판) | calculus | https://openstax.org/books/calculus-volume-2/pages/preface | OpenStax 웹판 목차로 대조. 장 1–7 수록. 1·2장은 1권 5·6장과, 7장은 3권 1장과 겹침(학기 구성에 맞춘 중복). 부록·답·색인 제외.
+1 | Integration
+2 | Applications of Integration
+3 | Techniques of Integration
+4 | Introduction to Differential Equations
+5 | Sequences and Series
+6 | Power Series
+7 | Parametric Equations and Polar Coordinates
