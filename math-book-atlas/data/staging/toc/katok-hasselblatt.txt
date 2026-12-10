@@ -1,0 +1,22 @@
+@book katok-hasselblatt | Introduction to the Modern Theory of Dynamical Systems | Anatole Katok, Boris Hasselblatt | Encyclopedia of Mathematics and its Applications 54, Cambridge University Press 1995 | dynamical | https://assets.cambridge.org/97805215/75577/toc/9780521575577_toc.pdf | CUP 1995(1997 문고판 ISBN 0521575575) Cambridge 목차 PDF(이미지로 확인)로 대조. 0장 Introduction은 번호 붙은 장이라 포함. Part 1 기본 개념(1–5), Part 2 국소 해석과 궤도 성장(6–9), Part 3 저차원 현상(10–16), Part 4 쌍곡 동역학계(17–20). 장 번호 'S'의 보충 장(Katok–Mendoza, 비균등 쌍곡 동역학계)은 숫자 라벨이 아니어서 제외하고 노트에만 적음. 부록 A(배경 지식), 주석, 힌트와 답, 참고문헌, 색인 제외. 소형 대문자 표기를 일반 대소문자로 바꿈.
+0 | Introduction
+1 | First Examples
+2 | Equivalence, Classification, and Invariants
+3 | Principal Classes of Asymptotic Topological Invariants
+4 | Statistical Behavior of Orbits and Introduction to Ergodic Theory
+5 | Systems with Smooth Invariant Measures and More Examples
+6 | Local Hyperbolic Theory and Its Applications
+7 | Transversality and Genericity
+8 | Orbit Growth Arising from Topology
+9 | Variational Aspects of Dynamics
+10 | Introduction: What Is Low-Dimensional Dynamics?
+11 | Homeomorphisms of the Circle
+12 | Circle Diffeomorphisms
+13 | Twist Maps
+14 | Flows on Surfaces and Related Dynamical Systems
+15 | Continuous Maps of the Interval
+16 | Smooth Maps of the Interval
+17 | Survey of Examples
+18 | Topological Properties of Hyperbolic Sets
+19 | Metric Structure of Hyperbolic Sets
+20 | Equilibrium States and Smooth Invariant Measures
