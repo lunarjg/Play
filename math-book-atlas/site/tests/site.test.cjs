@@ -168,6 +168,7 @@ async function lookAt(page, key, z) {
     await page.click('#btnData'); await wait(150);
     await page.fill('#importText', fs.readFileSync(file, 'utf8')); await page.click('#importTextBtn'); await page.click('[data-dialog=true]'); await wait(400);
     check(await total(page) === xp1, 'import from pasted text restores progress');
+    await wait(1200); // let Chromium commit localStorage before the reload (it may swap processes)
     await page.reload(); await page.waitForSelector('body[data-ready]');
     { const t = await total(page); check(t === xp1, 'progress survives a reload', t + ' vs ' + xp1) }
     await ctx.close();

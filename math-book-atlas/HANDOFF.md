@@ -1,6 +1,6 @@
 # Handoff: status and next steps
 
-Last updated: 2026-12-10. Update this file whenever you stop working.
+Last updated: 2026-12-10 (parchment, artifact host, friends). Update this file whenever you stop working.
 
 ## Done
 
@@ -47,6 +47,31 @@ Last updated: 2026-12-10. Update this file whenever you stop working.
     - Phone (390×844): bottom sheets, 44px toolbar targets, compact tutorial card. Dark mode uses the
       night palette.
     - Covers: `covers/<id>.png` when listed, else procedural covers; gold check and ribbon overlays.
+  - **Parchment look (2026-12-10)**: the user asked for a map like an old medieval map on brown paper.
+    - Paper grain, stains and a fold.
+    - Ink coastlines with hachures and ripple lines.
+    - Portolan rhumb lines from two compass roses with a fleur-de-lis.
+    - Molehill mountains, ink trees and hatched lakes.
+    - Province borders hand-tinted by era.
+    - Settlements: unexplored ones in faint pencil, red pennants for cleared books, red pins for books
+      in progress.
+    - Locked fields: terra incognita with a dragon, a wax seal and a red requirement ribbon.
+    - Labels as ribbon and halo text; parchment UI with wax-seal buttons; candle-lit dark mode.
+    - A repeating sea-paper tile fills the screen beyond the map at every zoom, so the far view has no
+      empty background, and the screen edge looks worn.
+  - **Artifact host**: the site is published as a private Claude artifact.
+    - In-page dialogs instead of `confirm()`.
+    - Progress copy to the clipboard, with a select-to-copy fallback.
+    - Import from a file or from pasted text.
+    - No remote fetch; friend codes are copy/paste only.
+    - `<meta name="claude:search">` follows `<title>`.
+  - **Friends** (`js/friends.js`, see `site/README.md`):
+    - Local profile and share codes (`MA1.`).
+    - Strict validation; compare view; map pennants and footprints (toggle per friend); friends on the
+      book panel.
+    - Social titles; export and reset include friends.
+    - **No live sync**: codes must be re-shared to update. A backend option is future work.
+  - Tests: `site/tests/site.test.cjs` 57/57 in Chromium from file://.
   - **Not verified**:
     - Safari/Firefox and real phones (only Chromium with phone emulation).
     - Screen reader output (aria labels and the list fallback exist but were not tried with VoiceOver
