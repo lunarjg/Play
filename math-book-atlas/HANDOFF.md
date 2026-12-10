@@ -92,7 +92,7 @@ Last updated: 2026-12-10. Update this file whenever you stop working.
 
 - The website is published as a **private Claude artifact** (owner-only until the user shares it from claude.ai):
   slug `36bf53e5-8562-47ce-a95c-c63c248e8d01`, https://claude.ai/artifact/7m77oPH9tSFKozevGRYoqr .
-  First version = site at commit `b285d02` (last version passing `site.test.cjs`, before the parchment restyle),
+  Version 2 (2026-12-10) = parchment map, commit `bc093c7`, plus the meta tag. Version 1 was commit `b285d02` (last version passing `site.test.cjs`, before the parchment restyle),
   with `<meta name="claude:search">` added and `tests/`, `README.md` left out.
 - Republish: copy `site/` without `tests/` and `README.md`, then `publish_files` with slug and base_version
   (`mode: "replace"` if files were removed). Only the artifact's owner account can publish; Codex cannot.

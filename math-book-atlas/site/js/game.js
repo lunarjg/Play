@@ -38,6 +38,9 @@ MA.game = (() => {
     if (p.title != null && typeof p.title !== 'string') return false;
     if (p.tutorial != null && p.tutorial !== 'skipped') return false;
     if (p.last != null && typeof p.last !== 'string') return false;
+    if (p.profile != null && (typeof p.profile !== 'object' || Array.isArray(p.profile))) return false;
+    if (p.friends != null && !Array.isArray(p.friends)) return false;
+    if (p.showFriends != null && (typeof p.showFriends !== 'object' || Array.isArray(p.showFriends))) return false;
     return true;
   }
   function normalize(p) { return { ...empty(), ...p, started: p.started || {}, warned: Array.isArray(p.warned) ? p.warned.filter(x => typeof x === 'string') : [], tutorial: p.tutorial === 'skipped' ? 'skipped' : null } }
@@ -101,7 +104,7 @@ MA.game = (() => {
       return r;
     });
     const map = { books, roads, regions, region: key => regions.find(r => r.key === key), xp, level: level(xp) };
-    map.game = progression(map, cat);
+    map.game = progression(map, cat, MA.friends ? MA.friends.social(p, map) : []);
     return map;
   }
 
@@ -121,7 +124,7 @@ MA.game = (() => {
     if (!Array.isArray(req) || !req.every(Array.isArray)) return [[{ kind: 'unknown' }]];
     return req.map(g => g.map(atomOf));
   }
-  function progression(map, cat) {
+  function progression(map, cat, extra = []) {
     const names = new Map(cat.categories.map(k => [k.key, k.ko]));
     const xp = new Map(map.regions.map(r => [r.key, r.xp])), visited = map.regions.filter(r => r.xp > 0).length;
     const best = Math.max(0, ...map.regions.map(r => r.xp)), total = sum(map.regions.map(r => r.xp));
@@ -154,6 +157,7 @@ MA.game = (() => {
       quests.push({ id, kind, name: typeof q.name === 'string' ? q.name : id, title: typeof q.title === 'string' ? q.title : '', why: typeof q.why === 'string' ? q.why : '', requirement: r, done: r.met,
         step: Number.isInteger(q.step) ? q.step : null, field: typeof q.field === 'string' ? q.field : null, level: Number.isInteger(q.level) ? q.level : null });
     }
+    quests.push(...extra);
     const state = k => fields.get(k)?.state || 'open';
     const order = map.regions.map(r => r.key), challenges = [];
     const lockedKeys = order.filter(k => state(k) === 'locked');
