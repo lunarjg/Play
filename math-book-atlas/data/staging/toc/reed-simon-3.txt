@@ -1,0 +1,2 @@
+@book reed-simon-3 | Methods of Modern Mathematical Physics III: Scattering Theory | Michael Reed, Barry Simon | 1st ed. (Academic Press, 1979) | spectral, math-phys | http://www.gbv.de/dms/ilmenau/toc/504852205.PDF | 목차 스캔(일메나우, 2003년 인쇄본) 확인. 이 권은 시리즈 통산 XI장 하나뿐(절 XI.1–XI.17은 장 수준 규칙에 따라 생략). 장 안 부록·Notes·Problems, 서문·Introduction·색인 제외.
+XI | Scattering Theory

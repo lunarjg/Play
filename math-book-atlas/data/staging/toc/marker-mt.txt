@@ -1,0 +1,9 @@
+@book marker-mt | Model Theory: An Introduction | David Marker | 1st ed. (Graduate Texts in Mathematics 217, Springer, 2002) | logic | http://www.gbv.de/dms/goettingen/34725036X.pdf | 2002년판 목차 스캔(괴팅겐) 확인. 번호 없는 Introduction, 부록 A(Set Theory)·B(Real Algebra), 참고문헌·색인 제외. OCR 오류(Indiscernibles, ω-Stable) 수정.
+1 | Structures and Theories
+2 | Basic Techniques
+3 | Algebraic Examples
+4 | Realizing and Omitting Types
+5 | Indiscernibles
+6 | ω-Stable Theories
+7 | ω-Stable Groups
+8 | Geometry of Strongly Minimal Sets

@@ -1,0 +1,7 @@
+@book lehmann-casella | Theory of Point Estimation | E. L. Lehmann, George Casella | 2nd ed. (Springer Texts in Statistics, Springer, 1998) | statistics | http://www.gbv.de/dms/bowker/toc/9780387985022.pdf | Bowker 목차로 6개 장 제목·순서 확인. 장 번호는 기억에 따름. 참고문헌·색인 제외.
+1 | Preparations
+2 | Unbiasedness
+3 | Equivariance
+4 | Average Risk Optimality
+5 | Global Risk Optimality
+6 | Asymptotic Efficiency and Likelihood

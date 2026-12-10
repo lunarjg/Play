@@ -1,0 +1,12 @@
+@book leveque-fdm | Finite Difference Methods for Ordinary and Partial Differential Equations: Steady-State and Time-Dependent Problems | Randall J. LeVeque | 1st ed. (SIAM, 2007) | numerical, pde | http://www.gbv.de/dms/bowker/toc/9780898716290.pdf | Bowker 목차로 장 제목·순서 확인(Part I Boundary Value Problems and Iterative Methods 1–4장, Part II Initial Value Problems 5–11장). 장 번호는 기억에 따름. Part III 부록 A–E(Measuring errors 등)·참고문헌·색인 제외.
+1 | Finite Difference Approximations
+2 | Steady States and Boundary Value Problems
+3 | Elliptic Equations
+4 | Iterative Methods for Sparse Linear Systems
+5 | The Initial Value Problem for Ordinary Differential Equations
+6 | Zero-Stability and Convergence for Initial Value Problems
+7 | Absolute Stability for Ordinary Differential Equations
+8 | Stiff Ordinary Differential Equations
+9 | Diffusion Equations and Parabolic Problems
+10 | Advection Equations and Hyperbolic Systems
+11 | Mixed Equations

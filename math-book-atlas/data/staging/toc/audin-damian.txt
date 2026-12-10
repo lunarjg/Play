@@ -1,0 +1,15 @@
+@book audin-damian | Morse Theory and Floer Homology | Michèle Audin, Mihai Damian (trans. Reinie Erné) | 1st English ed. (Universitext, Springer, 2014; 프랑스어 원판 EDP Sciences 2010) | symplectic, geom-top | http://www.gbv.de/dms/tib-ub-hannover/767996194.pdf | 2014년 영어판 목차(TIB) 확인. Part I Morse Theory 1–4장, Part II Arnold Conjecture·Floer Homology 5–14장. 번호 없는 각 Part 서론, 부록 A–C, 참고문헌·색인 제외. 14장은 연습문제 장이지만 번호가 있어 포함.
+1 | Morse Functions
+2 | Pseudo-Gradients
+3 | The Morse Complex
+4 | Morse Homology, Applications
+5 | What You Need to Know About Symplectic Geometry
+6 | The Arnold Conjecture and the Floer Equation
+7 | The Geometry of the Symplectic Group, the Maslov Index
+8 | Linearization and Transversality
+9 | Spaces of Trajectories
+10 | From Floer to Morse
+11 | Floer Homology: Invariance
+12 | The Elliptic Regularity of the Floer Operator
+13 | The Lemmas on the Second Derivative of the Floer Operator and Other Technicalities
+14 | Exercises for the Second Part

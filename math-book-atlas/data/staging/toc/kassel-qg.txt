@@ -1,0 +1,21 @@
+@book kassel-qg | Quantum Groups | Christian Kassel | GTM 155, Springer 1995 | quantum-alg | http://www.gbv.de/dms/hebis-darmstadt/toc/31407404.pdf | Springer 1995(ISBN 0387943706) 목차 스캔(hebis 다름슈타트/GBV, 이미지로 확인)으로 대조. Part One 양자 SL(2)(I–VII), Two 보편 R-행렬(VIII–IX), Three 저차원 위상과 텐서 범주(X–XIV), Four 양자군과 모노드로미(XV–XX). I장 Preliminaries는 번호 붙은 장이라 포함. 서문·참고문헌·색인 제외.
+I | Preliminaries
+II | Tensor Products
+III | The Language of Hopf Algebras
+IV | The Quantum Plane and Its Symmetries
+V | The Lie Algebra of SL(2)
+VI | The Quantum Enveloping Algebra of sl(2)
+VII | A Hopf Algebra Structure on U_q(sl(2))
+VIII | The Yang–Baxter Equation and (Co)Braided Bialgebras
+IX | Drinfeld's Quantum Double
+X | Knots, Links, Tangles, and Braids
+XI | Tensor Categories
+XII | The Tangle Category
+XIII | Braidings
+XIV | Duality in Tensor Categories
+XV | Quasi-Bialgebras
+XVI | Generalities on Quantum Enveloping Algebras
+XVII | Drinfeld and Jimbo's Quantum Enveloping Algebras
+XVIII | Cohomology and Rigidity Theorems
+XIX | Monodromy of the Knizhnik–Zamolodchikov Equations
+XX | Postlude. A Universal Knot Invariant

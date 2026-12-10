@@ -1,0 +1,15 @@
+@book engel-pss | Problem-Solving Strategies | Arthur Engel | 1st ed. (Problem Books in Mathematics, Springer, 1998) | general-math | http://www.gbv.de/dms/bowker/toc/9780387982199.pdf | Bowker 목차로 14개 장 제목·순서 확인. 장 번호는 기억에 따름. 참고문헌·색인 제외. 올림피아드식 문제 해결 전략서.
+1 | The Invariance Principle
+2 | Coloring Proofs
+3 | The Extremal Principle
+4 | The Box Principle
+5 | Enumerative Combinatorics
+6 | Number Theory
+7 | Inequalities
+8 | The Induction Principle
+9 | Sequences
+10 | Polynomials
+11 | Functional Equations
+12 | Geometry
+13 | Games
+14 | Further Strategies

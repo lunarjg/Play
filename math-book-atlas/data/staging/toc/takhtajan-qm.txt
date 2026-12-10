@@ -1,0 +1,9 @@
+@book takhtajan-qm | Quantum Mechanics for Mathematicians | Leon A. Takhtajan | 1st ed. (Graduate Studies in Mathematics 95, AMS, 2008) | math-phys | http://www.gbv.de/dms/bowker/toc/9780821846308.pdf | Bowker 목차로 장 제목·순서 확인(2부 구성: Foundations 1–4장, Functional Methods and Supersymmetry 5–8장). 장 번호는 기억에 따름. 참고문헌·색인 제외.
+1 | Classical Mechanics
+2 | Basic Principles of Quantum Mechanics
+3 | Schrödinger Equation
+4 | Spin and Identical Particles
+5 | Path Integral Formulation of Quantum Mechanics
+6 | Integration in Functional Spaces
+7 | Fermion Systems
+8 | Supersymmetry

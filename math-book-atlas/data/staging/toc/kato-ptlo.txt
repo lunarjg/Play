@@ -1,0 +1,11 @@
+@book kato-ptlo | Perturbation Theory for Linear Operators | Tosio Kato | 2nd ed., reprint (Classics in Mathematics, Springer, 1995; 2판 1980) | spectral, functional | http://www.gbv.de/dms/bowker/toc/9783540586616.pdf | Bowker 목차로 10개 장 제목·순서 확인(장 첫 절 쪽수로 경계 판단). 장 번호는 기억에 따름. 번호 없는 Introduction·보충 참고문헌·색인 제외.
+1 | Operator Theory in Finite-Dimensional Vector Spaces
+2 | Perturbation Theory in a Finite-Dimensional Space
+3 | Introduction to the Theory of Operators in Banach Spaces
+4 | Stability Theorems
+5 | Operators in Hilbert Spaces
+6 | Sesquilinear Forms in Hilbert Spaces and Associated Operators
+7 | Analytic Perturbation Theory
+8 | Asymptotic Perturbation Theory
+9 | Perturbation Theory for Semigroups of Operators
+10 | Perturbation of Continuous Spectra and Unitary Equivalence

@@ -1,0 +1,17 @@
+@book schmudgen-usa | Unbounded Self-adjoint Operators on Hilbert Space | Konrad Schmüdgen | 1st ed. (Graduate Texts in Mathematics 265, Springer, 2012) | spectral, functional | http://www.gbv.de/dms/goettingen/720758386.pdf | 2012년판 목차(괴팅겐) 확인. 6개 Part 아래 장 번호 1–16 사용. 부록 A–F·참고문헌·색인 제외.
+1 | Closed and Adjoint Operators
+2 | The Spectrum of a Closed Operator
+3 | Some Classes of Unbounded Operators
+4 | Spectral Measures and Spectral Integrals
+5 | Spectral Decompositions of Self-adjoint and Normal Operators
+6 | One-Parameter Groups and Semigroups of Operators
+7 | Miscellanea
+8 | Perturbations of Self-adjoint Operators
+9 | Trace Class Perturbations of Spectra of Self-adjoint Operators
+10 | Semibounded Forms and Self-adjoint Operators
+11 | Sectorial Forms and m-Sectorial Operators
+12 | Discrete Spectra of Self-adjoint Operators
+13 | Self-adjoint Extensions: Cayley Transform and Krein Transform
+14 | Self-adjoint Extensions: Boundary Triplets
+15 | Sturm–Liouville Operators
+16 | The One-Dimensional Hamburger Moment Problem

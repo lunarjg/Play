@@ -1,0 +1,13 @@
+@book jantzen-qg | Lectures on Quantum Groups | Jens Carsten Jantzen | 1st ed. (Graduate Studies in Mathematics 6, AMS, 1996) | quantum-alg | http://www.gbv.de/dms/goettingen/188507884.pdf | 1996년판 목차 스캔(괴팅겐) 확인. 0–11장 기록. 보충 장 5A(Examples of Representations)와 8A(Proof of Proposition 8.28)는 라벨 번호가 겹치지 않도록 제외. 번호 없는 Introduction·참고문헌·기호표·색인 제외.
+0 | Gaussian Binomial Coefficients
+1 | The Quantized Enveloping Algebra Uq(sl2)
+2 | Representations of Uq(sl2)
+3 | Tensor Products or: Uq(sl2) as a Hopf Algebra
+4 | The Quantized Enveloping Algebra Uq(g)
+5 | Representations of Uq(g)
+6 | The Center and Bilinear Forms
+7 | R-Matrices and kq[G]
+8 | Braid Group Actions and PBW Type Basis
+9 | Crystal Bases I
+10 | Crystal Bases II
+11 | Crystal Bases III

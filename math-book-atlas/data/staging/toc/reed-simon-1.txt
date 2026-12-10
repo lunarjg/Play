@@ -1,0 +1,9 @@
+@book reed-simon-1 | Methods of Modern Mathematical Physics I: Functional Analysis | Michael Reed, Barry Simon | Revised and enlarged ed. (Academic Press, 1980) | spectral, functional | http://www.gbv.de/dms/bowker/toc/9780125850506.pdf | Bowker 목차로 장 제목·순서 확인. 장 번호 I–VIII은 기억에 따름. Bowker 목록에서 VIII장 뒤 'The Fourier Transform' 항목은 위치가 불분명해(2권 IX장 제목과 같음) 제외. Supplementary Material·기호표·색인 제외.
+I | Preliminaries
+II | Hilbert Spaces
+III | Banach Spaces
+IV | Topological Spaces
+V | Locally Convex Spaces
+VI | Bounded Operators
+VII | The Spectral Theorem
+VIII | Unbounded Operators

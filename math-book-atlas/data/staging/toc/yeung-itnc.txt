@@ -1,0 +1,22 @@
+@book yeung-itnc | Information Theory and Network Coding | Raymond W. Yeung | 1st ed. (Information Technology: Transmission, Processing and Storage, Springer, 2008) | info-theory | http://www.gbv.de/dms/bowker/toc/9780387792330.pdf | Bowker 목차로 장 제목·순서 확인(Part I Components of Information Theory 2–16장, Part II Fundamentals of Network Coding 17–21장). 장 번호는 기억에 따름. 참고문헌·색인 제외.
+1 | The Science of Information
+2 | Information Measures
+3 | The I-Measure
+4 | Zero-Error Data Compression
+5 | Weak Typicality
+6 | Strong Typicality
+7 | Discrete Memoryless Channels
+8 | Rate-Distortion Theory
+9 | The Blahut–Arimoto Algorithms
+10 | Differential Entropy
+11 | Continuous-Valued Channels
+12 | Markov Structures
+13 | Information Inequalities
+14 | Shannon-Type Inequalities
+15 | Beyond Shannon-Type Inequalities
+16 | Entropy and Groups
+17 | Introduction (Network Coding)
+18 | The Max-Flow Bound
+19 | Single-Source Linear Network Coding: Acyclic Networks
+20 | Single-Source Linear Network Coding: Cyclic Networks
+21 | Multi-Source Network Coding

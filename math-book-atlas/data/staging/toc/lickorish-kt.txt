@@ -1,0 +1,17 @@
+@book lickorish-kt | An Introduction to Knot Theory | W. B. Raymond Lickorish | 1st ed. (Graduate Texts in Mathematics 175, Springer, 1997) | geom-top | http://www.gbv.de/dms/hbz/toc/ht007907496.pdf | 1997년판 목차 스캔(hbz, 이미지) 확인. 각 장 끝 Exercises, Preface·참고문헌·색인 제외.
+1 | A Beginning for Knot Theory
+2 | Seifert Surfaces and Knot Factorisation
+3 | The Jones Polynomial
+4 | Geometry of Alternating Links
+5 | The Jones Polynomial of an Alternating Link
+6 | The Alexander Polynomial
+7 | Covering Spaces
+8 | The Conway Polynomial, Signatures and Slice Knots
+9 | Cyclic Branched Covers and the Goeritz Matrix
+10 | The Arf Invariant and the Jones Polynomial
+11 | The Fundamental Group
+12 | Obtaining 3-Manifolds by Surgery on S³
+13 | 3-Manifold Invariants from the Jones Polynomial
+14 | Methods for Calculating Quantum Invariants
+15 | Generalisations of the Jones Polynomial
+16 | Exploring the HOMFLY and Kauffman Polynomials

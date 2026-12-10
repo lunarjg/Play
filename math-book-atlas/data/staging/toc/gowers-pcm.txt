@@ -1,0 +1,9 @@
+@book gowers-pcm | The Princeton Companion to Mathematics | Timothy Gowers (ed.), June Barrow-Green, Imre Leader (assoc. eds.) | 1st ed. (Princeton University Press, 2008) | general-math, history | http://www.gbv.de/dms/bowker/toc/9780691118802.pdf | Bowker 목차로 8개 Part 제목·순서 확인. 매우 큰 책이라 Part 단위로만 기록(Part 번호 I–VIII은 기억에 따름). 색인 제외.
+I | Introduction
+II | The Origins of Modern Mathematics
+III | Mathematical Concepts
+IV | Branches of Mathematics
+V | Theorems and Problems
+VI | Mathematicians
+VII | The Influence of Mathematics
+VIII | Final Perspectives

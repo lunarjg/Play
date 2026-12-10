@@ -1,0 +1,14 @@
+@book ratcliffe-fhm | Foundations of Hyperbolic Manifolds | John G. Ratcliffe | 2nd ed. (Graduate Texts in Mathematics 149, Springer, 2006) | geom-top, diff-geom | http://www.gbv.de/dms/hbz/toc/ht014882497.pdf | 2006년 2판 목차 스캔(hbz, 이미지) 확인. 서문 2개·참고문헌·색인 제외.
+1 | Euclidean Geometry
+2 | Spherical Geometry
+3 | Hyperbolic Geometry
+4 | Inversive Geometry
+5 | Isometries of Hyperbolic Space
+6 | Geometry of Discrete Groups
+7 | Classical Discrete Groups
+8 | Geometric Manifolds
+9 | Geometric Surfaces
+10 | Hyperbolic 3-Manifolds
+11 | Hyperbolic n-Manifolds
+12 | Geometrically Finite n-Manifolds
+13 | Geometric Orbifolds

@@ -1,0 +1,8 @@
+@book rourke-sanderson | Introduction to Piecewise-Linear Topology | Colin P. Rourke, Brian J. Sanderson | 1st ed. (Ergebnisse der Mathematik und ihrer Grenzgebiete 69, Springer, 1972) | geom-top | http://www.gbv.de/dms/hbz/toc/ht000898522.pdf | 1972년판 목차 스캔(hbz, 이미지) 확인. 부록 A(Algebraic Results)·B(Torsion), Historical Notes, 참고문헌·색인 제외.
+1 | Polyhedra and P.L. Maps
+2 | Complexes
+3 | Regular Neighbourhoods
+4 | Pairs of Polyhedra and Isotopies
+5 | General Position and Applications
+6 | Handle Theory
+7 | Applications

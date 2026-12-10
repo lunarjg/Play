@@ -1,0 +1,9 @@
+@book zeitz-acps | The Art and Craft of Problem Solving | Paul Zeitz | 1st ed. (John Wiley & Sons, 1999) | general-math | http://www.gbv.de/dms/ilmenau/toc/25426137X.PDF | 1999년 초판 목차 스캔(일메나우) 확인. Part I In General 1–4장, Part II Specifics 5–8장. 부록 A(Hints)·참고문헌·색인 제외. OCR 오류(Calculus 등) 수정. 2판(2007)·3판(2017)은 장 구성이 다름(확인 안 함).
+1 | What This Book Is About and How to Read It
+2 | Strategies for Investigating Problems
+3 | Fundamental Tactics for Solving Problems
+4 | Three Important Crossover Tactics
+5 | Algebra
+6 | Combinatorics
+7 | Number Theory
+8 | Calculus

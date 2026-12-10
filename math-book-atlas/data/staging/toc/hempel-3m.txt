@@ -1,0 +1,16 @@
+@book hempel-3m | 3-Manifolds | John Hempel | AMS Chelsea reprint (AMS Chelsea Publishing, AMS, 2004; 초판 Annals of Mathematics Studies 86, Princeton, 1976) | geom-top | http://www.gbv.de/dms/goettingen/391260189.pdf | AMS Chelsea 재간 목차 스캔(괴팅겐) 확인. 원본은 전부 대문자라 제목 대소문자를 정리함. 참고문헌·색인·기호표 제외.
+1 | Preliminaries
+2 | Heegaard Splittings
+3 | Connected Sums
+4 | The Loop and Sphere Theorems
+5 | Free Groups
+6 | Incompressible Surfaces
+7 | Kneser's Conjecture on Free Products
+8 | Finitely Generated Subgroups
+9 | More on Connected Sums: Finite and Abelian Subgroups
+10 | I-Bundles
+11 | Group Extensions and Fibrations
+12 | Seifert Fibered Spaces
+13 | Classification of P²-Irreducible, Sufficiently Large 3-Manifolds
+14 | Some Approaches to the Poincaré Conjecture
+15 | Open Problems

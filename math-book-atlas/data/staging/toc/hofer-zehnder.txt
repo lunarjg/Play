@@ -1,0 +1,7 @@
+@book hofer-zehnder | Symplectic Invariants and Hamiltonian Dynamics | Helmut Hofer, Eduard Zehnder | 1st ed. (Birkhäuser Advanced Texts, Birkhäuser, 1994) | symplectic, dynamical | http://www.gbv.de/dms/ilmenau/toc/164761489.PDF | 1994년판 목차 스캔(일메나우) 확인. 1장 Introduction은 번호 있는 장이라 포함. 부록 A.1–A.8·색인·참고문헌 제외.
+1 | Introduction
+2 | Symplectic Capacities
+3 | Existence of a Capacity
+4 | Existence of Closed Characteristics
+5 | Compactly Supported Symplectic Mappings in R^2n
+6 | The Arnold Conjecture, Floer Homology and Symplectic Homology

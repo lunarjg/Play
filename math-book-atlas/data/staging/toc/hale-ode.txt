@@ -1,0 +1,12 @@
+@book hale-ode | Ordinary Differential Equations | Jack K. Hale | 2nd ed. (Krieger, 1980; Dover 재간 2009) | classical-ode, dynamical | http://www.gbv.de/dms/hbz/toc/ht004787172.pdf | 1980년 Krieger 2판 목차 스캔(hbz, 이미지) 확인. 0장(Mathematical preliminaries) 포함, 부록(Almost periodic functions)·참고문헌·색인 제외.
+0 | Mathematical Preliminaries
+I | General Properties of Differential Equations
+II | Two Dimensional Systems
+III | Linear Systems and Linearization
+IV | Perturbations of Noncritical Linear Systems
+V | Simple Oscillatory Phenomena and the Method of Averaging
+VI | Behavior near a Periodic Orbit
+VII | Integral Manifolds of Equations with a Small Parameter
+VIII | Periodic Systems with a Small Parameter
+IX | Alternative Problems for the Solution of Functional Equations
+X | The Direct Method of Liapunov

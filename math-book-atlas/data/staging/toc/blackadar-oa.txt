@@ -1,0 +1,6 @@
+@book blackadar-oa | Operator Algebras: Theory of C*-Algebras and von Neumann Algebras | Bruce Blackadar | Encyclopaedia of Mathematical Sciences 122 (Operator Algebras and Non-Commutative Geometry III), Springer 2006 | operator-alg | http://www.gbv.de/dms/hebis-darmstadt/toc/135453887.pdf | Springer 2006(ISBN 3540284869) 목차 스캔(hebis 다름슈타트/GBV)으로 대조. 장 I–V(각 50–170쪽, 절 수십 개)로 매우 큼. 참고문헌·색인 제외. 스캔의 글자 사이 공백 정리.
+I | Operators on Hilbert Space
+II | C*-Algebras
+III | Von Neumann Algebras
+IV | Further Structure
+V | K-Theory and Finiteness

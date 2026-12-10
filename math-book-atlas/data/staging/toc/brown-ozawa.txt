@@ -1,0 +1,18 @@
+@book brown-ozawa | C*-Algebras and Finite-Dimensional Approximations | Nathanial P. Brown, Narutaka Ozawa | 1st ed. (Graduate Studies in Mathematics 88, AMS, 2008) | operator-alg | http://www.gbv.de/dms/goettingen/548488304.pdf | 2008년판 목차(괴팅겐) 확인. 1장(Fundamental Facts) 다음 Part 1 Basic Theory 2–10장, Part 2 Special Topics 11–14장, Part 3 Applications 15–17장. Part 4 부록·참고문헌·색인 제외.
+1 | Fundamental Facts
+2 | Nuclear and Exact C*-Algebras: Definitions, Basic Facts and Examples
+3 | Tensor Products
+4 | Constructions
+5 | Exact Groups and Related Topics
+6 | Amenable Traces and Kirchberg's Factorization Property
+7 | Quasidiagonal C*-Algebras
+8 | AF Embeddability
+9 | Local Reflexivity and Other Tensor Product Conditions
+10 | Summary and Open Problems
+11 | Simple C*-Algebras
+12 | Approximation Properties for Groups
+13 | Weak Expectation Property and Local Lifting Property
+14 | Weakly Exact von Neumann Algebras
+15 | Classification of Group von Neumann Algebras
+16 | Herrero's Approximation Problem
+17 | Counterexamples in K-Homology and K-Theory

@@ -1,0 +1,7 @@
+@book benedetti-petronio | Lectures on Hyperbolic Geometry | Riccardo Benedetti, Carlo Petronio | 1st ed. (Universitext, Springer, 1992) | geom-top, diff-geom | http://www.gbv.de/dms/bowker/toc/9780387555348.pdf | Bowker 목차(계층 없는 목록)에서 각 장 첫 절과의 쪽수 관계로 장 경계를 판단. 원서의 장 표기는 A–F(기억에 따름)이며 여기서는 1–6으로 바꿈. 참고문헌·색인 제외.
+1 | Hyperbolic Space
+2 | Hyperbolic Manifolds and the Compact Two-Dimensional Case
+3 | The Rigidity Theorem (Compact Case)
+4 | Margulis' Lemma and Its Applications
+5 | The Space of Hyperbolic Manifolds and the Volume Function
+6 | Bounded Cohomology, a Rough Outline

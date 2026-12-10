@@ -1,0 +1,16 @@
+@book lehmann-romano | Testing Statistical Hypotheses | E. L. Lehmann, Joseph P. Romano | 3rd ed. (Springer Texts in Statistics, Springer, 2005) | statistics | http://www.gbv.de/dms/bowker/toc/9780387988641.pdf | Bowker 목차(계층 없는 목록)에서 각 장 첫 절과의 쪽수 관계로 장 경계를 판단(Part I Small-Sample Theory 1–10장, Part II Large-Sample Theory 11–15장). 장 번호는 기억에 따름. 각 장 Problems·Notes, 부록 Auxiliary Results, 참고문헌·색인 제외. 4판(2022)은 확인하지 못함.
+1 | The General Decision Problem
+2 | The Probability Background
+3 | Uniformly Most Powerful Tests
+4 | Unbiasedness: Theory and First Applications
+5 | Unbiasedness: Applications to Normal Distributions
+6 | Invariance
+7 | Linear Hypotheses
+8 | The Minimax Principle
+9 | Multiple Testing and Simultaneous Inference
+10 | Conditional Inference
+11 | Basic Large Sample Theory
+12 | Quadratic Mean Differentiable Families
+13 | Large Sample Optimality
+14 | Testing Goodness of Fit
+15 | General Large Sample Methods

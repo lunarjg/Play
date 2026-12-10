@@ -1,0 +1,14 @@
+@book mcduff-salamon | Introduction to Symplectic Topology | Dusa McDuff, Dietmar Salamon | 2nd ed. (Oxford Mathematical Monographs, Oxford University Press, 1998) | symplectic | http://www.gbv.de/dms/bowker/toc/9780198504511.pdf | Bowker 목차(계층 없는 목록)에서 각 장 첫 절과의 쪽수 관계로 장 경계를 판단(Part I Foundations 1–4, II Symplectic Manifolds 5–7, III Symplectomorphisms 8–10, IV Symplectic Invariants 11–13). 장 번호는 기억에 따름. 번호 없는 Introduction·참고문헌·색인 제외. 3판(2017)은 확인하지 못함.
+1 | From Classical to Modern
+2 | Linear Symplectic Geometry
+3 | Symplectic Manifolds
+4 | Almost Complex Structures
+5 | Symplectic Group Actions
+6 | Symplectic Fibrations
+7 | Constructing Symplectic Manifolds
+8 | Area-Preserving Diffeomorphisms
+9 | Generating Functions
+10 | The Group of Symplectomorphisms
+11 | The Arnold Conjecture
+12 | Symplectic Capacities
+13 | New Directions

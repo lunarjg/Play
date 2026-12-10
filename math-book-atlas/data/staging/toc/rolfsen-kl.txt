@@ -1,0 +1,12 @@
+@book rolfsen-kl | Knots and Links | Dale Rolfsen | AMS Chelsea reprint (AMS Chelsea Publishing 346, AMS, 2003; 초판 Publish or Perish, 1976) | geom-top | http://www.gbv.de/dms/bowker/toc/9780821834367.pdf | Bowker 목차로 11개 장 제목·순서 확인(1장 Introduction은 번호 있는 장). 장 번호는 기억에 따름. 부록 A–C(Covering spaces…, Dehn's lemma…, Table of knots and links)·참고문헌·색인 제외.
+1 | Introduction
+2 | Codimension One and Other Matters
+3 | The Fundamental Group
+4 | Three-Dimensional PL Geometry
+5 | Seifert Surfaces
+6 | Finite Cyclic Coverings and the Torsion Invariants
+7 | Infinite Cyclic Coverings and the Alexander Invariant
+8 | Matrix Invariants
+9 | 3-Manifolds and Surgery on Links
+10 | Foliations, Branched Covers, Fibrations and So On
+11 | A Higher-Dimensional Sampler

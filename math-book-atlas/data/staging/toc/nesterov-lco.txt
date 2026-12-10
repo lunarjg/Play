@@ -1,0 +1,8 @@
+@book nesterov-lco | Lectures on Convex Optimization | Yurii Nesterov | 2판, Springer Optimization and Its Applications 137, Springer 2018 | optimization | http://www.gbv.de/dms/tib-ub-hannover/1041631820.pdf | 2판(Springer 2018, ISBN 9783319915777; 초판 'Introductory Lectures on Convex Optimization' 2004를 확장) 목차 스캔(TIB/GBV)으로 대조. Part I 블랙박스 최적화(1–4), Part II 구조적 최적화(5–7). 장이 60–100쪽으로 큼. 부록 A(보조 최적화 문제), 참고문헌 주석, 참고문헌, 색인 제외.
+1 | Nonlinear Optimization
+2 | Smooth Convex Optimization
+3 | Nonsmooth Convex Optimization
+4 | Second-Order Methods
+5 | Polynomial-Time Interior-Point Methods
+6 | The Primal-Dual Model of an Objective Function
+7 | Optimization in Relative Scale

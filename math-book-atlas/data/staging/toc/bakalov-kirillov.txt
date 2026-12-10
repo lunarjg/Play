@@ -1,0 +1,8 @@
+@book bakalov-kirillov | Lectures on Tensor Categories and Modular Functors | Bojko Bakalov, Alexander Kirillov Jr. | 1st ed. (University Lecture Series 21, AMS, 2001) | quantum-alg, category | http://www.gbv.de/dms/goettingen/319230368.pdf | 2001년판 목차 스캔(괴팅겐) 확인. 번호 없는 Introduction·참고문헌·색인·기호 색인 제외.
+1 | Braided Tensor Categories
+2 | Ribbon Categories
+3 | Modular Tensor Categories
+4 | 3-Dimensional Topological Quantum Field Theory
+5 | Modular Functors
+6 | Moduli Spaces and Complex Modular Functors
+7 | Wess–Zumino–Witten Model

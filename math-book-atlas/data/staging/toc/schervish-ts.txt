@@ -1,0 +1,10 @@
+@book schervish-ts | Theory of Statistics | Mark J. Schervish | 1st ed. (Springer Series in Statistics, Springer, 1995) | statistics | http://www.gbv.de/dms/ilmenau/toc/185572855.PDF | 1995년판 목차 스캔(일메나우) 확인. 부록 A–D, 참고문헌·색인 제외. 6장 제목의 별표(*)는 선택 장 표시라 제거.
+1 | Probability Models
+2 | Sufficient Statistics
+3 | Decision Theory
+4 | Hypothesis Testing
+5 | Estimation
+6 | Equivariance
+7 | Large Sample Theory
+8 | Hierarchical Models
+9 | Sequential Analysis

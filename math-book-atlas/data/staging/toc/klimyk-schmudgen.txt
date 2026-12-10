@@ -1,0 +1,15 @@
+@book klimyk-schmudgen | Quantum Groups and Their Representations | Anatoli Klimyk, Konrad Schmüdgen | 1st ed. (Texts and Monographs in Physics, Springer, 1997) | quantum-alg | http://www.gbv.de/dms/goettingen/236317288.pdf | 1997년 초판 목차 스캔(괴팅겐) 확인. 4개 Part(I 입문, II 양자화 보편포락대수, III 함수의 양자화 대수, IV 비가환 미분해석) 아래 장 번호 1–14 사용. 참고문헌·색인 제외. OCR 오류(SLq(2), q-Oscillator) 수정.
+1 | Hopf Algebras
+2 | q-Calculus
+3 | The Quantum Algebra Uq(sl2) and Its Representations
+4 | The Quantum Group SLq(2) and Its Representations
+5 | The q-Oscillator Algebras and Their Representations
+6 | Drinfeld–Jimbo Algebras
+7 | Finite-Dimensional Representations of Drinfeld–Jimbo Algebras
+8 | Quasitriangularity and Universal R-Matrices
+9 | Coordinate Algebras of Quantum Groups and Quantum Vector Spaces
+10 | Coquasitriangularity and Crossed Product Constructions
+11 | Corepresentation Theory and Compact Quantum Groups
+12 | Covariant Differential Calculus on Quantum Spaces
+13 | Hopf Bimodules and Exterior Algebras
+14 | Covariant Differential Calculus on Quantum Groups

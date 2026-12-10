@@ -1,0 +1,8 @@
+@book shao-ms | Mathematical Statistics | Jun Shao | 1st ed. (Springer Texts in Statistics, Springer, 1999) | statistics | http://www.gbv.de/dms/hbz/toc/ht010499831.pdf | 1999년 초판 목차 스캔(hbz, 이미지) 확인. 2판(2003)도 7개 장 구성이 같다고 알고 있으나 확인하지 않음. 각 장 Exercises, 부록 A–B, 참고문헌·색인 제외.
+1 | Probability Theory
+2 | Fundamentals of Statistics
+3 | Unbiased Estimation
+4 | Estimation in Parametric Models
+5 | Estimation in Nonparametric Models
+6 | Hypothesis Tests
+7 | Confidence Sets

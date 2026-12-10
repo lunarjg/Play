@@ -1,0 +1,6 @@
+@book takesaki-toa1 | Theory of Operator Algebras I | Masamichi Takesaki | Reprint of the 1979 1st ed. (Encyclopaedia of Mathematical Sciences 124, Operator Algebras and Non-Commutative Geometry V, Springer, 2002) | operator-alg, functional | http://www.gbv.de/dms/bowker/toc/9783540422488.pdf | Bowker 목차로 5개 장 제목·순서 확인. 장 번호 I–V는 기억에 따름. 부록(Polish Spaces and Standard Borel Spaces)·참고문헌·색인 제외.
+I | Fundamentals of Banach Algebras and C*-Algebras
+II | Topologies and Density Theorems in Operator Algebras
+III | Conjugate Spaces
+IV | Tensor Products of Operator Algebras and Direct Integrals
+V | Types of von Neumann Algebras and Traces

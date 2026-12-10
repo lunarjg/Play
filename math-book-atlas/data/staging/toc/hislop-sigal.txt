@@ -1,0 +1,24 @@
+@book hislop-sigal | Introduction to Spectral Theory: With Applications to Schrödinger Operators | P. D. Hislop, I. M. Sigal | 1st ed. (Applied Mathematical Sciences 113, Springer, 1996) | spectral, math-phys | http://www.gbv.de/dms/goettingen/183614968.pdf | 1996년판 목차 스캔(괴팅겐) 확인. 번호 없는 Introduction and Overview, 부록 1–4, 참고문헌·색인 제외. OCR의 Schrodinger를 Schrödinger로 수정.
+1 | The Spectrum of Linear Operators and Hilbert Spaces
+2 | The Geometry of a Hilbert Space and Its Subspaces
+3 | Exponential Decay of Eigenfunctions
+4 | Operators on Hilbert Spaces
+5 | Self-Adjoint Operators
+6 | Riesz Projections and Isolated Points of the Spectrum
+7 | The Essential Spectrum: Weyl's Criterion
+8 | Self-Adjointness: Part 1. The Kato Inequality
+9 | Compact Operators
+10 | Locally Compact Operators and Their Application to Schrödinger Operators
+11 | Semiclassical Analysis of Schrödinger Operators I: The Harmonic Approximation
+12 | Semiclassical Analysis of Schrödinger Operators II: The Splitting of Eigenvalues
+13 | Self-Adjointness: Part 2. The Kato–Rellich Theorem
+14 | Relatively Compact Operators and the Weyl Theorem
+15 | Perturbation Theory: Relatively Bounded Perturbations
+16 | Theory of Quantum Resonances I: The Aguilar–Balslev–Combes–Simon Theorem
+17 | Spectral Deformation Theory
+18 | Spectral Deformation of Schrödinger Operators
+19 | The General Theory of Spectral Stability
+20 | Theory of Quantum Resonances II: The Shape Resonance Model
+21 | Quantum Nontrapping Estimates
+22 | Theory of Quantum Resonances III: Resonance Width
+23 | Other Topics in the Theory of Quantum Resonances

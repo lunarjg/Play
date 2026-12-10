@@ -1,0 +1,5 @@
+@book arveson-invitation | An Invitation to C*-Algebras | William Arveson | GTM 39, Springer 1976 | operator-alg | http://www.gbv.de/dms/hbz/toc/ht001156350.pdf | Springer 1976(ISBN 0387901760) 목차 스캔(hbz/GBV, 이미지로 확인)으로 대조. 본문 100쪽 남짓에 장 4개(절 1.1–4.3). 참고문헌·색인 제외.
+1 | Fundamentals
+2 | Multiplicity Theory
+3 | Borel Structures
+4 | From Commutative Algebras to GCR Algebras

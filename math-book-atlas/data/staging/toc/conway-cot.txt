@@ -1,0 +1,9 @@
+@book conway-cot | A Course in Operator Theory | John B. Conway | GSM 21, AMS 2000 | operator-alg, functional | http://www.gbv.de/dms/bowker/toc/9780821820650.pdf | AMS GSM 21(2000, ISBN 0821820656) 목차 PDF(GBV/Bowker)로 장 제목·순서 대조(목차 PDF는 장 제목만 줄바꿈 없이 이어 적음). 장 번호 1–8은 순서에 따라 매김. 참고문헌·색인·기호표 제외. 제목은 책의 문장식 대소문자를 따름.
+1 | Introduction to C*-algebras
+2 | Normal operators
+3 | Compact operators
+4 | Some non-normal operators
+5 | More on C*-algebras
+6 | Compact perturbations
+7 | Introduction to von Neumann algebras
+8 | Reflexivity

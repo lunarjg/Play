@@ -1,0 +1,6 @@
+@book libermann-marle | Symplectic Geometry and Analytical Mechanics | Paulette Libermann, Charles-Michel Marle | 1st English ed. (Mathematics and Its Applications 35, D. Reidel, 1987) | symplectic, math-phys | http://www.gbv.de/dms/hbz/toc/ht002889188.pdf | 1987년 영어판 목차 스캔(hbz, 이미지) 확인. 본문 5개 장만 기록. 부록 1–7(미분기하 기초, 무한소 제트, 분포·엽층, 적분불변량, 리 군, Lagrange–Grassmann 다양체, Morse family)·참고문헌·색인 제외.
+I | Symplectic Vector Spaces and Symplectic Vector Bundles
+II | Semi-basic and Vertical Differential Forms in Mechanics
+III | Symplectic Manifolds and Poisson Manifolds
+IV | Action of a Lie Group on a Symplectic Manifold
+V | Contact Manifolds

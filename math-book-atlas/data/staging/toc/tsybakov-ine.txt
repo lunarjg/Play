@@ -1,0 +1,4 @@
+@book tsybakov-ine | Introduction to Nonparametric Estimation | Alexandre B. Tsybakov | 1st English ed. (Springer Series in Statistics, Springer, 2009) | statistics | http://www.gbv.de/dms/bowker/toc/9780387790510.pdf | Bowker 목차(계층 없는 목록)에서 각 장 끝 Notes·Exercises 위치로 장 경계를 판단. 장 번호는 기억에 따름. 부록·참고문헌·색인 제외. 3개 장뿐인 책.
+1 | Nonparametric Estimators
+2 | Lower Bounds on the Minimax Risk
+3 | Asymptotic Efficiency and Adaptation

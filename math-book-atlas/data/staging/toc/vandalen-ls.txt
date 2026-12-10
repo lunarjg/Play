@@ -1,0 +1,8 @@
+@book vandalen-ls | Logic and Structure | Dirk van Dalen | 3rd augmented ed. (Universitext, Springer, 1994) | logic | http://www.gbv.de/dms/goettingen/226355063.pdf | 1994년 3판 목차 스캔(괴팅겐) 확인. 0장 Introduction은 번호 있는 장이라 포함. 참고문헌·색인 제외. 4판(2004)·5판(2013)은 장 구성이 다를 수 있음(확인 안 함).
+0 | Introduction
+1 | Propositional Logic
+2 | Predicate Logic
+3 | Completeness and Applications
+4 | Second Order Logic
+5 | Intuitionistic Logic
+6 | Normalisation

@@ -1,0 +1,17 @@
+@book soare-res | Recursively Enumerable Sets and Degrees: A Study of Computable Functions and Computably Generated Sets | Robert I. Soare | 1st ed. (Perspectives in Mathematical Logic, Springer, 1987) | logic | http://www.gbv.de/dms/hbz/toc/ht002933653.pdf | 1987년판 목차 스캔(hbz, 이미지, 작은 글씨) 확인. Part A–D 아래 장 I–XVI. 번호 없는 Introduction·참고문헌·기호/주제 색인 제외. 후속작 Turing Computability(2016)의 목차는 확인하지 못함.
+I | Recursive Functions
+II | Fundamentals of Recursively Enumerable Sets and the Recursion Theorem
+III | Turing Reducibility and the Jump Operator
+IV | The Arithmetical Hierarchy
+V | Simple Sets and Post's Problem
+VI | Oracle Constructions of Non-R.E. Degrees
+VII | The Finite Injury Priority Method
+VIII | The Infinite Injury Priority Method
+IX | The Minimal Pair Method and Embedding Lattices into the R.E. Degrees
+X | The Lattice of R.E. Sets Under Inclusion
+XI | The Relationship Between the Structure and the Degree of an R.E. Set
+XII | Classifying Index Sets of R.E. Sets
+XIII | Promptly Simple Sets, Coincidence of Classes of R.E. Degrees, and an Algebraic Decomposition of the R.E. Degrees
+XIV | The Tree Method and 0'''-Priority Arguments
+XV | Automorphisms of the Lattice of R.E. Sets
+XVI | Further Results and Open Questions About R.E. Sets and Degrees
