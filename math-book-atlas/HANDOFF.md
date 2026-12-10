@@ -1,12 +1,19 @@
 # Handoff: status and next steps
 
-Last updated: 2026-12-10 (parchment, artifact host, friends). Update this file whenever you stop working.
+Last updated: 2026-12-10 (additions-5 scored; parchment, artifact host, friends). Update this file whenever you stop working.
 
 ## Done
 
-- **Data**: 178 books, 175 with chapter XP (2,074 stages, 92,764 XP), 32 fields in 5 eras,
-  251 roads, 32 unlock rules, 11 quests. Still without chapters: `silver` (Silverman, *Complex
-  Variables*), `weil` (title unclear), `cartan` (*Differential Calculus*) — only partial TOCs found.
+- **Data**: 379 books, 376 with chapter XP (4,827 stages, 213,977 XP), 55 fields in 5 eras,
+  251 roads, 55 unlock rules, 345 quests (2 held: operator-alg, geom-top have too few books). Still
+  without chapters: `silver` (Silverman, *Complex Variables*), `weil` (title unclear), `cartan`
+  (*Differential Calculus*) — only partial TOCs found.
+- **additions-5** (2026-12-10): 201 staged books scored (2,753 chapters, 121,213 XP), including the
+  36 tutorial-island books (482 chapters, 9,793 XP; 10–30 XP per chapter). Category lines added.
+  Label fixes noted in each book's notes: `apostol-c1` intro parts 2–4 merged into stage 0,
+  `polya` Part Ia–Ic merged into Part I, `engelking` intro relabelled 0. Nine of the staging files it
+  used were still untracked when scored (bbi-metric, bridson-haefliger, davenport-mnt, egno-tensor,
+  gromov-metric, heinonen-metric, iwaniec-kowalski, papadopoulos-metric, sontag-mct).
 - **List page** `index.html`: search (title, author, field, chapter titles), field chips, per-book
   stages, roads in/out with links, era and unlock condition per field.
 - **Mac/phone app** (branch `winter-planner`, last pushed `5dd2d94`): renamed to Math Atlas for users
@@ -93,7 +100,7 @@ Last updated: 2026-12-10 (parchment, artifact host, friends). Update this file w
 - New tutorial fields (open from the start): calculus, proofs, discrete, ode, prob-intro.
 - Titles: 5 rank titles per field (입문자 → 정복자), one special title per field, more quests,
   and a 6-step tutorial quest chain. 215 quests generated; 9 held until tutorial books are scored.
-- In progress: research agent is collecting TOCs for intro books (Stewart, Spivak, Apostol, Strang,
+- Done 2026-12-10: the intro books below are scored in additions-5. Was: research agent collecting TOCs for intro books (Stewart, Spivak, Apostol, Strang,
   OpenStax, Velleman, Hammack, Rosen, Epp, Concrete Mathematics, Boyce–DiPrima, Ross, Blitzstein–Hwang …)
   into `data/staging/toc/`. Then: score them (intro chapters mostly 10–25 XP), add roads from the
   tutorial island to the core fields, and make linear algebra / basic analysis / elementary number
@@ -110,7 +117,7 @@ Last updated: 2026-12-10 (parchment, artifact host, friends). Update this file w
   FA→functional, GN→point-set, GR→group-theory/finite-groups, KT→k-theory/homological,
   NT→elem-nt/alg-nt/modular/analytic-nt, PR→probability, RT→rep-*, RA→rings).
 - Research in progress (staging/toc): one agent on the 18 new fields, one on the tutorial books and
-  then on more books for the existing fields. Then score into additions-5+, map categories, add roads,
+  then on more books for the existing fields. Scored into additions-5 (2026-12-10); still to do: add roads,
   and revisit the new fields' unlock rules once they have books.
 
 ## Online hosting (added 2026-12-10)
