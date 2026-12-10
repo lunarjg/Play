@@ -452,5 +452,63 @@ zill | ode
 zorich1 | basic-analysis, calculus
 zorich2 | basic-analysis
 
+# 조사 담당이 목차를 확인한 추가 도서(additions-6: 새 분야 마지막 묶음)
+arveson-invitation | operator-alg
+audin-damian | symplectic, geom-top
+bakalov-kirillov | quantum-alg, category
+benedetti-petronio | geom-top, diff-geom
+blackadar-oa | operator-alg
+brown-ozawa | operator-alg
+conway-cot | operator-alg, functional
+davidson-cstar | operator-alg
+engel-pss | general-math
+gompf-stipsicz | geom-top, symplectic
+gowers-pcm | general-math, history
+hale-ode | classical-ode, dynamical
+hempel-3m | geom-top
+higham-asna | numerical
+hislop-sigal | spectral, math-phys
+hofer-zehnder | symplectic, dynamical
+jantzen-qg | quantum-alg
+kadison-ringrose-1 | operator-alg, functional
+kadison-ringrose-2 | operator-alg
+kassel-qg | quantum-alg
+kato-ptlo | spectral, functional
+klimyk-schmudgen | quantum-alg
+lehmann-casella | statistics
+lehmann-romano | statistics
+leveque-fdm | numerical, pde
+libermann-marle | symplectic, math-phys
+lickorish-kt | geom-top
+marker-mt | logic
+mcduff-salamon | symplectic
+murphy-cstar | operator-alg, functional
+murty-pant | analytic-nt
+nakahara-gtp | math-phys, diff-geom
+nesterov-lco | optimization
+nocedal-wright | optimization, numerical
+quarteroni-sacco-saleri | numerical
+ratcliffe-fhm | geom-top, diff-geom
+reed-simon-1 | spectral, functional
+reed-simon-2 | spectral, math-phys
+reed-simon-3 | spectral, math-phys
+reed-simon-4 | spectral, math-phys
+rolfsen-kl | geom-top
+rourke-sanderson | geom-top
+schervish-ts | statistics
+schmudgen-usa | spectral, functional
+shao-ms | statistics
+soare-res | logic
+suli-mayers | numerical
+takesaki-toa1 | operator-alg, functional
+takhtajan-qm | math-phys
+tenenbaum-ianp | analytic-nt, probability
+thurston-3dgt | geom-top, diff-geom
+trefethen-bau | numerical, linear-algebra
+tsybakov-ine | statistics
+vandalen-ls | logic
+yeung-itnc | info-theory
+zeitz-acps | general-math
+
 # 분야별 목록(세 번째 첨부)에서 기존 책을 다시 가리키는 항목
 @listed pma, royden, folland, df, lang, weibel, maclane, hoffman, ahlfors, munkres, lee-smooth, rotman, dieck, lee-riem
