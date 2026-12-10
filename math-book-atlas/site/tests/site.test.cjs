@@ -5,7 +5,8 @@
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs'), os = require('os');
 
-const SITE = 'file://' + path.resolve(__dirname, '..', 'index.html');
+const { pathToFileURL } = require('url');
+const SITE = process.env.ATLAS_TEST_URL || pathToFileURL(path.resolve(__dirname, '..', 'index.html')).href;
 const OUT = process.env.SHOTS || path.join(os.tmpdir(), 'math-atlas-shots');
 const FIXTURE = path.join(__dirname, 'fixture-progress.json');
 const KEY = 'math-atlas-progress-v1';
@@ -22,9 +23,9 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 async function open(browser, { viewport = DESKTOP, scheme = 'light', progress = null, phone = false, name }) {
   const ctx = await browser.newContext({ viewport, colorScheme: scheme, deviceScaleFactor: phone ? 2 : 1, isMobile: phone, hasTouch: phone, acceptDownloads: true, permissions: ['clipboard-read', 'clipboard-write'] });
   // Seed progress once per context (a marker in localStorage stops reseeding on reload).
-  await ctx.addInitScript(([key, json]) => {
-    if (location.protocol === 'file:' && !localStorage.getItem('test-seeded')) { localStorage.setItem('test-seeded', '1'); if (json) localStorage.setItem(key, json); else localStorage.removeItem(key) }
-  }, [KEY, progress ? JSON.stringify(progress) : null]);
+  await ctx.addInitScript(([key, json, site]) => {
+    if (location.href === site && !localStorage.getItem('test-seeded')) { localStorage.setItem('test-seeded', '1'); if (json) localStorage.setItem(key, json); else localStorage.removeItem(key) }
+  }, [KEY, progress ? JSON.stringify(progress) : null, SITE]);
   const page = await ctx.newPage();
   page.on('console', m => { if (m.type() === 'error') errors.push(name + ': ' + m.text()) });
   page.on('pageerror', e => errors.push(name + ': ' + e.message));
@@ -45,7 +46,7 @@ async function lookAt(page, key, z) {
 }
 
 (async () => {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
   const fixture = JSON.parse(fs.readFileSync(FIXTURE, 'utf8'));
 
   // ---- desktop, light: zoom levels, panels and the progress loop ----

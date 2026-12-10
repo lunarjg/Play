@@ -68,7 +68,10 @@ Hover or tap a road to see why it exists.
 NODE_PATH=$(npm root -g) SHOTS=/path/for/screenshots node math-book-atlas/site/tests/site.test.cjs
 ```
 
-Needs Node and Playwright with Chromium. It loads the site from `file://` with
+Needs Node and Playwright with Chromium. The default opens the local HTML file.
+For a local server, set `ATLAS_TEST_URL` to the full index URL (for example,
+`http://localhost:8000/index.html`). Set `CHROMIUM_PATH` to use an installed Chromium executable.
+The suite uses
 `tests/fixture-progress.json` (synthetic progress) and checks:
 
 - no console errors and no page scroll
