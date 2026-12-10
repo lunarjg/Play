@@ -117,7 +117,7 @@ Last updated: 2026-12-10 (parchment, artifact host, friends). Update this file w
 
 - The website is published as a **private Claude artifact** (owner-only until the user shares it from claude.ai):
   slug `36bf53e5-8562-47ce-a95c-c63c248e8d01`, https://claude.ai/artifact/7m77oPH9tSFKozevGRYoqr .
-  Version 2 (2026-12-10) = parchment map, commit `bc093c7`, plus the meta tag. Version 1 was commit `b285d02` (last version passing `site.test.cjs`, before the parchment restyle),
+  Version 3 (2026-12-10) = world-continent layout + friends + host fixes, commit `4628dc7`. Version 2 = parchment map, commit `bc093c7`, plus the meta tag. Version 1 was commit `b285d02` (last version passing `site.test.cjs`, before the parchment restyle),
   with `<meta name="claude:search">` added and `tests/`, `README.md` left out.
 - Republish: copy `site/` without `tests/` and `README.md`, then `publish_files` with slug and base_version
   (`mode: "replace"` if files were removed). Only the artifact's owner account can publish; Codex cannot.
@@ -125,6 +125,16 @@ Last updated: 2026-12-10 (parchment, artifact host, friends). Update this file w
   hashes (friend codes = copy/paste), no remote fetch, localStorage per viewer and browser.
 - Custom domain: Claude/Codex cannot buy one. Options if the user wants it: GitHub Pages or Cloudflare Pages
   from `site/`, plus the user's own domain via DNS (needs the user's account and payment).
+
+## World layout (added 2026-12-10)
+
+`site/js/world.js` places provinces like a world map (`placeWorld`): a small deterministic force layout.
+- Closeness of fields = hand-made `NEAR` table (weights 1–4) + roads between books of two fields + books listed
+  under two fields (`affinity`). Edit `NEAR` to move fields; every new field should get a few `NEAR` pairs.
+- Provinces cling to their continent; each continent is anchored near its start point (`sx`, `sy` in `AREAS`);
+  related fields pull together (weaker across seas, so bridging fields sit on facing coasts).
+- Sea between continents: 120/150/190/250 art px for continent closeness ≥6/≥3/≥1/0.
+- Continent titles: `c.label` (above or below, whichever covers less land), used in `view.js`.
 
 ## Next
 
