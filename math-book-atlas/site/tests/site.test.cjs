@@ -168,9 +168,10 @@ async function lookAt(page, key, z) {
     await page.click('#btnData'); await wait(150);
     await page.fill('#importText', fs.readFileSync(file, 'utf8')); await page.click('#importTextBtn'); await page.click('[data-dialog=true]'); await wait(400);
     check(await total(page) === xp1, 'import from pasted text restores progress');
+    const storedBefore = await app(page, k => localStorage.getItem(k), KEY);
     await wait(3000); // let Chromium commit localStorage before the reload (it may swap processes; slower on a busy machine)
     await page.reload(); await page.waitForSelector('body[data-ready]');
-    { const t = await total(page); const dbg = await app(page, k => [localStorage.getItem('test-seeded'), (localStorage.getItem(k) || '').length], KEY); check(t === xp1, 'progress survives a reload', t + ' vs ' + xp1 + ' ' + JSON.stringify(dbg)) }
+    { const t = await total(page); const after = await app(page, k => localStorage.getItem(k), KEY); const dbg = [storedBefore.length, after.length, storedBefore === after, await app(page, () => JSON.stringify(MA.app.progress).length)]; if (t !== xp1) fs.writeFileSync(path.join(OUT, 'reload-debug.json'), JSON.stringify({ before: JSON.parse(storedBefore), after: JSON.parse(after) }, null, 1)); check(t === xp1, 'progress survives a reload', t + ' vs ' + xp1 + ' ' + JSON.stringify(dbg)) }
     await ctx.close();
   }
 
