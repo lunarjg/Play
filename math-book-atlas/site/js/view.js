@@ -152,7 +152,7 @@ MA.view = (() => {
       }
       // Level of detail: continents far out, field names in the middle, book labels close in.
       if (z < LOD.far) {
-        for (const c of world.conts) { const [x, y] = at(c.x + c.w / 2, c.y); plaque([c.ko, spaced(c.en)], x, Math.max(4, y - 50), { size: 22, sub: 11, bold: true, force: true, style: 'title', subFg: INK().soft }) }
+        for (const c of world.conts) { const [x, y] = c.label ? at(c.label.x, c.label.y) : at(c.x + c.w / 2, c.y - 70); plaque([c.ko, spaced(c.en)], x, Math.max(4, y - 22), { size: 22, sub: 11, bold: true, force: true, style: 'title', subFg: INK().soft }) }
         for (const p of world.provinces) { const [x, y] = at(p.x + p.w / 2, p.y + 8); if (inView(x, y)) plaque(map.region(p.key).ko, x, y, { size: 11, style: 'halo', fg: map.game.state(p.key) === 'locked' ? INK().faint : undefined }) }
       } else {
         for (const p of world.provinces) {

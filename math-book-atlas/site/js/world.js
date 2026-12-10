@@ -5,24 +5,135 @@
 MA.world = (() => {
   const { hash, unit, field, noise, rng, cmp, Heap } = MA.util;
 
-  // Continents (areas) and where they sit on the map: column and row of a loose 3×3 grid.
+  // Continents (areas) and where they start before the layout settles them (sx, sy, in units of
+  // about 600 art pixels). The final places come from how close the fields are; see placeWorld.
   const AREAS = [
-    { key: 'foundations', en: 'Foundations', ko: '기초·논리', fields: ['set-theory', 'logic', 'category', 'combinatorics', 'general-math', 'history'], col: 0, row: 0 },
-    { key: 'algebra', en: 'Algebra', ko: '대수학', fields: ['linear-algebra', 'general-algebra', 'group-theory', 'finite-groups', 'rings', 'fields', 'commutative', 'homological', 'k-theory'], col: 1, row: 0 },
-    { key: 'representations', en: 'Representation Theory', ko: '표현론', fields: ['rep-finite', 'rep-general', 'rep-compact', 'alg-groups', 'quantum-alg'], col: 2, row: 0 },
-    { key: 'analysis', en: 'Analysis', ko: '해석학', fields: ['basic-analysis', 'measure', 'complex', 'scv', 'fourier', 'functional', 'spectral', 'operator-alg', 'classical-ode', 'pde', 'dynamical', 'probability'], col: 0, row: 1 },
-    { key: 'geometry', en: 'Geometry & Topology', ko: '기하·위상', fields: ['point-set', 'alg-top', 'geom-top', 'diff-top', 'diff-geom', 'symplectic', 'metric-geom', 'riemann-surfaces', 'alg-geom'], col: 1, row: 1 },
-    { key: 'numbers', en: 'Number Theory', ko: '정수론', fields: ['elem-nt', 'alg-nt', 'analytic-nt', 'modular'], col: 2, row: 1 },
-    { key: 'applied', en: 'Applied Mathematics', ko: '응용수학', fields: ['numerical', 'optimization', 'statistics', 'math-phys', 'info-theory'], col: 0, row: 2 },
+    { key: 'foundations', en: 'Foundations', ko: '기초·논리', fields: ['set-theory', 'logic', 'category', 'combinatorics', 'general-math', 'history'], sx: -1.3, sy: -1.0 },
+    { key: 'algebra', en: 'Algebra', ko: '대수학', fields: ['linear-algebra', 'general-algebra', 'group-theory', 'finite-groups', 'rings', 'fields', 'commutative', 'homological', 'k-theory'], sx: 0, sy: -0.85 },
+    { key: 'representations', en: 'Representation Theory', ko: '표현론', fields: ['rep-finite', 'rep-general', 'rep-compact', 'alg-groups', 'quantum-alg'], sx: 1.35, sy: -0.9 },
+    { key: 'analysis', en: 'Analysis', ko: '해석학', fields: ['basic-analysis', 'measure', 'complex', 'scv', 'fourier', 'functional', 'spectral', 'operator-alg', 'classical-ode', 'pde', 'dynamical', 'probability'], sx: -1.35, sy: 0.3 },
+    { key: 'geometry', en: 'Geometry & Topology', ko: '기하·위상', fields: ['point-set', 'alg-top', 'geom-top', 'diff-top', 'diff-geom', 'symplectic', 'metric-geom', 'riemann-surfaces', 'alg-geom'], sx: 0.15, sy: 0.3 },
+    { key: 'numbers', en: 'Number Theory', ko: '정수론', fields: ['elem-nt', 'alg-nt', 'analytic-nt', 'modular'], sx: 1.6, sy: 0.35 },
+    { key: 'applied', en: 'Applied Mathematics', ko: '응용수학', fields: ['numerical', 'optimization', 'statistics', 'math-phys', 'info-theory'], sx: -1.25, sy: 1.3 },
   ];
-  const TUTORIAL = { key: 'tutorial', en: 'Tutorial Island', ko: '튜토리얼 섬', fields: [], col: 1, row: 2 };
-  const L = { cellW: 60, cellH: 50, padX: 16, padTop: 26, padBottom: 14, gap: 14, sea: 150, margin: 170 };
+  const TUTORIAL = { key: 'tutorial', en: 'Tutorial Island', ko: '튜토리얼 섬', fields: [], sx: -0.1, sy: 1.35 };
+  const L = { cellW: 60, cellH: 50, padX: 16, padTop: 26, padBottom: 14, gap: 14, sea: 150, margin: 240 };
 
   // Terrain classes (indices into the palettes in art.js).
   const T = { DEEP: 0, SEA: 1, SHALLOW: 2, FOAM: 3, SAND: 4, GRASS: 5, GRASS2: 6, FOREST_FLOOR: 7, HILL_FLOOR: 8, ROCK: 9, LAKE: 10, RIVER: 11, BORDER: 12, MARSH: 13 };
   const isWater = c => c <= T.FOAM || c === T.LAKE || c === T.RIVER;
 
   const tierOf = b => !b.scored ? 0 : b.totalXP < 300 ? 1 : b.totalXP < 600 ? 2 : b.totalXP < 1000 ? 3 : 4;
+
+  // How close two fields are, for placing them on the map: weights 1–4, hand-made from how the
+  // subjects lean on each other. Roads between books of two fields, and books listed under two
+  // fields, add to these.
+  const NEAR = `
+    set-theory logic 3; logic category 1; set-theory point-set 2; set-theory general-algebra 1;
+    category homological 3; category alg-top 2; category alg-geom 1.5; category quantum-alg 1.5;
+    combinatorics discrete 3; combinatorics finite-groups 1; combinatorics probability 1.5;
+    combinatorics info-theory 1; combinatorics elem-nt 1; history general-math 2; general-math calculus 1;
+    linear-algebra general-algebra 2; linear-algebra numerical 2; linear-algebra functional 1.5;
+    linear-algebra rep-finite 1.5; group-theory finite-groups 3; group-theory rep-finite 2;
+    group-theory geom-top 2; group-theory alg-top 1.5; rings commutative 3; rings general-algebra 2;
+    rings quantum-alg 1; fields alg-nt 3; fields general-algebra 2; commutative alg-geom 4;
+    commutative homological 2; homological k-theory 2; k-theory alg-top 3; k-theory operator-alg 2;
+    finite-groups rep-finite 3;
+    rep-finite rep-general 2; rep-general rep-compact 2; rep-compact diff-geom 1.5; rep-compact fourier 2;
+    rep-general alg-groups 2; alg-groups alg-geom 2.5; quantum-alg math-phys 2.5; rep-general modular 2;
+    alg-groups modular 1;
+    basic-analysis measure 3; measure probability 3; measure functional 2; measure fourier 2;
+    complex scv 2; complex riemann-surfaces 4; complex analytic-nt 3; fourier analytic-nt 1.5;
+    fourier pde 2; functional spectral 3; functional operator-alg 3; functional pde 3;
+    spectral math-phys 2.5; spectral pde 2; classical-ode dynamical 3; classical-ode pde 2;
+    dynamical symplectic 2; dynamical probability 1; pde diff-geom 2; pde numerical 2.5; pde math-phys 2;
+    probability statistics 3; probability info-theory 2; operator-alg math-phys 1.5;
+    basic-analysis point-set 2; basic-analysis metric-geom 1; basic-analysis complex 2;
+    point-set alg-top 2; alg-top diff-top 3; alg-top geom-top 3; diff-top diff-geom 3; diff-top geom-top 2;
+    diff-geom symplectic 3; diff-geom riemann-surfaces 2; diff-geom metric-geom 2.5; diff-geom math-phys 2;
+    metric-geom geom-top 2; riemann-surfaces alg-geom 3; symplectic math-phys 2.5; alg-geom alg-nt 2.5;
+    alg-geom modular 1.5;
+    elem-nt alg-nt 3; elem-nt analytic-nt 3; alg-nt modular 3; analytic-nt modular 2;
+    numerical optimization 3; optimization statistics 2; statistics info-theory 2; math-phys numerical 1;
+    optimization functional 1.5;
+    calculus basic-analysis 3; calculus linear-algebra 1.5; calculus ode 2; proofs set-theory 2; proofs logic 1.5;
+    discrete combinatorics 3; ode classical-ode 3; prob-intro probability 3; prob-intro statistics 2`;
+
+  function affinity(cat, keys) {
+    const A = new Map(), add = (a, b, w) => {
+      if (!a || !b || a === b || !keys.has(a) || !keys.has(b)) return;
+      const k = a < b ? a + '|' + b : b + '|' + a; A.set(k, (A.get(k) || 0) + w);
+    };
+    for (const part of NEAR.split(';')) { const [a, b, w] = part.trim().split(/\s+/); add(a, b, +w) }
+    const prim = new Map(cat.books.map(b => [b.id, b.primary]));
+    for (const r of cat.roads) add(prim.get(r.from), prim.get(r.to), r.kind === 'bridge' ? 0.6 : 0.4);
+    for (const b of cat.books) for (const o of (b.categories || []).slice(1)) add(b.primary, o, 0.3);
+    return A;
+  }
+
+  // Place provinces like a world map: provinces of a continent cling together, related fields pull
+  // towards each other (across seas too, so a field that bridges two continents ends up on the
+  // facing coast), and the sea between two continents is narrow when they share much and wide when
+  // they share little. A small deterministic force layout followed by rectangle separation.
+  function placeWorld(cat, areas, provinces) {
+    const keys = new Set(provinces.map(p => p.key)), idx = new Map(provinces.map((p, i) => [p.key, i]));
+    const pairs = [...affinity(cat, keys)].map(([k, w]) => { const [a, b] = k.split('|'); return [idx.get(a), idx.get(b), w] });
+    const used = areas.filter(a => provinces.some(p => p.area === a.key)), ci = new Map(used.map((a, i) => [a.key, i])), nC = used.length;
+    const CA = Array.from({ length: nC }, () => new Float64Array(nC));
+    for (const [i, j, w] of pairs) { const a = ci.get(provinces[i].area), b = ci.get(provinces[j].area); if (a !== b) { CA[a][b] += w; CA[b][a] += w } }
+    const sea = (a, b) => a === b ? L.gap + 4 : CA[a][b] >= 6 ? 120 : CA[a][b] >= 3 ? 150 : CA[a][b] >= 1 ? 190 : 250;
+    const P = provinces.map(p => ({ x: 0, y: 0, hw: p.w / 2, hh: p.h / 2, c: ci.get(p.area) }));
+    const UX = 900, UY = 560;
+    used.forEach((a, c) => {
+      const mine = P.filter(q => q.c === c);
+      mine.forEach((q, k) => { const r = 40 * Math.sqrt(k), t = k * 2.39996; q.x = a.sx * UX + r * Math.cos(t); q.y = a.sy * UY + r * Math.sin(t) });
+    });
+    const n = P.length, cx = new Float64Array(nC), cy = new Float64Array(nC), cr = new Float64Array(nC);
+    const centres = () => {
+      cx.fill(0); cy.fill(0); cr.fill(0); const cnt = new Float64Array(nC);
+      for (const q of P) { cx[q.c] += q.x; cy[q.c] += q.y; cnt[q.c]++; cr[q.c] += 4 * q.hw * q.hh }
+      for (let c = 0; c < nC; c++) { cx[c] /= cnt[c]; cy[c] /= cnt[c]; cr[c] = Math.sqrt(cr[c] / Math.PI) * 1.15 }
+    };
+    const separate = () => {
+      for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+        const a = P[i], b = P[j], g = sea(a.c, b.c), dx = b.x - a.x, dy = b.y - a.y;
+        const ox = a.hw + b.hw + g - Math.abs(dx), oy = a.hh + b.hh + g - Math.abs(dy);
+        if (ox <= 0 || oy <= 0) continue;
+        if (Math.abs(dx) / (a.hw + b.hw) > Math.abs(dy) / (a.hh + b.hh)) { const m = (dx < 0 ? -ox : ox) / 2; a.x -= m; b.x += m } else { const m = (dy < 0 ? -oy : oy) / 2; a.y -= m; b.y += m }
+      }
+    };
+    const N = 420;
+    for (let it = 0; it < N; it++) {
+      const heat = 1 - it / N;
+      centres();
+      const fx = new Float64Array(n), fy = new Float64Array(n);
+      // Related fields pull together; less so across a sea, so continents keep their shape.
+      for (const [i, j, w] of pairs) {
+        const a = P[i], b = P[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1;
+        const rest = Math.max(a.hw + b.hw, a.hh + b.hh) + sea(a.c, b.c), k = (a.c === b.c ? 0.012 : 0.0045) * w;
+        if (d <= rest) continue;
+        const f = Math.min(30, k * (d - rest)) / d;
+        fx[i] += dx * f; fy[i] += dy * f; fx[j] -= dx * f; fy[j] -= dy * f;
+      }
+      // Each province clings to its continent, and each continent stays near its place on the globe.
+      for (let i = 0; i < n; i++) {
+        const q = P[i], a = used[q.c];
+        fx[i] += (cx[q.c] - q.x) * 0.07 + (a.sx * UX - cx[q.c]) * 0.03; fy[i] += (cy[q.c] - q.y) * 0.07 + (a.sy * UY - cy[q.c]) * 0.03;
+      }
+      // Continents that share little keep open ocean between them.
+      for (let a = 0; a < nC; a++) for (let b = a + 1; b < nC; b++) {
+        const want = cr[a] + cr[b] + sea(a, b) * (CA[a][b] >= 3 ? 0.4 : 1.2), dx = cx[b] - cx[a], dy = cy[b] - cy[a], d = Math.hypot(dx, dy) || 1;
+        if (d >= want) continue;
+        const f = Math.min(20, (want - d) * 0.05) / d;
+        for (let i = 0; i < n; i++) { if (P[i].c === a) { fx[i] -= dx * f; fy[i] -= dy * f } else if (P[i].c === b) { fx[i] += dx * f; fy[i] += dy * f } }
+      }
+      for (let i = 0; i < n; i++) { P[i].x += fx[i] * (0.3 + heat); P[i].y += fy[i] * (0.3 + heat) }
+      separate(); separate();
+    }
+    for (let k = 0; k < 60; k++) separate();
+    P.forEach((q, i) => { provinces[i].x = q.x - q.hw; provinces[i].y = q.y - q.hh });
+    return used.map(a => ({ ...a, provinces: provinces.filter(p => p.area === a.key) }));
+  }
 
   function layoutProvinces(cat) {
     const areas = AREAS.map(a => ({ ...a, fields: a.fields.filter(k => cat.catByKey.has(k)) }));
@@ -50,37 +161,25 @@ MA.world = (() => {
         order.forEach((b, i) => books.set(b.id, { id: b.id, province: key, col: Math.floor(i / rows), row: i % rows, tier: tierOf(b), x: 0, y: 0 }));
       }
     }
-    // Pack each continent's provinces on shelves, then place continents on the grid.
-    const conts = [];
-    for (const area of areas) {
-      const ps = provinces.filter(p => p.area === area.key);
-      if (!ps.length) continue;
-      const target = Math.max(...ps.map(p => p.w), Math.sqrt(ps.reduce((s, p) => s + p.w * p.h, 0)) * 1.25);
-      let x = 0, y = 0, shelf = 0, width = 0;
-      const shelves = [[]];
-      for (const p of ps) {
-        if (x > 0 && x + p.w > target) { y += shelf + L.gap; x = 0; shelf = 0; shelves.push([]) }
-        p.x = x; p.y = y; x += p.w + L.gap; shelf = Math.max(shelf, p.h); width = Math.max(width, x - L.gap);
-        shelves[shelves.length - 1].push(p);
-      }
-      // Centre each shelf and stagger it a little so coasts do not look like rows.
-      shelves.forEach((s, i) => {
-        const used = s[s.length - 1].x + s[s.length - 1].w, shift = Math.floor((width - used) / 2) + (i % 2 ? 10 : -10);
-        for (const p of s) p.x += Math.max(0, Math.min(width - used, shift));
-      });
-      conts.push({ ...area, provinces: ps, w: width, h: y + shelf });
-    }
-    const ncol = Math.max(...conts.map(c => c.col)) + 1, nrow = Math.max(...conts.map(c => c.row)) + 1;
-    const colW = Array(ncol).fill(0), rowH = Array(nrow).fill(0);
-    for (const c of conts) { colW[c.col] = Math.max(colW[c.col], c.w); rowH[c.row] = Math.max(rowH[c.row], c.h) }
-    const W = L.margin * 2 + colW.reduce((a, b) => a + b, 0) + (ncol - 1) * L.sea;
-    const H = L.margin * 2 + rowH.reduce((a, b) => a + b, 0) + (nrow - 1) * L.sea;
+    const conts = placeWorld(cat, areas, provinces);
+    const xs = provinces.map(p => p.x), ys = provinces.map(p => p.y);
+    const minX = Math.min(...xs), minY = Math.min(...ys);
+    for (const p of provinces) { p.x = Math.round(p.x - minX + L.margin); p.y = Math.round(p.y - minY + L.margin) }
+    const W = Math.max(...provinces.map(p => p.x + p.w)) + L.margin, H = Math.max(...provinces.map(p => p.y + p.h)) + L.margin;
     for (const c of conts) {
-      const cx = L.margin + colW.slice(0, c.col).reduce((a, b) => a + b, 0) + c.col * L.sea;
-      const cy = L.margin + rowH.slice(0, c.row).reduce((a, b) => a + b, 0) + c.row * L.sea;
-      const jx = Math.floor((colW[c.col] - c.w) / 2 + (unit(c.col, c.row, 7) - 0.5) * 40), jy = Math.floor((rowH[c.row] - c.h) / 2 + (unit(c.col, c.row, 8) - 0.5) * 40);
-      c.x = cx + Math.max(0, Math.min(colW[c.col] - c.w, jx)); c.y = cy + Math.max(0, Math.min(rowH[c.row] - c.h, jy));
-      for (const p of c.provinces) { p.x += c.x; p.y += c.y }
+      c.x = Math.min(...c.provinces.map(p => p.x)); c.y = Math.min(...c.provinces.map(p => p.y));
+      c.w = Math.max(...c.provinces.map(p => p.x + p.w)) - c.x; c.h = Math.max(...c.provinces.map(p => p.y + p.h)) - c.y;
+    }
+    // Where each continent's title goes (art pixels, centre of the title): above it, below it or
+    // wherever the title, roughly sized for the whole-map view, covers less land.
+    const TW = 600, TH = 150, land = provinces.map(p => [p.x - 50, p.y - 50, p.x + p.w + 50, p.y + p.h + 50]);
+    const cover = (x, y) => land.reduce((s, [x0, y0, x1, y1]) => s + Math.max(0, Math.min(x1, x + TW / 2) - Math.max(x0, x - TW / 2)) * Math.max(0, Math.min(y1, y + TH / 2) - Math.max(y0, y - TH / 2)), 0);
+    for (const c of conts) {
+      const mx = c.x + c.w / 2;
+      const cand = [[mx, c.y - TH / 2 - 30], [mx, c.y + c.h + TH / 2 + 30]];
+      let best = cand[0], bestS = Infinity;
+      cand.forEach(([x, y], k) => { const sc = cover(x, y) + k * 2000; if (sc < bestS) { bestS = sc; best = [x, y] } });
+      c.label = { x: Math.round(best[0]), y: Math.round(best[1]) };
     }
     for (const p of provinces) {
       for (const id of p.books) {
