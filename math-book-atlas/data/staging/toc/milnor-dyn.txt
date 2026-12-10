@@ -1,0 +1,20 @@
+@book milnor-dyn | Dynamics in One Complex Variable | John Milnor | 3판, Annals of Mathematics Studies 160, Princeton University Press 2006 | dynamical, complex | http://www.gbv.de/dms/bowker/toc/9780691124889.pdf | 3판(PUP 2006, ISBN 9780691124889) 목차 PDF(GBV/Bowker)로 대조. 책이 통번호 절 §1–§19(6개 묶음: Riemann Surfaces, Iterated Holomorphic Maps, Local Fixed Point Theory, Periodic Points, Structure of the Fatou Set, Using the Fatou Set to Study the Julia Set)로 나뉘어 절 단위로 수록. 절 번호는 목차 순서에 따름. 서문·연대표, 부록 A–G(고전 해석 정리, 길이-넓이-모듈러스 부등식, 회전과 연분수, 다변수, 분지 피복과 오비폴드, 방황하지 않는 파투 성분, 매개변수 공간, 컴퓨터 그래픽), 참고문헌, 색인 제외.
+1 | Simply Connected Surfaces
+2 | Universal Coverings and the Poincaré Metric
+3 | Normal Families: Montel's Theorem
+4 | Fatou and Julia: Dynamics on the Riemann Sphere
+5 | Dynamics on Hyperbolic Surfaces
+6 | Dynamics on Euclidean Surfaces
+7 | Smooth Julia Sets
+8 | Geometrically Attracting or Repelling Fixed Points
+9 | Böttcher's Theorem and Polynomial Dynamics
+10 | Parabolic Fixed Points: The Leau-Fatou Flower
+11 | Cremer Points and Siegel Disks
+12 | The Holomorphic Fixed Point Formula
+13 | Most Periodic Orbits Repel
+14 | Repelling Cycles Are Dense in J
+15 | Herman Rings
+16 | The Sullivan Classification of Fatou Components
+17 | Prime Ends and Local Connectivity
+18 | Polynomial Dynamics: External Rays
+19 | Hyperbolic and Subhyperbolic Maps

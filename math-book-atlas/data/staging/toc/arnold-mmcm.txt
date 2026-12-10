@@ -1,0 +1,11 @@
+@book arnold-mmcm | Mathematical Methods of Classical Mechanics | V. I. Arnold | 2판, GTM 60, Springer 1989 | math-phys, symplectic | http://www.gbv.de/dms/bowker/toc/9780387968902.pdf | 2판(Springer 1989, ISBN 0387968903) 목차 PDF(GBV/Bowker)로 장 제목·순서 대조(Part I Newtonian Mechanics 1–2장, II Lagrangian Mechanics 3–6장, III Hamiltonian Mechanics 7–10장). 목차 PDF에 번호가 없어 장 번호 1–10은 순서에 따라 매김. 부록 1–15(리만 곡률, 강체 측지선, 쌍곡 국소 보존 등 50쪽 넘는 분량)·색인 제외.
+1 | Experimental Facts
+2 | Investigation of the Equations of Motion
+3 | Variational Principles
+4 | Lagrangian Mechanics on Manifolds
+5 | Oscillations
+6 | Rigid Bodies
+7 | Differential Forms
+8 | Symplectic Manifolds
+9 | Canonical Formalism
+10 | Introduction to Perturbation Theory

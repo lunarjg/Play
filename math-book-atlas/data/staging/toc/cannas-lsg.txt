@@ -1,0 +1,31 @@
+@book cannas-lsg | Lectures on Symplectic Geometry | Ana Cannas da Silva | Lecture Notes in Mathematics 1764, Springer 2001 (저자 개정판 2006) | symplectic | https://people.math.ethz.ch/~acannas/Papers/lsg.pdf | LNM 1764(2001), 저자 공개 개정판(2006년 1월) PDF의 목차로 대조. 강의 30개(Part I–XI 아래 통번호). 강의당 5–8쪽으로 짧음. 머리말·참고문헌·색인 제외.
+1 | Symplectic Forms
+2 | Symplectic Form on the Cotangent Bundle
+3 | Lagrangian Submanifolds
+4 | Generating Functions
+5 | Recurrence
+6 | Preparation for the Local Theory
+7 | Moser Theorems
+8 | Darboux–Moser–Weinstein Theory
+9 | Weinstein Tubular Neighborhood Theorem
+10 | Contact Forms
+11 | Contact Dynamics
+12 | Almost Complex Structures
+13 | Compatible Triples
+14 | Dolbeault Theory
+15 | Complex Manifolds
+16 | Kähler Forms
+17 | Compact Kähler Manifolds
+18 | Hamiltonian Vector Fields
+19 | Variational Principles
+20 | Legendre Transform
+21 | Actions
+22 | Hamiltonian Actions
+23 | The Marsden–Weinstein–Meyer Theorem
+24 | Reduction
+25 | Moment Map in Gauge Theory
+26 | Existence and Uniqueness of Moment Maps
+27 | Convexity
+28 | Classification of Symplectic Toric Manifolds
+29 | Delzant Construction
+30 | Duistermaat–Heckman Theorems

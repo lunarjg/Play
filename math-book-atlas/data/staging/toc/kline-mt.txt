@@ -1,0 +1,52 @@
+@book kline-mt | Mathematical Thought from Ancient to Modern Times | Morris Kline | Oxford University Press 1972 (3권 문고판 1990) | history | http://www.gbv.de/dms/bowker/toc/9780195061352.pdf | OUP 1990년 3권 문고판(Vol. 1 ISBN 0195061357, Vol. 2 0195061365, Vol. 3 0195061373; 1972년 단권판과 본문 동일) 목차 PDF 세 개(GBV/Bowker; 2·3권은 .../9780195061369.pdf, .../9780195061376.pdf)로 장 제목·순서 대조. 목차 PDF에 번호가 없어 장 번호 1–51은 순서에 따라 매김(1권 1–17, 2권 18–33, 3권 34–51; 장 경계는 장 제목과 첫 절의 쪽 번호가 같은 것으로 확인). 서문, 장별 참고문헌, 약어표, 색인 제외. 장 51개의 대작.
+1 | Mathematics in Mesopotamia
+2 | Egyptian Mathematics
+3 | The Creation of Classical Greek Mathematics
+4 | Euclid and Apollonius
+5 | The Alexandrian Greek Period: Geometry and Trigonometry
+6 | The Alexandrian Period: The Reemergence of Arithmetic and Algebra
+7 | The Greek Rationalization of Nature
+8 | The Demise of the Greek World
+9 | The Mathematics of the Hindus and Arabs
+10 | The Medieval Period in Europe
+11 | The Renaissance
+12 | Mathematical Contributions in the Renaissance
+13 | Arithmetic and Algebra in the Sixteenth and Seventeenth Centuries
+14 | The Beginnings of Projective Geometry
+15 | Coordinate Geometry
+16 | The Mathematization of Science
+17 | The Creation of the Calculus
+18 | Mathematics as of 1700
+19 | Calculus in the Eighteenth Century
+20 | Infinite Series
+21 | Ordinary Differential Equations in the Eighteenth Century
+22 | Partial Differential Equations in the Eighteenth Century
+23 | Analytic and Differential Geometry in the Eighteenth Century
+24 | The Calculus of Variations in the Eighteenth Century
+25 | Algebra in the Eighteenth Century
+26 | Mathematics as of 1800
+27 | Functions of a Complex Variable
+28 | Partial Differential Equations in the Nineteenth Century
+29 | Ordinary Differential Equations in the Nineteenth Century
+30 | The Calculus of Variations in the Nineteenth Century
+31 | Galois Theory
+32 | Quaternions, Vectors, and Linear Associative Algebras
+33 | Determinants and Matrices
+34 | The Theory of Numbers in the Nineteenth Century
+35 | The Revival of Projective Geometry
+36 | Non-Euclidean Geometry
+37 | The Differential Geometry of Gauss and Riemann
+38 | Projective and Metric Geometry
+39 | Algebraic Geometry
+40 | The Instillation of Rigor in Analysis
+41 | The Foundations of the Real and Transfinite Numbers
+42 | The Foundations of Geometry
+43 | Mathematics as of 1900
+44 | The Theory of Functions of Real Variables
+45 | Integral Equations
+46 | Functional Analysis
+47 | Divergent Series
+48 | Tensor Analysis and Differential Geometry
+49 | The Emergence of Abstract Algebra
+50 | The Beginnings of Topology
+51 | The Foundations of Mathematics

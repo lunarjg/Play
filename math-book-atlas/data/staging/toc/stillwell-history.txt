@@ -1,0 +1,26 @@
+@book stillwell-history | Mathematics and Its History | John Stillwell | 3판, Undergraduate Texts in Mathematics, Springer 2010 | history | http://www.gbv.de/dms/bowker/toc/9781441960528.pdf | 3판(Springer 2010, ISBN 9781441960528) 목차 PDF(GBV/Bowker)로 장 제목·순서 대조. 목차 PDF에 번호가 없어 각 장 끝의 'Biographical Notes' 절로 장 경계를 확인하고 1–25를 순서대로 매김. 장 끝 전기 절은 장에 포함. 서문·참고문헌·색인 제외.
+1 | The Theorem of Pythagoras
+2 | Greek Geometry
+3 | Greek Number Theory
+4 | Infinity in Greek Mathematics
+5 | Number Theory in Asia
+6 | Polynomial Equations
+7 | Analytic Geometry
+8 | Projective Geometry
+9 | Calculus
+10 | Infinite Series
+11 | The Number Theory Revival
+12 | Elliptic Functions
+13 | Mechanics
+14 | Complex Numbers in Algebra
+15 | Complex Numbers and Curves
+16 | Complex Numbers and Functions
+17 | Differential Geometry
+18 | Non-Euclidean Geometry
+19 | Group Theory
+20 | Hypercomplex Numbers
+21 | Algebraic Number Theory
+22 | Topology
+23 | Simple Groups
+24 | Sets, Logic, and Computation
+25 | Combinatorics

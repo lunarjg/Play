@@ -1,0 +1,8 @@
+@book guckenheimer-holmes | Nonlinear Oscillations, Dynamical Systems, and Bifurcations of Vector Fields | John Guckenheimer, Philip Holmes | Applied Mathematical Sciences 42, Springer 1983 (수정 5쇄 1997) | dynamical, classical-ode | http://www.gbv.de/dms/ilmenau/toc/230554121.PDF | Springer 수정 5쇄(1997, ISBN 0387908196) 목차 스캔(GBV/일메나우)으로 대조. 1장 'Introduction: Differential Equations and Dynamical Systems'는 65쪽 분량의 본문 장이라 포함. 7개 장. 부록(더 읽을거리), 2쇄 후기, 참고문헌, 색인 제외.
+1 | Introduction: Differential Equations and Dynamical Systems
+2 | An Introduction to Chaos: Four Examples
+3 | Local Bifurcations
+4 | Averaging and Perturbation from a Geometric Viewpoint
+5 | Hyperbolic Sets, Symbolic Dynamics, and Strange Attractors
+6 | Global Bifurcations
+7 | Local Codimension Two Bifurcations of Flows

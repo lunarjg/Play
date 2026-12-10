@@ -1,0 +1,11 @@
+@book abraham-marsden | Foundations of Mechanics | Ralph Abraham, Jerrold E. Marsden | 2판, Benjamin/Cummings 1978 (AMS Chelsea 2008 재간) | math-phys, symplectic | http://www.gbv.de/dms/bowker/toc/9780821844380.pdf | 2판 AMS Chelsea 재간(ISBN 9780821844380) 목차 PDF(GBV/Bowker)로 장 제목·순서 대조(Part I Preliminaries 1–2, II Analytical Dynamics 3–5, III Qualitative Dynamics 6–8, IV Celestial Mechanics 9–10). 목차 PDF에 번호가 없어 장 번호 1–10은 순서에 따라 매김. 부록 'The General Theory of Dynamical Systems and Classical Mechanics'(콜모고로프 강연 번역), 참고문헌, 색인, 기호표, 정오표 제외.
+1 | Differential Theory
+2 | Calculus on Manifolds
+3 | Hamiltonian and Lagrangian Systems
+4 | Hamiltonian Systems with Symmetry
+5 | Hamilton–Jacobi Theory and Mathematical Physics
+6 | Topological Dynamics
+7 | Differentiable Dynamics
+8 | Hamiltonian Dynamics
+9 | The Two-Body Problem
+10 | The Three-Body Problem

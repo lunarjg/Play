@@ -1,0 +1,11 @@
+@book bollobas-mgt | Modern Graph Theory | Béla Bollobás | GTM 184, Springer 1998 | combinatorics | http://www.gbv.de/dms/goettingen/240955692.pdf | Springer 1998(ISBN 0387984887) 목차 스캔(괴팅겐 GBV)으로 대조. 장 I–X. VII·VIII장은 스캔 OCR에서 장 제목 줄이 빠져 절 제목(VII.1 The Basic Models…, VIII.1 Cayley and Schreier Diagrams…)으로 위치를 확인했고 제목 'Random Graphs', 'Graphs, Groups and Matrices'는 기억에 따름. Apologia·서문·기호 색인·인명 색인·주제 색인 제외.
+I | Fundamentals
+II | Electrical Networks
+III | Flows, Connectivity and Matching
+IV | Extremal Problems
+V | Colouring
+VI | Ramsey Theory
+VII | Random Graphs
+VIII | Graphs, Groups and Matrices
+IX | Random Walks on Graphs
+X | The Tutte Polynomial

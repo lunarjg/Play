@@ -1,0 +1,13 @@
+@book diestel-graph | Graph Theory | Reinhard Diestel | 6판, GTM 173, Springer 2025 | combinatorics | https://www.gbv.de/dms/tib-ub-hannover/1902932811.pdf | 6판(Springer 2025, ISBN 9783662701065; 저자 웹에 무료 전자판 있음) 목차 스캔(TIB/GBV)으로 대조. 12개 장. 서문, 부록(B Surfaces 등), 연습문제 힌트, 색인 제외. 5판(2017)과 장 구성 같음(기억에 따름). 스캔의 OCR 오류('9. Colouring')는 순서에 맞게 5장으로 바로잡음.
+1 | The Basics
+2 | Matching, Covering and Packing
+3 | Connectivity
+4 | Planar Graphs
+5 | Colouring
+6 | Flows
+7 | Extremal Graph Theory
+8 | Infinite Graphs
+9 | Ramsey Theory for Graphs
+10 | Hamilton Cycles
+11 | Random Graphs
+12 | Graph Minors

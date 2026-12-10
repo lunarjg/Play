@@ -1,0 +1,11 @@
+@book stillwell-elements | Elements of Mathematics: From Euclid to Gödel | John Stillwell | Princeton University Press 2016 | general-math | http://www.gbv.de/dms/bowker/toc/9780691171685.pdf | PUP 2016(ISBN 9780691171685; 2018 문고판 동일) 목차 PDF(GBV/Bowker)로 장 제목·순서 대조. 목차 PDF에 번호가 없어 각 장 끝의 'Historical/Philosophical Remarks' 절로 장 경계를 확인하고 1–10을 순서대로 매김. 1장 'Elementary Topics'는 25쪽 분량의 본문 장이라 포함. 서문·참고문헌·색인 제외.
+1 | Elementary Topics
+2 | Arithmetic
+3 | Computation
+4 | Algebra
+5 | Geometry
+6 | Calculus
+7 | Combinatorics
+8 | Probability
+9 | Logic
+10 | Some Advanced Mathematics

@@ -1,0 +1,22 @@
+@book bondy-murty | Graph Theory | J. A. Bondy, U. S. R. Murty | GTM 244, Springer 2008 | combinatorics | http://www.gbv.de/dms/bowker/toc/9781846289699.pdf | Springer 2008(ISBN 9781846289699) 목차 PDF(GBV/Bowker)로 장 제목·순서 대조. 목차 PDF에 번호가 없어 장 번호 1–21은 순서에 따라 매김. 부록 Unsolved Problems, 참고문헌, 기호표, 색인 제외. 1976년판(Graph Theory with Applications)과는 다른 책.
+1 | Graphs
+2 | Subgraphs
+3 | Connected Graphs
+4 | Trees
+5 | Nonseparable Graphs
+6 | Tree-Search Algorithms
+7 | Flows in Networks
+8 | Complexity of Algorithms
+9 | Connectivity
+10 | Planar Graphs
+11 | The Four-Colour Problem
+12 | Stable Sets and Cliques
+13 | The Probabilistic Method
+14 | Vertex Colourings
+15 | Colourings of Maps
+16 | Matchings
+17 | Edge Colourings
+18 | Hamilton Cycles
+19 | Coverings and Packings in Directed Graphs
+20 | Electrical Networks
+21 | Integer Flows and Coverings

@@ -1,0 +1,8 @@
+@book courant-hilbert-1 | Methods of Mathematical Physics, Volume I | Richard Courant, David Hilbert | 영어 1판, Interscience/Wiley 1953 (Wiley Classics 1989, Wiley-VCH 2004 재쇄) | math-phys, pde | http://www.gbv.de/dms/bowker/toc/9780471504474.pdf | 1권 영어판(ISBN 0471504475) 목차 PDF(GBV/Bowker, 'Partial table of contents': 장과 일부 절만 나옴)로 장 제목·순서 대조. 로마 숫자 I–VII은 기억에 따름. 추가 참고문헌·색인 제외. 2권(PDE)은 따로.
+I | The Algebra of Linear Transformations and Quadratic Forms
+II | Series Expansion of Arbitrary Functions
+III | Linear Integral Equations
+IV | The Calculus of Variations
+V | Vibration and Eigenvalue Problems
+VI | Application of the Calculus of Variations to Eigenvalue Problems
+VII | Special Functions Defined by Eigenvalue Problems

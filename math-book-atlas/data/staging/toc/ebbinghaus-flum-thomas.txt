@@ -1,0 +1,14 @@
+@book ebbinghaus-flum-thomas | Mathematical Logic | H.-D. Ebbinghaus, J. Flum, W. Thomas | 2판, Undergraduate Texts in Mathematics, Springer 1994 (수정 2쇄 1996) | logic | http://www.gbv.de/dms/goettingen/230263062.pdf | 2판 수정 2쇄(Springer 1996, ISBN 0387942580) 목차 스캔(괴팅겐 GBV)으로 대조. Part A(I–VIII), Part B(IX–XIII). I장 Introduction은 번호 붙은 짧은 장(8쪽)이지만 포함. 서문·참고문헌·기호·색인 제외. 3판(GTM 291, 2021)은 장이 추가됨. 스캔의 글자 사이 공백과 악센트(Löwenheim, Lindström)를 정리.
+I | Introduction
+II | Syntax of First-Order Languages
+III | Semantics of First-Order Languages
+IV | A Sequent Calculus
+V | The Completeness Theorem
+VI | The Löwenheim–Skolem and the Compactness Theorem
+VII | The Scope of First-Order Logic
+VIII | Syntactic Interpretations and Normal Forms
+IX | Extensions of First-Order Logic
+X | Limitations of the Formal Method
+XI | Free Models and Logic Programming
+XII | An Algebraic Characterization of Elementary Equivalence
+XIII | Lindström's Theorems

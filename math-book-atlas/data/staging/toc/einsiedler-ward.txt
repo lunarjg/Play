@@ -1,0 +1,12 @@
+@book einsiedler-ward | Ergodic Theory with a View towards Number Theory | Manfred Einsiedler, Thomas Ward | GTM 259, Springer 2011 | dynamical, analytic-nt | http://www.gbv.de/dms/tib-ub-hannover/631162364.pdf | Springer 2011(ISBN 9780857290205) 목차 스캔(TIB/GBV)으로 대조. 1장 Motivation은 번호 붙은 본문 장이라 포함. 11개 장. 스캔에서 빠진 기호를 보충(5장 σ-Algebras, 9·11장 Quotients of the Hyperbolic Plane 앞의 기호는 생략). 10장 제목은 스캔의 'Nilrotation'을 따름(책에는 'Nilrotations'로 기억함). 부록 A–C(측도론, 함수해석, 위상군), 힌트, 참고문헌, 색인 제외.
+1 | Motivation
+2 | Ergodicity, Recurrence and Mixing
+3 | Continued Fractions
+4 | Invariant Measures for Continuous Maps
+5 | Conditional Measures and σ-Algebras
+6 | Factors and Joinings
+7 | Furstenberg's Proof of Szemerédi's Theorem
+8 | Actions of Locally Compact Groups
+9 | Geodesic Flow on Quotients of the Hyperbolic Plane
+10 | Nilrotation
+11 | More Dynamics on Quotients of the Hyperbolic Plane

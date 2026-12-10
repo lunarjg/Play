@@ -1,0 +1,12 @@
+@book walters-ergodic | An Introduction to Ergodic Theory | Peter Walters | GTM 79, Springer 1982 | dynamical | http://www.gbv.de/dms/ilmenau/toc/023873515.PDF | Springer 1982(ISBN 0387905995; 이후 문고판 동일) 목차 스캔(GBV/일메나우)으로 대조. 0장 Preliminaries는 번호 붙은 장이라 포함. 0–10장. 참고문헌·색인 제외.
+0 | Preliminaries
+1 | Measure-Preserving Transformations
+2 | Isomorphism, Conjugacy, and Spectral Isomorphism
+3 | Measure-Preserving Transformations with Discrete Spectrum
+4 | Entropy
+5 | Topological Dynamics
+6 | Invariant Measures for Continuous Transformations
+7 | Topological Entropy
+8 | Relationship Between Topological Entropy and Measure-Theoretic Entropy
+9 | Topological Pressure and Its Relationship with Invariant Measures
+10 | Applications and Other Topics

@@ -1,0 +1,14 @@
+@book teschl-mmqm | Mathematical Methods in Quantum Mechanics: With Applications to Schrödinger Operators | Gerald Teschl | 2판, GSM 157, AMS 2014 | math-phys, spectral | http://www.gbv.de/dms/tib-ub-hannover/786091703.pdf | 2판(AMS GSM 157, 2014, ISBN 9781470417048; 저자 웹에 무료 원고판) 목차 스캔(TIB/GBV)으로 대조. 0장 'A first look at Banach and Hilbert spaces'는 번호 붙은 예비 장이라 포함. Part 0 예비(0), Part 1 양자역학의 수학적 기초(1–6), Part 2 슈뢰딩거 작용소(7–12). 부록 A(르베그 적분), 참고문헌 주석, 참고문헌, 기호표, 색인 제외. 제목은 책의 문장식 대소문자를 따름.
+0 | A first look at Banach and Hilbert spaces
+1 | Hilbert spaces
+2 | Self-adjointness and spectrum
+3 | The spectral theorem
+4 | Applications of the spectral theorem
+5 | Quantum dynamics
+6 | Perturbation theory for self-adjoint operators
+7 | The free Schrödinger operator
+8 | Algebraic methods
+9 | One-dimensional Schrödinger operators
+10 | One-particle Schrödinger operators
+11 | Atomic Schrödinger operators
+12 | Scattering theory

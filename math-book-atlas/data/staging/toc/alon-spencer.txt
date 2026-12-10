@@ -1,0 +1,18 @@
+@book alon-spencer | The Probabilistic Method | Noga Alon, Joel H. Spencer | 4판, Wiley 2016 | combinatorics, probability | http://www.gbv.de/dms/ilmenau/toc/826966969.PDF | 4판(Wiley 2016, ISBN 9781119061953) 목차 스캔(GBV/일메나우)으로 대조. Part I 방법(1–9), Part II 주제(10–17). 각 장 끝의 'The Probabilistic Lens' 짧은 절은 해당 장에 포함. 부록 A(큰 편차의 한계), B(Paul Erdős), C(연습문제 힌트), 서문·참고문헌·색인 제외. 이름의 악센트(Erdős–Rényi)를 보충.
+1 | The Basic Method
+2 | Linearity of Expectation
+3 | Alterations
+4 | The Second Moment
+5 | The Local Lemma
+6 | Correlation Inequalities
+7 | Martingales and Tight Concentration
+8 | The Poisson Paradigm
+9 | Quasirandomness
+10 | Random Graphs
+11 | The Erdős–Rényi Phase Transition
+12 | Circuit Complexity
+13 | Discrepancy
+14 | Geometry
+15 | Codes, Games, and Entropy
+16 | Derandomization
+17 | Graph Property Testing

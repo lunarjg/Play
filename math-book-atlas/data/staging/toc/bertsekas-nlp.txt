@@ -1,0 +1,7 @@
+@book bertsekas-nlp | Nonlinear Programming | Dimitri P. Bertsekas | 2판, Athena Scientific 1999 | optimization | http://www.gbv.de/dms/ilmenau/toc/30954470X.PDF | 2판(Athena 1999, ISBN 1886529000) 목차 스캔(GBV/일메나우)으로 대조. 장 6개(각 60–190쪽으로 큼). 부록 A–D(수학 배경, 볼록해석, 직선 탐색법, 뉴턴법 구현)·참고문헌·색인 제외. 3판(2016)은 장 구성이 다름.
+1 | Unconstrained Optimization
+2 | Optimization Over a Convex Set
+3 | Lagrange Multiplier Theory
+4 | Lagrange Multiplier Algorithms
+5 | Duality and Convex Programming
+6 | Dual Methods

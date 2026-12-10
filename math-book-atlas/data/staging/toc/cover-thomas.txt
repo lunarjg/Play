@@ -1,0 +1,18 @@
+@book cover-thomas | Elements of Information Theory | Thomas M. Cover, Joy A. Thomas | 2판, Wiley-Interscience 2006 | info-theory | http://www.gbv.de/dms/bowker/toc/9780471241959.pdf | 2판(Wiley 2006, ISBN 0471241954) 목차 PDF(GBV/Bowker)로 장 제목·순서 대조. 목차 PDF에 번호가 없어 각 장 끝 'Historical Notes'로 장 경계를 확인하고 1–17을 순서대로 매김. 1장 'Introduction and Preview'는 번호 붙은 짧은 장이지만 포함. 서문·감사의 글·참고문헌·기호표·색인 제외.
+1 | Introduction and Preview
+2 | Entropy, Relative Entropy, and Mutual Information
+3 | Asymptotic Equipartition Property
+4 | Entropy Rates of a Stochastic Process
+5 | Data Compression
+6 | Gambling and Data Compression
+7 | Channel Capacity
+8 | Differential Entropy
+9 | Gaussian Channel
+10 | Rate Distortion Theory
+11 | Information Theory and Statistics
+12 | Maximum Entropy
+13 | Universal Source Coding
+14 | Kolmogorov Complexity
+15 | Network Information Theory
+16 | Information Theory and Portfolio Theory
+17 | Inequalities in Information Theory

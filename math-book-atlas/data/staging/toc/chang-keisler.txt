@@ -1,0 +1,8 @@
+@book chang-keisler | Model Theory | C. C. Chang, H. Jerome Keisler | 3판, Studies in Logic and the Foundations of Mathematics 73, North-Holland 1990 (Dover 2012 재간) | logic | http://www.gbv.de/dms/bowker/toc/9780444880543.pdf | 3판(North-Holland 1990, ISBN 0444880542) 목차 PDF(GBV/Bowker)로 장 제목·순서 대조. 목차 PDF에 번호가 없어 장 번호 1–7은 기억에 따름(1장 Introduction은 모형론 개관·명제논리의 모형론·언어와 만족·이론·양화사 소거를 담은 본문 장이라 포함). 부록(집합론), 고전 모형론의 미해결 문제, 역사적 주석, 참고문헌 제외.
+1 | Introduction
+2 | Models Constructed from Constants
+3 | Further Model-Theoretic Constructions
+4 | Ultraproducts
+5 | Saturated and Special Models
+6 | More About Ultraproducts and Generalizations
+7 | Selected Topics

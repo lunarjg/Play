@@ -1,0 +1,6 @@
+@book mendelson-logic | Introduction to Mathematical Logic | Elliott Mendelson | 5판, Discrete Mathematics and Its Applications, CRC Press 2010 | logic | http://www.gbv.de/dms/tib-ub-hannover/590136887.pdf | 5판(CRC 2010, ISBN 9781584888765) 목차 스캔(TIB/GBV)으로 대조. 장 5개(각 40–80쪽). 번호 없는 Introduction, 부록 A(2계 논리)·B(양상 명제논리 첫걸음), 답·참고문헌·기호·색인 제외. 6판(2015)도 같은 다섯 장 구성(기억에 따름).
+1 | The Propositional Calculus
+2 | First-Order Logic and Model Theory
+3 | Formal Number Theory
+4 | Axiomatic Set Theory
+5 | Computability
