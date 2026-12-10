@@ -172,14 +172,18 @@ MA.world = (() => {
     }
     // Where each continent's title goes (art pixels, centre of the title): above it, below it or
     // wherever the title, roughly sized for the whole-map view, covers less land.
-    const TW = 600, TH = 150, land = provinces.map(p => [p.x - 50, p.y - 50, p.x + p.w + 50, p.y + p.h + 50]);
-    const cover = (x, y) => land.reduce((s, [x0, y0, x1, y1]) => s + Math.max(0, Math.min(x1, x + TW / 2) - Math.max(x0, x - TW / 2)) * Math.max(0, Math.min(y1, y + TH / 2) - Math.max(y0, y - TH / 2)), 0);
+    const TH = 170, boxes = provinces.map(p => [p.x - 50, p.y - 50, p.x + p.w + 50, p.y + p.h + 50, 1]);
+    let TW = 600;
+    const cover = (x, y) => boxes.reduce((s, [x0, y0, x1, y1, k]) => s + k * Math.max(0, Math.min(x1, x + TW / 2) - Math.max(x0, x - TW / 2)) * Math.max(0, Math.min(y1, y + TH / 2) - Math.max(y0, y - TH / 2)), 0);
     for (const c of conts) {
-      const mx = c.x + c.w / 2;
-      const cand = [[mx, c.y - TH / 2 - 30], [mx, c.y + c.h + TH / 2 + 30]];
+      TW = Math.max(500, 42 * c.en.length); // the spaced English line, at whole-map zoom
+      const mx = c.x + c.w / 2, top = c.y - TH / 2 - 30, bottom = c.y + c.h + TH / 2 + 30, side = Math.min(TW / 2, c.w / 2);
+      const cand = [[mx, top], [mx, bottom], [mx - side, top], [mx + side, top], [mx - side, bottom], [mx + side, bottom]];
       let best = cand[0], bestS = Infinity;
       cand.forEach(([x, y], k) => { const sc = cover(x, y) + k * 2000; if (sc < bestS) { bestS = sc; best = [x, y] } });
       c.label = { x: Math.round(best[0]), y: Math.round(best[1]) };
+      // Later titles keep well clear of this one.
+      boxes.push([best[0] - TW / 2 - 80, best[1] - TH / 2 - 50, best[0] + TW / 2 + 80, best[1] + TH / 2 + 50, 20]);
     }
     for (const p of provinces) {
       for (const id of p.books) {
