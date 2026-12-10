@@ -122,6 +122,41 @@ MA.view = (() => {
     const shortAuthor = b => (b.author || '').split(/[,&]/)[0].trim();
     let taken = [];
     function fitText(t, px, maxW) { ctx.font = font(px); if (ctx.measureText(t).width <= maxW * v.dpr) return t; while (t.length > 1 && ctx.measureText(t + "…").width > maxW * v.dpr) t = t.slice(0, -1); return t + '…' }
+    // A book owns the points closest to its settlement after subtracting its squared radius.
+    // Intersect those half-planes one scanline at a time, then clip to the field's actual land.
+    // Cache only the selected book's tint so idle frames and the world overview stay cheap.
+    let territory = null;
+    function selectedTerritory() {
+      const world = v.world, site = world.books.get(v.selected);
+      if (territory && territory.site === site) return territory;
+      const pi = world.provinces.findIndex(p => p.key === site.province);
+      const province = world.provinces[pi], { left, right, top, bottom } = province.bounds;
+      const tile = document.createElement('canvas');
+      tile.width = right - left + 1; tile.height = bottom - top + 1;
+      const g = tile.getContext('2d'), img = g.createImageData(tile.width, tile.height);
+      const planes = province.books.filter(id => id !== site.id).map(id => {
+        const other = world.books.get(id), dx = other.x - site.x, dy = other.y - site.y;
+        return { dx, dy, offset: (dx * dx + dy * dy + site.radius ** 2 - other.radius ** 2) / 2 };
+      });
+      for (let y = top; y <= bottom; y++) {
+        let lo = left, hi = right;
+        for (const p of planes) {
+          const d = p.offset - p.dy * (y - site.y);
+          if (p.dx > 0) hi = Math.min(hi, site.x + Math.floor(d / p.dx));
+          else if (p.dx < 0) lo = Math.max(lo, site.x + Math.ceil(d / p.dx));
+          else if (d < 0) { hi = lo - 1; break }
+        }
+        for (let x = lo; x <= hi; x++) {
+          const i = y * world.W + x;
+          if (world.prov[i] !== pi + 1 || world.isWater(world.cls[i])) continue;
+          const j = ((y - top) * tile.width + x - left) * 4;
+          img.data[j] = 204; img.data[j + 1] = 117; img.data[j + 2] = 47; img.data[j + 3] = 58;
+        }
+      }
+      g.putImageData(img, 0, 0);
+      territory = { site, tile, left, top };
+      return territory;
+    }
     function draw() {
       if (!v.world || !v.image) return;
       const d = v.dpr, s = scale(), W = canvas.width, H = canvas.height;
@@ -136,6 +171,10 @@ MA.view = (() => {
         ctx.fillStyle = v.pattern; ctx.fillRect(Math.floor(-tx / s) - 2, Math.floor(-ty / s) - 2, Math.ceil(W / s) + 4, Math.ceil(H / s) + 4);
       }
       ctx.drawImage(v.image, 0, 0);
+      if (v.selected && s / d >= LOD.far) {
+        const t = selectedTerritory();
+        ctx.drawImage(t.tile, t.left, t.top);
+      }
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       const z = s / d, map = v.map, world = v.world; taken = [];
       const at = (wx, wy) => [(wx * s + tx) / d, (wy * s + ty) / d];
@@ -152,8 +191,17 @@ MA.view = (() => {
       }
       // Level of detail: continents far out, field names in the middle, book labels close in.
       if (z < LOD.far) {
-        for (const c of world.conts) { const [x, y] = c.label ? at(c.label.x, c.label.y) : at(c.x + c.w / 2, c.y - 70); plaque([c.ko, spaced(c.en)], x, Math.max(4, y - 22), { size: 22, sub: 11, bold: true, force: true, style: 'title', subFg: INK().soft }) }
-        for (const p of world.provinces) { const [x, y] = at(p.x + p.w / 2, p.y + 8); if (inView(x, y)) plaque(map.region(p.key).ko, x, y, { size: 11, style: 'halo', fg: map.game.state(p.key) === 'locked' ? INK().faint : undefined }) }
+        const compact = v.w <= 700 && z < 0.55;
+        for (const c of world.conts) {
+          const [x, y] = compact ? at(c.x + c.w / 2, c.y + c.h / 2) : at(c.label.x, c.label.y);
+          if (compact) {
+            const size = v.w < 360 ? 11 : 12;
+            for (const shift of [0, -24, 24, -48, 48]) {
+              if (plaque(c.ko, x, y - 7 + shift, { size, bold: true, force: true, style: 'halo' })) break;
+            }
+          } else plaque([c.ko, spaced(c.en)], x, Math.max(4, y - 22), { size: 22, sub: 11, bold: true, force: true, style: 'title', subFg: INK().soft });
+        }
+        if (!compact) for (const p of world.provinces) { const [x, y] = at(p.x + p.w / 2, p.y + 8); if (inView(x, y)) plaque(map.region(p.key).ko, x, y, { size: 11, style: 'halo', fg: map.game.state(p.key) === 'locked' ? INK().faint : undefined }) }
       } else {
         for (const p of world.provinces) {
           const r = map.region(p.key), st = map.game.state(p.key), [x, y] = at(p.x + p.w / 2, p.y + 4);
@@ -218,7 +266,18 @@ MA.view = (() => {
       }
       if (v.focusProvince) {
         const p = world.provinces.find(q => q.key === v.focusProvince);
-        if (p) { const [x0, y0] = at(p.x, p.y), [x1, y1] = at(p.x + p.w, p.y + p.h); ctx.strokeStyle = (v.night ? '#e0644a' : '#a8321e'); ctx.lineWidth = 2 * d; ctx.setLineDash([6 * d, 4 * d]); ctx.strokeRect(Math.round(x0 * d), Math.round(y0 * d), Math.round((x1 - x0) * d), Math.round((y1 - y0) * d)); ctx.setLineDash([]) }
+        if (p) {
+          // A compass cross marks the selected field without boxing in its coastline.
+          const [cx, cy] = at(p.x + p.w / 2, p.y + p.h / 2);
+          const x = Math.round(cx * d), y = Math.round(cy * d), r = 14 * d;
+          ctx.strokeStyle = INK().red; ctx.lineWidth = 2 * d;
+          ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI);
+          for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+            ctx.moveTo(x + dx * (r - 3 * d), y + dy * (r - 3 * d));
+            ctx.lineTo(x + dx * (r + 4 * d), y + dy * (r + 4 * d));
+          }
+          ctx.stroke();
+        }
       }
       drawMini();
     }

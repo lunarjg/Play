@@ -86,13 +86,36 @@ MA.ui = (() => {
         h('div', { class: 'row' }, buttons.map(b => h('button', { class: 'px-btn' + (b.primary ? ' primary' : ''), type: 'button', 'data-dialog': String(b.value), onclick: () => close(b.value) }, b.label))));
       const wrap = h('div', { id: 'dialogWrap', class: 'dialog-wrap', onkeydown: e => {
         if (e.key === 'Escape') { e.stopPropagation(); close(null) }
-        if (e.key === 'Tab') { const f = [...box.querySelectorAll('button,input,textarea,select')]; const i = f.indexOf(document.activeElement); if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus() } else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus() } }
+        if (e.key === 'Tab') { const f = [...box.querySelectorAll('button:enabled,input:enabled,textarea:enabled,select:enabled')]; const i = f.indexOf(document.activeElement); if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus() } else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus() } }
       } }, box);
       document.body.append(wrap);
       (box.querySelector('.px-btn.primary') || box.querySelector('button')).focus();
     });
   }
   const confirmBox = (title, text, ok = '확인') => dialog(title, h('p', null, text), [{ label: '취소', value: false }, { label: ok, value: true, primary: true }]);
+
+  async function chapterChallenge(book, stage) {
+    const questions = MA.challenge.draw(book.id, stage.n);
+    if (!questions.length) return false;
+    const title = stage.label + '. ' + stage.title;
+    const groups = questions.map((q, i) => h('fieldset', { class: 'quiz-question' },
+      h('legend', null, (i + 1) + '. ' + q.prompt),
+      q.choices.map(choice => h('label', null, h('input', { type: 'radio', name: 'answer-' + i, value: choice }), choice))));
+    const body = h('div', { class: 'quiz' },
+      h('p', null, book.title + ' · ' + questions.length + '문제를 모두 맞히면 ' + stage.xp + ' XP'), groups);
+    const result = dialog(title, body, [{ label: '나가기', value: false }, { label: '채점하기', value: true, primary: true }]);
+    const submit = document.querySelector('#dialogWrap [data-dialog=true]');
+    submit.disabled = true;
+    body.addEventListener('change', () => { submit.disabled = groups.some(g => !g.querySelector('input:checked')) });
+    groups[0].querySelector('input').focus();
+    if (!await result) return false;
+    const missed = questions.filter((q, i) => groups[i].querySelector('input:checked')?.value !== q.answer);
+    if (!missed.length) return true;
+    const review = h('div', null, h('p', null, (questions.length - missed.length) + ' / ' + questions.length + ' 정답 · 다시 도전할 수 있어요.'),
+      missed.map(q => h('section', null, h('h3', null, q.prompt), h('strong', null, q.answer), h('p', null, q.why))));
+    const retry = await dialog('오답 풀이', review, [{ label: '책으로', value: false }, { label: '다시 도전', value: true, primary: true }]);
+    return retry ? chapterChallenge(book, stage) : false;
+  }
 
   // ---- shared bits ----
   const KIND = { prereq: '선수', next: '다음 단계', bridge: '연결' };
@@ -132,11 +155,15 @@ MA.ui = (() => {
       locked ? h('p', { class: 'notice' }, '잠긴 지역의 책입니다. 권장 선행: ' + game.fields.get(field).requirement.text) : null,
       h('div', { class: 'row' },
         b.status === 'unexplored' ? h('button', { class: 'px-btn primary', type: 'button', onclick: () => A.start(id) }, '시작하기') : null,
-        b.next ? h('button', { class: 'px-btn' + (b.status === 'unexplored' ? '' : ' primary'), type: 'button', 'data-action': 'clear-next', onclick: () => A.clearNext(id) }, '다음 장 클리어 +' + b.next.xp + ' XP') : null,
+        b.next && MA.challenge.bank(id, b.next.n) ? h('button', { class: 'px-btn' + (b.status === 'unexplored' ? '' : ' primary'), type: 'button', 'data-action': 'clear-next', onclick: () => A.clearNext(id) }, '다음 장 도전 +' + b.next.xp + ' XP') : null,
         h('button', { class: 'px-btn', type: 'button', onclick: () => A.flyToBook(id) }, '지도에서 보기')),
       b.scored ? [h('h3', null, '단계 · Stages'),
-        cat.stages.map(s => h('label', { class: 'stage' + (s.n in got ? ' done' : '') },
-          h('input', { type: 'checkbox', checked: s.n in got, 'data-stage': String(s.n), onchange: e => A.toggleStage(id, s.n, e.target.checked) }),
+        cat.stages.map(s => h('div', { class: 'stage' + (s.n in got ? ' done' : '') },
+          s.n in got
+            ? h('button', { type: 'button', class: 'chip', 'aria-label': s.title + ' 완료 취소', onclick: () => A.toggleStage(id, s.n, false) }, '완료 ✓')
+            : MA.challenge.bank(id, s.n)
+              ? h('button', { type: 'button', class: 'chip', 'data-stage': String(s.n), 'aria-label': s.title + ' 도전', onclick: () => A.toggleStage(id, s.n, true) }, '도전')
+              : h('small', { class: 'pending-bank' }, '출제 준비 중'),
           h('span', { class: 'name' }, (s.label || s.n) + '. ' + s.title, s.why ? h('small', { style: 'display:block;opacity:.75' }, s.why) : null),
           h('span', { class: 'xp' }, (s.n in got ? got[s.n] : s.xp) + ' XP')))] : null,
       ins.length ? [h('h3', null, '들어오는 길 · Roads in'), ins.map(r => roadLine(r, r.from))] : null,
@@ -289,26 +316,27 @@ MA.ui = (() => {
     const me = { nick: pr.nick || '탐험가', level: A.map.level.level, totalXP: A.map.level.total, me: true };
     const ranking = [me, ...fs].sort((a, b) => b.totalXP - a.totalXP || b.level - a.level);
     return [
-      heading('동료 · Friends', '친구 ' + fs.length + '명 · 서버 없이 코드로 주고받습니다'),
+      heading('동료 · Friends'),
+      MA.accounts.panel(A),
       h('h3', null, '내 프로필'),
       h('div', { class: 'row' }, avatar(pr.avatar),
         h('label', { for: 'nickInput' }, '닉네임'),
         h('input', { id: 'nickInput', type: 'text', maxlength: '20', value: pr.nick, autocomplete: 'off', onchange: e => A.setProfile({ nick: e.target.value }) })),
       h('div', { class: 'avatars', role: 'group', 'aria-label': '아바타' }, MA.friends.AVATARS.map((a, i) => h('button', { class: 'avatar-btn', type: 'button', title: a.ko, 'aria-label': a.ko, 'aria-pressed': String(i === pr.avatar), onclick: () => A.setProfile({ avatar: i }) }, avatar(i, 2)))),
       h('div', { class: 'row' }, h('button', { class: 'px-btn primary', type: 'button', id: 'shareBtn', onclick: () => A.openShare() }, '내 카드 공유')),
-      h('h3', null, '친구 추가'),
+      h('h3', null, '친구 코드 추가'),
       h('label', { for: 'friendCode', class: 'sr' }, '친구 코드'),
       h('textarea', { id: 'friendCode', rows: '3', placeholder: MA.friends.PREFIX + ' 로 시작하는 친구 코드를 붙여넣으세요', spellcheck: 'false' }),
       h('div', { class: 'row' }, h('button', { class: 'px-btn', type: 'button', id: 'friendCheck', onclick: () => A.previewFriend(document.getElementById('friendCode').value) }, '코드 확인')),
       h('div', { id: 'friendPreview', 'aria-live': 'polite' }),
-      h('h3', null, '친구 목록'),
+      h('h3', null, '코드로 추가한 친구 (' + fs.length + ')'),
       fs.length ? fs.map(f => friendCard(A, f, h('div', { class: 'row' },
         h('label', { class: 'toggle' }, h('input', { type: 'checkbox', checked: MA.friends.shown(A.progress, f.id), 'data-friend-toggle': f.id, onchange: e => A.showFriend(f.id, e.target.checked) }), '지도에 표시'),
         h('button', { class: 'px-btn', type: 'button', 'data-compare': f.id, onclick: () => A.openPanel(() => compare(A, f.id), true) }, '비교'),
         h('button', { class: 'px-btn', type: 'button', 'data-remove': f.id, onclick: () => A.removeFriend(f.id) }, '삭제'))))
         : h('p', null, '아직 친구가 없습니다. 서로 카드 코드를 주고받아 보세요.'),
       fs.length ? [h('h3', null, '순위 · Ranking'), h('ol', { class: 'ranking' }, ranking.map(r => h('li', { class: r.me ? 'me' : '' }, r.nick + (r.me ? ' (나)' : '') + ' — Lv ' + r.level + ' · ' + r.totalXP + ' XP')))] : null,
-      h('p', null, h('small', null, '실시간 동기화는 없습니다. 친구의 진행이 바뀌면 새 코드를 다시 받아야 갱신됩니다.')),
+      h('p', null, h('small', null, '코드로 추가한 친구의 진도는 새 카드를 받으면 갱신됩니다.')),
     ];
   }
   function share(A, c, code) {
@@ -322,7 +350,7 @@ MA.ui = (() => {
       h('label', { for: 'shareCode' }, '친구 코드 (' + code.length + '자)'),
       h('textarea', { id: 'shareCode', rows: '4', readonly: true, spellcheck: 'false' }, code),
       h('div', { class: 'row' }, h('button', { class: 'px-btn primary', type: 'button', id: 'copyCode', onclick: () => A.copyText(code, document.getElementById('shareCode')) }, '코드 복사')),
-      h('p', null, h('small', null, '친구가 이 코드를 [동료 → 친구 추가]에 붙여넣으면 됩니다. 진행이 바뀌면 다시 공유하세요. 노트, 설정, 다른 친구 정보는 들어가지 않습니다.')),
+      h('p', null, h('small', null, '친구가 이 코드를 [동료 → 친구 코드 추가]에 붙여넣으면 됩니다. 진행이 바뀌면 다시 공유하세요. 노트, 설정, 다른 친구 정보는 들어가지 않습니다.')),
     ];
   }
   function compare(A, id) {
@@ -346,5 +374,5 @@ MA.ui = (() => {
       h('h3', null, '나는 완주, ' + f.nick + '은(는) 아직'), meNotThey.length ? meNotThey.map(x => bookLine(A, x, '')) : h('p', null, '없음'),
     ];
   }
-  return { chrome, h, toast, tip, hideTip, dialog, confirmBox, avatar, friendCard, panels: { book, field, quests, shelf, list, data, friends, share, compare }, tutorial, KIND, STATUS, coverOf };
+  return { chapterChallenge, chrome, h, toast, tip, hideTip, dialog, confirmBox, avatar, friendCard, panels: { book, field, quests, shelf, list, data, friends, share, compare }, tutorial, KIND, STATUS, coverOf };
 })();
