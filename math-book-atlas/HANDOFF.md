@@ -1,6 +1,6 @@
 # Handoff: status and next steps
 
-Last updated: 2026-12-09. Update this file whenever you stop working.
+Last updated: 2026-12-10. Update this file whenever you stop working.
 
 ## Done
 
@@ -18,24 +18,45 @@ Last updated: 2026-12-09. Update this file whenever you stop working.
 
 ## In progress
 
-- **Website** `site/` (the user's current priority: "처음에는 일단 사이트로 구현해보자"). Requirements:
-  - Full-screen pixel-art world map (no page scroll); zoom by wheel / pinch / buttons / keys, pan by
-    drag/arrows; crisp integer pixel scaling; level of detail by zoom.
-  - Finer pixel resolution than the phone version (16×16–24×24 sprites).
-  - Map decorated like a real map: continents/islands per area, coastlines, sea, rivers, lakes,
-    mountains, forests, province borders, bridges; compass rose, cartouche, scale bar.
-  - Each field drawn in the style of its era (ancient, early modern/baroque, 19th c., belle époque,
-    mid-20th c.) inside the overall medieval-map frame.
-  - Settlements per book sized by XP; cleared = flag, in progress = marker, unexplored faded;
-    "road ahead" from cleared books highlighted; locked fields under fog with padlock + requirement.
-  - Whole UI in pixel style (panels, buttons, icons, HUD with level/XP/title), Galmuri font (OFL,
-    vendored in `site/fonts/` with its licence).
-  - Book panel with stage checklist, roads (with authors), Start/Clear; quest log; unlock/quest toasts;
-    search; field list fallback; minimap; bookshelf of cleared books.
-  - Progress stored locally (no accounts, no network) with export/import/reset.
-  - Book icons: pixelated real covers from `site/covers/<id>.png` when present (see README), otherwise
-    an original procedural cover in the series' colour family. No publisher logos reproduced.
-  - Responsive: desktop and phone full-screen, bottom sheets on phone; keyboard and screen-reader access.
+- **Website** `site/` (the user's current priority: "처음에는 일단 사이트로 구현해보자"). See `site/README.md`.
+  - **Working (checked by `site/tests/site.test.cjs`, 38/38 in Chromium from file://)**:
+    - Full-screen canvas map with no page scroll. Zoom by wheel (anchored at the cursor), pinch,
+      buttons and keys; pan by drag and arrows; fit with `0`. The zoom snaps to whole device pixels.
+    - Level of detail: continents and field names when far, field names (plus requirement and
+      "곧 도착" plaques) in the middle, author/title labels and mini cover banners when near.
+      Plaques do not overlap each other or the HUD; the fit view keeps clear of the HUD.
+    - Deterministic world: 7 continents (Foundations, Algebra, Representations, Analysis,
+      Geometry & Topology, Number Theory, Applied Mathematics) plus the **Tutorial Island**.
+      All 55 fields are placed; empty fields show a building site and a "곧 도착" plaque.
+      The map has coasts, shallows and waves, lakes, rivers, hills, mountains, forests, province
+      borders, bridges and ferries, settlements in their era's style, frame, cartouche, compass,
+      scale bar, ships and a sea serpent.
+    - Status on the map: cleared books get a flag, in-progress books a bobbing marker (still under
+      reduced motion), the road ahead is red and gold, and locked fields sit under fog with a padlock,
+      signpost and requirement plaque.
+    - Pixel 9-slice HUD (level, XP bar, title, short "다음:" challenge). Panels: book (stages
+      checklist, Start / next-chapter clear, roads in/out with authors), field (era, requirement
+      bars, rank, suggestions, books), quest log (tutorial checklist, next challenges, quests,
+      per-field ranks and special titles collapsed, title picker grouped by kind), bookshelf, field
+      list fallback, data (export/import/reset).
+    - Toasts: +XP, level up, unlock, quest/rank/title, "권장 선행 미충족" once per locked field.
+      Also search (books, authors, chapter titles, fields), road tooltip, minimap.
+    - Progress in localStorage. XP is locked at clear time and earned once. `last` remembers the last
+      book touched, so a returning player starts in that region; a new player starts on the Tutorial
+      Island with the tutorial card (skippable).
+    - Phone (390×844): bottom sheets, 44px toolbar targets, compact tutorial card. Dark mode uses the
+      night palette.
+    - Covers: `covers/<id>.png` when listed, else procedural covers; gold check and ribbon overlays.
+  - **Not verified**:
+    - Safari/Firefox and real phones (only Chromium with phone emulation).
+    - Screen reader output (aria labels and the list fallback exist but were not tried with VoiceOver
+      or NVDA).
+    - Trackpad pinch on macOS (handled as ctrl+wheel, not tried on a device).
+  - **Known gaps / ideas**:
+    - Settlement sprites are 16×14 (towers and huts smaller), not 24px.
+    - Labels are skipped rather than moved when they collide.
+    - Night map is quite dark at the far zoom.
+    - The base map is regenerated on every load (about 2 s in Chromium).
 - **Pixel covers**: 140 books have a pixelated real cover (`site/covers/`, sources in `data/covers.csv`);
   Dummit–Foote uses the 3rd-edition cover the user supplied. Covers too plain to recognise (bare cloth
   bindings) are skipped automatically and get the site's drawn cover. The user said the icons need not
@@ -69,7 +90,8 @@ Last updated: 2026-12-09. Update this file whenever you stop working.
 
 ## Next
 
-1. Finish and test the website; show screenshots (desktop + phone, light + dark, zoom levels).
+1. Website: get the user's feedback on the screenshots; when tutorial and new-field books arrive, just
+   rebuild (`python3 build.py`): the site lays them out automatically.
 2. Covers: replace only ones the user points out as clearly wrong (exact editions not needed).
 3. Tune unlock thresholds and quest conditions after real use.
 4. Score `silver`, `weil`, `cartan` once full TOCs are found (`weil`: ask the user which book).

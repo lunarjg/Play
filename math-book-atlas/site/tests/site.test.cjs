@@ -21,9 +21,9 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 
 async function open(browser, { viewport = DESKTOP, scheme = 'light', progress = null, phone = false, name }) {
   const ctx = await browser.newContext({ viewport, colorScheme: scheme, deviceScaleFactor: phone ? 2 : 1, isMobile: phone, hasTouch: phone, acceptDownloads: true });
-  // Seed progress once per tab (window.name survives reloads; not reseeded then).
+  // Seed progress once per context (a marker in localStorage stops reseeding on reload).
   await ctx.addInitScript(([key, json]) => {
-    if (location.protocol === 'file:' && window.name !== 'seeded') { window.name = 'seeded'; if (json) localStorage.setItem(key, json); else localStorage.removeItem(key) }
+    if (location.protocol === 'file:' && !localStorage.getItem('test-seeded')) { localStorage.setItem('test-seeded', '1'); if (json) localStorage.setItem(key, json); else localStorage.removeItem(key) }
   }, [KEY, progress ? JSON.stringify(progress) : null]);
   const page = await ctx.newPage();
   page.on('console', m => { if (m.type() === 'error') errors.push(name + ': ' + m.text()) });
@@ -91,6 +91,17 @@ async function lookAt(page, key, z) {
     await lookAt(page, locked, 2);
     await shot(page, 'desktop-light-locked.png');
 
+    // Hovering a road shows why it exists.
+    await lookAt(page, 'basic-analysis', 3);
+    const roadPt = await app(page, () => {
+      const A = MA.app, r = A.world.roads.find(r => r.why && A.world.books.get(r.from).province === 'basic-analysis' && r.pts.length > 4);
+      const [x, y] = r.pts[Math.floor(r.pts.length / 2)], [sx, sy] = A.view.toScreen(x, y);
+      return { sx, sy, why: r.why };
+    });
+    await page.mouse.move(roadPt.sx, roadPt.sy); await wait(100);
+    check(await page.isVisible('#tip') && (await page.textContent('#tip')).length > 0, 'road tooltip on hover', JSON.stringify(roadPt));
+    await page.mouse.move(5, 450);
+
     // Search (Korean and English, chapter titles).
     await page.fill('#search', '선형대수');
     check(await page.locator('#results .result').count() > 0, 'search finds Korean or chapter text');
@@ -149,7 +160,7 @@ async function lookAt(page, key, z) {
     const again = await app(page, key => JSON.parse(localStorage.getItem(key)), KEY);
     check(JSON.stringify(again.cleared) === JSON.stringify(exported.cleared), 'import round trip is exact');
     await page.reload(); await page.waitForSelector('body[data-ready]');
-    check(await total(page) === xp1, 'progress survives a reload');
+    { const t = await total(page); check(t === xp1, 'progress survives a reload', t + ' vs ' + xp1) }
     await ctx.close();
   }
 
