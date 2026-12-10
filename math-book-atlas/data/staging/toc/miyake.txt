@@ -1,4 +1,4 @@
-@book miyake | Modular Forms | Toshitsune Miyake (tr. Yoshitaka Maeda) | Springer Monographs in Mathematics, Springer 1989 (corrected 2nd printing 2006) | modular | https://api.crossref.org/works?filter=isbn:9783540295938,type:book-chapter | Crossref 장 목록(2006 인쇄본)으로 확인; 번호는 순서대로 1–7. 수치표, 참고문헌, 색인 제외.
+@book miyake | Modular Forms | Toshitsune Miyake | Springer Monographs in Mathematics, Springer 1989 (corrected 2nd printing 2006) | modular | https://api.crossref.org/works?filter=isbn:9783540295938,type:book-chapter | Crossref 장 목록(2006 인쇄본)으로 확인; 번호는 순서대로 1–7. 수치표, 참고문헌, 색인 제외.
 1 | The Upper Half Plane and Fuchsian Groups
 2 | Automorphic Forms
 3 | L-Functions

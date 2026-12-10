@@ -1,0 +1,9 @@
+@book davies-stdo | Spectral Theory and Differential Operators | E. B. Davies | Cambridge Studies in Advanced Mathematics 42, Cambridge University Press 1995 | spectral | https://assets.cambridge.org/97805215/87105/toc/9780521587105_toc.pdf | CUP 1995(문고판 ISBN 0521587107) Cambridge 목차 PDF(이미지로 확인)로 대조. 8개 장. 서문·참고문헌·기호 색인·색인 제외. 제목은 책의 문장식 대소문자를 따름.
+1 | The fundamental ideas
+2 | The spectral theorem
+3 | Translation invariant operators
+4 | The variational method
+5 | Further spectral results
+6 | Dirichlet boundary conditions
+7 | Neumann boundary conditions
+8 | Schrödinger operators

@@ -1,0 +1,7 @@
+@book warner | Foundations of Differentiable Manifolds and Lie Groups | Frank W. Warner | Graduate Texts in Mathematics 94, Springer 1983 | diff-top, diff-geom | https://api.crossref.org/works?filter=isbn:9781475717990,type:book-chapter | Crossref 장 목록으로 확인(번호 1–6). 참고문헌, 색인 제외.
+1 | Manifolds
+2 | Tensors and Differential Forms
+3 | Lie Groups
+4 | Integration on Manifolds
+5 | Sheaves, Cohomology, and the de Rham Theorem
+6 | The Hodge Theorem

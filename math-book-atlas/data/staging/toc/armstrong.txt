@@ -1,0 +1,11 @@
+@book armstrong | Basic Topology | M. A. Armstrong | Undergraduate Texts in Mathematics, Springer 1983 | point-set, alg-top | https://api.crossref.org/works?filter=isbn:9781475717938,type:book-chapter | Crossref 장 목록으로 확인(번호 1–10). 1장 'Introduction'은 오일러 공식·위상동형 등 수학 내용이 있는 번호 있는 장이라 포함. 참고문헌, 색인 제외.
+1 | Introduction
+2 | Continuity
+3 | Compactness and Connectedness
+4 | Identification Spaces
+5 | The Fundamental Group
+6 | Triangulations
+7 | Surfaces
+8 | Simplicial Homology
+9 | Degree and Lefschetz Number
+10 | Knots and Covering Spaces

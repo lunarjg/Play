@@ -1,0 +1,10 @@
+@book farb-dennis | Noncommutative Algebra | Benson Farb, R. Keith Dennis | Graduate Texts in Mathematics 144, Springer 1993 | rings | https://api.crossref.org/works?filter=isbn:9781461208891,type:book-chapter | Crossref 장 목록으로 확인. 장 번호는 미확인이라 순서대로 0–8로 매김(첫 장 'Background Material'을 0장으로 봄 — 원서 번호와 다를 수 있음). 권말 'Supplementary Exercises', 참고문헌, 색인 제외.
+0 | Background Material
+1 | Semisimple Modules & Rings and the Wedderburn Structure Theorem
+2 | The Jacobson Radical
+3 | Central Simple Algebras
+4 | The Brauer Group
+5 | Primitive Rings and the Density Theorem
+6 | Burnside’s Theorem and Representations of Finite Groups
+7 | The Global Dimension of a Ring
+8 | The Brauer Group of a Commutative Ring

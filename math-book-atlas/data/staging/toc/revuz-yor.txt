@@ -1,0 +1,15 @@
+@book revuz-yor | Continuous Martingales and Brownian Motion | Daniel Revuz, Marc Yor | 3rd ed., Grundlehren 293, Springer 1999 | probability | https://api.crossref.org/works?filter=isbn:9783662064009,type:book-chapter | Crossref 장 목록으로 확인. 장 번호 0(Preliminaries), I–XIII은 기억에 따름(0장은 수학 예비 장이라 포함; I장 'Introduction'은 브라운 운동 도입 장). 부록, 참고문헌, 색인 제외.
+0 | Preliminaries
+I | Introduction
+II | Martingales
+III | Markov Processes
+IV | Stochastic Integration
+V | Representation of Martingales
+VI | Local Times
+VII | Generators and Time Reversal
+VIII | Girsanov’s Theorem and First Applications
+IX | Stochastic Differential Equations
+X | Additive Functionals of Brownian Motion
+XI | Bessel Processes and Ray-Knight Theorems
+XII | Excursions
+XIII | Limit Theorems in Distribution

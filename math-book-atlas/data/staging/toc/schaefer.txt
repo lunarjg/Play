@@ -1,0 +1,8 @@
+@book schaefer | Topological Vector Spaces | Helmut H. Schaefer, Manfred P. Wolff | 2nd ed., Graduate Texts in Mathematics 3, Springer 1999 | functional | https://api.crossref.org/works?filter=isbn:9781461214687,type:book-chapter | Crossref 장 목록으로 확인(이 eISBN이 Wolff 공저 2판인지는 기억에 따름). 0장 Prerequisites는 수학 예비 장이라 포함. 장 번호 0, I–VI은 기억에 따름. 부록, 참고문헌, 색인 제외.
+0 | Prerequisites
+I | Topological Vector Spaces
+II | Locally Convex Topological Vector Spaces
+III | Linear Mappings
+IV | Duality
+V | Order Structures
+VI | C*- and W*-Algebras

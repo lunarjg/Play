@@ -1,0 +1,10 @@
+@book dixon-mortimer | Permutation Groups | John D. Dixon, Brian Mortimer | Graduate Texts in Mathematics 163, Springer 1996 | finite-groups, group-theory | https://api.crossref.org/works?filter=isbn:9781461207313,type:book-chapter | Crossref 장 목록으로 확인(번호 1–9). 부록, 참고문헌, 색인 제외.
+1 | The Basic Ideas
+2 | Examples and Constructions
+3 | The Action of a Permutation Group
+4 | The Structure of a Primitive Group
+5 | Bounds on Orders of Permutation Groups
+6 | The Mathieu Groups and Steiner Systems
+7 | Multiply Transitive Groups
+8 | The Structure of the Symmetric Groups
+9 | Examples and Applications of Infinite Permutation Groups

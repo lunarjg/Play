@@ -1,0 +1,23 @@
+@book harris-ag | Algebraic Geometry: A First Course | Joe Harris | Graduate Texts in Mathematics 133, Springer 1992 | alg-geom | https://api.crossref.org/works?filter=isbn:9781475721898,type:book-chapter | Crossref 장 목록으로 확인. 단위는 강의(Lecture) 1–22, 번호는 순서에 따름(Part I Examples of Varieties and Maps: 1–10, Part II Attributes of Varieties: 11–22). 참고문헌, 색인 제외.
+1 | Affine and Projective Varieties
+2 | Regular Functions and Maps
+3 | Cones, Projections, and More About Products
+4 | Families and Parameter Spaces
+5 | Ideals of Varieties, Irreducible Decomposition, and the Nullstellensatz
+6 | Grassmannians and Related Varieties
+7 | Rational Functions and Rational Maps
+8 | More Examples
+9 | Determinantal Varieties
+10 | Algebraic Groups
+11 | Definitions of Dimension and Elementary Examples
+12 | More Dimension Computations
+13 | Hilbert Polynomials
+14 | Smoothness and Tangent Spaces
+15 | Gauss Maps, Tangential and Dual Varieties
+16 | Tangent Spaces to Grassmannians
+17 | Further Topics Involving Smoothness and Tangent Spaces
+18 | Degree
+19 | Further Examples and Applications of Degree
+20 | Singular Points and Tangent Cones
+21 | Parameter Spaces and Moduli Spaces
+22 | Quadrics

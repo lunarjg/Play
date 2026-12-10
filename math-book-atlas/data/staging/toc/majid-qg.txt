@@ -1,0 +1,11 @@
+@book majid-qg | Foundations of Quantum Group Theory | Shahn Majid | Cambridge University Press 1995 (문고판 2000) | quantum-alg | https://assets.cambridge.org/97805216/48684/toc/9780521648684_toc.pdf | 문고판(CUP 2000, ISBN 0521648688; 1995년판과 본문 동일) Cambridge 목차 PDF(이미지로 확인)로 대조. 10개 장. 번호 없는 Introduction, 참고문헌, 기호표, 색인 제외.
+1 | Definition of Hopf Algebras
+2 | Quasitriangular Hopf Algebras
+3 | Quantum Enveloping Algebras
+4 | Matrix Quantum Groups
+5 | Quantum Random Walks and Combinatorics
+6 | Bicrossproduct Hopf Algebras
+7 | Quantum Double and Double Cross Products
+8 | Lie Bialgebras and Poisson Brackets
+9 | Representation Theory
+10 | Braided Groups and q-Deformation

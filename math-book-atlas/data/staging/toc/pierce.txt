@@ -1,0 +1,21 @@
+@book pierce | Associative Algebras | Richard S. Pierce | Graduate Texts in Mathematics 88, Springer 1982 | rings | https://api.crossref.org/works?filter=isbn:9781475701630,type:book-chapter | Crossref 장 목록으로 확인(번호는 순서대로 1–20). 참고문헌, 색인 제외.
+1 | The Associative Algebra
+2 | Modules
+3 | The Structure of Semisimple Algebras
+4 | The Radical
+5 | Indecomposable Modules
+6 | Projective Modules over Artinian Algebras
+7 | Finite Representation Type
+8 | Representation of Quivers
+9 | Tensor Products
+10 | Separable Algebras
+11 | The Cohomology of Algebras
+12 | Simple Algebras
+13 | Subfields of Simple Algebras
+14 | Galois Cohomology
+15 | Cyclic Division Algebras
+16 | Norms
+17 | Division Algebras over Local Fields
+18 | Division Algebras over Number Fields
+19 | Division Algebras over Transcendental Fields
+20 | Varieties of Algebras

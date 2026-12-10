@@ -1,0 +1,6 @@
+@book guillemin-sternberg-stp | Symplectic Techniques in Physics | Victor Guillemin, Shlomo Sternberg | Cambridge University Press 1984 (문고판 1990) | symplectic, math-phys | https://assets.cambridge.org/97805213/89907/toc/9780521389907_toc.pdf | 문고판(CUP 1990, ISBN 0521389909) Cambridge 목차 PDF(이미지로 확인)로 대조. 장 I–V 아래 통번호 절 1–55가 있으나 장 단위로 수록. I장 'Introduction'은 절 1–20(가우스 광학부터 전자기학까지)을 담은 145쪽 본문 장이라 포함하며 끝의 Epilogue 'Why symplectic geometry?'도 I장에 포함. 서문·참고문헌·색인 제외.
+I | Introduction
+II | The Geometry of the Moment Map
+III | Motion in a Yang–Mills Field and the Principle of General Covariance
+IV | Complete Integrability
+V | Contractions of Symplectic Homogeneous Spaces
