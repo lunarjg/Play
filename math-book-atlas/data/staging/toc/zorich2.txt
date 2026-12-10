@@ -1,0 +1,12 @@
+@book zorich2 | Mathematical Analysis II | Vladimir A. Zorich | 2nd ed., Universitext, Springer 2016 (tr. from 4th/6th Russian ed.) | basic-analysis | https://api.crossref.org/works?filter=isbn:9783662489932,type:book-chapter | Crossref 장 목록으로 확인. 장 번호 9–19는 1권(1–8장)에서 이어지는 번호로 기억에 따름. Crossref의 '*' 표시(선택 장: 9, 10, 15)는 제목에서 뺌. 부록·참고문헌·색인 제외.
+9 | Continuous Mappings (General Theory)
+10 | Differential Calculus from a More General Point of View
+11 | Multiple Integrals
+12 | Surfaces and Differential Forms in R^n
+13 | Line and Surface Integrals
+14 | Elements of Vector Analysis and Field Theory
+15 | Integration of Differential Forms on Manifolds
+16 | Uniform Convergence and the Basic Operations of Analysis on Series and Families of Functions
+17 | Integrals Depending on a Parameter
+18 | Fourier Series and the Fourier Transform
+19 | Asymptotic Expansions

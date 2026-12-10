@@ -1,0 +1,7 @@
+@book fomenko-fuchs | Homotopical Topology | Anatoly Fomenko, Dmitry Fuchs | 2nd ed., Graduate Texts in Mathematics 273, Springer 2016 | alg-top | https://api.crossref.org/works?filter=isbn:9783319234885,type:book-chapter | Crossref 장 목록(2판)으로 확인(번호 1–6). 각 장은 여러 강의(Lecture)로 나뉨. 서론, 참고문헌, 색인 제외.
+1 | Homotopy
+2 | Homology
+3 | Spectral Sequences of Fibrations
+4 | Cohomology Operations
+5 | The Adams Spectral Sequence
+6 | K-Theory and Other Extraordinary Cohomology Theories

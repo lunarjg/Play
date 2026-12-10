@@ -1,0 +1,18 @@
+@book iserles | A First Course in the Numerical Analysis of Differential Equations | Arieh Iserles | 2판, Cambridge Texts in Applied Mathematics, Cambridge University Press 2009 | numerical, pde | https://assets.cambridge.org/97805217/34905/toc/9780521734905_toc.pdf | 2판(CUP 2009, ISBN 9780521734905) Cambridge 목차 PDF로 대조. Part I 상미분방정식(1–7), II 푸아송 방정식(8–15), III 발전형 편미분방정식(16–17). 서문·내용 흐름도·부록 'Bluffer's guide to useful mathematics'·색인 제외. 제목은 책의 문장식 대소문자를 따름.
+1 | Euler's method and beyond
+2 | Multistep methods
+3 | Runge–Kutta methods
+4 | Stiff equations
+5 | Geometric numerical integration
+6 | Error control
+7 | Nonlinear algebraic systems
+8 | Finite difference schemes
+9 | The finite element method
+10 | Spectral methods
+11 | Gaussian elimination for sparse linear equations
+12 | Classical iterative methods for sparse linear equations
+13 | Multigrid techniques
+14 | Conjugate gradients
+15 | Fast Poisson solvers
+16 | The diffusion equation
+17 | Hyperbolic equations

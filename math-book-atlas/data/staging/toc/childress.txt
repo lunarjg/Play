@@ -1,0 +1,8 @@
+@book childress | Class Field Theory | Nancy Childress | Universitext, Springer 2009 | alg-nt | https://api.crossref.org/works?filter=isbn:9780387724904,type:book-chapter | Crossref 장 목록으로 확인; 번호는 순서대로 1–7(Crossref 쪽수가 장마다 1부터라 번호 확인 불가). 'A Brief Review'는 대수적 정수론 복습 장이라 포함. 부록, 참고문헌, 색인 제외.
+1 | A Brief Review
+2 | Dirichlet’s Theorem on Primes in Arithmetic Progressions
+3 | Ray Class Groups
+4 | The Idèlic Theory
+5 | Artin Reciprocity
+6 | The Existence Theorem, Consequences and Applications
+7 | Local Class Field Theory

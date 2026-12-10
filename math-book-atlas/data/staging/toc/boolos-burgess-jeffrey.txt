@@ -1,0 +1,28 @@
+@book boolos-burgess-jeffrey | Computability and Logic | George S. Boolos, John P. Burgess, Richard C. Jeffrey | 5판, Cambridge University Press 2007 | logic | https://assets.cambridge.org/97805217/01464/toc/9780521701464_toc.pdf | 5판(CUP 2007, ISBN 9780521701464) Cambridge 목차 PDF로 대조. Part 1 계산가능성 이론(1–8), 2 기초 논리와 메타논리(9–18), 3 추가 주제(19–27). 장이 짧은 편(10–20쪽). 서문·주석 달린 참고문헌·색인 제외.
+1 | Enumerability
+2 | Diagonalization
+3 | Turing Computability
+4 | Uncomputability
+5 | Abacus Computability
+6 | Recursive Functions
+7 | Recursive Sets and Relations
+8 | Equivalent Definitions of Computability
+9 | A Précis of First-Order Logic: Syntax
+10 | A Précis of First-Order Logic: Semantics
+11 | The Undecidability of First-Order Logic
+12 | Models
+13 | The Existence of Models
+14 | Proofs and Completeness
+15 | Arithmetization
+16 | Representability of Recursive Functions
+17 | Indefinability, Undecidability, Incompleteness
+18 | The Unprovability of Consistency
+19 | Normal Forms
+20 | The Craig Interpolation Theorem
+21 | Monadic and Dyadic Logic
+22 | Second-Order Logic
+23 | Arithmetical Definability
+24 | Decidability of Arithmetic without Multiplication
+25 | Nonstandard Models
+26 | Ramsey's Theorem
+27 | Modal Logic and Provability

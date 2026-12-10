@@ -1,0 +1,9 @@
+@book chriss-ginzburg | Representation Theory and Complex Geometry | Neil Chriss, Victor Ginzburg | Birkhäuser 1997 (Modern Birkhäuser Classics reprint 2010) | rep-general | https://api.crossref.org/works?filter=isbn:9780817649388,type:book-chapter | Crossref 장 목록으로 확인. 'Introduction'(19쪽)은 원서에서 0장으로 기억하나 미확인이라 제외하고, 나머지 8개 장을 순서대로 1–8로 매김. 'Springer Theory for U(sl_n)'의 기호는 Crossref 표기가 깨져 있어 원서식으로 추정 복원. 참고문헌, 색인 제외.
+1 | Symplectic Geometry
+2 | Mosaic
+3 | Complex Semisimple Groups
+4 | Springer Theory for U(sl_n)
+5 | Equivariant K-Theory
+6 | Flag Varieties, K-Theory, and Harmonic Polynomials
+7 | Hecke Algebras and K-Theory
+8 | Representations of Convolution Algebras

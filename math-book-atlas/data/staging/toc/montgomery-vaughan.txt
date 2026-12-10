@@ -1,0 +1,16 @@
+@book montgomery-vaughan | Multiplicative Number Theory I: Classical Theory | Hugh L. Montgomery, Robert C. Vaughan | Cambridge Studies in Advanced Mathematics 97, Cambridge University Press 2007 | analytic-nt | https://assets.cambridge.org/97805218/49036/toc/9780521849036_toc.pdf | CUP 2007(ISBN 9780521849036) Cambridge 목차 PDF로 대조. 15개 장. 서문·기호표·부록 A–D(리만–스틸체스 적분, 베르누이 수와 오일러–매클로린 공식, 감마함수, 조화해석 주제)·색인 제외. 제목은 책의 문장식 대소문자를 따름.
+1 | Dirichlet series: I
+2 | The elementary theory of arithmetic functions
+3 | Principles and first examples of sieve methods
+4 | Primes in arithmetic progressions: I
+5 | Dirichlet series: II
+6 | The Prime Number Theorem
+7 | Applications of the Prime Number Theorem
+8 | Further discussion of the Prime Number Theorem
+9 | Primitive characters and Gauss sums
+10 | Analytic properties of the zeta function and L-functions
+11 | Primes in arithmetic progressions: II
+12 | Explicit formulæ
+13 | Conditional estimates
+14 | Zeros
+15 | Oscillations of error terms

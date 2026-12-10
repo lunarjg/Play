@@ -1,0 +1,13 @@
+@book oksendal | Stochastic Differential Equations: An Introduction with Applications | Bernt Øksendal | 6th ed., Universitext, Springer 2003 | probability | https://api.crossref.org/works?filter=isbn:9783642143946,type:book-chapter | Crossref 장 목록(6판)으로 확인(번호 1–12). 1장 'Introduction'은 동기 부여용 짧은 장이지만 번호 있는 장이라 포함. 부록 A–D, 풀이, 참고문헌, 색인 제외.
+1 | Introduction
+2 | Some Mathematical Preliminaries
+3 | Itô Integrals
+4 | The Itô Formula and the Martingale Representation Theorem
+5 | Stochastic Differential Equations
+6 | The Filtering Problem
+7 | Diffusions: Basic Properties
+8 | Other Topics in Diffusion Theory
+9 | Applications to Boundary Value Problems
+10 | Application to Optimal Stopping
+11 | Application to Stochastic Control
+12 | Application to Mathematical Finance

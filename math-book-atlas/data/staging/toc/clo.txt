@@ -1,0 +1,11 @@
+@book clo | Ideals, Varieties, and Algorithms | David A. Cox, John Little, Donal O'Shea | 4th ed., Undergraduate Texts in Mathematics, Springer 2015 | alg-geom, commutative | https://api.crossref.org/works?filter=isbn:9783319167213,type:book-chapter | Crossref 장 목록(4판)으로 확인(번호 1–10). 정정(Correction) 항목, 부록 A–D, 참고문헌, 색인 제외. 5판(2025)은 미확인.
+1 | Geometry, Algebra, and Algorithms
+2 | Gröbner Bases
+3 | Elimination Theory
+4 | The Algebra–Geometry Dictionary
+5 | Polynomial and Rational Functions on a Variety
+6 | Robotics and Automatic Geometric Theorem Proving
+7 | Invariant Theory of Finite Groups
+8 | Projective Algebraic Geometry
+9 | The Dimension of a Variety
+10 | Additional Gröbner Basis Algorithms

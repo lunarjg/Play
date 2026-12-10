@@ -1,0 +1,12 @@
+@book silverman-aec | The Arithmetic of Elliptic Curves | Joseph H. Silverman | 2nd ed., Graduate Texts in Mathematics 106, Springer 2009 | alg-nt, alg-geom | https://api.crossref.org/works?filter=isbn:9780387094946,type:book-chapter | Crossref 장 목록(eISBN 9780387094946)으로 확인. 장 번호 I–XI(로마 숫자 표기)는 기억에 따름. 부록 A–C, 참고문헌, 색인 제외.
+I | Algebraic Varieties
+II | Algebraic Curves
+III | The Geometry of Elliptic Curves
+IV | The Formal Group of an Elliptic Curve
+V | Elliptic Curves over Finite Fields
+VI | Elliptic Curves over C
+VII | Elliptic Curves over Local Fields
+VIII | Elliptic Curves over Global Fields
+IX | Integral Points on Elliptic Curves
+X | Computing the Mordell–Weil Group
+XI | Algorithmic Aspects of Elliptic Curves

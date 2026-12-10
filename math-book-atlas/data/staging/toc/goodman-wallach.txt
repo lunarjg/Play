@@ -1,0 +1,13 @@
+@book goodman-wallach | Symmetry, Representations, and Invariants | Roe Goodman, Nolan R. Wallach | Graduate Texts in Mathematics 255, Springer 2009 | rep-general, alg-groups | https://api.crossref.org/works?filter=isbn:9780387798523,type:book-chapter | Crossref 장 목록으로 확인(번호 1–12). 부록 A–D, 참고문헌, 색인 제외.
+1 | Lie Groups and Algebraic Groups
+2 | Structure of Classical Groups
+3 | Highest-Weight Theory
+4 | Algebras and Representations
+5 | Classical Invariant Theory
+6 | Spinors
+7 | Character Formulas
+8 | Branching Laws
+9 | Tensor Representations of GL(V)
+10 | Tensor Representations of O(V) and Sp(V)
+11 | Algebraic Groups and Homogeneous Spaces
+12 | Representations on Spaces of Regular Functions

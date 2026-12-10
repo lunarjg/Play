@@ -1,0 +1,34 @@
+@book polyanskiy-wu | Information Theory: From Coding to Learning | Yury Polyanskiy, Yihong Wu | Cambridge University Press 2025 | info-theory, statistics | https://assets.cambridge.org/97811088/32908/toc/9781108832908_toc.pdf | CUP 2025(ISBN 9781108832908; 저자 웹에 원고판 공개) Cambridge 목차 PDF로 대조. Part I 정보량(1–9), II 무손실 압축(10–13), III 가설검정과 큰 편차(14–16), IV 채널 부호화(17–23), V 율-왜곡과 거리 엔트로피(24–27), VI 통계 응용(28–33). 번호 없는 Introduction, 기호표, 각 Part 끝 연습문제 묶음, 참고문헌·색인 제외.
+1 | Entropy
+2 | Divergence
+3 | Mutual Information
+4 | Variational Characterizations and Continuity of Information Measures
+5 | Extremization of Mutual Information: Capacity Saddle Point
+6 | Tensorization and Information Rates
+7 | f-Divergences
+8 | Entropy Method in Combinatorics and Geometry
+9 | Random Number Generators
+10 | Variable-Length Compression
+11 | Fixed-Length Compression and Slepian–Wolf Theorem
+12 | Entropy of Ergodic Processes
+13 | Universal Compression
+14 | Neyman–Pearson Lemma
+15 | Information Projection and Large Deviations
+16 | Hypothesis Testing: Error Exponents
+17 | Error-Correcting Codes
+18 | Random and Maximal Coding
+19 | Channel Capacity
+20 | Channels with Input Constraints and Gaussian Channels
+21 | Capacity per Unit Cost
+22 | Strong Converse, Channel Dispersion, Error Exponents, and Finite Blocklength
+23 | Channel Coding with Feedback
+24 | Rate-Distortion Theory
+25 | Rate Distortion: Achievability Bounds
+26 | Evaluating the Rate-Distortion Function, and Lossy Source–Channel Separation
+27 | Metric Entropy
+28 | Basics of Statistical Decision Theory
+29 | Classical Large-Sample Asymptotics
+30 | Mutual Information Method
+31 | Lower Bounds via Reduction to Hypothesis Testing
+32 | Entropic Bounds for Statistical Estimation
+33 | Strong Data-Processing Inequality

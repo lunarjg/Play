@@ -1,0 +1,6 @@
+@book megginson | An Introduction to Banach Space Theory | Robert E. Megginson | Graduate Texts in Mathematics 183, Springer 1998 | functional | https://api.crossref.org/works?filter=isbn:9781461206033,type:book-chapter | Crossref 장 목록으로 확인(번호 1–5). 2장 제목은 원서 'The Weak and Weak* Topologies'로 보이나 Crossref 표기('Weak and Weak Topologies')에 별표가 빠져 있어 원서식으로 복원(기억에 따름). 부록, 참고문헌, 색인 제외.
+1 | Basic Concepts
+2 | The Weak and Weak* Topologies
+3 | Linear Operators
+4 | Schauder Bases
+5 | Rotundity and Smoothness

@@ -1,0 +1,7 @@
+@book silverman-tate | Rational Points on Elliptic Curves | Joseph H. Silverman, John T. Tate | 2nd ed., Undergraduate Texts in Mathematics, Springer 2015 | elem-nt, alg-nt | https://api.crossref.org/works?filter=isbn:9783319185880,type:book-chapter | Crossref 장 목록으로 확인(번호는 순서대로 1–6). 서론(Introduction), 부록 A(사영기하), 참고문헌, 색인 제외.
+1 | Geometry and Arithmetic
+2 | Points of Finite Order
+3 | The Group of Rational Points
+4 | Cubic Curves over Finite Fields
+5 | Integer Points on Cubic Curves
+6 | Complex Multiplication

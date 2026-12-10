@@ -1,0 +1,29 @@
+@book mumford-red | The Red Book of Varieties and Schemes | David Mumford | Lecture Notes in Mathematics 1358, Springer 1988 | alg-geom | https://api.crossref.org/works?filter=isbn:9783662215814,type:book-chapter | Crossref 장 목록(1988 초판, 28개 절)으로 확인. 3개 장(I Varieties, II Preschemes, III Local Properties of Schemes) 안의 절 번호는 쪽 순서에 따라 I.1–I.10, II.1–II.8, III.1–III.10으로 매김(장 제목과 경계는 기억·쪽수로 추정). 2판(1999, LNM 1358, Michigan Lectures 추가)은 미확인.
+I.1 | Some algebra
+I.2 | Irreducible algebraic sets
+I.3 | Definition of a morphism: I
+I.4 | Sheaves and affine varieties
+I.5 | Definition of prevarieties and morphism
+I.6 | Products and the Hausdorff Axiom
+I.7 | Dimension
+I.8 | The fibres of a morphism
+I.9 | Complete varieties
+I.10 | Complex varieties
+II.1 | Spec (R)
+II.2 | The category of preschemes
+II.3 | Varieties are preschemes
+II.4 | Fields of definition
+II.5 | Closed subpreschemes
+II.6 | The functor of points of a prescheme
+II.7 | Proper morphisms and finite morphisms
+II.8 | Specialization
+III.1 | Quasi-coherent modules
+III.2 | Coherent modules
+III.3 | Tangent cones
+III.4 | Non-singularity and differentials
+III.5 | Étale morphisms
+III.6 | Uniformizing parameters
+III.7 | Non-singularity and the UFD property
+III.8 | Normal varieties and normalization
+III.9 | Zariski’s Main Theorem
+III.10 | Flat and smooth morphisms

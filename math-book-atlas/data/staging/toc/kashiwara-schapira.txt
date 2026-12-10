@@ -1,0 +1,20 @@
+@book kashiwara-schapira | Categories and Sheaves | Masaki Kashiwara, Pierre Schapira | Grundlehren 332, Springer 2006 | category, homological | https://api.crossref.org/works?filter=isbn:9783540279501,type:book-chapter | Crossref 장 목록으로 확인; 번호는 순서대로 1–19(Introduction 제외). 참고문헌, 기호표, 색인 제외.
+1 | The Language of Categories
+2 | Limits
+3 | Filtrant Limits
+4 | Tensor Categories
+5 | Generators and Representability
+6 | Indization of Categories
+7 | Localization
+8 | Additive and Abelian Categories
+9 | π-accessible Objects and F-injective Objects
+10 | Triangulated Categories
+11 | Complexes in Additive Categories
+12 | Complexes in Abelian Categories
+13 | Derived Categories
+14 | Unbounded Derived Categories
+15 | Indization and Derivation of Abelian Categories
+16 | Grothendieck Topologies
+17 | Sheaves on Grothendieck Topologies
+18 | Abelian Sheaves
+19 | Stacks and Twisted Sheaves

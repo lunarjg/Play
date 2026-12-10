@@ -1,0 +1,7 @@
+@book taylor-pde1 | Partial Differential Equations I: Basic Theory | Michael E. Taylor | 2nd ed., Applied Mathematical Sciences 115, Springer 2011 | pde | https://api.crossref.org/works?filter=isbn:9781441970558,type:book-chapter | Crossref 결과에 I–III권 장이 섞여 나와 1권 쪽수(1–648) 범위의 장만 골라 씀; 번호 1–6은 순서에 따름. 부록 A(Outline of Functional Analysis)·B(Manifolds, Vector Bundles, and Lie Groups), 참고문헌, 색인 제외. 3판(2023)은 미확인.
+1 | Basic Theory of ODE and Vector Fields
+2 | The Laplace Equation and Wave Equation
+3 | Fourier Analysis, Distributions, and Constant-Coefficient Linear PDE
+4 | Sobolev Spaces
+5 | Linear Elliptic Equations
+6 | Linear Evolution Equations

@@ -1,0 +1,9 @@
+@book gouvea | p-adic Numbers: An Introduction | Fernando Q. Gouvêa | 3rd ed., Universitext, Springer 2020 | alg-nt | https://api.crossref.org/works?filter=isbn:9783030472955,type:book-chapter | Crossref 장 목록(3판)으로 확인; 번호는 순서대로 1–8. 'Fun With Your New Head'(짧은 마지막 장)도 장으로 포함. 서론, 부록, 참고문헌, 색인 제외. 2판(1997)은 6장 구성(ProofWiki).
+1 | Apéritif
+2 | Foundations
+3 | The p-adic Numbers
+4 | Exploring Q_p
+5 | Elementary Analysis in Q_p
+6 | Vector Spaces and Field Extensions
+7 | Analysis in C_p
+8 | Fun With Your New Head

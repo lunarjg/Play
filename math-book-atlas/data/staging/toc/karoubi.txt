@@ -1,0 +1,6 @@
+@book karoubi | K-Theory: An Introduction | Max Karoubi | Grundlehren 226, Springer 1978 (Classics in Mathematics reprint 2008) | k-theory, alg-top | https://api.crossref.org/works?filter=isbn:9783540798903,type:book-chapter | Crossref 장 목록(Classics 2008판)으로 확인; 번호 I–V는 기억에 따름. 정오표(Erratum) 항목, 참고문헌, 색인 제외.
+I | Vector Bundles
+II | First Notions of K-Theory
+III | Bott Periodicity
+IV | Computation of Some K-Groups
+V | Some Applications of K-Theory

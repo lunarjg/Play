@@ -1,0 +1,10 @@
+@book legall | Brownian Motion, Martingales, and Stochastic Calculus | Jean-François Le Gall | Graduate Texts in Mathematics 274, Springer 2016 | probability | https://api.crossref.org/works?filter=isbn:9783319310893,type:book-chapter | Crossref 장 목록으로 확인(번호 1–9). 정오표, 부록, 참고문헌, 색인 제외. (ProofWiki의 이 책 페이지는 다른 책 목차가 잘못 들어가 있어 쓰지 않음.)
+1 | Gaussian Variables and Gaussian Processes
+2 | Brownian Motion
+3 | Filtrations and Martingales
+4 | Continuous Semimartingales
+5 | Stochastic Integration
+6 | General Theory of Markov Processes
+7 | Brownian Motion and Partial Differential Equations
+8 | Stochastic Differential Equations
+9 | Local Times

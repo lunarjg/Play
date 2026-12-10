@@ -1,0 +1,10 @@
+@book bosch | Algebraic Geometry and Commutative Algebra | Siegfried Bosch | 2nd ed., Universitext, Springer 2022 | commutative, alg-geom | https://api.crossref.org/works?filter=isbn:9781447175230,type:book-chapter | Crossref 장 목록(2판)으로 확인; 번호는 순서대로 1–9(1–5 가환대수, 6–9 대수기하). 서론, 참고문헌, 색인 제외. 1판(2013)도 같은 9장 구성으로 보이나 미대조.
+1 | Rings and Modules
+2 | The Theory of Noetherian Rings
+3 | Integral Extensions
+4 | Extension of Coefficients and Descent
+5 | Homological Methods: Ext and Tor
+6 | Affine Schemes and Basic Constructions
+7 | Techniques of Global Schemes
+8 | Étale and Smooth Morphisms
+9 | Projective Schemes and Proper Morphisms

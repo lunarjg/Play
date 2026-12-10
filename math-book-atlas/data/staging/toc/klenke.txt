@@ -1,0 +1,27 @@
+@book klenke | Probability Theory: A Comprehensive Course | Achim Klenke | 3rd ed., Universitext, Springer 2020 | probability, measure | https://api.crossref.org/works?filter=isbn:9783030564025,type:book-chapter | Crossref 장 목록(3판)으로 확인; 번호는 순서대로 1–26. 참고문헌, 기호표, 색인 제외.
+1 | Basic Measure Theory
+2 | Independence
+3 | Generating Functions
+4 | The Integral
+5 | Moments and Laws of Large Numbers
+6 | Convergence Theorems
+7 | Lp-Spaces and the Radon–Nikodym Theorem
+8 | Conditional Expectations
+9 | Martingales
+10 | Optional Sampling Theorems
+11 | Martingale Convergence Theorems and Their Applications
+12 | Backwards Martingales and Exchangeability
+13 | Convergence of Measures
+14 | Probability Measures on Product Spaces
+15 | Characteristic Functions and the Central Limit Theorem
+16 | Infinitely Divisible Distributions
+17 | Markov Chains
+18 | Convergence of Markov Chains
+19 | Markov Chains and Electrical Networks
+20 | Ergodic Theory
+21 | Brownian Motion
+22 | Law of the Iterated Logarithm
+23 | Large Deviations
+24 | The Poisson Point Process
+25 | The Itô Integral
+26 | Stochastic Differential Equations

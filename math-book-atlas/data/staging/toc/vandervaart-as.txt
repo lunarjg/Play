@@ -1,0 +1,26 @@
+@book vandervaart-as | Asymptotic Statistics | A. W. van der Vaart | Cambridge Series in Statistical and Probabilistic Mathematics 3, Cambridge University Press 1998 | statistics | https://assets.cambridge.org/97805217/84504/toc/9780521784504_toc.pdf | CUP 1998(문고판 2000, ISBN 0521784506) Cambridge 목차 PDF로 대조. 1장 Introduction은 번호 붙은 짧은 장(4쪽)이지만 그대로 포함. 25개 장, 서문·기호표·참고문헌·색인 제외.
+1 | Introduction
+2 | Stochastic Convergence
+3 | Delta Method
+4 | Moment Estimators
+5 | M- and Z-Estimators
+6 | Contiguity
+7 | Local Asymptotic Normality
+8 | Efficiency of Estimators
+9 | Limits of Experiments
+10 | Bayes Procedures
+11 | Projections
+12 | U-Statistics
+13 | Rank, Sign, and Permutation Statistics
+14 | Relative Efficiency of Tests
+15 | Efficiency of Tests
+16 | Likelihood Ratio Tests
+17 | Chi-Square Tests
+18 | Stochastic Convergence in Metric Spaces
+19 | Empirical Processes
+20 | Functional Delta Method
+21 | Quantiles and Order Statistics
+22 | L-Statistics
+23 | Bootstrap
+24 | Nonparametric Density Estimation
+25 | Semiparametric Models

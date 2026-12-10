@@ -1,0 +1,23 @@
+@book frankel-gp | The Geometry of Physics: An Introduction | Theodore Frankel | 3판, Cambridge University Press 2011 | math-phys, diff-geom | https://assets.cambridge.org/97811076/02601/toc/9781107602601_toc.pdf | 3판(CUP 2011, ISBN 9781107602601) Cambridge 목차 PDF로 대조. Part I 다양체·텐서·외미분형식(1–6), II 기하와 위상(7–14), III 리 군·다발·천 형식(15–22). 서문·개관, 부록 A–E(연속체역학의 형식, 조화 사슬과 키르히호프 법칙, 대칭과 쿼크, 표현과 초탄성체, 콤팩트 리 군의 궤도와 모스–보트 이론)·참고문헌·색인 제외.
+1 | Manifolds and Vector Fields
+2 | Tensors and Exterior Forms
+3 | Integration of Differential Forms
+4 | The Lie Derivative
+5 | The Poincaré Lemma and Potentials
+6 | Holonomic and Nonholonomic Constraints
+7 | ℝ³ and Minkowski Space
+8 | The Geometry of Surfaces in ℝ³
+9 | Covariant Differentiation and Curvature
+10 | Geodesics
+11 | Relativity, Tensors, and Curvature
+12 | Curvature and Topology: Synge's Theorem
+13 | Betti Numbers and De Rham's Theorem
+14 | Harmonic Forms
+15 | Lie Groups
+16 | Vector Bundles in Geometry and Physics
+17 | Fiber Bundles, Gauss–Bonnet, and Topological Quantization
+18 | Connections and Associated Bundles
+19 | The Dirac Equation
+20 | Yang–Mills Fields
+21 | Betti Numbers and Covering Spaces
+22 | Chern Forms and Homotopy Groups

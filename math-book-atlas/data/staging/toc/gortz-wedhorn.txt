@@ -1,0 +1,17 @@
+@book gortz-wedhorn | Algebraic Geometry I: Schemes | Ulrich Görtz, Torsten Wedhorn | 2nd ed., Springer Studium Mathematik – Master, Springer Spektrum 2020 | alg-geom | https://api.crossref.org/works?filter=isbn:9783658307332,type:book-chapter | Crossref 장 목록(2판)으로 확인; 번호는 순서대로 1–16(서론 제외). 16장 'Examples'(예제 모음 장)도 포함. 부록, 참고문헌, 색인 제외. 2권(Cohomology of Schemes, 2023)은 별도.
+1 | Prevarieties
+2 | Spectrum of a Ring
+3 | Schemes
+4 | Fiber products
+5 | Schemes over fields
+6 | Local Properties of Schemes
+7 | Quasi-coherent modules
+8 | Representable Functors
+9 | Separated morphisms
+10 | Finiteness Conditions
+11 | Vector bundles
+12 | Affine and proper morphisms
+13 | Projective morphisms
+14 | Flat morphisms and dimension
+15 | One-dimensional schemes
+16 | Examples
