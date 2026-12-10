@@ -1,0 +1,16 @@
+@book erdmann-wildon | Introduction to Lie Algebras | Karin Erdmann, Mark J. Wildon | Springer Undergraduate Mathematics Series, Springer 2006 | rep-general | https://api.crossref.org/works?filter=isbn:9781846284908,type:book-chapter | Crossref 장 목록으로 확인; 번호는 순서대로 1–15(1장 'Introduction'은 리 대수 정의 등 수학 내용이 있는 장이라 포함). 부록 A–E(선형대수, Weyl 정리, 카르탕 부분대수, Weyl 군, 답), 참고문헌, 색인 제외.
+1 | Introduction
+2 | Ideals and Homomorphisms
+3 | Low-Dimensional Lie Algebras
+4 | Solvable Lie Algebras and a Rough Classification
+5 | Subalgebras of gl(V)
+6 | Engel’s Theorem and Lie’s Theorem
+7 | Some Representation Theory
+8 | Representations of sl(2, C)
+9 | Cartan’s Criteria
+10 | The Root Space Decomposition
+11 | Root Systems
+12 | The Classical Lie Algebras
+13 | The Classification of Root Systems
+14 | Simple Lie Algebras
+15 | Further Directions

@@ -1,0 +1,22 @@
+@book switzer | Algebraic Topology – Homotopy and Homology | Robert M. Switzer | Grundlehren 212 (1975), Classics in Mathematics reprint 2002 | alg-top | https://api.crossref.org/works?filter=isbn:9783642619236,type:book-chapter | Crossref 장 목록으로 확인(번호는 순서대로 0–20 — 첫 장 'Some Facts from General Topology'를 0장으로 기억하나 미확인). 참고문헌, 색인 제외.
+0 | Some Facts from General Topology
+1 | Categories, Functors and Natural Transformations
+2 | Homotopy Sets and Groups
+3 | Properties of the Homotopy Groups
+4 | Fibrations
+5 | CW-Complexes
+6 | Homotopy Properties of CW-Complexes
+7 | Homology and Cohomology Theories
+8 | Spectra
+9 | Representation Theorems
+10 | Ordinary Homology Theory
+11 | Vector Bundles and K-Theory
+12 | Manifolds and Bordism
+13 | Products
+14 | Orientation and Duality
+15 | Spectral Sequences
+16 | Characteristic Classes
+17 | Cohomology Operations and Homology Cooperations
+18 | The Steenrod Algebra and its Dual
+19 | The Adams Spectral Sequence and the e-Invariant
+20 | Calculation of the Cobordism Groups

@@ -1,0 +1,18 @@
+@book gilbarg-trudinger | Elliptic Partial Differential Equations of Second Order | David Gilbarg, Neil S. Trudinger | 2nd ed. (1983, rev. 3rd printing 1998), Classics in Mathematics reprint 2001 | pde | https://api.crossref.org/works?filter=isbn:9783642617980,type:book-chapter | Crossref 장 목록으로 확인(번호 1–17; 1장 'Introduction'은 전체 개관이지만 번호 있는 장이라 포함). Part I Linear Equations(2–9), Part II Quasilinear Equations(10–17로 기억). 참고문헌, 기호표, 색인 제외.
+1 | Introduction
+2 | Laplace’s Equation
+3 | The Classical Maximum Principle
+4 | Poisson’s Equation and the Newtonian Potential
+5 | Banach and Hilbert Spaces
+6 | Classical Solutions; the Schauder Approach
+7 | Sobolev Spaces
+8 | Generalized Solutions and Regularity
+9 | Strong Solutions
+10 | Maximum and Comparison Principles
+11 | Topological Fixed Point Theorems and Their Application
+12 | Equations in Two Variables
+13 | Hölder Estimates for the Gradient
+14 | Boundary Gradient Estimates
+15 | Global and Interior Gradient Bounds
+16 | Equations of Mean Curvature Type
+17 | Fully Nonlinear Equations

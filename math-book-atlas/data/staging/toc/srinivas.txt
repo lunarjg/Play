@@ -1,0 +1,10 @@
+@book srinivas | Algebraic K-Theory | V. Srinivas | 2nd ed., Progress in Mathematics 90 (1996), Modern Birkhäuser Classics reprint 2008 | k-theory | https://api.crossref.org/works?filter=isbn:9780817647391,type:book-chapter | Crossref 장 목록으로 확인(번호 1–9; 6장 제목 'Proofs of the Theorems of Chapter 4'로 보아 순서 번호가 원서와 일치). 부록, 참고문헌, 색인 제외.
+1 | “Classical” K-Theory
+2 | The Plus Construction
+3 | The Classifying Space of a Small Category
+4 | Exact Categories and Quillen’s Q-Construction
+5 | The K-Theory of Rings and Schemes
+6 | Proofs of the Theorems of Chapter 4
+7 | Comparison of the Plus and Q-Constructions
+8 | The Merkurjev—Suslin Theorem
+9 | Localization for Singular Varieties

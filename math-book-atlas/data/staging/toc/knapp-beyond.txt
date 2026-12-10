@@ -1,0 +1,9 @@
+@book knapp-beyond | Lie Groups Beyond an Introduction | Anthony W. Knapp | 1st ed., Progress in Mathematics 140, Birkhäuser 1996 | rep-general, rep-compact | https://api.crossref.org/works?filter=isbn:9781475724530,type:book-chapter | Crossref 장 목록(1판, eISBN 9781475724530)으로 확인. 장 번호 I–VIII(로마 숫자)는 기억에 따름. 2판(2002)은 장이 더 많음(미확인). 부록, 참고문헌, 색인 제외.
+I | Lie Algebras and Lie Groups
+II | Complex Semisimple Lie Algebras
+III | Universal Enveloping Algebra
+IV | Compact Lie Groups
+V | Finite-Dimensional Representations
+VI | Structure Theory of Semisimple Groups
+VII | Advanced Structure Theory
+VIII | Integration

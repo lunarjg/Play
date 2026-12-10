@@ -1,0 +1,11 @@
+@book crossley | Essential Topology | Martin D. Crossley | Springer Undergraduate Mathematics Series, Springer 2005 | point-set, alg-top | https://api.crossref.org/works?filter=isbn:9781846281945,type:book-chapter | Crossref 장 목록으로 확인; 번호는 순서대로(1장 2쪽짜리 Introduction은 제외하고 2–11). 'Deconstructionist Topology'(5장)와 'More Deconstructionism'(11장)은 단체복합체·CW 분해 장. 풀이, 참고문헌, 색인 제외.
+2 | Continuous Functions
+3 | Topological Spaces
+4 | Topological Properties
+5 | Deconstructionist Topology
+6 | Homotopy
+7 | The Euler Number
+8 | Homotopy Groups
+9 | Simplicial Homology
+10 | Singular Homology
+11 | More Deconstructionism

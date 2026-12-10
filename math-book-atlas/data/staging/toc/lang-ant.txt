@@ -1,0 +1,18 @@
+@book lang-ant | Algebraic Number Theory | Serge Lang | 2nd ed., Graduate Texts in Mathematics 110, Springer 1994 | alg-nt | https://api.crossref.org/works?filter=isbn:9781461208532,type:book-chapter | Crossref 장 목록(17개 장)으로 확인. 장 번호 I–XVII(로마 숫자)은 기억에 따름. Part One General Basic Theory / Part Two Class Field Theory / Part Three Analytic Theory. 참고문헌, 색인 제외.
+I | Algebraic Integers
+II | Completions
+III | The Different and Discriminant
+IV | Cyclotomic Fields
+V | Parallelotopes
+VI | The Ideal Function
+VII | Ideles and Adeles
+VIII | Elementary Properties of the Zeta Function and L-series
+IX | Norm Index Computations
+X | The Artin Symbol, Reciprocity Law, and Class Field Theory
+XI | The Existence Theorem and Local Class Field Theory
+XII | L-Series Again
+XIII | Functional Equation of the Zeta Function, Hecke’s Proof
+XIV | Functional Equation, Tate’s Thesis
+XV | Density of Primes and Tauberian Theorem
+XVI | The Brauer-Siegel Theorem
+XVII | Explicit Formulas

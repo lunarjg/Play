@@ -88,6 +88,19 @@ Last updated: 2026-12-10. Update this file whenever you stop working.
   then on more books for the existing fields. Then score into additions-5+, map categories, add roads,
   and revisit the new fields' unlock rules once they have books.
 
+## Online hosting (added 2026-12-10)
+
+- The website is published as a **private Claude artifact** (owner-only until the user shares it from claude.ai):
+  slug `36bf53e5-8562-47ce-a95c-c63c248e8d01`, https://claude.ai/artifact/7m77oPH9tSFKozevGRYoqr .
+  First version = site at commit `b285d02` (last version passing `site.test.cjs`, before the parchment restyle),
+  with `<meta name="claude:search">` added and `tests/`, `README.md` left out.
+- Republish: copy `site/` without `tests/` and `README.md`, then `publish_files` with slug and base_version
+  (`mode: "replace"` if files were removed). Only the artifact's owner account can publish; Codex cannot.
+- Artifact host limits: no alert/confirm/prompt, no downloads (offer a Copy button), only plain `#name`
+  hashes (friend codes = copy/paste), no remote fetch, localStorage per viewer and browser.
+- Custom domain: Claude/Codex cannot buy one. Options if the user wants it: GitHub Pages or Cloudflare Pages
+  from `site/`, plus the user's own domain via DNS (needs the user's account and payment).
+
 ## Next
 
 1. Website: get the user's feedback on the screenshots; when tutorial and new-field books arrive, just

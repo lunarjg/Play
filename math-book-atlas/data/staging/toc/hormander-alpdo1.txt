@@ -1,0 +1,10 @@
+@book hormander-alpdo1 | The Analysis of Linear Partial Differential Operators I: Distribution Theory and Fourier Analysis | Lars Hörmander | 2nd ed., Grundlehren 256 (1990), Classics in Mathematics reprint 2003 | pde, fourier | https://api.crossref.org/works?filter=isbn:9783642614972,type:book-chapter | Crossref 장 목록으로 확인. 장 번호 I–IX(로마 숫자)는 기억에 따름. Introduction, 참고문헌, 색인 제외.
+I | Test Functions
+II | Definition and Basic Properties of Distributions
+III | Differentiation and Multiplication by Functions
+IV | Convolution
+V | Distributions in Product Spaces
+VI | Composition with Smooth Maps
+VII | The Fourier Transformation
+VIII | Spectral Analysis of Singularities
+IX | Hyperfunctions

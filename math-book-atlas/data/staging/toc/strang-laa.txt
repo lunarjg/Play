@@ -1,0 +1,9 @@
+@book strang-laa | Linear Algebra and Its Applications | Gilbert Strang | 4th ed., Thomson Brooks/Cole (Cengage) 2006 (ISBN 9780030105678) | linear-algebra | https://www.cengage.com/c/linear-algebra-and-its-applications-4e-strang/9780030105678/ | Cengage 상품 페이지 목차로 확인. 원문은 대문자 표기(MATRICES AND GAUSSIAN ELIMINATION 등)라 제목식 대소문자로 바꿈. 부록 A(컴퓨터 그래픽스)·B(조르당 형식), 색인 제외.
+1 | Matrices and Gaussian Elimination
+2 | Vector Spaces
+3 | Orthogonality
+4 | Determinants
+5 | Eigenvalues and Eigenvectors
+6 | Positive Definite Matrices
+7 | Computations with Matrices
+8 | Linear Programming and Game Theory

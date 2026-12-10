@@ -1,0 +1,6 @@
+@book gallot | Riemannian Geometry | Sylvestre Gallot, Dominique Hulin, Jacques Lafontaine | 3rd ed., Universitext, Springer 2004 | diff-geom | https://api.crossref.org/works?filter=isbn:9783642188558,type:book-chapter | Crossref 장 목록으로 확인(번호 1–5). 판·연도는 기억에 따름. 부록, 참고문헌, 색인 제외.
+1 | Differential Manifolds
+2 | Riemannian metrics
+3 | Curvature
+4 | Analysis on Riemannian manifolds and Ricci curvature
+5 | Riemannian submanifolds

@@ -1,0 +1,12 @@
+@book maclane-moerdijk | Sheaves in Geometry and Logic: A First Introduction to Topos Theory | Saunders Mac Lane, Ieke Moerdijk | Universitext, Springer 1992 | category | https://api.crossref.org/works?filter=isbn:9781461209270,type:book-chapter | Crossref 장 목록으로 확인. 'Categorical Preliminaries'는 수학 예비 장이라 라벨 0으로 포함(원서에서는 번호 없는 장으로 기억). 장 번호 I–X(로마 숫자)는 기억에 따름. Prologue, 정오표, 부록, 참고문헌, 색인 제외.
+0 | Categorical Preliminaries
+I | Categories of Functors
+II | Sheaves of Sets
+III | Grothendieck Topologies and Sheaves
+IV | First Properties of Elementary Topoi
+V | Basic Constructions of Topoi
+VI | Topoi and Logic
+VII | Geometric Morphisms
+VIII | Classifying Topoi
+IX | Localic Topoi
+X | Geometric Logic and Classifying Topoi

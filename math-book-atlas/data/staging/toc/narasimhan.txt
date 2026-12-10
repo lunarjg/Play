@@ -1,0 +1,12 @@
+@book narasimhan | Complex Analysis in One Variable | Raghavan Narasimhan, Yves Nievergelt | 2nd ed., Birkhäuser 2001 | complex, riemann-surfaces | https://api.crossref.org/works?filter=isbn:9781461201755,type:book-chapter | Crossref 장 목록으로 확인; 번호는 순서대로 1–11. Crossref에 함께 나오는 후반부(문제 풀이 파트: Introduction, Review of Complex Numbers 및 각 장 풀이)는 제외. 참고문헌, 색인 제외.
+1 | Elementary Theory of Holomorphic Functions
+2 | Covering Spaces and the Monodromy Theorem
+3 | The Winding Number and the Residue Theorem
+4 | Picard’s Theorem
+5 | The Inhomogeneous Cauchy-Riemann Equation and Runge’s Theorem
+6 | Applications of Runge’s Theorem
+7 | The Riemann Mapping Theorem and Simple Connectedness in the Plane
+8 | Functions of Several Complex Variables
+9 | Compact Riemann Surfaces
+10 | The Corona Theorem
+11 | Subharmonic Functions and the Dirichlet Problem
