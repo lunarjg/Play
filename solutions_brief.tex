@@ -1,0 +1,220 @@
+% !TEX program = xelatex
+\documentclass[11pt,a4paper]{article}
+
+% ---------- Layout ----------
+\usepackage[a4paper,top=24mm,bottom=24mm,left=23mm,right=23mm]{geometry}
+\linespread{1.25}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em plus 0.15em minus 0.05em}
+\usepackage{needspace}
+\usepackage{enumitem}
+
+% ---------- Mathematics ----------
+\usepackage{amsmath,amsthm,mathtools}
+\usepackage{txfonts}% Times-style math fonts (they include the AMS symbols)
+
+% ---------- Fonts: Times New Roman everywhere (a Times clone if it is not installed) ----------
+\usepackage[no-math]{fontspec}
+\IfFontExistsTF{Times New Roman}{\newcommand{\tnrfont}{Times New Roman}}{%
+  \IfFontExistsTF{TeX Gyre Termes}{\newcommand{\tnrfont}{TeX Gyre Termes}}{%
+    \newcommand{\tnrfont}{Liberation Serif}}}
+\setmainfont{\tnrfont}
+\setsansfont{\tnrfont}
+\setmonofont{\tnrfont}
+\setlength{\emergencystretch}{1.5em}
+\usepackage{stmaryrd}
+\usepackage{ytableau}
+\ytableausetup{centertableaux,boxsize=1.3em}
+\allowdisplaybreaks[2]
+
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black,bookmarksnumbered]{hyperref}
+\usepackage{xurl}
+
+% ---------- Symbols ----------
+\newcommand{\Dl}{D_L}
+\newcommand{\Dr}{D_R}
+\newcommand{\TL}{T_L}
+\newcommand{\TR}{T_R}
+\newcommand{\inv}{\operatorname{inv}}
+\newcommand{\Inv}{\operatorname{Inv}}
+\newcommand{\del}[1]{\widehat{#1}}
+\newcommand{\lt}{\lessdot}
+\newcommand{\mub}{\bar{\mu}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Sn}{S_n}
+\newcommand{\KL}{\mathrm{KL}}
+\newcommand{\sgn}{\varepsilon}
+\newcommand{\Rt}{\widetilde{R}}
+\newcommand{\Gt}{\widetilde\Gamma_{(W,S)}}
+
+% ---------- Headings ----------
+\newcommand{\prob}[2]{%
+  \clearpage
+  \noindent\rule{\textwidth}{0.6pt}\par\vspace{0.2em}%
+  \phantomsection
+  \addcontentsline{toc}{section}{\texorpdfstring{#1\quad #2}{#1}}%
+  {\Large\bfseries #1.\ \ #2\par}\vspace{0.4em}}
+\newcommand{\subprob}[1]{\par\needspace{6\baselineskip}\vspace{0.5em}\noindent{\large\bfseries #1}\par\nopagebreak}
+\newcommand{\stmt}[1]{\begin{quote}\itshape #1\end{quote}}
+\newcommand{\outsrc}[1]{\textbf{[Outside source: #1]}}
+\newcommand{\needcheck}[1]{\textbf{[Needs check: #1]}}
+\newcommand{\booksup}[1]{\textbf{[Book: #1]}}
+\renewcommand{\qedsymbol}{$\blacksquare$}
+
+\title{\bfseries Combinatorics of Coxeter Groups\\[0.3em]
+\Large Final Exam Problem List --- Brief Solutions (Graduate Level)}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent\textbf{How to read.}
+Graduate-level write-ups: only the key steps are given; routine verifications (length bookkeeping, inverting statements, checking small cases) are left out, and standard facts of Chapters 1--3 are used freely (Exchange/Deletion, Subword Property, Lifting, $\ell=|\TR|$, $\ell_J=\ell$, \dots). Fuller versions: \nolinkurl{solutions_exam.pdf} (exam style) and \nolinkurl{solutions.pdf} (detailed).
+Notation as in the notes: $\Dl,\Dr$ descent sets, $\TL(w)=\{t:\ell(tw)<\ell(w)\}$, $\TR(w)=\TL(w^{-1})$, $\ell(u,v)=\ell(v)-\ell(u)$, $\del{s_i}$ = deleted letter.
+\booksup{\ldots} marks a result used from the book that is not in the professor's notes; \outsrc{\ldots} marks the one outside source (E10(b)).
+
+\tableofcontents
+
+\prob{E01}{BB Ex 1.8}
+\stmt{If $t_i\ne t_j$ for $i\ne j$, then $s_1\cdots s_k$ is reduced.}
+If not, Deletion gives $i<j$ with $s_1\cdots s_k=s_1\cdots\del{s_i}\cdots\del{s_j}\cdots s_k$, i.e.\ $s_iys_j=y$ for $y=s_{i+1}\cdots s_{j-1}$. With $x=s_1\cdots s_{i-1}$, $s_1\cdots s_{j-1}=xs_iy$, so
+$t_j=xs_i(ys_jy^{-1})s_ix^{-1}=xs_ix^{-1}=t_i$, a contradiction. \qed
+
+\prob{E02}{BB Ex 1.10}
+\stmt{Every $t\in T$ has a palindromic reduced expression.}
+Let $t=s_1\cdots s_k$ be reduced. Since $\ell(t\cdot t)=0<\ell(t)$, Cor 1.4.4 gives $i$ with $t=s_1\cdots s_{i-1}s_is_{i-1}\cdots s_1$. Comparing the two expressions, $s_{i+1}\cdots s_k=(s_1\cdots s_{i-1})^{-1}$, so $k-i=i-1$ and $k=2i-1$: the second expression has length $\ell(t)$, hence is a palindromic reduced expression. \qed
+
+\prob{E03}{BB Ex 1.13}
+\stmt{(a) $\ell(uw)=\ell(u)+\ell(w)$; (b) $\TR(u)\cap\TL(w)=\varnothing$; (c) $\TR(uw)=\TR(w)\cup w^{-1}\TR(u)w$; (d) the same union is disjoint.}
+Put $A=\TR(w)$, $B=w^{-1}\TR(u)w$. From $\eta(xy;t)=\eta(x;t)\eta(y;x^{-1}tx)$ applied to $(uw)^{-1}=w^{-1}u^{-1}$ one gets $\TR(uw)=A\triangle B$. As $\ell=|\TR|$ (Cor 1.4.5), $\ell(uw)=\ell(u)+\ell(w)-2|A\cap B|$.
+So (a)$\iff A\cap B=\varnothing\iff$(c)$\iff$(d); and (b)$\iff A\cap B=\varnothing$ because $wAw^{-1}=\TL(w)$, $wBw^{-1}=\TR(u)$. \qed
+
+\prob{E04}{BB Ex 2.4(a),(b)}
+\stmt{$J=S\setminus\{s_k\}$. (a) ${}^J(S_n)$ = shuffles of $1..k$ and $k+1..n$. (b) ${}^Jx$ = sort the values $1..k$ and $k+1..n$ increasingly on the places they occupy.}
+\booksup{Book p.41}: ${}^JW=(W^J)^{-1}$ and ${}^Jw=((w^{-1})^J)^{-1}$ (invert $w=w_J\cdot{}^Jw$ and use uniqueness in Prop 2.4.4). Notes p.52: $(S_n)^J=\{x:x_1<\dots<x_k,\ x_{k+1}<\dots<x_n\}$, and $x^J$ sorts the entries inside the position blocks.
+
+(a) $x\in{}^J(S_n)\iff x^{-1}(1)<\dots<x^{-1}(k)$ and $x^{-1}(k+1)<\dots<x^{-1}(n)$; $x^{-1}(v)$ is the position of $v$, so this says that $1..k$ and $k+1..n$ each appear in increasing order.
+
+(b) With $y=x^{-1}$, $y^J$ sorts the entries of $y$ in the blocks of places $[1,k]$, $[k+1,n]$. Inverting, ${}^Jx=(y^J)^{-1}$ puts $1..k$ in increasing order on the set of places $\{x^{-1}(1),\dots,x^{-1}(k)\}$ and $k+1..n$ on the complementary places. \qed
+
+\prob{E05}{BB Ex 2.11}
+\stmt{$u,w\in W_J$: $u\le w$ in $W_J$ iff $u\le w$ in $W$.}
+Take a reduced word of $w$ in the letters of $J$ (Deletion applied to any $J$-word); it is reduced in $W$ as $\ell_J=\ell$ (Prop 2.4.1). Its subwords lie in $W_J$ and are reduced in $W_J$ iff in $W$. The Subword Property for $(W_J,J)$ and $(W,S)$ with this same word gives the claim. \qed
+
+\prob{E06}{BB Ex 2.21}
+\stmt{If $\ell(xw)=\ell(x)+\ell(w)$ and $\ell(yw)=\ell(y)+\ell(w)$, then $xw<yw\iff x<y$.}
+($\Leftarrow$) Take a reduced word of $y$ followed by one of $w$ (reduced for $yw$). A reduced subword of the $y$-part for $x$, followed by the $w$-part, is a subword of length $\ell(xw)$ for $xw$, so $xw\le yw$ by the Subword Property.
+
+($\Rightarrow$) Right Lifting (from Prop 2.2.7 and Cor 2.2.5): $u<w$, $s\in\Dr(w)\setminus\Dr(u)\Rightarrow u\le ws$. Induct on $\ell(w)$: pick $s\in\Dr(w)$, $w'=ws$; the length conditions pass to $w'$ and give $s\notin\Dr(xw')$, $s\notin\Dr(yw')$. Put $U=xw'$, $V=yw'$. If $Us<Vs$, then $U<Us<Vs$ with $s\in\Dr(Vs)\setminus\Dr(U)$, so $U\le V$, hence $U<V$; by induction $x<y$. \qed
+
+\prob{E07}{BB Ex 3.2}
+\stmt{$x,y\in(S_n)^J$, $|J|=n-2$: $x\le y\iff x\le_Ly$.}
+$(S_n)^J=S_n^{(k)}$. Bruhat: $x\le y\iff x_i\le y_i$ for $i\le k$ (Prop 2.4.8). Weak: $x\le_Ly\iff\TR(x)\subseteq\TR(y)$ (Prop 3.1.3 for inverses), and in $S_n$ $\TR(x)=\Inv(x)=\{(a,b):a<b,\ x_a>x_b\}$ (swapping the entries in places $a<b$ lowers $\inv$ iff $x_a>x_b$). For Grassmannian $x$, $\Inv(x)=\{(i,j):i\le k<j\le k+x_i-i\}$ (counting the entries of the second block smaller than $x_i$). Hence $\Inv(x)\subseteq\Inv(y)\iff x_i\le y_i$ for all $i\le k$. \qed
+
+\prob{E08}{BB Ex 3.5}
+\stmt{$W_I,W_J$ finite: $I\subseteq J\iff w_0(I)\le_Rw_0(J)\iff w_0(I)\le w_0(J)$.}
+(a)$\Rightarrow$(b): $w_0(I)\in W_J$, and $w_0(J)$ is the top of $(W_J,\le_R)$ (Prop 3.1.2); $\le_R$ is defined by lengths ($\ell_J=\ell$), so it agrees in $W$.
+(b)$\Rightarrow$(c): $\le_R$ refines to Bruhat.
+(c)$\Rightarrow$(a): $s\in I\Rightarrow s\in\Dl(w_0(I))$, so $s\le w_0(I)\le w_0(J)$, i.e.\ $s$ occurs in a reduced word of $w_0(J)$; all reduced words of $w_0(J)\in W_J$ use only letters of $J$ (Cor 1.4.8 (ii)), so $s\in J$. \qed
+
+\prob{E09}{BB Ex 5.3}
+\stmt{$\ell(u,v)\le2\Rightarrow R_{u,v}=(q-1)^{\ell(u,v)}$.}
+Induct on $\ell(v)$; take $s\in\Dr(v)$. If $s\in\Dr(u)$: $R_{u,v}=R_{us,vs}$ and $us\le vs$ with the same length difference (right Lifting). If $s\notin\Dr(u)$: Lifting gives $u\le vs$ with $\ell(u,vs)=\ell(u,v)-1$, and $us\le vs$ forces $\ell(us,vs)=\ell(u,v)-2$.
+For $\ell(u,v)=1$: $u=vs$, $R_{us,vs}=0$, so $R_{u,v}=(q-1)R_{u,vs}=q-1$. For $\ell(u,v)=2$: $us\ne vs$ have the same length, so $R_{us,vs}=0$ and $R_{u,v}=(q-1)R_{u,vs}=(q-1)^2$. \qed
+
+\prob{E10}{BB Ex 5.7(a),(b)}
+\stmt{(a) $\ell(u,v)\le2\Rightarrow P_{u,v}=1$. (b) $\ell(u,v)=3$: $P_{u,v}=1$ for a 2-crown, $1+(a(u,v)-3)q$ otherwise.}
+(a) $\deg P_{u,v}\le\frac12$, so $P_{u,v}$ is constant $=P_{u,v}(0)=1$.
+
+(b) Let $k=a(u,v)$ (= number of coatoms, by (iv) below), $b=[u^{-1}v\in T]$.
+
+\emph{$R_{u,v}=(q-1)^3+bq(q-1)$:} induct on $\ell(v)$ with $s\in\Dr(v)$; if $s\in\Dr(u)$ pass to $(us,vs)$; if $s\notin\Dr(u)$ use $R_{u,vs}=(q-1)^2$ (E09) and $R_{us,vs}=(q-1)[us\le vs]=(q-1)[(us)^{-1}vs\in T]$, noting $(us)^{-1}vs=s(u^{-1}v)s$.
+
+\emph{$P_{u,v}=1+(k+b-3)q$:} write $P_{u,v}=1+cq$ and insert atoms ($R=q-1,\ P=1$) and coatoms ($R=(q-1)^2,\ P=1$) into Thm 5.1.4 (iv):
+$q^3+cq^2=(1+cq)+k(q-1)+k'(q-1)^2+(q-1)^3+bq(q-1)$; the constant term gives $k'=k$ and the $q^2$-term gives $c=k+b-3$.
+
+\emph{Remains: $k=2\iff b=1$.} If some $s\in\Dr(v)\setminus\Dr(u)$: $P_{u,v}=P_{us,v}=1$ (Prop 5.1.8 and (a)), so $k+b=3$ and $(k,b)\in\{(2,1),(3,0)\}$. If some $s\in\Dl(v)\setminus\Dl(u)$: apply this to $(u^{-1},v^{-1})$, using $R_{x,y}=R_{x^{-1},y^{-1}}$ (E11(a)) and uniqueness (P05) to get $P_{u,v}=P_{u^{-1},v^{-1}}$.
+Otherwise one needs the book's Ex 2.30 ($[u,v]$ 2-crown $\iff u^{-1}v\in T$), which is not in the notes. \outsrc{M.~Dyer, \emph{On the ``Bruhat graph'' of a Coxeter system}, Compositio Math.\ 78 (1991), 185--191 (the book's [203])} gives it:
+by [Lemma 3.1] a relation $t_1t_2=t_3t_4\ne1$ in $T$ lies in a dihedral reflection subgroup, and by [Remark 3.2] two reflections lie in a unique maximal dihedral reflection subgroup $M$. Reduce to finite rank via $[u,v]\subseteq W_J$.
+($\Rightarrow$) If $k=2$ the relations $c_ju^{-1}=(c_ja_1^{-1})(a_1u^{-1})=(c_ja_2^{-1})(a_2u^{-1})$ and $va_1^{-1}=(vc_1^{-1})(c_1a_1^{-1})=(vc_2^{-1})(c_2a_1^{-1})$ force $vu^{-1}$ into one dihedral $M$; it has $\varepsilon=-1$, hence is a reflection (an odd alternating word in two reflections is a conjugate of one of them).
+($\Leftarrow$) If $t'=vu^{-1}\in T$, the same relations put all of $[u,v]$ in one coset $Mu$ for a dihedral $M$; by [Thm 1.4] the Bruhat graph of $W$ on $Mu$ is that of the rank-2 Coxeter group $M$, which has at most two elements of each length, so $\le2$ atoms, i.e.\ $k=2$. \qed
+
+\prob{E11}{BB Ex 5.10(a),(b)}
+\stmt{(a) $R_{u,v}=R_{u^{-1},v^{-1}}$. (b) $R_{u,v}=R_{w_0v,w_0u}=R_{vw_0,uw_0}$ ($W$ finite).}
+(a) $T_s\mapsto T_s$ extends to an anti-automorphism $\iota$ of $\mathcal H_q(W)$ (the relations are symmetric under reversal) with $\iota(T_w)=T_{w^{-1}}$. Applying $\iota$ to the expansion of $(T_{w^{-1}})^{-1}$ (notes p.76) and comparing coefficients gives $R^H_{x,w}=R^H_{x^{-1},w^{-1}}$. The left recursions (A),(B) of notes p.80 for $R^H$ turn, after inverting, into the right recursion of Thm 5.1.1 for $Q_{u,v}:=R^H_{u^{-1},v^{-1}}$, so $Q=R$ by uniqueness. Hence $R_{u,v}=R^H_{u^{-1},v^{-1}}=R^H_{u,v}=R_{u^{-1},v^{-1}}$.
+
+(b) Key lemma: $s\in\Dr(y)\setminus\Dr(x)\Rightarrow R_{x,ys}=R_{xs,y}$ (Thm 5.1.1 for $(xs,y)$). Put $R'_{u,v}=R_{vw_0,uw_0}$. With $s'=w_0sw_0\in S$, $s\in\Dr(z)\iff s'\notin\Dr(zw_0)$. For $s\in\Dr(v)$, $x=vw_0$, $y=uw_0$: if $s\in\Dr(u)$ then $R_{xs',ys'}=R_{x,y}$; if $s\notin\Dr(u)$, $R_{x,y}=qR_{xs',ys'}+(q-1)R_{x,ys'}=qR_{xs',ys'}+(q-1)R_{xs',y}$ by the key lemma. So $R'$ satisfies the recursion of Thm 5.1.1, hence $R'=R$. Conjugation by $w_0$ is a Coxeter automorphism, so $R_{u,v}=R_{w_0uw_0,w_0vw_0}$, and combining, $R_{u,v}=R_{w_0v,w_0u}$. \qed
+
+\prob{E12}{BB Ex 5.19}
+\stmt{There is a reflection order with $s_{\sigma(1)}<\dots<s_{\sigma(n)}$.}
+Number $S$ by $r_m=s_{\sigma(n+1-m)}$ and use the lexicographic reflection order of Prop 5.2.1: scale each $\alpha\in\Phi^+$ to $\lambda_\alpha\alpha$ with coordinate sum $1$ in the basis $\alpha_{r_1},\dots,\alpha_{r_n}$ and compare lexicographically. This is a total order (positive multiples of a root that are roots coincide) and a reflection order (a positive combination $a\alpha+b\beta$ is a convex combination of the scaled vectors, so lies lexicographically between them). The simple root $\alpha_{r_i}$ has vector $e_i$, and $e_j<_{\mathrm{lex}}e_i$ for $i<j$, so $\alpha_{r_n}<\dots<\alpha_{r_1}$, i.e.\ $s_{\sigma(1)}<\dots<s_{\sigma(n)}$. \qed
+
+\prob{E13}{BB Ex 6.2}
+\stmt{$\{e\}$ and $\{w_0\}$ are left cells with $\KL_{\{e\}}=1$ and $\KL_{\{w_0\}}=\varepsilon$.}
+$\Dl(e)=\varnothing$: no non-loop arrow leaves $e$, so the cell of $e$ is $\{e\}$; for $w=s_1\cdots s_k$ the only path $e\to\dots\to e$ consists of $k$ loops of weight $+1$ ($s_j\notin\Dl(e)$), so $a_{e,e}(w)=1$ (Lemma 6.3.1).
+$\Dl(w_0)=S$: no non-loop arrow enters $w_0$, so the cell is $\{w_0\}$; the only path is $k$ loops of weight $-1$, so $a_{w_0,w_0}(w)=(-1)^k=\varepsilon(w)$. \qed
+
+\prob{E14}{BB Ex 6.6}
+\stmt{Every left cell of $S_n$ contains exactly one involution.}
+\booksup{Thm 6.5.1}: left cells are $\{x:Q(x)=T\}$; \booksup{Fact A3.9.1}: $x\leftrightarrow(P,Q)\Rightarrow x^{-1}\leftrightarrow(Q,P)$. In the cell of $T$, $x\leftrightarrow(P,T)$ is an involution iff $(P,T)=(T,P)$ iff $P=T$; by RS bijectivity this is exactly $\mathrm{RS}^{-1}(T,T)$. \qed
+
+\prob{P01}{Deletion from Exchange (BB Prop 1.4.7)}
+Let $i$ be maximal such that $s_i\cdots s_k$ is not reduced (exists as $\ell(w)<k$; $i<k$). Then $x=s_{i+1}\cdots s_k$ is reduced and $\ell(s_ix)<\ell(x)$, so by Exchange $s_ix=s_{i+1}\cdots\del{s_j}\cdots s_k$ for some $j>i$. Hence $w=s_1\cdots\del{s_i}\cdots\del{s_j}\cdots s_k$. \qed
+
+\prob{P02}{Lifting Property (BB Prop 2.2.7)}
+Let $sw=s_1\cdots s_q$ reduced, so $s\,s_1\cdots s_q$ is a reduced word of $w$. By the Subword Property $u$ is a reduced subword of it. It cannot use the first letter (else $s\in\Dl(u)$), so $u$ is a subword of $s_1\cdots s_q$, whence $u\le sw$. Prepending $s$ to this subword gives a reduced subword for $su$ ($s\notin\Dl(u)$), so $su\le w$. \qed
+
+\prob{P03}{Parabolic factorization (BB Prop 2.4.4)}
+\emph{Existence:} repeatedly right-multiply by a right descent in $J$; this terminates in $w^J\in W^J$ with $w=w^Jv$, $v\in W_J$, and $\ell(w)=\ell(w^J)+k\ge\ell(w^J)+\ell(v)\ge\ell(w)$ forces $\ell(v)=k$ and additivity.
+\emph{Uniqueness:} if $w=uv=xy$, then $x=u\cdot(vy^{-1})$ is a product of a reduced word of $u$ and one in $J$ (reduced by $\ell_J=\ell$). By Deletion a reduced word of $x$ is a subword of it; it cannot end in a letter of $J$ (Lemma 2.4.3: $x\in W^J$), so it lies in the $u$-part and $x\le u$. By symmetry $u\le x$, so $u=x$. \qed
+
+\prob{P04}{Weak-order interval (BB Prop 3.1.6)}
+Use $a\le_Rb\iff\ell(a)+\ell(a^{-1}b)=\ell(b)$. For $x\in[u,w]_R$ both $\ell(x)=\ell(u)+\ell(u^{-1}x)$ and $\ell(w)=\ell(x)+\ell(x^{-1}w)$ hold, so $\ell(u^{-1}w)=\ell(u^{-1}x)+\ell((u^{-1}x)^{-1}u^{-1}w)$, i.e.\ $u^{-1}x\le_Ru^{-1}w$.
+Conversely, for $y\le_Ru^{-1}w$ put $x=uy$: $\ell(w)\le\ell(x)+\ell(x^{-1}w)\le\ell(u)+\ell(y)+\ell(y^{-1}u^{-1}w)=\ell(w)$ gives equalities, so $x\in[u,w]_R$. Thus $x\mapsto u^{-1}x$ is a bijection with inverse $y\mapsto uy$, and since $(u^{-1}x)^{-1}(u^{-1}x')=x^{-1}x'$ and $\ell(x)=\ell(u)+\ell(u^{-1}x)$, it preserves and reflects $\le_R$. \qed
+
+\prob{P05}{Uniqueness of KL polynomials (BB Thm 5.1.4)}
+Induct on $\ell(u,v)$. For two families, separating the term $a=u$ in (iv) and using the induction hypothesis for $a>u$, the difference $D=P_{u,v}-P'_{u,v}$ satisfies $q^{\ell}D(q^{-1})=D(q)$ with $\ell=\ell(u,v)$. But $\deg D\le\frac{\ell-1}{2}$ while $q^\ell D(q^{-1})$ has all exponents $\ge\frac{\ell+1}{2}$; so $D=0$. \qed
+
+\prob{P06}{Descent restriction on a long KL edge (BB Prop 5.1.9)}
+If $s\in\Dr(v)\setminus\Dr(u)$, then $P_{u,v}=P_{us,v}$ (Prop 5.1.8). Either $us\not\le v$ and $P_{u,v}=0$, or $us<v$ (as $\ell(u,v)>1$) and $\deg P_{u,v}\le\frac12(\ell(u,v)-2)<\frac12(\ell(u,v)-1)$. In both cases $\mu(u,v)=0$, a contradiction. Hence $\Dr(v)\subseteq\Dr(u)$. \qed
+
+\prob{P07}{A cell quotient is a representation (BB Lemma 6.3.2)}
+Since $T_sC_w$ involves only $C_x$ with $x\preceq_Lw$ and $\preceq_L$ is a partial order on cells, $M_{\le C}$ and $M_{<C}$ are $T_s$-stable, hence $W$-stable (if $[x]=C$ occurred in $T_sC_w$ with $[w]\prec_LC$, then $C\preceq_L[w]\prec_LC$, impossible). The classes $\overline{C_w}$, $w\in C$, form a basis of $M_{\le C}/M_{<C}$, and modulo $M_{<C}$ the formula for $T_sC_w$ reduces to
+$T_s\overline{C_w}=-\overline{C_w}$ ($s\in\Dl(w)$), $=\overline{C_w}+\sum_{x\in C,\,s\in\Dl(x)}\mu(x,w)\overline{C_x}$ ($s\notin\Dl(w)$).
+These are the weights $a_{x,y}(s)$ of the colored graph on $C$, so the matrices are $\KL_C(s)$. \qed
+
+\prob{P08}{Triangular change of basis (BB Lemma 6.3.7(ii))}
+By Cor 2.4.5 (ii), $y\mapsto yW_J$ is a bijection $D^S_J\to W/W_J$. Order $D^S_J$ along a linear extension of Bruhat order. Then $C_{y_j}=\sum_iM_{ij}\overline T_{A_i}$ with $M_{ij}=\varepsilon_{y_j}P_{A_i,y_j}(1)\in\Z$, $M_{ij}\ne0\Rightarrow y_i\le y_j\Rightarrow i\le j$, and $M_{jj}=\varepsilon_{y_j}=\pm1$ (since $P_{y_j,y_j}=1$). An integral triangular matrix with diagonal $\pm1$ has $\det=\pm1$, so it is invertible over $\Z$, and $\{C_y\}$ is a $\Z$-basis of $\overline{\mathcal H}_J$. \qed
+
+\prob{P09}{Star operations and $\sim_L$ (BB Cor 6.4.8)}
+\booksup{Book \S6.4}: $*=*i$ is an involution of $\mathrm{DES}_R(i)$ preserving $P$ (Knuth steps), and Edge Transport (Lemma 6.4.7).
+$\Dr$ is constant on left cells (Prop 6.2.7), and $\mathrm{DES}_R(i)$ is defined through $\Dr$, so $y\in\mathrm{DES}_R(i)$ and every vertex of a closed directed path through $x,y$ (all $\sim_Lx$) lies in $\mathrm{DES}_R(i)$. For each arrow $a\xrightarrow{s}b$ of the path, Edge Transport gives an edge $\{a^*,b^*\}$ of the same $\mu$; $P(a^*)=P(a)$ gives $\Dl(a^*)=\Dl(a)$ (Fact A3.4.1), so $s\in\Dl(a^*)\setminus\Dl(b^*)$ and the arrow is preserved with its direction. Thus $x^*\to\dots\to y^*\to\dots\to x^*$ is a closed directed path: $x^*\sim_Ly^*$. \qed
+
+\prob{P10}{Cell graphs of the same shape (BB Thm 6.5.2)}
+\booksup{Book \S6.4--6.5}: left cells are $C_k=\{x:Q(x)=Q_k\}$; equal $P$ implies Knuth equivalence; Lemma 6.4.4 (the new $Q$ after a type-$i$ Knuth step depends only on the old $Q$ and $i$); Edge Transport.
+$\varphi:(P,Q_1)\mapsto(P,Q_2)$ is a bijection preserving $\Dl=D(P)$. Let $\{(P_1,Q_1),(P_2,Q_1)\}$ be an edge of weight $\mu$. Choose a Knuth path $z_0=(P_1,Q_1)\overset{i_1}\approx\dots\overset{i_k}\approx z_k=(P_1,Q_2)$ with $z_j=(P_1,Q^{(j)})$, and set $y_0=(P_2,Q_1)$, $y_j=y_{j-1}^{*i_j}$. By induction $y_{j-1}\in\mathrm{DES}_R(i_j)$ (same $Q^{(j-1)}$, hence same $\Dr$ as $z_{j-1}$), $y_j=(P_2,Q^{(j)})$ (Lemma 6.4.4: same $Q$-update), and $\{z_j,y_j\}$ is an edge of weight $\mu$ (Edge Transport). At $j=k$ this is the edge $\{(P_1,Q_2),(P_2,Q_2)\}$ of weight $\mu$. Exchanging $Q_1,Q_2$ gives the same for $\varphi^{-1}$. \qed
+
+\prob{C01}{Parabolic projections in $S_6$}
+$J=S\setminus\{s_3\}$, $x=426153$. Sort the entries in the position blocks $\{1,2,3\},\{4,5,6\}$: $x^J=246135$. For ${}^Jx$, the values $1,2,3$ sit in places $2,4,6$ and $4,5,6$ in places $1,3,5$; placing them increasingly: ${}^Jx=415263$. (E04.)
+
+\prob{C02}{The interval $[1324,3412]$ in $S_4$}
+$v=3412=s_2s_1s_3s_2$, $u=s_2$. Length-2 subwords containing $s_2$ give the atoms $\{2314,3124,1342,1423\}$ ($k=4$; $s_1s_3=2143\not\ge s_2$).
+$R_{u,v}=R_{e,3142}=qR_{s_1,1342}+(q-1)R_{e,1342}=(q-1)^3$ (as $s_1\not\le1342$).
+By E10: $b=0$ since $u^{-1}v=2413$ is a 4-cycle, so $P_{u,v}=1+(4+0-3)q=1+q$.
+
+\prob{C03}{RS and the involution in a cell}
+Row insertion of $3,1,4,2$: $P=\ytableaushort{12,34}$, $Q=\ytableaushort{13,24}$. $\Dr(w)=D(Q)=\{s_1,s_3\}$ and $\Dl(w)=D(P)=\{s_2\}$. The left cell is $\{x:Q(x)=Q\}$ \booksup{Thm 6.5.1}, and its involution is $\mathrm{RS}^{-1}(Q,Q)$: inserting $2,1,4,3$ gives $P=Q$, so the involution is $2143=s_1s_3$.
+
+\prob{C04}{Matrices of the hook cell $(3,1)$}
+Use $a_{y,y}(s_i)=\mp1$ for $i\in\Dl(y)$ resp.\ $\notin$, and $a_{x,y}(s_i)=\mu(x,y)=1$ for neighbors with $i\in\Dl(x)\setminus\Dl(y)$:
+\[
+A(s_1)=\begin{pmatrix}-1&1&0\\0&1&0\\0&0&1\end{pmatrix},\quad
+A(s_2)=\begin{pmatrix}1&0&0\\1&-1&1\\0&0&1\end{pmatrix},\quad
+A(s_3)=\begin{pmatrix}1&0&0\\0&1&0\\0&1&-1\end{pmatrix}.
+\]
+
+\end{document}
