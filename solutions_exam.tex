@@ -179,18 +179,18 @@ u\le_{W_J}w\iff \text{some subword of }s_1\cdots s_q\text{ is a reduced word of 
 \stmt{If $\ell(xw)=\ell(x)+\ell(w)$ and $\ell(yw)=\ell(y)+\ell(w)$, then $xw<yw\iff x<y$.}
 
 \begin{proof}
-\emph{Right Lifting.} From the Lifting Property (Prop 2.2.7) and Cor 2.2.5 ($u\le w\iff u^{-1}\le w^{-1}$), using $\Dr(v)=\Dl(v^{-1})$:
+\textbf{($\Leftarrow$)} Let $x<y$. Fix reduced words $y=a_1\cdots a_p$ and $w=b_1\cdots b_q$. By the length condition, $a_1\cdots a_pb_1\cdots b_q$ is a reduced word of $yw$.
+By the Subword Property (Thm 2.2.2), $x\le y$ gives a subword $a_{i_1}\cdots a_{i_m}$ of the $y$-word which is a reduced word of $x$ ($m=\ell(x)$).
+Then $a_{i_1}\cdots a_{i_m}b_1\cdots b_q$ is a subword of the reduced word of $yw$, it represents $xw$, and its length is $\ell(x)+\ell(w)=\ell(xw)$, so it is a reduced word of $xw$. By the Subword Property $xw\le yw$; and $xw\ne yw$ since $x\ne y$. Hence $xw<yw$.
+
+\textbf{($\Rightarrow$)} \emph{Right Lifting.} From the Lifting Property (Prop 2.2.7) and Cor 2.2.5 ($u\le w\iff u^{-1}\le w^{-1}$), using $\Dr(v)=\Dl(v^{-1})$:
 \begin{equation}\label{e06:rlift}
-u<w,\ s\in\Dr(w)\setminus\Dr(u)\Rightarrow u\le ws\ \text{and}\ us\le w.
+u<w,\ s\in\Dr(w)\setminus\Dr(u)\ \Longrightarrow\ u\le ws\ \text{and}\ us\le w.
 \end{equation}
-\emph{Induction on $\ell(w)$;} $w=e$ is trivial. Let $\ell(w)\ge1$, $s\in\Dr(w)$, $w'=ws$.
-Then $\ell(x)+\ell(w)=\ell(xw'\,s)\le\ell(xw')+1\le\ell(x)+\ell(w')+1=\ell(x)+\ell(w)$, so equality holds throughout:
-$\ell(xw')=\ell(x)+\ell(w')$ and $s\notin\Dr(xw')$, $s\in\Dr(xw)$. Same for $y$.
-Put $U=xw'$, $V=yw'$; by induction $U<V\iff x<y$, and $xw=Us$, $yw=Vs$ with $s\notin\Dr(U)\cup\Dr(V)$, $s\in\Dr(Us)\cap\Dr(Vs)$. It remains to show $U<V\iff Us<Vs$.
-
-($\Rightarrow$) $U<V<Vs$ and $s\in\Dr(Vs)\setminus\Dr(U)$. By \eqref{e06:rlift} for the pair $(U,Vs)$: $Us\le Vs$, and $Us\ne Vs$.
-
-($\Leftarrow$) $U=(Us)s<Us<Vs$ and $s\in\Dr(Vs)\setminus\Dr(U)$. By \eqref{e06:rlift}: $U\le (Vs)s=V$, and $U\ne V$. \qedhere
+Induct on $\ell(w)$ to show $xw<yw\Rightarrow x<y$; $w=e$ is trivial. Let $\ell(w)\ge1$, $s\in\Dr(w)$, $w'=ws$.
+Then $\ell(x)+\ell(w)=\ell(xw'\,s)\le\ell(xw')+1\le\ell(x)+\ell(w')+1=\ell(x)+\ell(w)$, so equality holds throughout: $\ell(xw')=\ell(x)+\ell(w')$, $s\notin\Dr(xw')$, $s\in\Dr(xw)$; likewise for $y$.
+Put $U=xw'$, $V=yw'$, so $xw=Us$, $yw=Vs$, $s\notin\Dr(U)$, $s\in\Dr(Vs)$.
+Assume $Us<Vs$. Then $U=(Us)s<Us<Vs$ and $s\in\Dr(Vs)\setminus\Dr(U)$, so \eqref{e06:rlift} for the pair $(U,Vs)$ gives $U\le(Vs)s=V$; and $U\ne V$ since $Us\ne Vs$. So $xw'<yw'$, and since $w'$ satisfies the length conditions with $\ell(w')<\ell(w)$, the induction hypothesis gives $x<y$. \qedhere
 \end{proof}
 
 % =====================================================================
