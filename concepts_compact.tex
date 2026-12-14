@@ -1,0 +1,445 @@
+% !TEX program = xelatex
+\documentclass[11pt,a4paper]{article}
+
+% ---------- Fonts ----------
+\usepackage{fontspec}
+
+% ---------- Layout ----------
+\usepackage[a4paper,top=24mm,bottom=24mm,left=23mm,right=23mm]{geometry}
+\linespread{1.25}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.5em plus 0.15em minus 0.05em}
+\usepackage{needspace}
+\usepackage{enumitem}
+
+% ---------- Mathematics ----------
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{stmaryrd}
+\allowdisplaybreaks[2]
+
+\usepackage{array,longtable,booktabs}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black,bookmarksnumbered]{hyperref}
+\usepackage{xurl}
+
+% ---------- Symbols (same as the solutions) ----------
+\newcommand{\Dl}{D_L}
+\newcommand{\Dr}{D_R}
+\newcommand{\TL}{T_L}
+\newcommand{\TR}{T_R}
+\newcommand{\inv}{\operatorname{inv}}
+\newcommand{\Inv}{\operatorname{Inv}}
+\newcommand{\del}[1]{\widehat{#1}}
+\newcommand{\lt}{\lessdot}
+\newcommand{\mub}{\bar{\mu}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Sn}{S_n}
+\newcommand{\KL}{\mathrm{KL}}
+\newcommand{\Gt}{\widetilde\Gamma_{(W,S)}}
+
+% ---------- Labels ----------
+\newcommand{\booksup}[1]{\textbf{[Book supplement: #1]}}
+\newcommand{\outsrc}[1]{\textbf{[Outside source: #1]}}
+
+% ---------- Compact entries ----------
+% \chap{title}{source range}
+\newcommand{\chap}[2]{%
+  \par\needspace{6\baselineskip}\vspace{1em}%
+  \phantomsection\addcontentsline{toc}{section}{#1}%
+  {\large\bfseries #1}\hfill{\sffamily #2}\par\nopagebreak
+  \noindent\rule{\textwidth}{0.6pt}\par\nopagebreak}
+% \cp{label}{name}{source} then lines \K, \T, \U
+\newcounter{cp}
+\newcommand{\cp}[3]{%
+  \par\needspace{4\baselineskip}\vspace{0.4em}%
+  \refstepcounter{cp}\label{#1}%
+  \noindent\textbf{\thecp.\ #2}\quad{\sffamily #3}\par\nopagebreak}
+\newenvironment{lines}{\begin{list}{}{%
+    \setlength{\labelwidth}{2.6em}\setlength{\labelsep}{0.5em}%
+    \setlength{\leftmargin}{3.1em}%
+    \renewcommand{\makelabel}[1]{\sffamily\bfseries ##1\hfil}}\raggedright}{\end{list}}
+\newcommand{\K}{\item[Key]}
+\newcommand{\T}{\item[Trap]}
+\newcommand{\U}{\item[Use]}
+\newcommand{\E}{\item[Eg]}
+
+\title{\bfseries Combinatorics of Coxeter Groups\\[0.3em]
+\Large Compact Concept Summary}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\textbf{How to read.}
+Each numbered item is one entry of the concept notes in a few lines:
+\textsf{\textbf{Key}} = what to remember, \textsf{\textbf{Trap}} = the condition that is easy to get wrong, \textsf{\textbf{Eg}} = a quick example, \textsf{\textbf{Use}} = problems where it is used.
+Sources: ``notes p.'' = PDF-viewer page of the professor's notes; ``book p.\,$x$ (PDF $y$)'' = Björner--Brenti, printed page $x$, PDF page $y$.
+\booksup{\ldots} = not in the notes, taken from the book; \outsrc{\ldots} = the one outside result (Ex 2.30, Dyer 1991).
+Proofs, examples and diagrams are in \nolinkurl{concepts_cornell.pdf}.
+Notation: $\ell(u,v)=\ell(v)-\ell(u)$; in $\Sn$, $x=x_1\cdots x_n$ (one-line) and $s_i=(i,i+1)$.
+
+% =====================================================================
+\chap{Ch.1 Basics of Coxeter groups}{notes p.11--24}
+
+\cp{c:refl}{Reflections, $t_i$, $\eta$}{notes p.11}
+\begin{lines}
+\K $t_i=s_1\cdots s_{i-1}s_is_{i-1}\cdots s_1$ for a word $s_1\cdots s_k$;\quad $t_i\,(s_1\cdots s_k)=s_1\cdots\del{s_i}\cdots s_k$.
+\item[] $\eta(w;t)=(-1)^{\#\{i:t_i=t\}}$ (word-independent; used without proof);\quad $\eta(w;t)=-1\iff t\in\TL(w)$.
+\item[] $\eta(xy;t)=\eta(x;t)\,\eta(y;x^{-1}tx)$ (E03).
+\T $t_i$ carries $\TL$ information; use $\TR(w)=\TL(w^{-1})$ for the right side.
+\U E01, E03.
+\end{lines}
+
+\cp{c:len}{Lemma 1.4.1, Prop 1.4.2 (length)}{notes p.12}
+\begin{lines}
+\K $\varepsilon(w)=(-1)^{\ell(w)}$ is a homomorphism;\quad $\ell(uw)\equiv\ell(u)+\ell(w)\ (2)$;\quad $\ell(sw)=\ell(w)\pm1$;
+\item[] $\ell(w^{-1})=\ell(w)$;\quad $|\ell(u)-\ell(w)|\le\ell(uw)\le\ell(u)+\ell(w)$;\quad $\ell(uw^{-1})$ is a metric.
+\T For $t\in T$: $\ell(tw)\ne\ell(w)$, but the difference need not be 1.
+\U E02, E06, E13, P01, P04.
+\end{lines}
+
+\cp{c:exch}{Thm 1.4.3 Strong Exchange, Exchange Property}{notes p.12--13, p.19}
+\begin{lines}
+\K $w=s_1\cdots s_k$ (any word), $t\in T$, $\ell(tw)<\ell(w)$ $\Rightarrow$ $tw=s_1\cdots\del{s_i}\cdots s_k$.
+\item[] Core: $\ell(tw)<\ell(w)\iff\eta(w;t)=-1$. Exchange (p.19): $t=s\in S$, reduced word, $\ell(sw)\le\ell(w)$.
+\T Right-hand version by inverses: $\ell(wt)<\ell(w)\Rightarrow wt=s_1\cdots\del{s_i}\cdots s_k$.
+\U P01, E03, E01.
+\end{lines}
+
+\cp{c:tl}{Cor 1.4.4, $\TL$, $\TR$, Cor 1.4.5}{notes p.13}
+\begin{lines}
+\K $w$ reduced: $\ell(tw)<\ell(w)\iff tw=s_1\cdots\del{s_i}\cdots s_k\iff t=s_1\cdots s_i\cdots s_1$ ($i$ unique).
+\item[] $\TL(w)=\{t:\ell(tw)<\ell(w)\}$, $\TR(w)=\{t:\ell(wt)<\ell(w)\}=\TL(w^{-1})$;\quad $|\TL(w)|=\ell(w)$.
+\T The word $s_1\cdots s_i\cdots s_1$ need not be reduced (E02 proves $k=2i-1$ separately).
+\U E02, E03, E07, E10(b).
+\end{lines}
+
+\cp{c:desc}{Descent sets, Cor 1.4.6}{notes p.14, p.16}
+\begin{lines}
+\K $\Dl(w)=\TL(w)\cap S$, $\Dr(w)=\TR(w)\cap S$, $\Dl(w)=\Dr(w^{-1})$.
+\item[] $s\in\Dl(w)$ ($\Dr(w)$) $\iff$ some reduced word of $w$ starts (ends) with $s$.
+\T $\Dl\ne\Dr$ in general: $3142$ has $\Dl=\{s_2\}$, $\Dr=\{s_1,s_3\}$.
+\U E04, E06, E08--E11, E13, P02, P03, P06--P10, C01--C04.
+\end{lines}
+
+\cp{c:del}{Prop 1.4.7 Deletion, Cor 1.4.8}{notes p.17}
+\begin{lines}
+\K $\ell(s_1\cdots s_k)<k$ $\Rightarrow$ $w=s_1\cdots\del{s_i}\cdots\del{s_j}\cdots s_k$ for some $i<j$.
+\item[] (i) a reduced subword is reached by deleting an even number of letters; (ii) all reduced words of $w$ use the same set of generators.
+\T Exactly two letters at a time; (ii) compares reduced words only.
+\U E01, P01, P03, E08, C02.
+\end{lines}
+
+\cp{c:sn}{$\Sn$ basics (Prop 1.5.2, 1.5.3)}{notes p.23--24}
+\begin{lines}
+\K $xs_i$ swaps \emph{positions} $i,i+1$; $s_ix$ swaps \emph{values} $i,i+1$ (by inverses; not in the notes).
+\item[] $\ell=\inv$;\quad $\Dr(x)=\{s_i:x(i)>x(i+1)\}$;\quad $\Dl(x)=\{s_i:\text{value }i+1\text{ left of }i\}$.
+\item[] $T$ = transpositions;\quad $\TR(x)=\Inv(x)$ (E07 Step 3; also book p.30 (PDF 40)).
+\T Positions vs values: mixing them swaps $x^J\leftrightarrow{}^Jx$ and $\Dr\leftrightarrow\Dl$.
+\U E04, E07, C01--C04.
+\end{lines}
+
+% =====================================================================
+\chap{Ch.2 Bruhat order}{notes p.27--59}
+
+\cp{c:bru}{Def 2.1.1 Bruhat graph and order}{notes p.27}
+\begin{lines}
+\K $u\to w$: $u^{-1}w\in T$ and $\ell(u)<\ell(w)$;\quad $u\le w$: a path of such edges.
+\item[] (L1) $\ell(u,w)=1$: $u\le w\iff u^{-1}w\in T$.
+\T Edges can have length difference $>1$ ($123\to321$ in $S_3$); a cover is an edge of length difference 1.
+\U E10(b), C02.
+\end{lines}
+
+\cp{c:sub}{Thm 2.2.2 Subword Property, Cor 2.2.3, Cor 2.2.5}{notes p.37}
+\begin{lines}
+\K Fix a reduced word of $w$: $u\le w\iff$ some subword is a \emph{reduced} word of $u$ (every / some reduced word of $w$ works).
+\item[] $u\le w\iff u^{-1}\le w^{-1}$.
+\T The subword must be reduced (shorten it with Cor 1.4.8 (i)).
+\U E05, E06, E08, E11(a), P02, P03, C02.
+\end{lines}
+
+\cp{c:lift}{Prop 2.2.7 Lifting, Chain Property}{notes p.38}
+\begin{lines}
+\K $u<w$, $s\in\Dl(w)\setminus\Dl(u)$ $\Rightarrow$ $u\le sw$, $su\le w$.\quad Right: $s\in\Dr(w)\setminus\Dr(u)\Rightarrow u\le ws$, $us\le w$.
+\item[] (L2) $u\le v$, $s\in\Dr(u)\cap\Dr(v)$ $\Rightarrow$ $us\le vs$.\quad Chain (Thm 2.2.6): $[u,w]$ is graded by $\ell$.
+\T Strict $u<w$; Thm 5.1.1 needs the \emph{right} version.
+\U E06, E09, E10, E11(a), P02.
+\end{lines}
+
+\cp{c:w0}{Longest element $w_0$ (Prop 2.3.2, Cor 2.3.3, Prop 2.3.4)}{notes p.41--42, p.64}
+\begin{lines}
+\K $\ell(ww_0)=\ell(w_0w)=\ell(w_0)-\ell(w)$, $\ell(w_0ww_0)=\ell(w)$;\quad $w_0Sw_0=S$;\quad $\Dl(w_0)=\Dr(w_0)=S$.
+\item[] $w\mapsto ww_0$, $w\mapsto w_0w$ reverse Bruhat order; $w\mapsto w_0ww_0$ preserves it.
+\T $s\in\Dr(z)\iff s'\notin\Dr(zw_0)$ with $s'=w_0sw_0$ (E11(b)).
+\U E08, E11(b), E13.
+\end{lines}
+
+\cp{c:par}{Prop 2.4.1 parabolic subgroup $W_J$}{notes p.46}
+\begin{lines}
+\K $(W_J,J)$ is a Coxeter system, and $\ell_J=\ell$ on $W_J$.
+\T Without $\ell_J=\ell$ the Subword Property could not be used in both groups.
+\U E05, E08, P03, E10(b) (R0).
+\end{lines}
+
+\cp{c:quot}{Quotient $W^J$ (Def 2.4.2, Lemma 2.4.3, Prop 2.4.4, Cor 2.4.5); ${}^JW$}{notes p.47--48}
+\begin{lines}
+\K $W^J=\{w:\Dr(w)\cap J=\varnothing\}$ = no reduced word ends in $J$;\quad $w=w^J\cdot w_J$ uniquely, $\ell(w)=\ell(w^J)+\ell(w_J)$.
+\item[] $W_J$ finite: each $wW_J$ has a unique longest element; these form $D^S_J=\{y:\Dr(y)\supseteq J\}$.
+\item[] \booksup{not found in notes: ${}^JW=\{w:\Dl(w)\cap J=\varnothing\}$, $w=w_J\cdot{}^Jw$, book p.41 (PDF 51) (2.11)--(2.12)}; ${}^JW=(W^J)^{-1}$, ${}^Jw=((w^{-1})^J)^{-1}$.
+\T $W^J$ (right descents) represents \emph{left} cosets $wW_J$; ${}^JW$ represents right cosets $W_Jw$.
+\U E04, P03, P08, C01.
+\end{lines}
+
+\cp{c:snq}{Quotients of $\Sn$ (Lemma 2.4.7, Prop 2.4.8)}{notes p.51--52}
+\begin{lines}
+\K $J=S\setminus\{s_k\}$: $(\Sn)_J\cong S_k\times S_{n-k}$, $(\Sn)^J=\Sn^{(k)}$ (Grassmannian); there $x\le y\iff x_i\le y_i$ $(i\le k)$.
+\item[] $x^J$: sort values within \emph{position} blocks. ${}^Jx$: put each \emph{value} block increasingly on its own positions.
+\E C01: $x=426153$, $J=S\setminus\{s_3\}$: $x^J=246135$, ${}^Jx=415263$ (not the same).
+\U E04, E07, C01.
+\end{lines}
+
+\cp{c:crown}{Lemma 2.7.3, Cor 2.7.8 ($k$-crowns)}{notes p.57--58}
+\begin{lines}
+\K $\ell(u,w)=2$: diamond.\quad $\ell(u,w)=3$: $k$-crown ($k\ge2$), $k$ atoms and $k$ coatoms in a $2k$-cycle.
+\E $S_3$ is a 2-crown; $[1324,3412]$ (C02) is a 4-crown.
+\U E10(b), C02.
+\end{lines}
+
+\cp{c:dyer}{Ex 2.30 (2-crowns and Bruhat edges) \ \outsrc{Dyer 1991}}{book p.60 (PDF 70), statement only}
+\begin{lines}
+\K $\ell(u,v)=3$: $[u,v]$ is a 2-crown $\iff u^{-1}v\in T$.
+\item[] Proof (E10(b) Step 5): reduce to finite rank (R0), then [Dy91] Lemma 3.1, Remark 3.2, Theorem 1.4 put the crown in one dihedral reflection subgroup.
+\item[Ref] [Dy91] = M.~Dyer, Compositio Math.\ 78 (1991), 185--191 (the book's [203]); finite rank is assumed there.
+\U E10(b), C02.
+\end{lines}
+
+% =====================================================================
+\chap{Ch.3 Weak order}{notes p.63--64}
+
+\cp{c:weak}{Weak orders, Prop 3.1.2, Prop 3.1.3}{notes p.63}
+\begin{lines}
+\K $u\le_Rw\iff\ell(u)+\ell(u^{-1}w)=\ell(w)\iff\TL(u)\subseteq\TL(w)$;\quad $u\le_Lw\iff\TR(u)\subseteq\TR(w)$.
+\item[] $W$ finite: $w\le_Rw_0$;\quad $\le_R$ or $\le_L$ $\Rightarrow$ $\le$.
+\T $\le_R$ (letters added on the right) is decided by $\TL$.
+\U E07, E08, P04.
+\end{lines}
+
+\cp{c:316}{Prop 3.1.6 (translating a weak interval)}{notes p.64}
+\begin{lines}
+\K $u\le_Rw$ $\Rightarrow$ $x\mapsto u^{-1}x$ is an order isomorphism $[u,w]_R\to[e,u^{-1}w]_R$.
+\T Check bijectivity and order in both directions (tools: Prop 3.1.2 (ii), Prop 1.4.2 (5)).
+\U P04.
+\end{lines}
+
+% =====================================================================
+\chap{Humphreys Ch.7 Hecke algebra}{notes p.74--80}
+
+\cp{c:hecke}{Hecke algebra $\mathcal H_q(W)$, basis $\{T_w\}$}{notes p.74--75}
+\begin{lines}
+\K $(T_s-q)(T_s+1)=0$ + braid relations;\quad $T_sT_w=T_{sw}$ if $sw>w$, $(q-1)T_w+qT_{sw}$ if $sw<w$.
+\item[] $T_w\mapsto T_{w^{-1}}$ is an anti-automorphism $\iota$ (built in E11(a)).
+\T Coefficients in $\Z[q,q^{-1}]$; an anti-automorphism reverses products.
+\U E11(a).
+\end{lines}
+
+\cp{c:rh}{$(T_{w^{-1}})^{-1}$ and $R^H$; recursions (A), (A$'$), (B)}{notes p.76, p.80}
+\begin{lines}
+\K $(T_{w^{-1}})^{-1}=\varepsilon_wq_w^{-1}\sum_{x\le w}\varepsilon_xR_{x,w}T_x$;\quad $\deg R_{x,w}=\ell(x,w)$.
+\item[] $sw<w$: (A) $sx<x\Rightarrow R_{x,w}=R_{sx,sw}$; (A$'$) $xs<x$, $ws<w\Rightarrow R_{x,w}=R_{xs,ws}$; (B) $x<sx\Rightarrow R_{x,w}=(q-1)R_{x,sw}+qR_{sx,sw}$.
+\T These recurse on a \emph{left} descent; E11(a) shows $R_{u,v}=R^H_{u^{-1},v^{-1}}$, hence $R^H=R$.
+\U E09, E11(a).
+\end{lines}
+
+% =====================================================================
+\chap{Ch.5 KL and \texorpdfstring{$R$}{R}-polynomials}{notes p.96--103}
+
+\cp{c:R}{Thm 5.1.1 $R$-polynomials}{notes p.96}
+\begin{lines}
+\K $R_{u,v}=0$ ($u\not\le v$), $R_{u,u}=1$; for $s\in\Dr(v)$: $R_{u,v}=R_{us,vs}$ if $s\in\Dr(u)$, else $qR_{us,vs}+(q-1)R_{u,vs}$.
+\item[] Symmetries ($R_{u,v}=R_{u^{-1},v^{-1}}=R_{w_0v,w_0u}=R_{vw_0,uw_0}$): check (i)--(iii), then uniqueness.
+\T Right descent of $v$; pairs with $u\not\le v$ must satisfy (iii) too.
+\U E09, E10(b), E11, P05, C02.
+\end{lines}
+
+\cp{c:P}{Thm 5.1.4 KL polynomials, Prop 5.1.5}{notes p.96}
+\begin{lines}
+\K $P_{u,v}=0$ ($u\not\le v$), $P_{u,u}=1$, $\deg P_{u,v}\le\frac12(\ell(u,v)-1)$ ($u<v$), $q^{\ell(u,v)}P_{u,v}(q^{-1})=\sum_{a\in[u,v]}R_{u,a}P_{a,v}$.
+\item[] $P_{u,v}(0)=1$ for $u\le v$;\quad (iv) $\iff\overline{C_w}=C_w$ (notes p.127).
+\T The sum in (iv) contains $a=u$ and $a=v$.
+\U E10, P05, P06, C02.
+\end{lines}
+
+\cp{c:mu}{$\mub$, Prop 5.1.8, Prop 5.1.9}{notes p.97--98, p.127}
+\begin{lines}
+\K $\mub(u,v)=[q^{(\ell(u,v)-1)/2}]P_{u,v}$ ($u<v$; symmetric).\quad $s\in\Dr(v)\Rightarrow P_{u,v}=P_{us,v}$ (so $P_{u,w_0}=1$).
+\item[] $\mub(z,w)\ne0$, $\ell(z,w)>1$ $\Rightarrow$ $\Dr(z)\supseteq\Dr(w)$.\quad Left version (p.127): $sy<y\Rightarrow P_{x,y}=P_{sx,y}$.
+\T Covers always have $\mub=1$; the notes' ``$P_{sz,w}$'' in pf) of 5.1.9 should read $P_{zs,w}$.
+\U P06, E10(b), C03.
+\end{lines}
+
+\cp{c:root}{Root systems ($\Phi^+\to T$)}{notes p.101--102}
+\begin{lines}
+\K $\Phi=\{w(\alpha_s)\}=\Phi^+\uplus(-\Phi^+)$; $\gamma\mapsto t_\gamma$ is a bijection $\Phi^+\to T$, $t_{\alpha_s}=s$.
+\T Coefficients are nonnegative reals, not necessarily integers.
+\U E12.
+\end{lines}
+
+\cp{c:ro}{Reflection ordering, Prop 5.2.1}{notes p.103}
+\begin{lines}
+\K Total order on $\Phi^+$ with $\lambda\alpha+\mu\beta$ always between $\alpha$ and $\beta$. Construction: number $S=\{r_1,\dots,r_n\}$, scale roots onto $\sum c_i=1$, order lexicographically.
+\T Simple roots come out in \emph{reverse} numbering: $\alpha_{r_n}<\cdots<\alpha_{r_1}$ ($A_2$: $s_2<s_1s_2s_1<s_1$).
+\U E12.
+\end{lines}
+
+% =====================================================================
+\chap{Ch.6 KL representations}{notes p.127--138}
+
+\cp{c:C}{KL basis $C_w$, $E$, multiplication rule}{notes p.127, p.134, p.138}
+\begin{lines}
+\K $C_w=q^{\ell(w)/2}\sum_{y\le w}(-1)^{\ell(y,w)}q^{-\ell(y)}P_{y,w}(q^{-1})T_y$;\quad $E=\{\{x,y\}:\mub(x,y)\ne0\}$.
+\item[] $T_sC_w=-C_w$ ($sw<w$);\ $qC_w+q^{1/2}C_{sw}+q^{1/2}\sum_{x<w,\,sx<x}\mub(x,w)C_x$ ($sw>w$).
+\item[] At $q^{1/2}=1$: $T_sC_w=\sum_{x\xrightarrow[s]{}w}\mub(x,w)C_x$;\quad $C_w=\varepsilon_w\sum_{y\le w}\varepsilon_yP_{y,w}(1)T_y$.
+\T The sum runs over $x<w$ with $s\in\Dl(x)$ only.
+\U P05, P07, P08, E13, C04.
+\end{lines}
+
+\cp{c:klg}{KL graph $\Gamma_{(W,S)}$, Lemma 6.2.2}{notes p.128}
+\begin{lines}
+\K Vertices labelled $\Dl(w)$, edges $E$ labelled $\mub$. For $x<y$: edge $\Rightarrow\ell(x,y)$ odd; cover $\Rightarrow$ edge with $\mub=1$; $\ell(x,y)>1$ and $sy<y$, $sx>x$ $\Rightarrow$ no edge.
+\E $S_4$: two non-cover edges, $1324$---$3412$ and $2143$---$4231$ ($P=1+q$).
+\U P06, C03, C04, P10.
+\end{lines}
+
+\cp{c:cklg}{Def 6.2.3 colored KL graph $\Gt$}{notes p.129}
+\begin{lines}
+\K Arrow $x\xrightarrow[s]{}y$ for $\{x,y\}\in E$ and $s\in\Dl(x)\setminus\Dl(y)$, weight $\mub(x,y)$; loop at $x$ for each $s$: $-1$ if $s\in\Dl(x)$, else $+1$.
+\T The arrow leaves the endpoint that \emph{has} the descent; an edge can carry arrows both ways.
+\U E13, P07, P09, C03, C04.
+\end{lines}
+
+\cp{c:cell}{Def 6.2.5, 6.2.6, Prop 6.2.7 (left preorder, cells)}{notes p.130--131}
+\begin{lines}
+\K $x\le_Ly$: directed path $x\to\cdots\to y$ in $\Gt$; $\sim_L$ classes = left cells; $C\preceq_LC'$ if $x\le_Ly$ for some $x\in C,y\in C'$.
+\item[] $x\le_Ly\Rightarrow\Dr(x)\supseteq\Dr(y)$, so $\Dr$ is constant on a cell.
+\T Follow arrow directions; $\sim_L$ needs paths both ways.
+\U E13, P07, P09, C03.
+\end{lines}
+
+\cp{c:631}{Specialization $q^{1/2}=1$, Lemma 6.3.1}{notes p.134}
+\begin{lines}
+\K $T_wC_y=\sum_xa_{x,y}(w)C_x$; $a_{x,y}(s)=\mub(x,y)$ if $x\xrightarrow[s]{}y$, else $0$; $A(w)=A(s_1)\cdots A(s_k)$ = sum over $\Gt$-paths.
+\T Row $x$, column $y$: column $y$ is $T_sC_y$; diagonal = loops ($\pm1$).
+\U E13, P07, C04.
+\end{lines}
+
+\cp{c:632}{Lemma 6.3.2, Def 6.3.3 ($\KL_C$), (6.8), (6.9)}{notes p.135}
+\begin{lines}
+\K Cells labelled so that $C^i\preceq_LC^j\Rightarrow i<j$ $\Rightarrow$ $A(w)$ block upper-triangular with blocks $A_C(w)$; $\KL_C:w\mapsto A_C(w)$.
+\item[] Equivalently $\KL_C$ = action on $M_{\le C}/M_{<C}$.\quad $\KL_{\{e\}}=1$, $\KL_{\{w_0\}}=\varepsilon$ (stated without proof).
+\T Invariance: $C_x$ appears in $T_sC_w$ only if $x\le_Lw$.
+\U P07, E13, C04.
+\end{lines}
+
+\cp{c:ta}{$T_A$, $\overline T_A$, $D^S_J$, Lemma 6.3.6, 6.3.7}{notes p.137--138}
+\begin{lines}
+\K $\overline T_A=\sum_{w\in A}\varepsilon_wT_w$; $D^S_J=\{w:J\subseteq\Dr(w)\}$. $y\in D^S_J$, $x\le y$ $\Rightarrow$ $xW_J\subseteq[e,y]$ and $P_{a,y}=P_{x,y}$ on $xW_J$.
+\item[] $C_y=\varepsilon_y\sum_{A\subseteq[e,y]}P_{A,y}(1)\overline T_A$; $\{C_y:y\in D^S_J\}$ is a $\Z$-basis of $\overline{\mathcal H}_J$.
+\T $D^S_J$ = \emph{maximal} representatives; diagonal entries $\pm1$ (still invertible over $\Z$).
+\U P08.
+\end{lines}
+
+% =====================================================================
+\chap{Appendix A3 Robinson--Schensted}{notes p.140--141}
+
+\cp{c:rs}{RS correspondence, Fact A3.3.1}{notes p.140--141}
+\begin{lines}
+\K Row insertion: $x\mapsto(P(x),Q(x))$ is a bijection $S_n\to\bigcup_\lambda\mathrm{SYT}_\lambda^2$.
+\T $Q$ records the step number at the position of the new box.
+\E C03: $P(3142)$ has rows $12/34$, $Q(3142)$ has rows $13/24$.
+\U E14, P10, C03.
+\end{lines}
+
+\cp{c:a341}{Descent sets of tableaux, Fact A3.4.1}{notes p.141}
+\begin{lines}
+\K $D(T)=\{i:i+1$ in a lower row than $i\}$;\quad $\Dl(x)=D(P(x))$, $\Dr(x)=D(Q(x))$.
+\T $P\leftrightarrow\Dl$, $Q\leftrightarrow\Dr$.
+\U P09, P10, C03.
+\end{lines}
+
+% =====================================================================
+\chap{Book supplement (not found in the notes)}{book p.185--192, p.313--317}
+
+\cp{c:knuth}{Knuth step, $\mathrm{DES}_R(i)$, star, Edge Transport, Cor 6.4.8 \ \booksup{not found in notes}}{book p.185--188 (PDF 195--198)}
+\begin{lines}
+\K Type-$i$ Knuth step: $bac\leftrightarrow bca$ or $acb\leftrightarrow cab$ at positions $i-1,i,i+1$; then $Q$ changes by $s_{i-1}$ or $s_i$ (Lemma 6.4.4).
+\item[] $\mathrm{DES}_R(i)=\{x:|\Dr(x)\cap\{i-1,i\}|=1\}$; $x^*$ = its unique type-$i$ Knuth neighbour (involution).
+\item[] Edge Transport (6.4.7): edges in $\mathrm{DES}_R(i)$ go to edges, same $\mu$. Cor 6.4.8: $x\sim_Ly\Rightarrow x^*\sim_Ly^*$.
+\T Only undirected edges move; arrows need ``$P$ preserved $\Rightarrow\Dl$ preserved'' (P09 Step 4).
+\U P09, P10.
+\end{lines}
+
+\cp{c:65}{Thm 6.5.1, Thm 6.5.2 \ \booksup{not found in notes}}{book p.189--190 (PDF 199--200)}
+\begin{lines}
+\K Left cells of $S_n$ are $\{x:Q(x)=T\}$; cells of the same shape have isomorphic labelled graphs via $(P,Q_1)\mapsto(P,Q_2)$.
+\T Left cells fix $Q$, Knuth classes fix $P$.
+\U E14, P10, C03.
+\end{lines}
+
+\cp{c:gl}{$\Gamma_\lambda$, matrix rule (6.20) \ \booksup{not found in notes}}{book p.191 (PDF 201)}
+\begin{lines}
+\K $a_{j,k}(s_i)$: $\pm1$ on the diagonal ($-1$ iff $i\in\Dl(x_k)$); $\mu(x_j,x_k)$ if $\{x_j,x_k\}\in E$ and $i\in\Dl(x_j)\setminus\Dl(x_k)$; else $0$.
+\T The \emph{row} vertex has the descent; same rule as Lemma 6.3.1 (notes p.134).
+\U C04.
+\end{lines}
+
+\cp{c:a3b}{Fact A3.6.1, Fact A3.9.1 \ \booksup{not found in notes}}{book p.313 (PDF 323), p.317 (PDF 327)}
+\begin{lines}
+\K $P(x)=P(y)\iff x\sim_Ky$ (Knuth equivalence);\quad $x\leftrightarrow(P,Q)\Rightarrow x^{-1}\leftrightarrow(Q,P)$.
+\T $x$ is an involution $\iff P(x)=Q(x)$.
+\U P09, P10, E14, C03.
+\end{lines}
+
+% =====================================================================
+\chap{Results proved in the problems}{reused elsewhere}
+
+\begin{itemize}[leftmargin=1.5em]
+\item \textbf{Right Lifting} (E06): $u<w$, $s\in\Dr(w)\setminus\Dr(u)\Rightarrow u\le ws$, $us\le w$;\quad (L2) $s\in\Dr(u)\cap\Dr(v)$, $u\le v\Rightarrow us\le vs$.
+\item \textbf{Right cancellation} (E06): $\ell(xw)=\ell(x)+\ell(w)$, $\ell(yw)=\ell(y)+\ell(w)$ $\Rightarrow$ ($xw<yw\iff x<y$).
+\item \textbf{Product formula for $\TR$} (E03): $\TR(uw)=\TR(w)\triangle w^{-1}\TR(u)w$, $\ell(uw)=\ell(u)+\ell(w)-2|\TR(w)\cap w^{-1}\TR(u)w|$.
+\item \textbf{Grassmannian permutations} (E07): $\Inv(x)=\{(i,j):1\le i\le k<j\le k+x_i-i\}$; $x\le y\iff x\le_Ly\iff x_i\le y_i$ $(i\le k)$.
+\item \textbf{Computing ${}^Jx$} (E04, C01): put each value block increasingly on its original positions.
+\item \textbf{$R$ on small intervals} (E09, E10(b)): $\ell(u,v)\le2\Rightarrow R_{u,v}=(q-1)^{\ell(u,v)}$;\ $\ell(u,v)=3\Rightarrow R_{u,v}=(q-1)^3+b\,q(q-1)$, $b=[u^{-1}v\in T]$.
+\item \textbf{$P$ on small intervals} (E10): $\ell(u,v)\le2\Rightarrow P_{u,v}=1$;\ $\ell(u,v)=3\Rightarrow P_{u,v}=1+(a+b-3)q$ ($a$ = atoms); with Ex 2.30: $P=1$ for a 2-crown, $1+(a-3)q$ otherwise.
+\item \textbf{Symmetries} (E11, E10(b)): $R_{u,v}=R_{u^{-1},v^{-1}}=R_{w_0v,w_0u}=R_{vw_0,uw_0}$;\ $P_{u,v}=P_{u^{-1},v^{-1}}$.
+\item \textbf{Reflection orders} (E12): any prescribed order of the simple reflections is possible.
+\item \textbf{The involution in a cell} (E14): the unique involution of $\{x:Q(x)=T\}$ is $\mathrm{RS}^{-1}(T,T)$.
+\item \textbf{Also}: star and cells (P09), isomorphic cell graphs of the same shape (P10), cell quotient representations (P07), integral triangular change of basis (P08).
+\end{itemize}
+
+% =====================================================================
+\chap{Problem \texorpdfstring{$\to$}{to} items}{numbers refer to the items above}
+
+\begin{longtable}{@{}>{\bfseries}p{0.08\textwidth}p{0.38\textwidth}>{\bfseries}p{0.08\textwidth}p{0.38\textwidth}@{}}
+\toprule
+Prob. & Items & Prob. & Items\\
+\midrule
+\endhead
+E01 & \ref{c:refl}, \ref{c:del} & P01 & \ref{c:len}, \ref{c:exch}, \ref{c:del}\\
+E02 & \ref{c:len}, \ref{c:tl} & P02 & \ref{c:desc}, \ref{c:sub}, \ref{c:lift}\\
+E03 & \ref{c:refl}, \ref{c:exch}, \ref{c:tl} & P03 & \ref{c:del}, \ref{c:sub}, \ref{c:par}, \ref{c:quot}\\
+E04 & \ref{c:desc}, \ref{c:quot}, \ref{c:snq} & P04 & \ref{c:len}, \ref{c:weak}, \ref{c:316}\\
+E05 & \ref{c:sub}, \ref{c:par} & P05 & \ref{c:R}, \ref{c:P}, \ref{c:C}\\
+E06 & \ref{c:len}, \ref{c:sub}, \ref{c:lift} & P06 & \ref{c:P}, \ref{c:mu}, \ref{c:klg}\\
+E07 & \ref{c:tl}, \ref{c:sn}, \ref{c:snq}, \ref{c:weak} & P07 & \ref{c:C}, \ref{c:cklg}, \ref{c:cell}, \ref{c:631}, \ref{c:632}\\
+E08 & \ref{c:desc}, \ref{c:del}, \ref{c:sub}, \ref{c:w0}, \ref{c:par}, \ref{c:weak} & P08 & \ref{c:quot}, \ref{c:ta}\\
+E09 & \ref{c:lift}, \ref{c:rh}, \ref{c:R} & P09 & \ref{c:cklg}, \ref{c:cell}, \ref{c:a341}, \ref{c:knuth}, \ref{c:a3b}\\
+E10 & \ref{c:tl}, \ref{c:bru}, \ref{c:sub}, \ref{c:lift}, \ref{c:par}, \ref{c:crown}, \ref{c:dyer}, \ref{c:R}, \ref{c:P}, \ref{c:mu} & P10 & \ref{c:klg}, \ref{c:rs}, \ref{c:a341}, \ref{c:knuth}, \ref{c:65}, \ref{c:a3b}\\
+E11 & \ref{c:sub}, \ref{c:lift}, \ref{c:w0}, \ref{c:hecke}, \ref{c:rh}, \ref{c:R} & C01 & \ref{c:sn}, \ref{c:quot}, \ref{c:snq}\\
+E12 & \ref{c:root}, \ref{c:ro} & C02 & \ref{c:del}, \ref{c:sub}, \ref{c:R}, \ref{c:P}, \ref{c:klg}; results E09, E10\\
+E13 & \ref{c:len}, \ref{c:w0}, \ref{c:cklg}, \ref{c:cell}, \ref{c:631}, \ref{c:632} & C03 & \ref{c:klg}, \ref{c:cklg}, \ref{c:cell}, \ref{c:rs}, \ref{c:a341}, \ref{c:65}\\
+E14 & \ref{c:rs}, \ref{c:65}, \ref{c:a3b} & C04 & \ref{c:klg}, \ref{c:cklg}, \ref{c:631}, \ref{c:632}, \ref{c:gl}\\
+\bottomrule
+\end{longtable}
+
+\end{document}
