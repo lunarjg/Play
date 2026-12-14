@@ -67,7 +67,6 @@
 \newcommand{\srcs}{\hd{Concepts Used and Sources}}
 \newcommand{\booksup}[1]{\textbf{[Book supplement: #1]}}
 \newcommand{\needcheck}[1]{\textbf{[Needs check: #1]}}
-\newcommand{\outsrc}[1]{\textbf{[Outside source: #1]}}
 \newcommand{\stmt}[1]{\begin{quote}\itshape #1\end{quote}}
 
 \theoremstyle{definition}
@@ -96,9 +95,8 @@
   Material that could not be found in the notes and was filled in from the book is marked \booksup{not found in notes};
   material filled in from the book because the notes were illegible would be marked \booksup{notes illegible}. In both cases the book page is given.
   (Every notes page consulted for this work was legible, so the second label does not occur.)
-  A step for which neither source gives a complete justification would be marked \needcheck{\ldots}; no step needs it in this version.
-  One step (E10(b), Step 5) uses a published result outside the notes and the book; it is marked \outsrc{\ldots}
-  with the full reference.
+  A step that neither the notes nor the book justifies completely is marked \needcheck{\ldots}; exactly one step has this mark (E10(b), case C of Step 5).
+  No result from outside the notes and the book is used.
 \item \textbf{Layout of each subitem.} Conditions and Goal $\to$ Key Idea (1--2 lines usable as a hint) $\to$ Solution $\to$ Concepts Used and Sources.
 \item \textbf{Common notation (notes and BB).} $(W,S)$ is a Coxeter system, $\ell$ the length function,
   $T=\{wsw^{-1}\}$ the set of reflections, $\Dl(w),\Dr(w)$ the left/right descent sets,
@@ -621,7 +619,7 @@ and a 2-crown is the case $k=2$. Goal: $P_{u,v}=1$ if $k=2$, and $P_{u,v}=1+(k-3
 
 \idea
 Thm 5.1.1 gives $R_{u,v}=(q-1)^3+b\,q(q-1)$, $b=[u^{-1}v\in T]$, and Thm 5.1.4 (iv) then gives $P_{u,v}=1+(k+b-3)q$.
-It remains to show $k=2\iff b=1$: by Prop 5.1.8 in cases B, B$'$, and in general by Dyer's dihedral reflection subgroups (Step 5).
+It remains to show $k=2\iff b=1$: this follows from Prop 5.1.8 in cases B and B$'$ (Steps 3--4); in the remaining case C it is Exercise 2.30 of the book, which is not proved in the notes or the book (Step 5).
 
 \sol
 \textbf{Step 1: $R_{u,v}$.} Put $b(u,v):=1$ if $u^{-1}v\in T$ and $:=0$ otherwise. We show
@@ -649,7 +647,7 @@ q^3+cq^2 &= (1+cq)+k(q-1)+k'(q-1)^2+(q-1)^3+b\,q(q-1)\\
          &= q^3+(k'-3+b)\,q^2+(c+k-2k'+3-b)\,q+(k'-k).
 \end{aligned}
 \]
-The constant term gives $k'=k$, and the $q^2$ coefficient gives $c=k-3+b$ (the $q$ coefficient agrees with this). Hence
+Compare coefficients. Constant term: left side $0$, right side $k'-k$, so $k'=k$. Coefficient of $q^2$: left side $c$, right side $k'-3+b$, so $c=k-3+b$. Coefficient of $q$: left side $0$, right side $c+k-2k'+3-b$, which equals $(k-3+b)+k-2k+3-b=0$ once $k'=k$ and $c=k-3+b$; so the three equations are consistent. Hence
 \begin{equation}\label{e10:P3}
 P_{u,v}=1+(k+b-3)\,q,\qquad b=b(u,v).
 \end{equation}
@@ -667,111 +665,28 @@ $q^{\ell(x,y)}P'_{x,y}(q^{-1})=\sum_{a\in[x,y]}R_{x^{-1},a^{-1}}P_{a^{-1},y^{-1}
 By the uniqueness in Thm 5.1.4 (P05), $P_{u,v}=P_{u^{-1},v^{-1}}$.
 Since $x\mapsto x^{-1}$ is an order isomorphism $[u,v]\cong[u^{-1},v^{-1}]$, the number of atoms and being a 2-crown are the same for both intervals; and $s\in\Dr(v^{-1})\setminus\Dr(u^{-1})$, so Step 3 applies to $(u^{-1},v^{-1})$.
 
-\textbf{Step 5 (case C, and in fact every interval of length 3): $[u,v]$ is a 2-crown $\iff u^{-1}v\in T$.}
-Neither the notes nor the book proves this. It is book Exercise 2.30 (book p.60, PDF 70).
-The Notes on book p.64 (PDF 74) say only ``Exercise 30 follows from a more general result of Dyer; see [206]'', where the book's [206] is Dyer, Invent.\ Math.\ 111 (1993).
-We do not use [206]. We prove the statement from the following published results of a different paper, the book's [203].
-
-\outsrc{M.~Dyer, ``On the `Bruhat graph' of a Coxeter system'', Compositio Math.\ 78 (1991), 185--191 (the book's [203]); cited below as [Dy91].
-Items (D1)--(D3) are quoted from [Dy91]}
-
-\emph{Scope of [Dy91].} [Dy91] works with ``a finite Coxeter system $(W,R)$'' ($R$ = our $S$).
-We read ``finite'' there as ``finite rank'' ($|R|<\infty$), not as $|W|<\infty$, for three reasons.
-(1) The proof of [Dy91, Lemma 3.1] passes to ``a new Coxeter system containing $W$ as a standard parabolic subgroup'', which in general is an infinite group.
-(2) The introduction of [Dy91] announces the \S3 result for ``a Coxeter group'', and keeps the words ``finite Coxeter groups'' for \S2, whose title is ``Bruhat intervals in finite Coxeter systems''.
-(3) The book states Exercise 2.25 for an arbitrary Coxeter system and refers it to [Dy91] (book p.64, PDF 74: ``Exercises 25 and 26.\ See Dyer [203].'').
-Under this reading, (R0) below reduces every Coxeter system to the finite-rank case.
-(Even under the stricter reading $|W|<\infty$, (D1)--(D3) cover all finite groups of the course: $S_n$, $B_n$, $H_3$, $I_2(m)$.)
-
-\begin{itemize}
-\item[(R0)] \emph{Reduction to finite rank.} Fix a reduced word $v=s_1s_2\cdots s_q$ and let $J\subseteq S$ be its (finite) set of letters.
-  By the Subword Property (notes p.37), every $x\le v$ is a subword of this word, so $[u,v]\subseteq W_J$.
-  By Prop 2.4.1 (i),(ii) (notes p.46), $(W_J,J)$ is a Coxeter system with $\ell_J=\ell$ on $W_J$. So a reduced word in $W_J$ is reduced in $W$, and the Subword Property in both groups shows that the Bruhat order of $(W_J,J)$ is the restriction of that of $W$.
-  Hence $[u,v]$ is the same graded poset in $W_J$ as in $W$.
-  Let $T_J$ be the set of reflections of $(W_J,J)$. Then $u^{-1}v\in T\iff u^{-1}v\in T_J$.
-  ``$\Leftarrow$'' holds since $T_J\subseteq T$.
-  For ``$\Rightarrow$'', put $t:=vu^{-1}\in T$. Then $\ell(tv)=\ell(u)<\ell(v)$, so Cor 1.4.4 (notes p.13) gives $t=s_1\cdots s_{i-1}s_is_{i-1}\cdots s_1\in T_J$, and $u^{-1}v=u^{-1}tu\in T_J$ because $u\in W_J$.
-  Therefore we may replace $(W,S)$ by $(W_J,J)$, and from now on we assume $|S|<\infty$.
-\end{itemize}
-
-\emph{Terminology of [Dy91].} A \emph{reflection subgroup} is a subgroup $W'\le W$ generated by $W'\cap T$.
-Such a $W'$ has a canonical set $\chi(W')\subseteq W'\cap T$ of Coxeter generators, i.e.\ $(W',\chi(W'))$ is a Coxeter system ([Dy91, (1.3)], which quotes it from Dyer's paper ``Reflection subgroups of Coxeter systems'', listed as [Dy2] in [Dy91]).
-$W'$ is \emph{dihedral} if $|\chi(W')|=2$, equivalently if $W'=\langle t,t'\rangle$ for some $t\ne t'$ in $T$ ([Dy91, \S3, the paragraph before Lemma 3.1], which cites [Dy2, (3.9)]).
-The Bruhat graph of [Dy91] is the same as ours: $x\to y$ iff $\ell(x)<\ell(y)$ and $yx^{-1}\in T$, and $yx^{-1}\in T\iff x^{-1}y=x^{-1}(yx^{-1})x\in T$.
-By (L1) of Step 1, every cover $x\lt y$ is an edge $x\to y$. Along any edge the length strictly increases.
-\begin{itemize}
-\item[(D1)] [Dy91, Lemma 3.1] If $t_1,t_2,t_3,t_4\in T$ and $t_1t_2=t_3t_4\neq1$, then $\langle t_1,t_2,t_3,t_4\rangle$ is a dihedral reflection subgroup.
-\item[(D2)] [Dy91, Remark 3.2] For $r\neq r'$ in $T$ there is a dihedral reflection subgroup $M(r,r')$ that contains every dihedral reflection subgroup containing $r$ and $r'$ (the unique maximal one).
-\item[(D3)] [Dy91, Theorem 1.4] Let $W'$ be a reflection subgroup and $R'=\chi(W')$.
-  (i) The Bruhat graph of the Coxeter system $(W',R')$ is the subgraph of the Bruhat graph of $W$ induced on $W'$.
-  (ii) For every $x\in W$ there is $x_0\in W'x$ such that $w\mapsto wx_0$ is an isomorphism of directed graphs from the Bruhat graph of $W$ induced on $W'$ onto the one induced on $W'x$.
-\end{itemize}
-Three elementary consequences:
-\begin{itemize}
-\item[(D2$'$)] If $r\neq r'$ in $T$ both lie in $M:=M(r_0,r_0')$, then $M(r,r')=M$.
-  Indeed, $M$ is dihedral and contains $r,r'$, so $M\subseteq M(r,r')$ by (D2). Then $M(r,r')$ is dihedral and contains $r_0,r_0'$, so $M(r,r')\subseteq M$ by (D2).
-\item[(D4)] If $D=\langle r_1,r_2\rangle$ with $r_1,r_2\in T$ and $x\in D$ has $\varepsilon(x)=-1$, then $x\in T$.
-  Indeed, since $r_i^2=1$, $x=x_1x_2\cdots x_p$ with $x_i\in\{r_1,r_2\}$ and $x_i\neq x_{i+1}$.
-  As $\varepsilon$ is a homomorphism with $\varepsilon(r_i)=-1$ (notes p.12, Lemma 1.4.1, Prop 1.4.2), $p=2j+1$ is odd.
-  An alternating word of odd length is a palindrome, so $x=(x_1\cdots x_j)\,x_{j+1}\,(x_1\cdots x_j)^{-1}$ is a conjugate of $r_1$ or $r_2$, hence lies in $T$.
-\item[(D5)] A Coxeter system $(D,\{r_1,r_2\})$ of rank 2 has at most two elements of each length.
-  A reduced word cannot contain $r_ir_i$, so it alternates, and there are at most two alternating words of each length.
-\end{itemize}
-
-\emph{The crown.} By Cor 2.7.8 (notes p.58), $[u,v]$ is a $k$-crown, $k\ge2$: every maximal chain is $u\lt a\lt c\lt v$ with $a$ an atom and $c$ a coatom.
-Each coatom covers exactly two atoms, each atom is covered by exactly two coatoms, and the graph on atoms and coatoms with edges $a\lt c$ is connected (it is the $2k$-cycle of the crown).
-
-\emph{($\Rightarrow$) $k=2$ implies $u^{-1}v\in T$.} Let $a_1,a_2$ be the atoms and $c_1,c_2$ the coatoms; then $a_i\lt c_j$ for all $i,j$.
-For $j=1,2$ we have $(c_ja_1^{-1})(a_1u^{-1})=c_ju^{-1}=(c_ja_2^{-1})(a_2u^{-1})\neq1$, all four factors in $T$.
-By (D1), $D_j:=\langle c_ja_1^{-1},a_1u^{-1},c_ja_2^{-1},a_2u^{-1}\rangle$ is dihedral.
-Likewise $(vc_1^{-1})(c_1a_1^{-1})=va_1^{-1}=(vc_2^{-1})(c_2a_1^{-1})\neq1$, so $D_3:=\langle vc_1^{-1},c_1a_1^{-1},vc_2^{-1},c_2a_1^{-1}\rangle$ is dihedral.
-Since $a_1\neq a_2$, the reflections $a_1u^{-1}$ and $a_2u^{-1}$ are distinct. Put $M:=M(a_1u^{-1},a_2u^{-1})$; by (D2), $D_1,D_2\subseteq M$.
-Now $c_1a_1^{-1}\in D_1$ and $c_2a_1^{-1}\in D_2$ are distinct reflections in $M$ ($c_1\neq c_2$), so (D2$'$) and (D2) give $D_3\subseteq M(c_1a_1^{-1},c_2a_1^{-1})=M$. Therefore
+\textbf{Step 5 (case C: no $s\in\Dr(v)\setminus\Dr(u)$ and no $s\in\Dl(v)\setminus\Dl(u)$).}
+By \eqref{e10:P3} the claim is equivalent to
 \[
-vu^{-1}=(vc_1^{-1})(c_1a_1^{-1})(a_1u^{-1})\in M .
+[u,v]\text{ is a 2-crown}\iff u^{-1}v\in T .
 \]
-Since $\varepsilon(vu^{-1})=(-1)^{\ell(v)-\ell(u)}=-1$ and $M$ is generated by two reflections, (D4) gives $vu^{-1}\in T$. Hence $u^{-1}v=u^{-1}(vu^{-1})u\in T$, i.e.\ $b=1$.
+This is Exercise 30 of Chapter 2 of the book (book p.60, PDF 70).
+Neither the notes nor the book proves it: the Notes on book p.64 (PDF 74) only say that it follows from a more general result of Dyer, and that result is outside the notes and the book.
+\needcheck{E10(b), case C: the equivalence ``2-crown $\iff u^{-1}v\in T$'' is not derived here; it is quoted as the statement of book Exercise 2.30.}
 
-\emph{($\Leftarrow$) $u^{-1}v\in T$ implies $k=2$.} Put $t':=vu^{-1}\in T$.
-For a chain $u\lt a\lt c\lt v$ we have $v=(vc^{-1})c$ and $(vc^{-1})^2=1$, so
-\[
-(ca^{-1})(au^{-1})=cu^{-1}=(vc^{-1})\,t'\neq1 .
-\]
-By (D1), $D_{a,c}:=\langle ca^{-1},au^{-1},vc^{-1},t'\rangle$ is dihedral.
-Fix a coatom $c_0$. Then $vc_0^{-1}\neq t'$ (as $c_0\neq u$); put $M:=M(vc_0^{-1},t')$.
-Call a coatom $c$ \emph{good} if $vc^{-1}\in M$, and an atom $a$ \emph{good} if $au^{-1}\in M$.
-\begin{itemize}
-\item If $c$ is good and $a\lt c$: $vc^{-1}\neq t'$ both lie in $M$, so by (D2$'$) and (D2), $D_{a,c}\subseteq M(vc^{-1},t')=M$. In particular $a$ is good.
-\item If $a$ is good and $a\lt c$: $au^{-1}\neq t'$ (as $a\neq v$) both lie in $M$, so likewise $D_{a,c}\subseteq M$. In particular $c$ is good.
-\end{itemize}
-Since $c_0$ is good and the atom--coatom graph is connected, every atom and coatom is good, and $D_{a,c}\subseteq M$ for every chain.
-So every element of $[u,v]$ lies in the coset $Mu$: $u=e\cdot u$, $a=(au^{-1})u$, $c=(ca^{-1})(au^{-1})u$, $v=t'u$.
+What is proved from the notes: in every case $P_{u,v}=1+(k+b-3)q$ by \eqref{e10:P3}, and in cases B and B$'$ the claim itself (Steps 3 and 4).
+Hence E10(b) holds for all intervals of length 3 exactly when Exercise 2.30 holds; case C is the only part that is not proved here.
 
-$M$ is dihedral, so $(M,R')$ with $R':=\chi(M)$ is a Coxeter system of rank 2; write $\ell'$ for its length function.
-By (D3)(i),(ii) there is $x_0\in Mu$ such that $\varphi(w):=wx_0$ is an isomorphism of directed graphs from the Bruhat graph of $(M,R')$ onto the Bruhat graph of $W$ induced on $Mu$.
-For $x\in[u,v]$ write $x':=\varphi^{-1}(x)=xx_0^{-1}\in M$.
-\begin{itemize}
-\item A chain $u\lt a\lt c\lt v$ gives a path $u'\to a'\to c'\to v'$, so $\ell'(v')-\ell'(u')\ge3$ and $\ell'(v')-\ell'(a')\ge2$ for every atom $a$.
-\item The edge $u\to v$ gives $u'\to v'$, so $u'\le v'$ in the Bruhat order of $(M,R')$ (Def 2.1.1, notes p.27).
-  By the Chain Property (notes p.38) in $(M,R')$, there is a chain of covers $u'=y_0\lt y_1\lt\cdots\lt y_d=v'$ with $d=\ell'(v')-\ell'(u')$.
-  Its covers are edges by (L1) applied in $(M,R')$, so $\varphi$ maps it to a path $u\to y_1x_0\to\cdots\to v$ in the Bruhat graph of $W$.
-  Each step raises $\ell$ by at least 1, hence $d\le\ell(v)-\ell(u)=3$.
-\end{itemize}
-Thus $d=3$, and every atom $a$ satisfies $\ell'(u')+1\le\ell'(a')\le\ell'(v')-2=\ell'(u')+1$, i.e.\ $\ell'(a')=\ell'(u')+1$.
-Since $\varphi$ is injective and, by (D5), $(M,R')$ has at most two elements of length $\ell'(u')+1$, we get $k\le2$; with $k\ge2$, $k=2$.
-
-\textbf{Conclusion.} For every $u<v$ with $\ell(u,v)=3$, $k=2\iff b=1$. By \eqref{e10:P3}:
-if $[u,v]$ is a 2-crown, then $k=2$, $b=1$ and $P_{u,v}=1$;
-otherwise $k\ge3$, $b=0$ and $P_{u,v}=1+(k-3)q=1+(a(u,v)-3)q$.
-(Steps 3--4 give a second proof, inside the notes, in cases B and B$'$; Step 5 is needed only for case C, which does occur:
-for example $[1324,3412]\subseteq S_4$ in C02 has $\Dl=\Dr=\{s_2\}$ at both ends, $k=4$, $b=0$, $P=1+q$.) \qed
+\textbf{Conclusion.} For $u<v$ with $\ell(u,v)=3$:
+$P_{u,v}=1+(k+b-3)q$ with $k=a(u,v)$ and $b=[u^{-1}v\in T]$.
+In cases B and B$'$ this gives $P_{u,v}=1$ if $[u,v]$ is a 2-crown and $P_{u,v}=1+(a(u,v)-3)q$ otherwise.
+In case C the same conclusion follows from book Exercise 2.30 (not proved here).
+(Case C does occur: $[1324,3412]\subseteq S_4$ has $\Dl=\Dr=\{s_2\}$ at both ends, $k=4$, $b=0$, $P=1+q$.) \qed
 
 \srcs
 Notes p.96 (Thm 5.1.1, 5.1.4, Prop 5.1.5), notes p.98 (Prop 5.1.8), notes p.58 (Cor 2.7.8 $k$-crown), notes p.57 (Lemma 2.7.3),
 notes p.27 (Def 2.1.1), notes p.38 (Chain Property, Lifting), notes p.12 (Lemma 1.4.1, Prop 1.4.2: $\varepsilon$), E09, E11(a), P05.
-Notes p.46 (Prop 2.4.1), notes p.13 (Cor 1.4.4) --- for (R0).
-Book p.60 (PDF 70) Exercise 2.30 (the statement proved in Step 5); book p.64 (PDF 74) Notes (for the scope of [Dy91]).
-\outsrc{M.~Dyer, Compositio Math.\ 78 (1991), 185--191 (the book's [203]): (1.3), Lemma 3.1, Remark 3.2, Theorem 1.4 --- Step 5}.
+Book p.60 (PDF 70) Exercise 2.30 (the statement of Step 5, quoted without proof); book p.64 (PDF 74) Notes.
 
 % =====================================================================
 \prob{E11}{BB Exercise 5.10(a),(b) (book p.163)}

@@ -2,7 +2,7 @@
 
 - Reference document: `Final_Problem_List_12267751_261205_231613.pdf` (6 pages). Numbering and order are exactly those of the problem list.
 - Page conventions: **PL p.N** = page of the Problem List PDF. **book p.X (PDF Y)** = Björner–Brenti printed page (PDF-viewer page). **notes p.N** = PDF-viewer page of the professor's notes (no printed page numbers).
-- Labels: `[Book supplement: not found in notes]`, `[Book supplement: notes illegible]`, `[Needs check]`, `[Outside source]` (a published result outside the notes and the book, with full reference; used only in E10 (b)). Every notes page consulted was legible (no illegible items).
+- Labels: `[Book supplement: not found in notes]`, `[Book supplement: notes illegible]`, `[Needs check]`. Every notes page consulted was legible (no illegible items).
 - How subitems are counted: items split into (a), (b), … count as one subitem each. E03 (a)–(d) and E08 (a)–(c) are lists of equivalent conditions, so each whole item counts as one. E13 counts as two: (6.8) and (6.9).
 
 | No. | Subitem | Original location | Concept sources | Status | Book supplement / legibility |
@@ -18,7 +18,7 @@
 | E08 | (a)–(c) equivalent | PL p.2; book p.84 (PDF 94) Ex 3.5 | notes p.41 (Prop 2.3.2), p.46 (Prop 2.4.1), p.47 ($w_0(J)$), p.14 (Cor 1.4.6 (i)), p.63 (Prop 3.1.2), p.37 (Thm 2.2.2), p.17 (Cor 1.4.8) | Complete | None |
 | E09 | — | PL p.2; book p.162 (PDF 172) Ex 5.3 | notes p.96 (Thm 5.1.1), p.38 (Lifting), p.80 (computation for $\ell=1,2$) | Complete | None |
 | E10 | (a) | PL p.2; book p.163 (PDF 173) Ex 5.7 | notes p.96 (Thm 5.1.4, Prop 5.1.5) | Complete | None |
-| E10 | (b) | PL p.2; book p.163 (PDF 173) Ex 5.7 | notes p.96, p.98 (Prop 5.1.8), p.58 (Cor 2.7.8), p.57 (Lemma 2.7.3), p.27, p.38, p.12, p.37, p.46, p.13; E09, E11(a), P05 | Complete — $P_{u,v}=1+(a+b-3)q$, $b=[u^{-1}v\in T]$ (notes only); ``2-crown $\iff u^{-1}v\in T$'' (book p.60 (PDF 70) Ex 2.30, needed in case C) proved in Step 5 | [Outside source] M. Dyer, ``On the `Bruhat graph' of a Coxeter system'', Compositio Math. 78 (1991), 185–191 (the book's [203]): (1.3), Lemma 3.1, Remark 3.2, Theorem 1.4. Dyer works with a Coxeter system of finite rank (reasons in Step 5); Step 5 (R0) reduces any Coxeter system to finite rank using notes p.37, p.46, p.13 |
+| E10 | (b) | PL p.2; book p.163 (PDF 173) Ex 5.7 | notes p.96, p.98 (Prop 5.1.8), p.58 (Cor 2.7.8), p.57 (Lemma 2.7.3), p.27, p.38, p.12, p.37; E09, E11(a), P05 | Partial — $P_{u,v}=1+(a+b-3)q$, $b=[u^{-1}v\in T]$ for every interval of length 3 (notes only); the claim itself is proved in cases B and B$'$ (Steps 3–4). Case C needs ``2-crown $\iff u^{-1}v\in T$'' (book p.60 (PDF 70) Ex 2.30), which is not proved in the notes or the book | [Needs check] case C of Step 5: Ex 2.30 is quoted without proof (the Notes on book p.64 (PDF 74) point to a result of Dyer, which is outside the notes and the book and is not used) |
 | E11 | (a) | PL p.3; book p.163 (PDF 173) Ex 5.10 | notes p.74–76 (Hecke algebra, $(T_{w^{-1}})^{-1}$), p.80 (A),(B), p.96 (Thm 5.1.1), p.37 (Cor 2.2.5), p.38 (Lifting), p.126 (alternative to Step 3) | Complete | None (the anti-automorphism is constructed directly from the presentation in the notes) |
 | E11 | (b) | PL p.3; book p.163 (PDF 173) Ex 5.10 | notes p.96 (Thm 5.1.1), p.41–42 (Prop 2.3.2, 2.3.4), p.64 (Fact $w_0Sw_0=S$) | Complete | None |
 | E12 | — | PL p.3; book p.164 (PDF 174) Ex 5.19 | notes p.101–103 (root systems, reflection ordering, proof of Prop 5.2.1) | Complete | None |
@@ -43,9 +43,8 @@
 ## Totals
 
 - Total subitems: **32** (E01–E14: 18 — E04, E10, E11, E13 have 2 each; P01–P10: 10; C01–C04: 4).
-- Solved completely: **32**.
-- Partially solved: none.
+- Solved completely: **31**.
+- Partially solved: **1** (E10 (b): complete in cases B and B$'$; case C relies on book Ex 2.30, not proved).
 - Book supplement used: E04 (a), E04 (b), E14, P09, P10, C01, C03, C04.
-- Needs check: none.
-- Outside source used: E10 (b), Step 5 — M. Dyer, Compositio Math. 78 (1991), 185–191, the book's [203] ((1.3), Lemma 3.1, Remark 3.2, Theorem 1.4). Dyer's ``finite Coxeter system'' is read as finite rank; the three reasons are given in Step 5 (his proof of Lemma 3.1 passes to a larger, in general infinite, Coxeter system; his introduction states the §3 result for ``a Coxeter group''; the book refers its Exercise 2.25, stated for arbitrary $W$, to [203]). Step 5 (R0) reduces any Coxeter system to finite rank with the notes alone. Under the stricter reading $|W|<\infty$ the proof still covers every finite group of the course ($S_n$, $B_n$, $H_3$, $I_2(m)$). The book's own pointer for Ex 2.30 is a different paper, [206] (book p.64, PDF 74); it was not used.
+- Needs check: E10 (b), case C of Step 5.
 - Illegible: none.
