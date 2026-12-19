@@ -25,6 +25,10 @@ struct CalendarView: View {
               : nav.date.formatted(.dateTime.month(.wide)))
         }
         Spacer()
+        Button(action: nav.openMonth) {
+          Label("큰 달력", systemImage: "arrow.up.left.and.arrow.down.right")
+        }.buttonStyle(.borderedProminent).tint(Ink.green)
+          .help("크기 조절이 가능한 월간 달력 열기 (⌘⇧J)")
         Picker("View", selection: $nav.weekly) {
           Text("Month").tag(false)
           Text("Week").tag(true)
@@ -113,7 +117,7 @@ struct WeekRow: View {
                 ).padding(.top, 3).padding(.leading, 4)
               Spacer(minLength: 0)
               if remaining > 0 {
-                Button("+\(remaining) more") { nav.sheet = .day(d) }.buttonStyle(.plain)
+                Button("+\(remaining) more") { nav.presentCalendar(.day(d)) }.buttonStyle(.plain)
                   .foregroundStyle(Ink.green).font(.caption.weight(.medium)).padding(.trailing, 5)
               }
             }
@@ -147,7 +151,7 @@ struct WeekRow: View {
         )
         .background(color.opacity(0.17), in: RoundedRectangle(cornerRadius: 4))
         .contentShape(Rectangle()).onTapGesture {
-          nav.sheet = o.externalID == nil ? .event(e) : .external(o)
+          if o.externalID == nil { nav.presentCalendar(.event(e)) } else { nav.sheet = .external(o) }
         }
         .help(e.title + " · " + e.status.rawValue)
         Group {

@@ -52,6 +52,11 @@ enum Sheet: Identifiable {
   }
 }
 final class Navigation: ObservableObject {
+  var presentPinned: (Sheet) -> Bool = { _ in false }
+  func presentCalendar(_ destination: Sheet) {
+    if !presentPinned(destination) { sheet = destination }
+  }
+  var openMonth: () -> Void = {}
   var weekFrames: [Date: CGRect] = [:]
   var viewport = CGRect.zero
   @Published var dragDay: Date?
@@ -65,7 +70,7 @@ final class Navigation: ObservableObject {
     e.start = date.map { Dates.local.startOfDay(for: $0) }
     e.end = e.start
     if date == nil { e.status = .unscheduled }
-    sheet = .event(e)
+    if date != nil && page == .calendar { presentCalendar(.event(e)) } else { sheet = .event(e) }
   }
 }
 func menu<T: Choice & Hashable>(_ name: String, _ value: Binding<T>) -> some View {

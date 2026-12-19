@@ -35,3 +35,49 @@ struct WidgetAgenda: Codable, Equatable {
   }
   #endif
 }
+
+// A separate, bounded calendar projection. No notes, URLs or external calendar records.
+struct WidgetMonth: Codable, Equatable {
+  struct Item: Codable, Equatable {
+    let title: String
+    let task: Bool
+  }
+  struct Day: Codable, Equatable {
+    let count: Int
+    let items: [Item]
+  }
+  let year: Int
+  let month: Int
+  let days: [Int: Day]
+
+  static func read(_ url: URL?) -> [Self] {
+    guard let url, let handle = try? FileHandle(forReadingFrom: url) else { return [] }
+    defer { try? handle.close() }
+    guard let data = try? handle.read(upToCount: 131073), data.count <= 131072,
+      let months = try? JSONDecoder().decode([Self].self, from: data), months.count <= 2,
+      months.allSatisfy({ page in
+        (1...12).contains(page.month) && page.days.count <= 31 && page.days.allSatisfy { key, day in
+          (1...31).contains(key) && day.items.count <= 3 && day.count >= day.items.count
+            && day.items.allSatisfy { $0.title.utf8.count <= 96 }
+        }
+      }) else { return [] }
+    return months
+  }
+
+  static func linkDate(_ value: String, zone: TimeZone = .current) -> Date? {
+    let parts = value.split(separator: "-", omittingEmptySubsequences: false)
+    guard parts.count == 3, let y = Int(parts[0]), let m = Int(parts[1]), let d = Int(parts[2]),
+      (1900...2200).contains(y), (1...12).contains(m), (1...31).contains(d) else { return nil }
+    var cal = Calendar(identifier: .gregorian)
+    cal.timeZone = zone
+    guard let date = cal.date(from: DateComponents(year: y, month: m, day: d)),
+      cal.component(.day, from: date) == d else { return nil }
+    return date
+  }
+
+  #if os(macOS)
+  static var file: URL? {
+    WidgetAgenda.file?.deletingLastPathComponent().appendingPathComponent("widget-months.json")
+  }
+  #endif
+}

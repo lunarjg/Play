@@ -4,21 +4,53 @@ Winter Planner는 Math Atlas와 별개로 개발합니다. Mac 앱의 시작 화
 
 Apple Silicon Mac에서 사용하는 오프라인 학업·연구 플래너. 월간 달력, 계획 목록, 학습·연구 프로젝트, 목표, 집중 타이머와 통계를 한 창에서 관리합니다. macOS 배포 대상은 14.0 이상입니다.
 
-## 1.2.2 업데이트와 미니 플래너
+## 1.6.0 바탕화면에서 일정 편집
 
-실행 중인 앱에서 편집을 저장하고 ⌘Q로 종료합니다. 새 폴더의 **Build Winter Planner.command**를 실행한 후 Finder가 선택한 **Winter Planner.app**으로 응용 프로그램의 기존 앱을 대치합니다. 이전 일정과 설정의 저장 위치는 유지됩니다.
+**Calendar → 큰 달력**을 열고 상단의 핀을 켜세요. 핀이 채워져 있으면 이미 고정된 상태입니다. 메인 달력과 큰 월간 달력 모두 일반 창 아래에 고정됩니다. 이 설정은 앱을 다시 열어도 유지됩니다. Winter Planner가 실행 중이어야 합니다.
+
+- 메인 달력에서 빈 날짜 칸을 클릭하면 해당 날짜로 새 일정이 열립니다. 기존 제목을 클릭하면 수정할 수 있습니다.
+- 큰 월간 달력에서 날짜를 클릭하면 해당 날짜 목록이 열립니다. **일정 추가**를 누르거나 기존 일정을 선택합니다.
+- **Save** 또는 **Cancel**로 편집을 마칩니다. 작성 중에는 다른 날짜를 눌러도 기존 편집창을 유지합니다.
+- 이 동작은 Winter Planner에 저장한 일정에 적용됩니다. Apple 캘린더에서 가져온 일정은 기존 연동 권한과 편집 화면을 사용합니다. macOS의 WidgetKit 위젯은 별도입니다.
+
+## 큰 월간 달력
+
+앱의 **Calendar → 큰 달력 → 화면 채우기**를 누릅니다. **기본 크기**로 되돌리거나 가장자리를 드래그하세요. 앱이 활성화된 상태에서 **⌘⇧J**를 누르거나 메뉴 막대의 달력 아이콘에서 **큰 월간 달력**을 선택합니다. 대형 위젯 상단의 **크게 보기**도 같은 창을 엽니다. 위젯 메뉴에 Large까지만 표시되어도 사용할 수 있습니다.
+
+기본 크기 1080 × 720인 별도 앱 창입니다. 가장자리를 드래그해 크기를 조절하면 날짜당 최대 8개 제목과 나머지 건수가 보입니다. 날짜를 눌러 전체 목록을 열고, 화살표로 이전 달과 다음 달을 확인하세요. 앱이 실행되는 동안 사용하며 창 크기와 위치는 저장됩니다. 기존 미니 플래너는 ⌘J로 열립니다.
+
+## 업데이트
+
+기존 사용자는 **Build Winter Planner.command**를 실행하세요. 현재 프로젝트의 Release Team, 기존 설치본, 사용 가능한 Apple Development 인증서 순으로 Team을 확인합니다. 후보가 여러 개면 기존 앱과 같은 팀 번호를 고르세요. Team을 찾지 못하면 이 버전의 프로젝트에서 두 타깃의 Signing & Capabilities → All → Team을 지정하세요. 빌드 후 기존 앱을 ⌘Q로 종료하고 Finder에서 새 앱을 응용 프로그램에 복사해 대치합니다. 터미널로 돌아와 Enter를 눌러 설치본을 실행하세요. Xcode 빌드 폴더에서만 실행하면 구버전 위젯이 선택될 수 있습니다.
+
+바탕화면 위젯 자체의 크기는 macOS가 제공하는 선택지로 제한됩니다. 대형·특대형에서는 날짜별로 녹색 일정과 주황색 할 일을 표시합니다. 칸 높이에 따라 1~3개 제목과 나머지 건수를 표시합니다. 날짜를 누르면 앱의 해당 날짜 목록이 열립니다. 미리보기의 일정은 예시입니다.
+
+## 처음 설치
+
+Apple Silicon Mac과 macOS 14 이상이 대상입니다. 이 ZIP은 로컬 개발용 소스입니다. 기존 앱을 대치하기 전까지 현재 앱은 그대로 사용할 수 있습니다. 앱 데이터 폴더를 지우지 마세요.
+
+1. 전체 Xcode를 설치하고 한 번 열어 초기 설정을 끝냅니다. Command Line Tools만으로는 빌드되지 않습니다.
+2. Xcode → Settings → Accounts(또는 Apple Accounts)에서 Apple 계정을 추가하고 Team을 선택합니다. Manage Certificates에서 Apple Development 인증서가 없으면 + 로 생성합니다. 인증서의 개인 키는 Mac에 보관합니다.
+3. **Test Winter Planner Widget.command**를 실행합니다. 인증서의 Team이 하나이면 자동으로 사용합니다. 자동 확인이 안 되면 아래 Xcode 설정으로 Team을 지정한 뒤 다시 실행하세요. 생성된 **Winter Planner Test.app**만 응용 프로그램에 복사해 열고 위젯 편집에서 **Winter Planner Test**를 검색합니다. 소형 위젯에 체크와 날짜가 표시되는지 확인합니다. 이 앱은 일정, App Group, Apple 캘린더에 접근하지 않습니다.
+4. **Build Winter Planner.command**를 같은 Team으로 실행합니다. 기존 앱에서 편집을 저장하고 ⌘Q로 종료한 다음 새 **Winter Planner.app**을 응용 프로그램에 복사해 대치합니다. 터미널로 돌아와 Enter를 누르면 설치본을 검사하고 실행합니다. 기존 일정과 설정의 저장 위치, 앱 ID, 위젯 종류, 공유 파일 이름은 유지됩니다.
+5. 위젯 편집에서 **Winter Planner**를 검색하고 원하는 크기를 추가합니다. 테스트 위젯과 테스트 앱은 확인 후 제거해도 됩니다.
+
+### Xcode에서 직접 설정할 때
+
+WinterPlanner.xcodeproj를 열고 프로젝트의 TARGETS → Signing & Capabilities에서 Automatically manage signing을 유지합니다. 테스트는 WinterPlannerProbe 및 WinterPlannerProbeWidget, 본 앱은 WinterPlanner 및 WinterPlannerWidget에 같은 Team을 선택합니다. 스킴은 WinterPlannerProbe 또는 WinterPlanner, 실행 대상은 My Mac입니다. 서명 설정이 필요한 경우 Xcode에서 먼저 각 스킴을 Run해 오류를 확인하세요. Scripts/project.py를 재실행하면 직접 지정한 Team 설정이 초기화됩니다.
+
+실제 앱과 위젯은 같은 Team ID로 시작하는 macOS App Group을 사용합니다. 계정·팀에서 필요한 권한이 허용되어야 합니다. 개인 팀에서 권한이나 프로비저닝이 거절되면 Xcode의 서명 오류를 확인하세요. 지원되지 않는 팀으로 공유를 보장할 수 없습니다. 빌드 과정은 임시 서명이나 수동 조립으로 전환하지 않습니다.
 
 앱에서 **⌘J**를 누르거나 메뉴 막대의 달력 아이콘에서 **바탕화면 미니 플래너**를 선택합니다. 앱이 실행되는 동안 월간 달력과 오늘 일정, 미완료 할 일을 표시합니다. 각 목록에는 최대 두 항목이 나오며 제목을 누르면 편집기가 열립니다. 배경을 끌어 이동하고 ⌘J로 닫을 수 있습니다. 앱이 종료되면 패널도 닫힙니다. 이 패널에는 개발자 인증서나 WidgetKit 등록이 필요 없습니다.
 
 ## macOS 위젯과 할 일
 
-1. Apple Silicon Mac(macOS 14 이상)에서 기존 앱을 완전히 종료하고 `Build Winter Planner.command`를 실행합니다. Apple Command Line Tools를 처음 설치했다면 설치 후 다시 실행합니다.
-2. Apple Development 인증서가 있으면 해당 번호를 선택해 앱과 위젯에 같은 팀의 App Group을 설정합니다. 인증서가 없거나 선택을 건너뛰면 월간 달력 및 앱 바로가기만 포함됩니다. 기본 Xcode 대상도 로컬 임시 서명을 사용하므로 제목 공유에는 위 빌드 파일을 사용하세요.
-3. 생성된 Winter Planner.app을 응용 프로그램 폴더로 옮기고 그곳에서 실행합니다. 바탕화면을 우클릭한 뒤 **위젯 편집 → Winter Planner**에서 소형 또는 중형을 추가합니다. 목록에 보이지 않을 때에도 위의 미니 플래너를 사용할 수 있습니다. 임시 서명은 macOS 정책에 따라 등록이 제한될 수 있습니다.
-4. **Plans → Reminders → + Reminder**에서 할 일을 만듭니다. **Schedule on calendar**로 날짜를 지정합니다. 알림을 받으려면 항목의 Reminder와 **Settings → Integrations → Deliver event reminders**를 설정합니다. 반복 할 일 완료는 전체 시리즈에 적용됩니다.
-5. **Settings → Integrations**에서 Apple Calendar와 Apple Reminders를 따로 연결합니다. 선택한 달력의 일정은 Calendar에, 모든 목록의 미완료 미리 알림은 Plans → Reminders에 표시됩니다. 미리 알림은 읽기 전용이며 연결을 해제하면 앱에서 사라집니다.
+소형은 달력, 중형은 달력과 오늘 일정·미완료 할 일을 각각 최대 2개 표시합니다. 중형은 기한이 지난 할 일과 날짜 없는 할 일도 포함합니다. 대형·특대형에는 날짜가 지정된 일정과 할 일만 표시하며 완료·취소 항목은 제외합니다.
 
-중형 위젯은 공유 서명이 있는 경우 오늘 일정과 미완료 할 일(날짜 미정 및 기한 경과 포함)을 각각 최대 두 건 표시합니다. 제목을 클릭하면 앱의 편집기가 열립니다. 일정과 할 일 제목·시각·식별자만 오늘과 내일에 대해 공유합니다. 메모와 Apple에서 읽은 항목은 제외합니다. 앱을 이틀 이상 닫아 두면 앱을 다시 실행해 표시 내용을 갱신하세요. 갱신 시점은 macOS가 결정합니다.
+1. **Plans → Reminders → + Reminder**에서 할 일을 만듭니다. **Schedule on calendar**로 날짜를 지정합니다. 알림을 받으려면 항목의 Reminder와 **Settings → Integrations → Deliver event reminders**를 설정합니다. 반복 할 일 완료는 전체 시리즈에 적용됩니다.
+2. **Settings → Integrations**에서 Apple Calendar와 Apple Reminders를 따로 연결합니다. 선택한 달력의 일정은 Calendar에, 모든 목록의 미완료 미리 알림은 Plans → Reminders에 표시됩니다. 미리 알림은 읽기 전용이며 연결을 해제하면 앱에서 사라집니다.
+
+기존 오늘·내일 공유 파일과 별도로 이번 달과 다음 달의 날짜별 항목 수, 일부 제목과 할 일 여부를 App Group에 저장합니다. 메모와 Apple에서 직접 읽은 항목은 제외합니다. 앱을 오래 닫아 둔 경우 다시 열어 갱신하세요. 갱신 시점은 macOS가 결정합니다.
 
 ## Android와 함께 사용하기
 
@@ -73,7 +105,7 @@ Apple Silicon Mac에서 사용하는 오프라인 학업·연구 플래너. 월�
 
 ## 바탕화면과 설정
 
-메뉴 막대의 달력 아이콘에서 **Desktop Mode** 또는 **Interactive Mode**를 선택합니다. Desktop Mode는 일반 창 아래에 배치하고 여러 Spaces에 참여합니다. 창을 옮기거나 크기를 조절하려면 Interactive Mode가 편리합니다. **Settings → General → Click through**가 켜져 있으면 클릭이 뒤쪽 창으로 전달됩니다. Dock에서 Winter Planner를 클릭하거나 **⌘Tab**으로 앱을 선택하면 일반 창으로 돌아와 앞에 표시됩니다. 다른 앱을 선택하면 그 앱이 앞으로 옵니다. 클릭 통과가 꺼져 있으면 바탕화면의 플래너 창을 직접 클릭해도 됩니다. 앱이 활성화된 상태에서는 **⌘I**로도 Interactive Mode에 복귀합니다. 이전 버전에서는 메뉴 막대의 달력 아이콘에서 **Interactive Mode**를 선택하세요. 배경 투명도, 글자 크기, 일정 행 수와 카테고리별 색상도 여기서 설정합니다. 개별 일정의 색상은 일정 편집기에서 바꿀 수 있습니다.
+메뉴 막대 달력 아이콘에서 **Desktop Mode**를 선택한 뒤 **Settings → General → Click through in desktop mode**를 끕니다. 제목 표시줄의 ‘바탕화면 고정 · 클릭 가능’을 확인하세요. 클릭 통과가 켜져 있다면 메뉴 막대에서 **바탕화면 클릭 허용**을 선택해 고정을 유지한 채 클릭을 다시 켤 수 있습니다. **Interactive Mode** 또는 ⌘I는 일반 창으로 되돌립니다. 다른 앱이 가리는 영역은 해당 앱을 이동하거나 최소화한 뒤 클릭하세요.
 
 **Settings → Integrations**에서 로그인 실행, 로컬 알림, Apple Calendar 연결을 각각 선택합니다. macOS가 로그인 항목 승인을 요구하면 시스템 설정에서도 승인합니다. 이벤트 알림은 각 일정에서 시점을 정하고 **Deliver event reminders**를 켭니다. 최대 120일 범위에서 가까운 60건을 예약하며 앱을 실행하거나 일정이 바뀌거나 날짜가 넘어갈 때 갱신합니다. 종일 일정에서 시작 시각은 현지 자정입니다.
 
@@ -85,14 +117,16 @@ Apple Calendar를 연결하면 시스템 동의창을 거친 뒤 표시할 캘�
 
 **Settings → Data → Export JSON backup**으로 독립 백업을 만듭니다. **Import JSON**은 유효성을 확인한 다음 현재 플래너 전체를 교체합니다. 직전 저장본도 같은 화면에서 복원할 수 있습니다. 기본 파일이 손상되면 쓰기를 중지하고 복원 시 손상된 원본을 별도로 보존합니다. JSON은 평문이므로 연구 노트가 포함된 백업의 보관 위치를 직접 선택하세요.
 
-## 소스에서 빌드
+## 빌드 및 실행 검증
 
-Xcode에서 `WinterPlanner.xcodeproj`를 열어 **WinterPlanner → My Mac → Run**을 선택합니다. **CoreChecks** 스킴을 실행하면 독립 검증 프로그램이 테스트 결과를 출력합니다. 터미널에서는 Apple Command Line Tools만으로도 프로젝트 루트에서 실행할 수 있습니다.
+프로젝트에서 Team 설정을 마쳤거나 PLANNER_TEAM 환경 변수에 실제 Team ID가 설정된 상태로 실행합니다. 각 빌드는 새 출력 폴더가 필요합니다. Xcode의 자동 프로비저닝이 필요한 경우 Xcode에서 직접 Run하거나, 개발자 계정의 프로비저닝 변경을 허용할 때만 PLANNER_ALLOW_PROVISIONING=1을 지정하세요.
 
-```sh
-./Scripts/build.sh /tmp/WinterPlanner-build
-./Scripts/test.sh
-open "/tmp/WinterPlanner-build/Winter Planner.app"
-```
+    ./Scripts/build.sh /tmp/PlannerTest probe
+    ./Scripts/build.sh /tmp/PlannerFull planner
+    ./Scripts/test.sh
 
-소스는 `Sources/Core`의 데이터·날짜·진도 계산, `Calendar`의 달력 및 편집, `Academic`의 학업·연구·목표, `Integration`의 시스템 연결, `App`의 창·메뉴·설정으로 구성됩니다. 파일 목록을 바꾼 뒤에는 `python3 Scripts/project.py`로 Xcode 프로젝트를 갱신할 수 있습니다.
+- 두 앱 모두 갤러리에서 보이지 않으면 Xcode 서명 상태 및 콘솔의 각 확장 충돌 기록을 대조하세요. 두 앱이 같은 단계에서 종료되면 공통의 서명·시스템·빌드 설정을 우선 확인합니다.
+- 테스트만 보이면 실제 앱의 WinterPlannerWidget 충돌 기록과 App Group 권한을 확인하세요. 두 앱 사이에 차이가 여럿 있으므로 한 가지 원인으로 확정할 수 없습니다.
+- WP_WIDGET_INIT은 위젯 생성, WP_PREVIEW_RETURNED는 미리보기 응답, WP_TIMELINE_RETURNED는 크기별 타임라인 응답입니다. WP_NOT_PLACED는 현재 배치된 위젯이 없다는 뜻입니다. 로그만으로 화면 표시를 확인할 수 없습니다.
+- WP_GROUP_UNAVAILABLE 또는 WP_SNAPSHOT_WRITE_FAILED는 공유 폴더 접근이나 쓰기 문제입니다. WP_SNAPSHOT_WRITTEN과 WP_SNAPSHOT_CURRENT는 앱이 파일을 쓰거나 동일한 내용이 있음을 확인했다는 뜻입니다.
+- 실제 앱이 실행 중일 때 ⌘J와 기존 일정, Apple 캘린더 및 미리 알림 연결도 확인하세요. 설치 전후에는 같은 사용자 계정을 사용합니다.

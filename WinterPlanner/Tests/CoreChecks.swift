@@ -36,6 +36,44 @@ import Foundation
     let agenda = WidgetAgenda.make([task, morning], on: widgetDay, in: c)
     try check(agenda.events.map(\.id) == [morning.id] && agenda.tasks.map(\.id) == [task.id],
       "Widget separates recurring events from undated reminders across DST")
+    let many = (0..<6).flatMap { i -> [Entry] in
+      var t = Entry()
+      t.title = "Task \(i)"
+      t.status = .unscheduled
+      t.isTask = true
+      var e = Entry()
+      e.title = "Event \(i)"
+      e.zone = zone.identifier
+      e.start = widgetDay
+      e.end = widgetDay
+      return [t, e]
+    }
+    let large = WidgetAgenda.make(many, on: widgetDay, in: c)
+    try check(large.events.count == 4 && large.tasks.count == 4, "Large widget caps each column at four")
+    let pages = WidgetMonth.make(many + [task, morning], around: widgetDay, in: c)
+    try check(pages.count == 2 && pages[0].days[14]?.count == 7 && pages[0].days[14]?.items.count == 3,
+      "Month reports overflow and ignores undated tasks")
+    let panelPage = WidgetMonth.make(many + [morning], around: widgetDay, in: c, forPanel: true)
+    try check(panelPage[0].days[14]?.items.count == 7 && pages[0].days[14]?.items.count == 3,
+      "Expanded calendar shows more titles without changing the widget file")
+    try check(pages[0].days[12] == nil && pages[1].days[30]?.items.first?.title == "Lecture",
+      "Daily series runs through DST and into next month")
+    var monthSpan = morning
+    monthSpan.frequency = .none
+    monthSpan.start = d(2027, 12, 30)
+    monthSpan.end = d(2028, 1, 2)
+    monthSpan.isTask = true
+    let turn = WidgetMonth.make([monthSpan], around: d(2027, 12, 31), in: c)
+    try check(turn[0].days[30]?.items.first?.task == true && turn[1].year == 2028
+      && turn[1].days[2]?.count == 1 && turn[1].days[3] == nil, "Multi-day task across year boundary")
+    monthSpan.allDay = false
+    try check(WidgetMonth.make([monthSpan], around: d(2027, 12, 31), in: c)[1].days[2] == nil,
+      "Midnight exclusive end does not leak into next day")
+    monthSpan.status = .cancelled
+    try check(WidgetMonth.make([monthSpan], around: d(2027, 12, 31), in: c).allSatisfy { $0.days.isEmpty },
+      "Cancelled records are excluded from monthly pages")
+    try check(WidgetMonth.linkDate("2028-2-29", zone: zone) == d(2028, 2, 29)
+      && WidgetMonth.linkDate("2027-2-29", zone: zone) == nil, "Calendar links validate leap day")
     let snapshot = try JSONEncoder().encode(agenda)
     try check(try JSONDecoder().decode(WidgetAgenda.self, from: snapshot) == agenda
       && !String(decoding: snapshot, as: UTF8.self).contains(task.notes),
@@ -137,6 +175,11 @@ import Foundation
     try check(s.change { $0 = a }, "Commit seed to isolated store")
     try check(Store(folder: tmp).data == a, "Atomic JSON round trip")
     let snapshotFile = tmp.appendingPathComponent("widget-test.json")
+    try JSONEncoder().encode(pages).write(to: snapshotFile)
+    try check(WidgetMonth.read(snapshotFile) == pages, "Calendar pages round-trip")
+    try JSONEncoder().encode(pages + pages).write(to: snapshotFile)
+    try check(WidgetMonth.read(snapshotFile).isEmpty, "Excess calendar pages rejected")
+    try FileManager.default.removeItem(at: snapshotFile)
     try check(WidgetAgenda.read(nil).isEmpty && WidgetAgenda.read(snapshotFile).isEmpty,
       "No group or missing snapshot falls back to calendar")
     try JSONEncoder().encode([agenda]).write(to: snapshotFile)

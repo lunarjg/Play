@@ -5,6 +5,36 @@
 	};
 	"objectVersion" = "56";
 	"objects" = {
+		"58D0F950FC78DDB1E5822C8A" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "text.plist.xml";
+			"path" = "Probe/Host-Info.plist";
+			"sourceTree" = "<group>";
+		};
+		"6D967FF4112992D5B6C3DB94" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "Probe/Host.swift";
+			"sourceTree" = "<group>";
+		};
+		"64F976569E800B73A1AB185C" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "text.plist.xml";
+			"path" = "Probe/Sandbox.entitlements";
+			"sourceTree" = "<group>";
+		};
+		"47FC0F3B76E64E2F0B861B67" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "text.plist.xml";
+			"path" = "Probe/Widget-Info.plist";
+			"sourceTree" = "<group>";
+		};
+		"FB3D7F3390BDB55943F3EADF" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "Probe/Widget.swift";
+			"sourceTree" = "<group>";
+		};
 		"EDA2230E75F5E08F734F9D0E" = {
 			"isa" = "PBXFileReference";
 			"lastKnownFileType" = "sourcecode.swift";
@@ -269,6 +299,70 @@
 			"defaultConfigurationIsVisible" = "0";
 			"defaultConfigurationName" = "Release";
 		};
+		"76E34AFC169D58D96C1BA970" = {
+			"isa" = "PBXFileReference";
+			"explicitFileType" = "wrapper.application";
+			"includeInIndex" = "0";
+			"path" = "Winter Planner Test.app";
+			"sourceTree" = "BUILT_PRODUCTS_DIR";
+		};
+		"9DCD2EA338FC8DD01E0D1CFF" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "6D967FF4112992D5B6C3DB94";
+		};
+		"14B51D09CD3E2836DCB75C64" = {
+			"isa" = "PBXSourcesBuildPhase";
+			"buildActionMask" = "2147483647";
+			"files" = ("9DCD2EA338FC8DD01E0D1CFF");
+			"runOnlyForDeploymentPostprocessing" = "0";
+		};
+		"9FFA26616F2A0CA23B34193A" = {
+			"isa" = "XCBuildConfiguration";
+			"name" = "Debug";
+			"buildSettings" = {
+				"PRODUCT_NAME" = "Winter Planner Test";
+				"CODE_SIGN_STYLE" = "Automatic";
+				"CODE_SIGN_IDENTITY" = "Apple Development";
+				"ENABLE_HARDENED_RUNTIME" = "YES";
+				"INFOPLIST_FILE" = "Probe/Host-Info.plist";
+				"PRODUCT_BUNDLE_IDENTIFIER" = "io.github.lunarjg.WinterPlannerProbe";
+				"ENABLE_APP_SANDBOX" = "YES";
+				"CODE_SIGN_ENTITLEMENTS" = "Probe/Sandbox.entitlements";
+				"SWIFT_OPTIMIZATION_LEVEL" = "-Onone";
+			};
+		};
+		"9246542E4F6F14FEA5E920F7" = {
+			"isa" = "XCBuildConfiguration";
+			"name" = "Release";
+			"buildSettings" = {
+				"PRODUCT_NAME" = "Winter Planner Test";
+				"CODE_SIGN_STYLE" = "Automatic";
+				"CODE_SIGN_IDENTITY" = "Apple Development";
+				"ENABLE_HARDENED_RUNTIME" = "YES";
+				"INFOPLIST_FILE" = "Probe/Host-Info.plist";
+				"PRODUCT_BUNDLE_IDENTIFIER" = "io.github.lunarjg.WinterPlannerProbe";
+				"ENABLE_APP_SANDBOX" = "YES";
+				"CODE_SIGN_ENTITLEMENTS" = "Probe/Sandbox.entitlements";
+				"SWIFT_OPTIMIZATION_LEVEL" = "-O";
+			};
+		};
+		"089F21F399C347A12ACF3C8C" = {
+			"isa" = "XCConfigurationList";
+			"buildConfigurations" = ("9FFA26616F2A0CA23B34193A", "9246542E4F6F14FEA5E920F7");
+			"defaultConfigurationIsVisible" = "0";
+			"defaultConfigurationName" = "Release";
+		};
+		"364CE34FD462C3EC100E96EA" = {
+			"isa" = "PBXNativeTarget";
+			"name" = "WinterPlannerProbe";
+			"productName" = "WinterPlannerProbe";
+			"productReference" = "76E34AFC169D58D96C1BA970";
+			"productType" = "com.apple.product-type.application";
+			"buildConfigurationList" = "089F21F399C347A12ACF3C8C";
+			"buildPhases" = ("14B51D09CD3E2836DCB75C64", "644107BBDB0ACB25A5CB6F0C");
+			"buildRules" = ();
+			"dependencies" = ("76062E09AADA8FA62D299547");
+		};
 		"7D5689B13167CE2025F88B8D" = {
 			"isa" = "PBXFileReference";
 			"explicitFileType" = "wrapper.application";
@@ -425,12 +519,12 @@
 			"name" = "Debug";
 			"buildSettings" = {
 				"PRODUCT_NAME" = "Winter Planner";
-				"CODE_SIGN_IDENTITY" = "-";
-				"CODE_SIGN_STYLE" = "Manual";
+				"CODE_SIGN_STYLE" = "Automatic";
+				"CODE_SIGN_IDENTITY" = "Apple Development";
+				"ENABLE_HARDENED_RUNTIME" = "YES";
 				"EXECUTABLE_NAME" = "WinterPlanner";
 				"INFOPLIST_FILE" = "Resources/Info.plist";
 				"PRODUCT_BUNDLE_IDENTIFIER" = "io.github.lunarjg.WinterPlanner";
-				"ENABLE_HARDENED_RUNTIME" = "YES";
 				"CODE_SIGN_ENTITLEMENTS" = "Resources/Planner.entitlements";
 				"SWIFT_OPTIMIZATION_LEVEL" = "-Onone";
 			};
@@ -440,12 +534,12 @@
 			"name" = "Release";
 			"buildSettings" = {
 				"PRODUCT_NAME" = "Winter Planner";
-				"CODE_SIGN_IDENTITY" = "-";
-				"CODE_SIGN_STYLE" = "Manual";
+				"CODE_SIGN_STYLE" = "Automatic";
+				"CODE_SIGN_IDENTITY" = "Apple Development";
+				"ENABLE_HARDENED_RUNTIME" = "YES";
 				"EXECUTABLE_NAME" = "WinterPlanner";
 				"INFOPLIST_FILE" = "Resources/Info.plist";
 				"PRODUCT_BUNDLE_IDENTIFIER" = "io.github.lunarjg.WinterPlanner";
-				"ENABLE_HARDENED_RUNTIME" = "YES";
 				"CODE_SIGN_ENTITLEMENTS" = "Resources/Planner.entitlements";
 				"SWIFT_OPTIMIZATION_LEVEL" = "-O";
 			};
@@ -463,9 +557,9 @@
 			"productReference" = "7D5689B13167CE2025F88B8D";
 			"productType" = "com.apple.product-type.application";
 			"buildConfigurationList" = "78AE9C2580FFDB1AA1D30C23";
-			"buildPhases" = ("BA892A2D4DBFFB91B084227A", "0189424A5A60FED329FA868E", "37E8022B7B99C3249E08AE16");
+			"buildPhases" = ("BA892A2D4DBFFB91B084227A", "0189424A5A60FED329FA868E", "23F55F3E16BC314BA6794390");
 			"buildRules" = ();
-			"dependencies" = ("4DA75641BEA61A776F463463");
+			"dependencies" = ("AB12F80D810B4D52DA4E8169");
 		};
 		"B6BDC9EA5537F0A40EEF5FD3" = {
 			"isa" = "PBXFileReference";
@@ -596,13 +690,14 @@
 			"buildSettings" = {
 				"PRODUCT_NAME" = "WinterPlannerWidget";
 				"PRODUCT_BUNDLE_IDENTIFIER" = "io.github.lunarjg.WinterPlanner.Widget";
+				"LD_RUNPATH_SEARCH_PATHS" = "$(inherited) @executable_path/../Frameworks @executable_path/../../../../Frameworks";
 				"INFOPLIST_FILE" = "Widget/Info.plist";
 				"CODE_SIGN_ENTITLEMENTS" = "Widget/Widget.entitlements";
-				"CODE_SIGN_IDENTITY" = "-";
-				"CODE_SIGN_STYLE" = "Manual";
 				"ENABLE_APP_SANDBOX" = "YES";
 				"APPLICATION_EXTENSION_API_ONLY" = "YES";
 				"SKIP_INSTALL" = "YES";
+				"CODE_SIGN_STYLE" = "Automatic";
+				"CODE_SIGN_IDENTITY" = "Apple Development";
 				"ENABLE_HARDENED_RUNTIME" = "YES";
 				"SWIFT_OPTIMIZATION_LEVEL" = "-Onone";
 			};
@@ -613,13 +708,14 @@
 			"buildSettings" = {
 				"PRODUCT_NAME" = "WinterPlannerWidget";
 				"PRODUCT_BUNDLE_IDENTIFIER" = "io.github.lunarjg.WinterPlanner.Widget";
+				"LD_RUNPATH_SEARCH_PATHS" = "$(inherited) @executable_path/../Frameworks @executable_path/../../../../Frameworks";
 				"INFOPLIST_FILE" = "Widget/Info.plist";
 				"CODE_SIGN_ENTITLEMENTS" = "Widget/Widget.entitlements";
-				"CODE_SIGN_IDENTITY" = "-";
-				"CODE_SIGN_STYLE" = "Manual";
 				"ENABLE_APP_SANDBOX" = "YES";
 				"APPLICATION_EXTENSION_API_ONLY" = "YES";
 				"SKIP_INSTALL" = "YES";
+				"CODE_SIGN_STYLE" = "Automatic";
+				"CODE_SIGN_IDENTITY" = "Apple Development";
 				"ENABLE_HARDENED_RUNTIME" = "YES";
 				"SWIFT_OPTIMIZATION_LEVEL" = "-O";
 			};
@@ -641,35 +737,141 @@
 			"buildRules" = ();
 			"dependencies" = ();
 		};
-		"139B20A31F92478A134DE445" = {
+		"97B6E6361F00AA5B5DFE48EB" = {
 			"isa" = "PBXBuildFile";
 			"fileRef" = "FAF6ABC7FBDA96FB768A57C0";
 			"settings" = {
 				"ATTRIBUTES" = ("RemoveHeadersOnCopy");
 			};
 		};
-		"37E8022B7B99C3249E08AE16" = {
+		"23F55F3E16BC314BA6794390" = {
 			"isa" = "PBXCopyFilesBuildPhase";
 			"buildActionMask" = "2147483647";
 			"name" = "Embed App Extensions";
 			"dstPath" = "";
 			"dstSubfolderSpec" = "13";
-			"files" = ("139B20A31F92478A134DE445");
+			"files" = ("97B6E6361F00AA5B5DFE48EB");
 			"runOnlyForDeploymentPostprocessing" = "0";
 		};
-		"4DA75641BEA61A776F463463" = {
+		"0D3C34D6DCE050C34865465D" = {
+			"isa" = "PBXContainerItemProxy";
+			"containerPortal" = "98F54143AB4E86B28C3AFEE0";
+			"proxyType" = "1";
+			"remoteGlobalIDString" = "7A80DA01C7D413CBA485F6AC";
+			"remoteInfo" = "WinterPlannerWidget";
+		};
+		"AB12F80D810B4D52DA4E8169" = {
 			"isa" = "PBXTargetDependency";
 			"target" = "7A80DA01C7D413CBA485F6AC";
+			"targetProxy" = "0D3C34D6DCE050C34865465D";
+		};
+		"BF3A1E85B357255EE6C898F4" = {
+			"isa" = "PBXFileReference";
+			"explicitFileType" = "wrapper.app-extension";
+			"includeInIndex" = "0";
+			"path" = "WinterPlannerProbeWidget.appex";
+			"sourceTree" = "BUILT_PRODUCTS_DIR";
+		};
+		"DDB45447BDEB300A00137DEF" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "FB3D7F3390BDB55943F3EADF";
+		};
+		"E2E777BBEE6B47E6897FED7F" = {
+			"isa" = "PBXSourcesBuildPhase";
+			"buildActionMask" = "2147483647";
+			"files" = ("DDB45447BDEB300A00137DEF");
+			"runOnlyForDeploymentPostprocessing" = "0";
+		};
+		"F866871702A555151B2FD39F" = {
+			"isa" = "XCBuildConfiguration";
+			"name" = "Debug";
+			"buildSettings" = {
+				"PRODUCT_NAME" = "WinterPlannerProbeWidget";
+				"PRODUCT_BUNDLE_IDENTIFIER" = "io.github.lunarjg.WinterPlannerProbe.Widget";
+				"LD_RUNPATH_SEARCH_PATHS" = "$(inherited) @executable_path/../Frameworks @executable_path/../../../../Frameworks";
+				"INFOPLIST_FILE" = "Probe/Widget-Info.plist";
+				"CODE_SIGN_ENTITLEMENTS" = "Probe/Sandbox.entitlements";
+				"ENABLE_APP_SANDBOX" = "YES";
+				"APPLICATION_EXTENSION_API_ONLY" = "YES";
+				"SKIP_INSTALL" = "YES";
+				"CODE_SIGN_STYLE" = "Automatic";
+				"CODE_SIGN_IDENTITY" = "Apple Development";
+				"ENABLE_HARDENED_RUNTIME" = "YES";
+				"SWIFT_OPTIMIZATION_LEVEL" = "-Onone";
+			};
+		};
+		"A60521B070644AA7883FEB98" = {
+			"isa" = "XCBuildConfiguration";
+			"name" = "Release";
+			"buildSettings" = {
+				"PRODUCT_NAME" = "WinterPlannerProbeWidget";
+				"PRODUCT_BUNDLE_IDENTIFIER" = "io.github.lunarjg.WinterPlannerProbe.Widget";
+				"LD_RUNPATH_SEARCH_PATHS" = "$(inherited) @executable_path/../Frameworks @executable_path/../../../../Frameworks";
+				"INFOPLIST_FILE" = "Probe/Widget-Info.plist";
+				"CODE_SIGN_ENTITLEMENTS" = "Probe/Sandbox.entitlements";
+				"ENABLE_APP_SANDBOX" = "YES";
+				"APPLICATION_EXTENSION_API_ONLY" = "YES";
+				"SKIP_INSTALL" = "YES";
+				"CODE_SIGN_STYLE" = "Automatic";
+				"CODE_SIGN_IDENTITY" = "Apple Development";
+				"ENABLE_HARDENED_RUNTIME" = "YES";
+				"SWIFT_OPTIMIZATION_LEVEL" = "-O";
+			};
+		};
+		"80C7183E43FFF6E2EA05D3B0" = {
+			"isa" = "XCConfigurationList";
+			"buildConfigurations" = ("F866871702A555151B2FD39F", "A60521B070644AA7883FEB98");
+			"defaultConfigurationIsVisible" = "0";
+			"defaultConfigurationName" = "Release";
+		};
+		"83DDE6AB7818FBB9F1925402" = {
+			"isa" = "PBXNativeTarget";
+			"name" = "WinterPlannerProbeWidget";
+			"productName" = "WinterPlannerProbeWidget";
+			"productReference" = "BF3A1E85B357255EE6C898F4";
+			"productType" = "com.apple.product-type.app-extension";
+			"buildConfigurationList" = "80C7183E43FFF6E2EA05D3B0";
+			"buildPhases" = ("E2E777BBEE6B47E6897FED7F");
+			"buildRules" = ();
+			"dependencies" = ();
+		};
+		"6D6DDCCF1FDC57356E057B00" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "BF3A1E85B357255EE6C898F4";
+			"settings" = {
+				"ATTRIBUTES" = ("RemoveHeadersOnCopy");
+			};
+		};
+		"644107BBDB0ACB25A5CB6F0C" = {
+			"isa" = "PBXCopyFilesBuildPhase";
+			"buildActionMask" = "2147483647";
+			"name" = "Embed App Extensions";
+			"dstPath" = "";
+			"dstSubfolderSpec" = "13";
+			"files" = ("6D6DDCCF1FDC57356E057B00");
+			"runOnlyForDeploymentPostprocessing" = "0";
+		};
+		"98BD5EEBA1AA493B617426EB" = {
+			"isa" = "PBXContainerItemProxy";
+			"containerPortal" = "98F54143AB4E86B28C3AFEE0";
+			"proxyType" = "1";
+			"remoteGlobalIDString" = "83DDE6AB7818FBB9F1925402";
+			"remoteInfo" = "WinterPlannerProbeWidget";
+		};
+		"76062E09AADA8FA62D299547" = {
+			"isa" = "PBXTargetDependency";
+			"target" = "83DDE6AB7818FBB9F1925402";
+			"targetProxy" = "98BD5EEBA1AA493B617426EB";
 		};
 		"FBDC4F23F93125BBEEAE800C" = {
 			"isa" = "PBXGroup";
-			"children" = ("7D5689B13167CE2025F88B8D", "B6BDC9EA5537F0A40EEF5FD3", "FAF6ABC7FBDA96FB768A57C0");
+			"children" = ("76E34AFC169D58D96C1BA970", "7D5689B13167CE2025F88B8D", "B6BDC9EA5537F0A40EEF5FD3", "FAF6ABC7FBDA96FB768A57C0", "BF3A1E85B357255EE6C898F4");
 			"name" = "Products";
 			"sourceTree" = "<group>";
 		};
 		"64292B1C2B2E13EAD8788FC8" = {
 			"isa" = "PBXGroup";
-			"children" = ("EDA2230E75F5E08F734F9D0E", "DC28758C224811346D612292", "F7CDB853BCA7EC345EA65CAA", "D564669AF2493307C1119D98", "988722847298AD1E6DF30BE5", "7C70975C7D011CA8ED1A41DC", "192BDFFCBC4A31EB1843ECEB", "1DC2445637DB9CD9F9FFAA6F", "9120282C0F41374BC8D37A99", "06DE8941C7072F2CE86D5093", "DB1D4930CA0B1293DD5C9E58", "9477A13B42FE0C7EE3B5E4E1", "71D61B3668BD0B5AE7F7913E", "5F09372CBE6DBC12EF46C1C8", "2D625E17DE2BAE2CA3E1045D", "AD1843215FFD1D762766C7DB", "E36867B18FD5F5AA9E223EEE", "FAE7D4637EF17612AF06B9B6", "44ED3A2AD744EE52C3FDB014", "37CA42189B4D8C316ACC20DB", "3B0A5CD26C2FB0B6C82DC21C", "70BEC17F0F384BD20938EDEE", "A35C7E5EF785319CBC763C02", "0A3C28A55BCD47BAEF84CDCC", "E5E31E21D0D985875B6AB2BF", "F42881280A968FEF5AD27A09", "8A466FC1FA23F67DF5343170", "05E423ED59ABB47FDD8911A9", "B31B19134DFB69F0BA717301", "E1A206CC6F0D47A4E1AD4CF2", "8D74FD0AF3D6F20951A1209A", "C4C61681ABBB75FBC335A4CF", "0073187CA1B91C4618E15FA8", "129C2410F7286174290F8C39", "54C0DE5C481085892535CC83", "429D0230C59596BAEA6CC819", "E4B7233C7DC1A08B84D6318F", "90B68546BA862BD5551E1217", "20659FB4E706FCBC278D510D", "FBDC4F23F93125BBEEAE800C");
+			"children" = ("58D0F950FC78DDB1E5822C8A", "6D967FF4112992D5B6C3DB94", "64F976569E800B73A1AB185C", "47FC0F3B76E64E2F0B861B67", "FB3D7F3390BDB55943F3EADF", "EDA2230E75F5E08F734F9D0E", "DC28758C224811346D612292", "F7CDB853BCA7EC345EA65CAA", "D564669AF2493307C1119D98", "988722847298AD1E6DF30BE5", "7C70975C7D011CA8ED1A41DC", "192BDFFCBC4A31EB1843ECEB", "1DC2445637DB9CD9F9FFAA6F", "9120282C0F41374BC8D37A99", "06DE8941C7072F2CE86D5093", "DB1D4930CA0B1293DD5C9E58", "9477A13B42FE0C7EE3B5E4E1", "71D61B3668BD0B5AE7F7913E", "5F09372CBE6DBC12EF46C1C8", "2D625E17DE2BAE2CA3E1045D", "AD1843215FFD1D762766C7DB", "E36867B18FD5F5AA9E223EEE", "FAE7D4637EF17612AF06B9B6", "44ED3A2AD744EE52C3FDB014", "37CA42189B4D8C316ACC20DB", "3B0A5CD26C2FB0B6C82DC21C", "70BEC17F0F384BD20938EDEE", "A35C7E5EF785319CBC763C02", "0A3C28A55BCD47BAEF84CDCC", "E5E31E21D0D985875B6AB2BF", "F42881280A968FEF5AD27A09", "8A466FC1FA23F67DF5343170", "05E423ED59ABB47FDD8911A9", "B31B19134DFB69F0BA717301", "E1A206CC6F0D47A4E1AD4CF2", "8D74FD0AF3D6F20951A1209A", "C4C61681ABBB75FBC335A4CF", "0073187CA1B91C4618E15FA8", "129C2410F7286174290F8C39", "54C0DE5C481085892535CC83", "429D0230C59596BAEA6CC819", "E4B7233C7DC1A08B84D6318F", "90B68546BA862BD5551E1217", "20659FB4E706FCBC278D510D", "FBDC4F23F93125BBEEAE800C");
 			"sourceTree" = "<group>";
 		};
 		"98F54143AB4E86B28C3AFEE0" = {
@@ -687,7 +889,7 @@
 			"productRefGroup" = "FBDC4F23F93125BBEEAE800C";
 			"projectDirPath" = "";
 			"projectRoot" = "";
-			"targets" = ("C0AE0294F8A36C464CC2E477", "8D4DD7A4E61785C28C40935A", "7A80DA01C7D413CBA485F6AC");
+			"targets" = ("364CE34FD462C3EC100E96EA", "C0AE0294F8A36C464CC2E477", "8D4DD7A4E61785C28C40935A", "7A80DA01C7D413CBA485F6AC", "83DDE6AB7818FBB9F1925402");
 		};
 	};
 	"rootObject" = "98F54143AB4E86B28C3AFEE0";

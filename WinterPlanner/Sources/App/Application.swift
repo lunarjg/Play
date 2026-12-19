@@ -14,19 +14,28 @@ import SwiftUI
 }
 
 @MainActor final class PlannerWindow: NSWindow {
-  var onDesktopClick: (() -> Void)?
+  // Above Finder's icon layer, below ordinary application windows.
+  static let pinnedLevel = NSWindow.Level(rawValue: NSWindow.Level.normal.rawValue - 1)
 
-  override func sendEvent(_ event: NSEvent) {
-    if event.type == .leftMouseDown { prepareForClick() }
-    super.sendEvent(event)
-  }
+  var onMonthShortcut: (() -> Void)?
 
-  func prepareForClick() {
-    // A desktop window can receive a click while this app is already active.
-    if level.rawValue < NSWindow.Level.normal.rawValue {
-      onDesktopClick?()
+  override func performKeyEquivalent(with event: NSEvent) -> Bool {
+    // Also accept the physical J key when an input method changes the character.
+    let flags = event.modifierFlags.intersection([.command, .shift, .option, .control])
+    if event.type == .keyDown, flags == [.command, .shift],
+      event.keyCode == 38 || event.charactersIgnoringModifiers?.lowercased() == "j",
+      let action = onMonthShortcut, attachedSheet == nil {
+      if !event.isARepeat { action() }
+      return true
     }
+    return super.performKeyEquivalent(with: event)
   }
+
+}
+
+// Forward the first click to SwiftUI even while another application is active.
+@MainActor final class CalendarHostingView<Content: View>: NSHostingView<Content> {
+  override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }
 
 @MainActor final class DesktopApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
@@ -44,11 +53,14 @@ import SwiftUI
   var lockFD: Int32 = -1
   var temporary: URL?
   var agendaPanel: NSPanel?
+  var monthPanel: NSPanel?
+  var desktopEditor: NSWindow?
+  var isPinned: Bool { UserDefaults.standard.bool(forKey: "desktop") }
   private var pendingWidgetURL: URL?
 
   func application(_ application: NSApplication, open urls: [URL]) {
     guard let url = urls.first(where: {
-      $0.scheme == "winterplanner" && ["today", "reminders", "item"].contains($0.host ?? "")
+      $0.scheme == "winterplanner" && ["today", "reminders", "item", "day", "month"].contains($0.host ?? "")
     }) else { return }
     pendingWidgetURL = url
     if window != nil { openWidgetLink() }
@@ -57,10 +69,33 @@ import SwiftUI
   private func openWidgetLink() {
     guard let url = pendingWidgetURL else { return }
     pendingWidgetURL = nil
+    if url.host == "month" { showMonthPanel(); return }
+    if url.host == "day" {
+      guard let date = WidgetMonth.linkDate(url.lastPathComponent) else { return }
+      showCalendarDay(date)
+      return
+    }
     showDestination(url.host ?? "today", itemID: UUID(uuidString: url.lastPathComponent))
   }
 
+  func showCalendarDay(_ date: Date) {
+    if isPinned {
+      showDesktopEditor(.day(date))
+      return
+    }
+    interactive()
+    guard nav.sheet == nil, window.attachedSheet == nil else { return }
+    nav.page = .calendar
+    nav.date = date
+    nav.sheet = .day(date)
+  }
+
   func showDestination(_ destination: String, itemID: UUID?) {
+    if isPinned && destination == "item", let id = itemID,
+      let entry = store.data.entries.first(where: { $0.id == id }) {
+      showDesktopEditor(.event(entry))
+      return
+    }
     interactive()
     // Do not overwrite an edit in progress or execute mutations from a URL.
     guard nav.sheet == nil, window.attachedSheet == nil else { return }
@@ -116,7 +151,13 @@ import SwiftUI
       styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false
     )
     window = planner
-    planner.onDesktopClick = { [weak self] in self?.interactive() }
+    nav.openMonth = { [weak self] in self?.showMonthPanel() }
+    planner.onMonthShortcut = nav.openMonth
+    nav.presentPinned = { [weak self] sheet in
+      guard let self, self.isPinned, self.nav.sheet == nil else { return false }
+      self.showDesktopEditor(sheet)
+      return true
+    }
     window.title = "Winter Planner"
     window.isReleasedWhenClosed = false
     window.isOpaque = false
@@ -124,7 +165,7 @@ import SwiftUI
     window.contentMinSize = NSSize(width: 810, height: 490)
     window.center()
     let originalFrame = window.frame
-    window.contentView = NSHostingView(
+    window.contentView = CalendarHostingView(
       rootView: Root().environmentObject(store).environmentObject(nav).environmentObject(apple)
         .environmentObject(reminders).environmentObject(alerts).environmentObject(mobile))
     window.setFrame(originalFrame, display: false)
@@ -162,6 +203,7 @@ import SwiftUI
       window.makeKeyAndOrderFront(nil)
       NSApp.activate()
     }
+    if !probe && UserDefaults.standard.bool(forKey: "showDesktopMonth") { showMonthPanel() }
     if !probe && UserDefaults.standard.bool(forKey: "showDesktopAgenda") { toggleAgenda() }
     NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification).receive(
       on: RunLoop.main
@@ -197,6 +239,9 @@ import SwiftUI
     appItem.submenu = app
     app.addItem(withTitle: "바탕화면 미니 플래너", action: #selector(toggleAgenda), keyEquivalent: "j")
       .target = self
+    let monthItem = app.addItem(withTitle: "큰 월간 달력", action: #selector(showMonthPanel), keyEquivalent: "j")
+    monthItem.keyEquivalentModifierMask = [.command, .shift]
+    monthItem.target = self
     app.addItem(withTitle: "Interactive Mode", action: #selector(interactive), keyEquivalent: "i")
       .target = self
     app.addItem(withTitle: "Settings…", action: #selector(settings), keyEquivalent: ",").target =
@@ -215,15 +260,25 @@ import SwiftUI
   }
   func applyMode(_ override: Bool? = nil) {
     guard window != nil else { return }
-    let desktop = override ?? (UserDefaults.standard.bool(forKey: "desktop") && nav.sheet == nil)
-    window.level =
-      desktop ? NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopWindow)) + 1) : .normal
+    let pinned = override ?? isPinned
+    let desktop = pinned && nav.sheet == nil
+    let pass = UserDefaults.standard.bool(forKey: "pass")
+    window.level = desktop ? PlannerWindow.pinnedLevel : .normal
     window.collectionBehavior =
       desktop ? [.canJoinAllSpaces, .stationary, .ignoresCycle] : [.moveToActiveSpace, .managed]
-    window.ignoresMouseEvents = desktop && UserDefaults.standard.bool(forKey: "pass")
-    window.subtitle = window.ignoresMouseEvents ? "Click-through on · Click the Dock icon to edit" : ""
+    window.ignoresMouseEvents = desktop && pass
+    window.subtitle = desktop ? (pass ? "클릭 통과 중 · 메뉴 막대에서 클릭 허용" : "바탕화면 고정 · 클릭 가능") : ""
     window.hasShadow = !desktop
+    monthPanel?.level = pinned ? PlannerWindow.pinnedLevel : .normal
+    monthPanel?.ignoresMouseEvents = pinned && pass
+    monthPanel?.subtitle = pinned ? (pass ? "클릭 통과 중" : "바탕화면 고정 · 클릭 가능") : ""
   }
+
+  @objc func enableCalendarClicks() {
+    UserDefaults.standard.set(false, forKey: "pass")
+    applyMode()
+  }
+
   func menuNeedsUpdate(_ menu: NSMenu) {
     menu.removeAllItems()
     func item(_ name: String, _ action: Selector) {
@@ -232,7 +287,11 @@ import SwiftUI
     item(window.isVisible && !window.isMiniaturized ? "Hide planner" : "Show planner",
       #selector(toggleVisible))
     item(agendaPanel?.isVisible == true ? "미니 플래너 숨기기" : "바탕화면 미니 플래너", #selector(toggleAgenda))
+    item("큰 월간 달력 열기", #selector(showMonthPanel))
     item("Desktop Mode", #selector(desktop))
+    if isPinned && UserDefaults.standard.bool(forKey: "pass") {
+      item("바탕화면 클릭 허용", #selector(enableCalendarClicks))
+    }
     item("Interactive Mode", #selector(interactive))
     menu.addItem(.separator())
     item("Quick add…", #selector(quick))
@@ -269,6 +328,7 @@ import SwiftUI
   }
   func applicationDidBecomeActive(_ notification: Notification) {
     if !probe { reminders.refresh() }
+    if isPinned || monthPanel?.isKeyWindow == true || desktopEditor?.isKeyWindow == true { return }
     // Command-Tab and activation from another process need not send a Dock reopen.
     guard let window, window.attachedSheet == nil, nav.sheet == nil,
       NSApp.modalWindow == nil, window.isVisible || window.isMiniaturized else { return }
@@ -290,8 +350,16 @@ import SwiftUI
   @objc func quit() { NSApp.terminate(nil) }
   func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool
   {
-    // A Dock click must also recover a visible window behind Finder or passing clicks through.
+    // An explicit Dock reopen in click-through mode remains an escape hatch.
     guard window != nil else { return true }
+    if isPinned && !UserDefaults.standard.bool(forKey: "pass") {
+      if let editor = desktopEditor, editor.isVisible {
+        editor.makeKeyAndOrderFront(nil)
+      } else {
+        window.orderFrontRegardless()
+      }
+      return false
+    }
     interactive()
     return false
   }

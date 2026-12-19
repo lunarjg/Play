@@ -1,3 +1,5 @@
+> 아래 기록은 이전 버전의 검증 자료입니다. 1.3.0 서명 및 설치 절차는 README.md를 따르세요.
+
 # Winter Planner 1.0 · 구현 및 검증 보고서
 
 **교재 카탈로그(1.2 개발본).** Linux x86_64의 Swift 6.3에서 Core 소스와 CoreChecks를 컴파일해 84개 검사를 통과했습니다. 이때 임시 사본에서만 Combine을 작은 대체 정의로 바꿨습니다. Node 22로 모바일 검사 20개와 배포 ZIP 검사 3개를 실행했고, Playwright Chromium에서 모바일 화면의 교재 검색·연결과 장 제목 표시를 확인했습니다. SwiftUI 편집기(Find textbook, 프로젝트·목표 편집기, XP 내역)는 Mac에서 빌드하거나 화면을 확인하지 않았습니다. Android 실기기도 미검증입니다.

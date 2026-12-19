@@ -20,7 +20,8 @@ import Darwin
     check(agendaPanel?.isVisible == false && window.isVisible, "Closing the mini planner leaves the main window open")
     applyMode(true)
     check(
-      window.level.rawValue == Int(CGWindowLevelForKey(.desktopWindow)) + 1
+      window.level.rawValue > Int(CGWindowLevelForKey(.desktopIconWindow))
+        && window.level.rawValue < NSWindow.Level.normal.rawValue
         && window.collectionBehavior.contains(.canJoinAllSpaces),
       "Desktop level and Spaces behavior")
     applyMode(false)
@@ -38,14 +39,37 @@ import Darwin
       desktop()
       applicationDidBecomeActive(Notification(name: NSApplication.didBecomeActiveNotification))
       applyMode()
-      check(window.level == .normal && !window.ignoresMouseEvents
-        && !window.collectionBehavior.contains(.ignoresCycle),
-        "App activation restores normal window stacking and mouse input")
-      UserDefaults.standard.set(false, forKey: "pass")
-      desktop()
-      (window as? PlannerWindow)?.prepareForClick()
-      check(window.level == .normal && !UserDefaults.standard.bool(forKey: "desktop"),
-        "Clicking the desktop window restores ordinary stacking")
+      check(window.level == PlannerWindow.pinnedLevel && window.ignoresMouseEvents,
+        "Activation alone preserves desktop preferences")
+      enableCalendarClicks()
+      showMonthPanel()
+      check(window.level == PlannerWindow.pinnedLevel && !window.ignoresMouseEvents
+        && monthPanel?.level == PlannerWindow.pinnedLevel && monthPanel?.ignoresMouseEvents == false,
+        "Both pinned calendars accept input")
+      let selected = Dates.local.startOfDay(for: Date())
+      nav.new(selected)
+      check(desktopEditor?.isVisible == true && desktopEditor?.level == .normal
+        && nav.sheet == nil && window.level == PlannerWindow.pinnedLevel,
+        "New event opens separately without lifting the calendar")
+      let draft = desktopEditor
+      showCalendarDay(selected)
+      check(draft === desktopEditor, "Second click preserves the open draft")
+      desktopEditor?.close()
+      var sample = Entry()
+      sample.start = selected
+      sample.end = selected
+      sample.title = "Pinned edit"
+      check(store.save(sample), "Create pinned test entry")
+      nav.presentCalendar(.event(sample))
+      check(desktopEditor?.isVisible == true && nav.sheet == nil && isPinned,
+        "Existing event opens without leaving Desktop Mode")
+      desktopEditor?.close()
+      store.delete(sample.id)
+      showCalendarDay(selected)
+      check(desktopEditor?.isVisible == true && monthPanel?.level == PlannerWindow.pinnedLevel,
+        "Day list opens above the pinned monthly calendar")
+      desktopEditor?.close()
+      monthPanel?.close()
       UserDefaults.standard.set(oldDesktop, forKey: "desktop")
       UserDefaults.standard.set(old, forKey: "pass")
       applyMode(false)

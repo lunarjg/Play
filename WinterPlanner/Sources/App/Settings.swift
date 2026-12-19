@@ -32,7 +32,7 @@ struct SettingsView: View {
         if tab == 0 {
           Toggle("Desktop mode", isOn: $desktop)
           Toggle("Click through in desktop mode", isOn: $pass)
-          Text("To edit again, click Winter Planner in the Dock or choose Interactive Mode in the menu bar.").font(.caption)
+          Text("메인 창과 큰 달력을 바탕화면에 고정합니다. 클릭 통과를 끄면 날짜와 일정을 클릭할 수 있습니다.").font(.caption)
           Slider(value: $opacity, in: 0.35...1) { Text("Background opacity") }
           Slider(value: $font, in: 12...19, step: 1) { Text("Calendar type · \(Int(font)) pt") }
           Stepper("Rows per day · \(rows)", value: $rows, in: 1...12)

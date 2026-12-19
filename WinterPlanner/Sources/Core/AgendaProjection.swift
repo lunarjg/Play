@@ -26,3 +26,43 @@ extension WidgetAgenda {
     return Self(day: day, events: first(events), tasks: first(tasks))
   }
 }
+
+extension WidgetMonth {
+  static func make(_ entries: [Entry], around now: Date, in calendar: Calendar = Dates.local,
+    forPanel: Bool = false
+  ) -> [Self] {
+    let limit = forPanel ? 8 : 3
+    guard let first = calendar.dateInterval(of: .month, for: now),
+      let second = calendar.dateInterval(of: .month, for: first.end) else { return [] }
+    // Expand each series once across both months. A multi-day event occupies every covered date.
+    var days: [Date: Day] = [:]
+    let occurrences = entries.filter { $0.status != .cancelled && $0.status != .completed }
+      .flatMap { Layout.occurrences($0, from: first.start, to: second.end, in: calendar) }
+      .sorted {
+        if $0.item.allDay != $1.item.allDay { return $0.item.allDay }
+        if $0.start != $1.start { return $0.start < $1.start }
+        return $0.item.title < $1.item.title
+      }
+    for occurrence in occurrences {
+      let entry = occurrence.item
+      var title = String(entry.title.prefix(24)).trimmingCharacters(in: .whitespacesAndNewlines)
+      while title.utf8.count > 96 { title.removeLast() }
+      let item = Item(title: title.isEmpty ? "제목 없음" : title, task: entry.isTask == true)
+      var day = max(first.start, calendar.startOfDay(for: occurrence.start))
+      let last = occurrence.lastDay(in: calendar)
+      while day <= last && day < second.end {
+        let prior = days[day] ?? Day(count: 0, items: [])
+        days[day] = Day(count: prior.count + 1, items: prior.items.count < limit ? prior.items + [item] : prior.items)
+        day = calendar.startOfDay(for: Dates.add(1, to: day, in: calendar))
+      }
+    }
+    return [first, second].map { interval in
+      var page: [Int: Day] = [:]
+      for (date, rows) in days where date >= interval.start && date < interval.end {
+        page[calendar.component(.day, from: date)] = rows
+      }
+      return Self(year: calendar.component(.year, from: interval.start),
+        month: calendar.component(.month, from: interval.start), days: page)
+    }
+  }
+}

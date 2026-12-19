@@ -154,6 +154,8 @@ struct DayList: View {
   @Environment(\.dismiss) var dismiss
   let date: Date
   var external: [Occurrence] = []
+  var pickEntry: ((Entry) -> Void)? = nil
+  var closeWindow: (() -> Void)? = nil
   var body: some View {
     VStack(alignment: .leading, spacing: 12) {
       sectionTitle(date.formatted(date: .abbreviated, time: .omitted))
@@ -166,7 +168,8 @@ struct DayList: View {
         }).sorted { $0.start < $1.start }
       List(items) { o in
         Button {
-          nav.sheet = o.externalID == nil ? .event(o.item) : .external(o)
+          if let pickEntry { pickEntry(o.item) }
+          else { nav.sheet = o.externalID == nil ? .event(o.item) : .external(o) }
         } label: {
           HStack {
             Text(o.item.allDay ? "All day" : o.start.formatted(date: .omitted, time: .shortened))
@@ -176,9 +179,20 @@ struct DayList: View {
         }.buttonStyle(.plain)
       }
       HStack {
-        addButton("Event") { nav.new(date) }
+        addButton("일정 추가") {
+          if let pickEntry {
+            var draft = Entry()
+            draft.start = Dates.local.startOfDay(for: date)
+            draft.end = draft.start
+            pickEntry(draft)
+          } else {
+            nav.new(date)
+          }
+        }
         Spacer()
-        Button("Done") { dismiss() }
+        Button("Done") {
+          if let closeWindow { closeWindow() } else { dismiss() }
+        }
       }
     }.padding().frame(width: 450, height: 360)
   }

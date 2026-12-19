@@ -4,6 +4,10 @@ struct EventEditor: View {
   @EnvironmentObject var store: Store
   @Environment(\.dismiss) var dismiss
   @LocalState var e: Entry
+  var closeWindow: (() -> Void)? = nil
+  private func finish() {
+    if let closeWindow { closeWindow() } else { dismiss() }
+  }
   @LocalState private var deleting = false
   @LocalState private var error = ""
   var exists: Bool { store.data.entries.contains { $0.id == e.id } }
@@ -108,7 +112,7 @@ struct EventEditor: View {
       HStack {
         if exists { Button("Delete", role: .destructive) { deleting = true } }
         Spacer()
-        Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
+        Button("Cancel") { finish() }.keyboardShortcut(.cancelAction)
         Button("Save") {
           if e.frequency == .none { e.repeatUntil = nil }
           if e.allDay {
@@ -116,7 +120,7 @@ struct EventEditor: View {
             e.end = e.end.map(c.startOfDay)
           }
           if store.save(e) {
-            dismiss()
+            finish()
           } else {
             error = store.message ?? "Save failed"
             store.message = nil
@@ -128,7 +132,7 @@ struct EventEditor: View {
       .confirmationDialog("Delete this event and its entire series?", isPresented: $deleting) {
         Button("Delete event", role: .destructive) {
           store.delete(e.id)
-          dismiss()
+          finish()
         }
       }
   }

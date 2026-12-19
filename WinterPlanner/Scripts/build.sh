@@ -1,77 +1,61 @@
 #!/bin/bash
-set -eu
+set -euo pipefail
 cd "$(dirname "$0")/.."
+fail() { echo "$*" >&2; exit 1; }
+if ! xcodebuild -version >/dev/null 2>&1 && [ -z "${DEVELOPER_DIR:-}" ]; then
+  for dev in /Applications/Xcode*.app/Contents/Developer "$HOME"/Applications/Xcode*.app/Contents/Developer; do
+    if [ -x "$dev/usr/bin/xcodebuild" ]; then export DEVELOPER_DIR="$dev"; break; fi
+  done
+fi
+xcodebuild -version || fail "전체 Xcode를 설치하고 한 번 실행해 초기 설정을 마쳐 주세요. Command Line Tools만으로는 빌드할 수 없습니다."
+scheme=WinterPlanner
+name="Winter Planner"
+case "${2:-planner}" in
+  planner) ;;
+  probe) scheme=WinterPlannerProbe; name="Winter Planner Test";;
+  *) fail "Usage: build.sh output-directory [planner|probe]";;
+esac
+team="${PLANNER_TEAM:-}"
+if [ -z "$team" ]; then
+  team="$(python3 Scripts/signing-team.py "$scheme")" || exit 1
+fi
+if ! [[ "$team" =~ ^[A-Z0-9]{10}$ ]]; then fail "Team ID는 영문 대문자와 숫자 10자리입니다."; fi
 out="${1:-$PWD/build}"
 mkdir -p "$out"
 out="$(cd "$out" && pwd)"
+[ ! -e "$out/$name.app" ] || fail "기존 빌드가 있습니다. 새 출력 폴더를 선택하세요."
 stage="$(mktemp -d)"
 trap 'rm -rf "$stage"' EXIT
-app="$stage/Winter Planner.app"
-mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$out/modules"
-sources=()
-while IFS= read -r f; do sources+=("$f"); done < <(find Sources -name '*.swift' | sort)
-xcrun swiftc -swift-version 5 -warnings-as-errors -O -parse-as-library -module-cache-path "$out/modules" -target arm64-apple-macosx14.0 "${sources[@]}" -o "$app/Contents/MacOS/WinterPlanner"
-cp Resources/Info.plist "$app/Contents/Info.plist"
-if [ -f Resources/Planner.icns ]; then cp Resources/Planner.icns "$app/Contents/Resources/"; fi
-cp Resources/catalog.json "$app/Contents/Resources/"
-widget="$app/Contents/PlugIns/WinterPlannerWidget.appex"
-identity="${PLANNER_IDENTITY:--}"
-team="${PLANNER_TEAM:-}"
-condition=""
-if [ "$identity" = "-" ]; then condition="PLANNER_LOCAL_WIDGET"; fi
-# Use the native extension target when full Xcode is active. The app is signed last.
-mkdir -p "$app/Contents/PlugIns"
-if xcodebuild -version >/dev/null 2>&1 && \
-   xcodebuild -project WinterPlanner.xcodeproj -target WinterPlannerWidget \
-     -configuration Release -sdk macosx ARCHS=arm64 CODE_SIGNING_ALLOWED=NO \
-     CONFIGURATION_BUILD_DIR="$stage/products" OBJROOT="$stage/objects" \
-     SWIFT_ACTIVE_COMPILATION_CONDITIONS="$condition" build && \
-   [ -x "$stage/products/WinterPlannerWidget.appex/Contents/MacOS/WinterPlannerWidget" ]; then
-  ditto "$stage/products/WinterPlannerWidget.appex" "$widget"
-else
-  echo "Apple Command Line Tools로 위젯을 빌드합니다."
-  mkdir -p "$widget/Contents/MacOS"
-  cp Widget/Info.plist "$widget/Contents/Info.plist"
-  flags=(-application-extension)
-  if [ -n "$condition" ]; then flags+=(-D "$condition"); fi
-  xcrun --sdk macosx swiftc -swift-version 5 -O -parse-as-library "${flags[@]}" \
-    -sdk "$(xcrun --sdk macosx --show-sdk-path)" \
-    -module-cache-path "$out/modules" -target arm64-apple-macosx14.0 \
-    -module-name PlannerWidgetsExtension Widget/*.swift Sources/Core/WidgetAgenda.swift \
-    Sources/Core/PlannerMonth.swift -framework WidgetKit -framework SwiftUI \
-    -Xlinker -rpath -Xlinker /usr/lib/swift \
-    -Xlinker -rpath -Xlinker @executable_path/../Frameworks \
-    -Xlinker -rpath -Xlinker @executable_path/../../../../Frameworks \
-    -o "$widget/Contents/MacOS/WinterPlannerWidget"
-fi
-cp Widget/Widget.entitlements "$stage/widget.plist"
-cp Resources/Planner.entitlements "$stage/app.plist"
-xattr -cr "$app"
-if [ "$identity" != "-" ] && [ -z "$team" ]; then
-  codesign --force --sign "$identity" --options runtime "$widget"
-  team="$(codesign -dv --verbose=4 "$widget" 2>&1 | sed -n 's/^TeamIdentifier=//p')"
-fi
-if [ "$identity" != "-" ] || [ -n "$team" ]; then
-  if [ "$identity" = "-" ] || ! [[ "$team" =~ ^[A-Z0-9]{10}$ ]]; then
-    echo "Set PLANNER_TEAM and PLANNER_IDENTITY together." >&2
-    exit 1
+args=(-project WinterPlanner.xcodeproj -scheme "$scheme" -configuration Release
+      -destination 'platform=macOS,arch=arm64' -derivedDataPath "$stage/DerivedData")
+args+=("DEVELOPMENT_TEAM=$team")
+if [ "${PLANNER_ALLOW_PROVISIONING:-0}" = 1 ]; then args+=(-allowProvisioningUpdates); fi
+# Xcode owns the dependency graph, embedding, provisioning and signing of both targets.
+xcodebuild "${args[@]}" build
+app="$stage/DerivedData/Build/Products/Release/$name.app"
+ext="$app/Contents/PlugIns/${scheme}Widget.appex"
+[ -x "$ext/Contents/MacOS/${scheme}Widget" ] || fail "Xcode 산출물에 위젯이 없습니다."
+codesign --verify --deep --strict "$app"
+read_key() { /usr/libexec/PlistBuddy -c "Print :$1" "$2"; }
+for bundle in "$app" "$ext"; do
+  codesign --verify --strict "$bundle"
+  actual="$(codesign -dv --verbose=4 "$bundle" 2>&1 | sed -n 's/^TeamIdentifier=//p')"
+  [[ "$actual" =~ ^[A-Z0-9]{10}$ ]] || fail "Apple Development 서명과 Team을 확인하세요."
+  [ "$actual" = "$team" ] || fail "앱과 위젯의 서명 팀이 다릅니다."
+  info="$bundle/Contents/Info.plist"
+  ent="$stage/signed.plist"
+  bash Scripts/signed-entitlements.sh "$bundle" > "$ent"
+  if [ "$scheme" = WinterPlanner ]; then
+    group="$team.io.github.lunarjg.WinterPlanner.shared"
+    [ "$(read_key PlannerGroup "$info")" = "$group" ] &&
+      [ "$(read_key com.apple.security.application-groups:0 "$ent")" = "$group" ] ||
+      fail "앱과 위젯의 App Group 설정을 확인하세요."
   fi
-  group="$team.io.github.lunarjg.WinterPlanner.shared"
-  for plist in "$app/Contents/Info.plist" "$widget/Contents/Info.plist"; do
-    plutil -insert PlannerGroup -string "$group" "$plist"
-  done
-  for ent in "$stage/widget.plist" "$stage/app.plist"; do
-    /usr/libexec/PlistBuddy -c "Add :com.apple.security.application-groups array" "$ent"
-    /usr/libexec/PlistBuddy -c "Add :com.apple.security.application-groups:0 string $group" "$ent"
-  done
-fi
-codesign --force --sign "$identity" --options runtime --entitlements "$stage/widget.plist" "$widget"
-codesign --verify --strict "$widget"
-if [ -n "$team" ] && ! codesign -dv --verbose=4 "$widget" 2>&1 | grep -qx "TeamIdentifier=$team"; then
-  echo "Signing identity did not match the selected developer team." >&2
-  exit 1
-fi
-codesign --force --sign "$identity" --options runtime --entitlements "$stage/app.plist" "$app"
-codesign --verify --strict "$app"
-ditto --noextattr --norsrc "$app" "$out/Winter Planner.app"
-codesign --verify --deep --strict "$out/Winter Planner.app"
+  if [ "$bundle" = "$ext" ]; then
+    [ "$(read_key com.apple.security.app-sandbox "$ent")" = true ] || fail "위젯의 Sandbox 권한을 확인하세요."
+    [ "$(read_key NSExtension:NSExtensionPointIdentifier "$info")" = com.apple.widgetkit-extension ] || fail "WidgetKit 확장 지점이 올바르지 않습니다."
+  fi
+done
+ditto "$app" "$out/$name.app"
+codesign --verify --deep --strict "$out/$name.app"
+echo "$name 빌드 및 서명 확인 완료. 갤러리 표시는 설치 후 확인하세요."

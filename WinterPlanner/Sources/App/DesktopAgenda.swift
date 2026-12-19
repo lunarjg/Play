@@ -1,3 +1,4 @@
+import Combine
 import AppKit
 import SwiftUI
 
@@ -104,5 +105,225 @@ private struct DesktopAgenda: View {
     }
     agendaPanel?.orderFrontRegardless()
     if !probe { UserDefaults.standard.set(true, forKey: "showDesktopAgenda") }
+  }
+}
+
+// The panel can use the whole screen even when the widget gallery stops at Large.
+private struct DesktopMonth: View {
+  @ObservedObject var store: Store
+  let select: (Date) -> Void
+  let fillScreen: () -> Void
+  let standardSize: () -> Void
+  @AppStorage("desktop") private var pinned = false
+  @AppStorage("pass") private var clickThrough = false
+  @LocalState private var focus: Date? = nil
+  private let weekdays = ["일", "월", "화", "수", "목", "금", "토"]
+
+  var body: some View {
+    TimelineView(.everyMinute) { clock in
+      let date = focus ?? clock.date
+      let month = PlannerMonth(date)
+      let grid = WidgetMonth.make(store.data.entries, around: date, forPanel: true).first
+      let weeks = (month.cells.lastIndex(where: { $0 > 0 }) ?? 41) / 7 + 1
+      let current = Dates.local.isDate(date, equalTo: clock.date, toGranularity: .month)
+      let today = current ? Dates.local.component(.day, from: clock.date) : 0
+      VStack(spacing: 8) {
+        HStack(spacing: 12) {
+          Text("\(month.month)월").font(.system(size: 26, weight: .bold, design: .rounded))
+          Text(String(month.year)).font(.title3).foregroundStyle(.secondary)
+          Spacer()
+          Button {
+            if !pinned { clickThrough = false }
+            pinned.toggle()
+          } label: {
+            Image(systemName: pinned ? "pin.fill" : "pin")
+          }
+          .accessibilityLabel(pinned ? "바탕화면 고정 해제" : "바탕화면에 고정하고 클릭 허용")
+          .help(pinned ? "바탕화면 고정 해제" : "바탕화면에 고정하고 클릭 허용")
+          Button("화면 채우기", action: fillScreen).buttonStyle(.borderedProminent).tint(Ink.green)
+          Button("기본 크기", action: standardSize)
+          Label("일정", systemImage: "circle.fill").foregroundStyle(Ink.green)
+          Label("할 일", systemImage: "square").foregroundStyle(.orange)
+          Divider().frame(height: 16)
+          Button { step(-1, from: date) } label: { Image(systemName: "chevron.left") }.help("이전 달")
+          Button("오늘") { focus = nil }
+          Button { step(1, from: date) } label: { Image(systemName: "chevron.right") }.help("다음 달")
+        }.font(.callout)
+        HStack(spacing: 0) {
+          ForEach(weekdays.indices, id: \.self) { column in
+            Text(weekdays[column]).font(.caption.bold()).foregroundStyle(weekdayColor(column))
+              .padding(.leading, 8).frame(maxWidth: .infinity, alignment: .leading)
+          }
+        }
+        calendarGrid(month: month, grid: grid, weeks: weeks, today: today)
+      }.padding(16).background(Ink.paper)
+    }
+  }
+
+  private func calendarGrid(month: PlannerMonth, grid: WidgetMonth?, weeks: Int, today: Int) -> some View {
+    GeometryReader { area in
+      let width = area.size.width / 7
+      let height = area.size.height / CGFloat(weeks)
+      let limit = min(8, max(1, Int((height - 31) / 20)))
+      VStack(spacing: 0) {
+        ForEach(0..<weeks, id: \.self) { week in
+          HStack(spacing: 0) {
+            ForEach(0..<7, id: \.self) { column in
+              let number = month.cells[week * 7 + column]
+              Group {
+                if number > 0 {
+                  Button { select(Dates.day(month.year, month.month, number)) } label: {
+                    cell(number, column, number == today, grid?.days[number], limit)
+                  }.buttonStyle(.plain)
+                } else {
+                  Color.secondary.opacity(0.04)
+                }
+              }
+              .frame(width: width, height: height)
+              .overlay(Rectangle().strokeBorder(Ink.rule, lineWidth: 0.5))
+            }
+          }
+        }
+      }
+    }
+  }
+
+  private func step(_ delta: Int, from date: Date) {
+    let c = Dates.local
+    guard let first = c.dateInterval(of: .month, for: date)?.start else { return }
+    focus = c.date(byAdding: .month, value: delta, to: first)
+  }
+
+  private func weekdayColor(_ column: Int) -> Color {
+    column == 0 ? .red : (column == 6 ? .blue : .primary)
+  }
+
+  private func cell(_ day: Int, _ column: Int, _ today: Bool, _ data: WidgetMonth.Day?, _ limit: Int) -> some View {
+    let items = Array((data?.items ?? []).prefix(limit))
+    let extra = (data?.count ?? 0) - items.count
+    return VStack(alignment: .leading, spacing: 2) {
+      HStack {
+        Text(String(day)).font(.system(size: 13, weight: .semibold, design: .rounded))
+          .foregroundStyle(today ? Color.white : weekdayColor(column))
+          .frame(width: 27, height: 21)
+          .background { if today { Capsule().fill(Color(hex: "216652")) } }
+        Spacer(minLength: 0)
+        if extra > 0 { Text("+\(extra)").font(.caption.bold()).foregroundStyle(.secondary) }
+      }
+      ForEach(items.indices, id: \.self) { index in
+        let item = items[index]
+        let color = item.task ? Color.orange : Ink.green
+        HStack(spacing: 4) {
+          Image(systemName: item.task ? "square" : "circle.fill")
+            .font(.system(size: 8)).foregroundStyle(color)
+          Text(verbatim: item.title).font(.system(size: 12, weight: .medium)).lineLimit(1)
+        }.padding(.horizontal, 5).frame(maxWidth: .infinity, minHeight: 18, maxHeight: 18, alignment: .leading)
+          .background(color.opacity(0.12), in: RoundedRectangle(cornerRadius: 4))
+          .help(item.title)
+      }
+      Spacer(minLength: 0)
+    }.padding(4).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+      .background(today ? Ink.green.opacity(0.06) : Color.clear)
+      .contentShape(Rectangle()).clipped()
+  }
+}
+
+@MainActor extension DesktopApp {
+  private func sizeMonthPanel(fill: Bool) {
+    guard let panel = monthPanel, let screen = panel.screen ?? NSScreen.main else { return }
+    let bounds = screen.visibleFrame
+    var frame = bounds
+    if !fill {
+      let standard = panel.frameRect(forContentRect: NSRect(x: 0, y: 0, width: 1080, height: 720))
+      frame.size.width = min(bounds.width, standard.width)
+      frame.size.height = min(bounds.height, standard.height)
+      frame.origin.x = bounds.midX - frame.width / 2
+      frame.origin.y = bounds.midY - frame.height / 2
+    }
+    panel.setFrame(frame.integral, display: true, animate: true)
+  }
+
+  @objc func showMonthPanel() {
+    if monthPanel == nil {
+      let panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 1080, height: 720),
+        styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
+      panel.title = "Winter Planner · 월간 달력"
+      panel.hidesOnDeactivate = false
+      panel.isFloatingPanel = false
+      panel.isReleasedWhenClosed = false
+      panel.level = .normal
+      panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
+      let view = CalendarHostingView(rootView: DesktopMonth(store: store,
+        select: { [weak self] date in self?.showCalendarDay(date) },
+        fillScreen: { [weak self] in self?.sizeMonthPanel(fill: true) },
+        standardSize: { [weak self] in self?.sizeMonthPanel(fill: false) }))
+      view.sizingOptions = []
+      panel.contentView = view
+      panel.contentMinSize = NSSize(width: 630, height: 460)
+      panel.center()
+      if !probe { panel.setFrameAutosaveName("WinterPlanner.Month") }
+      if let screen = panel.screen ?? window.screen ?? NSScreen.main {
+        let visible = screen.visibleFrame
+        var frame = panel.frame
+        frame.size.width = min(frame.width, visible.width)
+        frame.size.height = min(frame.height, visible.height)
+        panel.setFrame(panel.constrainFrameRect(frame, to: screen), display: false)
+      }
+      NotificationCenter.default.publisher(for: NSWindow.willCloseNotification, object: panel)
+        .sink { [weak self] _ in
+          if self?.probe == false { UserDefaults.standard.set(false, forKey: "showDesktopMonth") }
+        }.store(in: &observers)
+      monthPanel = panel
+      applyMode()
+    }
+    guard let panel = monthPanel else { return }
+    if panel.isMiniaturized { panel.deminiaturize(nil) }
+    if !NSScreen.screens.contains(where: { $0.visibleFrame.intersects(panel.frame) }) {
+      panel.center()
+    }
+    if !NSApp.isActive { NSApp.activate() }
+    panel.makeKeyAndOrderFront(nil)
+    if !probe { UserDefaults.standard.set(true, forKey: "showDesktopMonth") }
+  }
+}
+
+// The pinned calendar never owns a sheet for local events. Only this editor
+// participates in normal window stacking, including while a draft is open.
+@MainActor extension DesktopApp {
+  func showDesktopEditor(_ destination: Sheet) {
+    if let existing = desktopEditor, existing.isVisible {
+      if !NSApp.isActive { NSApp.activate() }
+      existing.makeKeyAndOrderFront(nil)
+      return
+    }
+    guard nav.sheet == nil, window.attachedSheet == nil else { return }
+    let editor = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 520, height: 600),
+      styleMask: [.titled, .closable], backing: .buffered, defer: false)
+    editor.isReleasedWhenClosed = false
+    editor.collectionBehavior = [.moveToActiveSpace, .managed]
+    let close: () -> Void = { [weak self, weak editor] in
+      editor?.close()
+      if self?.desktopEditor === editor { self?.desktopEditor = nil }
+    }
+    switch destination {
+    case .event(let entry):
+      editor.title = "Winter Planner · 일정 편집"
+      editor.contentView = NSHostingView(rootView:
+        EventEditor(e: entry, closeWindow: close).environmentObject(store))
+    case .day(let date):
+      editor.title = "Winter Planner · 날짜별 일정"
+      editor.setContentSize(NSSize(width: 450, height: 360))
+      editor.contentView = NSHostingView(rootView:
+        DayList(date: date, pickEntry: { [weak self] entry in
+          close()
+          self?.showDesktopEditor(.event(entry))
+        }, closeWindow: close).environmentObject(store).environmentObject(nav))
+    default:
+      return
+    }
+    desktopEditor = editor
+    editor.center()
+    if !NSApp.isActive { NSApp.activate() }
+    editor.makeKeyAndOrderFront(nil)
   }
 }
