@@ -306,14 +306,9 @@ function keepUsedResources(lib, ctx, scopes, done, budget) {
       grew = queue.length !== before;
     }
     function checkFont(f) {
-      if (!(f instanceof PDFDict) || f.lookup(PDFName.of('Subtype')) !== PDFName.of('Type3') || followed.has(f)) return;
-      followed.add(f);
-      // Type 3 glyphs are little drawings: ones that use resources (pictures…) can't be cut to
-      // the glyphs used here, so such pages are drawn instead.
-      const procs = f.lookup(PDFName.of('CharProcs'));
-      const glyphUse = Object.fromEntries(CATS.map((c) => [c, new Set()]));
-      if (procs instanceof PDFDict) for (const [, v] of procs.entries()) usesOf(streamBytes(lib, ctx.lookup(v), budget), glyphUse);
-      if (f.lookup(RES) || CATS.some((c) => c !== 'ColorSpace' && glyphUse[c].size)) throw tangled();
+      // Type 3 glyphs are little drawings (with pictures, colours…) copied all together, also the
+      // ones only other pages show: a page that uses such a font is drawn instead.
+      if (f instanceof PDFDict && f.lookup(PDFName.of('Subtype')) === PDFName.of('Type3')) throw tangled();
     }
     if (!res) continue;
     // A copy with only what is used (other entries, like ProcSet, as they are).
