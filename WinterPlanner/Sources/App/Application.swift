@@ -135,6 +135,8 @@ import SwiftUI
     let appItem = NSMenuItem()
     main.addItem(appItem)
     appItem.submenu = app
+    app.addItem(withTitle: "Interactive Mode", action: #selector(interactive), keyEquivalent: "i")
+      .target = self
     app.addItem(withTitle: "Settings…", action: #selector(settings), keyEquivalent: ",").target =
       self
     app.addItem(
@@ -157,6 +159,7 @@ import SwiftUI
     window.collectionBehavior =
       desktop ? [.canJoinAllSpaces, .stationary, .ignoresCycle] : [.moveToActiveSpace, .managed]
     window.ignoresMouseEvents = desktop && UserDefaults.standard.bool(forKey: "pass")
+    window.subtitle = window.ignoresMouseEvents ? "Click-through on · Click the Dock icon to edit" : ""
     window.hasShadow = !desktop
   }
   func menuNeedsUpdate(_ menu: NSMenu) {
@@ -190,6 +193,7 @@ import SwiftUI
   @objc func interactive() {
     UserDefaults.standard.set(false, forKey: "desktop")
     applyMode()
+    if window.isMiniaturized { window.deminiaturize(nil) }
     window.makeKeyAndOrderFront(nil)
     NSApp.activate(ignoringOtherApps: true)
   }
@@ -209,8 +213,10 @@ import SwiftUI
   @objc func quit() { NSApp.terminate(nil) }
   func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool
   {
-    if !flag { window.orderFrontRegardless() }
-    return true
+    // A Dock click must also recover a visible window behind Finder or passing clicks through.
+    guard window != nil else { return true }
+    interactive()
+    return false
   }
   func applicationWillTerminate(_ notification: Notification) {
     if lockFD >= 0 { close(lockFD) }

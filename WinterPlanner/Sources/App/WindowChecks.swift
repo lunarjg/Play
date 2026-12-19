@@ -22,9 +22,15 @@ import Darwin
     check(window.level == .normal && !window.ignoresMouseEvents, "Interactive window restored")
     if Bundle.main.bundleIdentifier?.contains(".verification") == true {
       let old = UserDefaults.standard.bool(forKey: "pass")
+      let oldDesktop = UserDefaults.standard.bool(forKey: "desktop")
       UserDefaults.standard.set(true, forKey: "pass")
-      applyMode(true)
+      desktop()
       check(window.ignoresMouseEvents, "Click-through active in Desktop Mode")
+      _ = applicationShouldHandleReopen(NSApp, hasVisibleWindows: true)
+      applyMode()
+      check(window.level == .normal && !window.ignoresMouseEvents && window.isVisible,
+        "Dock reopen restores interaction even for a visible click-through window")
+      UserDefaults.standard.set(oldDesktop, forKey: "desktop")
       UserDefaults.standard.set(old, forKey: "pass")
       applyMode(false)
       check(!window.ignoresMouseEvents, "Interactive Mode accepts clicks after click-through")
