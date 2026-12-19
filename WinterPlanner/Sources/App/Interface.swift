@@ -36,7 +36,6 @@ enum Page: String, CaseIterable {
 enum Sheet: Identifiable {
   case goal(Goal)
   case event(Entry)
-  case settings
   case day(Date)
   case project(Project)
   case external(Occurrence)
@@ -47,7 +46,6 @@ enum Sheet: Identifiable {
     case .project(let p): return "project" + p.id.uuidString
     case .day(let d): return "day" + String(d.timeIntervalSinceReferenceDate)
     case .external(let o): return o.id
-    case .settings: return "settings"
     }
   }
 }
@@ -56,6 +54,7 @@ final class Navigation: ObservableObject {
   func presentCalendar(_ destination: Sheet) {
     if !presentPinned(destination) { sheet = destination }
   }
+  var openSettings: () -> Void = {}
   var openMonth: () -> Void = {}
   var weekFrames: [Date: CGRect] = [:]
   var viewport = CGRect.zero

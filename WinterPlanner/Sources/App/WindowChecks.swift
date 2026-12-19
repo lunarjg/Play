@@ -41,8 +41,26 @@ import Darwin
       applyMode()
       check(window.level == PlannerWindow.pinnedLevel && window.ignoresMouseEvents,
         "Activation alone preserves desktop preferences")
-      enableCalendarClicks()
       showMonthPanel()
+      nav.openSettings()
+      let preferences = settingsWindow
+      check(preferences?.isVisible == true && preferences?.level == .normal
+        && preferences?.ignoresMouseEvents == false && window.ignoresMouseEvents
+        && monthPanel?.ignoresMouseEvents == true && nav.sheet == nil,
+        "Gear opens clickable settings without changing desktop click-through")
+      settings()
+      check(settingsWindow === preferences && window.level == PlannerWindow.pinnedLevel
+        && monthPanel?.level == PlannerWindow.pinnedLevel && isPinned,
+        "Menu and keyboard reuse the gear window without lifting either calendar")
+      settingsWindow?.close()
+      check(isPinned && window.ignoresMouseEvents && settingsWindow?.isVisible == false,
+        "Closing settings preserves desktop and pass-through preferences")
+      enableCalendarClicks()
+      settings()
+      applicationDidBecomeActive(Notification(name: NSApplication.didBecomeActiveNotification))
+      settingsWindow?.close()
+      check(nav.sheet == nil && isPinned && window.level == PlannerWindow.pinnedLevel,
+        "Reopening settings with clicks enabled leaves the calendar pinned")
       check(window.level == PlannerWindow.pinnedLevel && !window.ignoresMouseEvents
         && monthPanel?.level == PlannerWindow.pinnedLevel && monthPanel?.ignoresMouseEvents == false,
         "Both pinned calendars accept input")

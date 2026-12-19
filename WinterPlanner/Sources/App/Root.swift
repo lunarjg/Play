@@ -24,9 +24,7 @@ struct Root: View {
         }
         Spacer()
         addButton("New event") { nav.new(nav.date) }
-        Button {
-          nav.sheet = .settings
-        } label: {
+        Button(action: nav.openSettings) {
           Image(systemName: "gearshape")
         }.buttonStyle(.plain).accessibilityLabel("Settings")
       }.padding(.horizontal, 18).padding(.vertical, 9)
@@ -75,7 +73,6 @@ struct Root: View {
       .sheet(item: $nav.sheet) { sheet in
         switch sheet {
         case .event(let e): EventEditor(e: e)
-        case .settings: SettingsView()
         case .day(let d): DayList(date: d, external: apple.events)
         case .goal(let g): GoalEditor(goal: g)
         case .project(let p): ProjectEditor(p: p)

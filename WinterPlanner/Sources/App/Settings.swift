@@ -5,7 +5,7 @@ import UniformTypeIdentifiers
 struct SettingsView: View {
   @EnvironmentObject var store: Store
   @EnvironmentObject var nav: Navigation
-  @Environment(\.dismiss) var dismiss
+  let closeWindow: () -> Void
   @AppStorage("opacity") var opacity = 0.98
   @AppStorage("textSize") var font = 13.0
   @AppStorage("maxRows") var rows = 4
@@ -20,7 +20,7 @@ struct SettingsView: View {
       HStack {
         sectionTitle("Settings")
         Spacer()
-        Button("Done") { dismiss() }.keyboardShortcut(.cancelAction)
+        Button("Done", action: closeWindow).keyboardShortcut(.cancelAction)
       }.padding()
       Picker("Section", selection: $tab) {
         Text("General").tag(0)

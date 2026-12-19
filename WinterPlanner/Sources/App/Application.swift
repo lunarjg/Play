@@ -55,6 +55,7 @@ import SwiftUI
   var agendaPanel: NSPanel?
   var monthPanel: NSPanel?
   var desktopEditor: NSWindow?
+  var settingsWindow: NSWindow?
   var isPinned: Bool { UserDefaults.standard.bool(forKey: "desktop") }
   private var pendingWidgetURL: URL?
 
@@ -151,6 +152,7 @@ import SwiftUI
       styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false
     )
     window = planner
+    nav.openSettings = { [weak self] in self?.settings() }
     nav.openMonth = { [weak self] in self?.showMonthPanel() }
     planner.onMonthShortcut = nav.openMonth
     nav.presentPinned = { [weak self] sheet in
@@ -328,7 +330,8 @@ import SwiftUI
   }
   func applicationDidBecomeActive(_ notification: Notification) {
     if !probe { reminders.refresh() }
-    if isPinned || monthPanel?.isKeyWindow == true || desktopEditor?.isKeyWindow == true { return }
+    if isPinned || settingsWindow?.isKeyWindow == true || monthPanel?.isKeyWindow == true
+      || desktopEditor?.isKeyWindow == true { return }
     // Command-Tab and activation from another process need not send a Dock reopen.
     guard let window, window.attachedSheet == nil, nav.sheet == nil,
       NSApp.modalWindow == nil, window.isVisible || window.isMiniaturized else { return }
@@ -339,10 +342,24 @@ import SwiftUI
     nav.new(Date())
   }
   @objc func settings() {
-    nav.sheet = .settings
-    applyMode(false)
-    window.makeKeyAndOrderFront(nil)
-    NSApp.activate()
+    // A sheet would lift the calendar out of its desktop layer. Keep all
+    // settings actions on a separate, clickable window even in pass-through mode.
+    if settingsWindow == nil {
+      let panel = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 520, height: 520),
+        styleMask: [.titled, .closable], backing: .buffered, defer: false)
+      panel.title = "Winter Planner · Settings"
+      panel.isReleasedWhenClosed = false
+      panel.collectionBehavior = [.moveToActiveSpace, .managed]
+      panel.contentView = NSHostingView(rootView:
+        SettingsView(closeWindow: { [weak panel] in panel?.close() })
+          .environmentObject(store).environmentObject(nav).environmentObject(apple)
+          .environmentObject(reminders).environmentObject(alerts).environmentObject(mobile))
+      panel.center()
+      if !probe { panel.setFrameAutosaveName("WinterPlanner.Settings") }
+      settingsWindow = panel
+    }
+    if !NSApp.isActive { NSApp.activate() }
+    settingsWindow?.makeKeyAndOrderFront(nil)
   }
   @objc func start() { store.start(project: nil, entry: nil) }
   @objc func pause() { store.pauseResume() }
