@@ -119,7 +119,15 @@ function noHiddenParts(lib, ctx, pages, picked, budget) {
       step();
       const it = work.pop();
       const xo = it.res instanceof PDFDict ? it.res.lookup(XO) : null;
-      for (const pl of placesOf(it.bytes)) {
+      const gsd = it.res instanceof PDFDict ? it.res.lookup(PDFName.of('ExtGState')) : null;
+      const masks = (name) => {
+        const g = gsd instanceof PDFDict ? gsd.lookup(PDFName.of(name)) : null;
+        if (!(g instanceof PDFDict)) return true; // (not known: counts as hiding)
+        const sm = g.get(PDFName.of('SMask'));
+        if (sm && sm !== PDFName.of('None')) return true;
+        return ['CA', 'ca'].some((k) => { const a = num(g.get(PDFName.of(k))); return Number.isFinite(a) && a < 1; });
+      };
+      for (const pl of placesOf(it.bytes, masks)) {
         step();
         const ref = xo instanceof PDFDict ? xo.get(PDFName.of(pl.name)) : null;
         const o = ctx.lookup(ref);
@@ -129,11 +137,13 @@ function noHiddenParts(lib, ctx, pages, picked, budget) {
         const fm = form ? mul(rectOf(o.dict.get(PDFName.of('Matrix'))) ? [0, 1, 2, 3, 4, 5].map((k) => num(o.dict.lookup(PDFName.of('Matrix')).get(k))) : ID, m) : m;
         const bbox = form ? rectOf(o.dict.get(PDFName.of('BBox'))) : [0, 0, 1, 1];
         const ext = bbox && fm.every(Number.isFinite) ? extent(bbox, fm) : null;
-        const full = !!ext && it.exact && !pl.clipped && inside(ext, it.clip);
+        // (a rectangle it is clipped to, placed in the page by this stream's matrix)
+        const clip = pl.clip ? (straight(it.m) ? cut(it.clip, extent(pl.clip, it.m)) : null) : it.clip;
+        const full = !!ext && !!clip && it.exact && !pl.clipped && inside(ext, clip);
         whole.set(ref, (whole.has(ref) ? whole.get(ref) : true) && full);
         if (form && ext) {
           const own = o.dict.lookup(RES);
-          work.push({ bytes: streamBytes(lib, o, budget), res: own instanceof PDFDict ? own : it.res, m: fm, clip: cut(it.clip, ext), exact: it.exact && !pl.clipped && straight(fm) });
+          work.push({ bytes: streamBytes(lib, o, budget), res: own instanceof PDFDict ? own : it.res, m: fm, clip: cut(clip || it.clip, ext), exact: it.exact && !!clip && !pl.clipped && straight(fm) });
         }
       }
     }
@@ -156,7 +166,10 @@ function noHiddenParts(lib, ctx, pages, picked, budget) {
   }
   for (let i = 0; i < pages.length; i++) {
     if (picked.has(i + 1)) continue;
-    const all = pages[i].node.entries().filter(([k]) => k !== PDFName.of('Parent')).map(([, v]) => v);
+    const node = pages[i].node;
+    const all = node.entries().filter(([k]) => k !== PDFName.of('Parent')).map(([, v]) => v);
+    const inherited = node.getInheritableAttribute(RES); // (resources from the page tree above)
+    if (inherited) all.push(inherited);
     while (all.length) {
       step();
       let o = all.pop();
@@ -176,25 +189,47 @@ function noHiddenParts(lib, ctx, pages, picked, budget) {
   }
 }
 
-/** Where a content stream places pictures and forms: [{name, m (its matrix), clipped}]. */
-function placesOf(b) {
+/**
+ * Where a content stream places pictures and forms: [{name, m (its matrix), clip (a rectangle it
+ * is clipped to, in the stream's space, or null), clipped (clipped some other way, or masked)}].
+ * `masks(name)`: whether a graphics state hides some of what is drawn (a soft mask, transparency).
+ */
+function placesOf(b, masks) {
   const out = [];
   let m = [1, 0, 0, 1, 0, 0];
+  let clip = null;
   let clipped = false;
+  let path = []; // (the rectangles of the path being built; null once it is anything else)
   const stack = [];
+  const straight = (t) => Math.abs(t[1]) < 1e-9 && Math.abs(t[2]) < 1e-9;
   scanOps(b, (word, ops) => {
-    if (word === 'q') stack.push([m, clipped]);
-    else if (word === 'Q') { if (stack.length) [m, clipped] = stack.pop(); }
+    const v = ops.filter((o) => o.t === 'v').map((o) => o.v);
+    if (word === 'q') stack.push([m, clip, clipped]);
+    else if (word === 'Q') { if (stack.length) [m, clip, clipped] = stack.pop(); }
     else if (word === 'cm') {
-      const v = ops.filter((o) => o.t === 'v').map((o) => o.v);
       if (v.length !== 6 || !v.every(Number.isFinite)) { m = [NaN, NaN, NaN, NaN, NaN, NaN]; return; }
       const a = v;
       m = [a[0] * m[0] + a[1] * m[2], a[0] * m[1] + a[1] * m[3], a[2] * m[0] + a[3] * m[2], a[2] * m[1] + a[3] * m[3], a[4] * m[0] + a[5] * m[2] + m[4], a[4] * m[1] + a[5] * m[3] + m[5]];
-    } else if (word === 'W' || word === 'W*') clipped = true;
-    else if (word === 'Tr') { const v = ops.find((o) => o.t === 'v'); if (v && v.v >= 4) clipped = true; }
-    else if (word === 'Do') {
+    } else if (word === 're') {
+      if (path && v.length === 4 && v.every(Number.isFinite)) path.push(v);
+      else path = null;
+    } else if (word === 'm' || word === 'l' || word === 'c' || word === 'v' || word === 'y' || word === 'h') path = null;
+    else if (word === 'W' || word === 'W*') {
+      // A clip to one rectangle (squarely placed) is followed; any other clip counts as hiding.
+      if (path && path.length === 1 && straight(m) && m.every(Number.isFinite)) {
+        const [x, y, w, h] = path[0];
+        const pts = [[x, y], [x + w, y + h]].map(([px, py]) => [m[0] * px + m[2] * py + m[4], m[1] * px + m[3] * py + m[5]]);
+        const r = [Math.min(pts[0][0], pts[1][0]), Math.min(pts[0][1], pts[1][1]), Math.max(pts[0][0], pts[1][0]), Math.max(pts[0][1], pts[1][1])];
+        clip = clip ? [Math.max(clip[0], r[0]), Math.max(clip[1], r[1]), Math.min(clip[2], r[2]), Math.min(clip[3], r[3])] : r;
+      } else clipped = true;
+    } else if (['n', 'S', 's', 'f', 'F', 'f*', 'B', 'B*', 'b', 'b*'].includes(word)) path = [];
+    else if (word === 'Tr') { if (v.length && v[0] >= 4) clipped = true; }
+    else if (word === 'gs') {
       const last = ops[ops.length - 1];
-      if (last && last.t === 'n') out.push({ name: last.v, m, clipped });
+      if (!last || last.t !== 'n' || masks(last.v)) clipped = true;
+    } else if (word === 'Do') {
+      const last = ops[ops.length - 1];
+      if (last && last.t === 'n') out.push({ name: last.v, m, clip, clipped });
     }
   });
   return out;
