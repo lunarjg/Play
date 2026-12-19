@@ -30,7 +30,8 @@ export async function extractPdf(srcBlob, pageNums, inkOf = null) {
   const pages = src.getPages();
   const looked = new Set(); // (shared resources looked through once)
   const done = new Set(); // (forms whose resources were cut already)
-  for (const n of new Set(pageNums)) keepToPage(lib, src.context, pages[n - 1], looked, done);
+  const budget = { bytes: 256 * 1024 * 1024, scopes: 20000 }; // (beyond: drawn instead)
+  for (const n of new Set(pageNums)) keepToPage(lib, src.context, pages[n - 1], looked, done, budget);
   const out = await PDFDocument.create();
   const copied = await out.copyPages(src, pageNums.map((n) => n - 1));
   copied.forEach((p, k) => {
@@ -48,7 +49,7 @@ export async function extractPdf(srcBlob, pageNums, inkOf = null) {
  * keep of its resources (pictures, drawings, fonts…) only those it uses: a dictionary shared by
  * every page would bring the other pages' pictures along. What can't be cut so throws `tangled`.
  */
-function keepToPage(lib, ctx, page, looked, done) {
+function keepToPage(lib, ctx, page, looked, done, budget) {
   const { PDFArray, PDFDict, PDFName } = lib;
   const node = page.node;
   const P = PDFName.of('P');
@@ -83,17 +84,23 @@ function keepToPage(lib, ctx, page, looked, done) {
   const res = node.lookup(RES) || (node.getInheritableAttribute ? ctx.lookup(node.getInheritableAttribute(RES)) : null);
   const contents = node.lookup(PDFName.of('Contents'));
   const streams = contents instanceof PDFArray ? Array.from({ length: contents.size() }, (_, i) => contents.lookup(i)) : contents ? [contents] : [];
-  const pruned = keepUsed(lib, ctx, streams, res, done);
-  if (pruned) node.set(RES, pruned); else node.delete(RES);
+  const scopes = [{ streams, res, set: (r) => node.set(RES, r) }];
+  // (the looks of the notes and fields kept on it: forms drawn with their own resources)
   for (const a of kept) {
     const ap = ctx.lookup(a) instanceof PDFDict ? ctx.lookup(a).lookup(PDFName.of('AP')) : null;
     if (!(ap instanceof PDFDict)) continue;
     for (const [, v] of ap.entries()) {
       const look = ctx.lookup(v);
-      const looks = look instanceof PDFDict ? look.entries().map(([, x]) => ctx.lookup(x)) : [look];
-      for (const f of looks) keepUsedInForm(lib, ctx, f, done);
+      const looks = look instanceof PDFDict && !(look instanceof lib.PDFStream) ? look.entries().map(([, x]) => ctx.lookup(x)) : [look];
+      for (const f of looks) {
+        if (!(f instanceof lib.PDFStream) || done.has(f)) continue;
+        done.add(f);
+        const own = f.dict.lookup(RES);
+        scopes.push({ streams: [f], res: own, set: (r) => f.dict.set(RES, r) });
+      }
     }
   }
+  keepUsedResources(lib, ctx, scopes, done, budget);
   // What is copied as it is (sizes and turn too, inherited ones included) mustn't lead to a page.
   const INHERITED = new Set(['Resources', 'MediaBox', 'CropBox', 'Rotate']);
   for (const k of KEEP) {
@@ -103,97 +110,193 @@ function keepToPage(lib, ctx, page, looked, done) {
   }
 }
 
-/** The names a content stream (or several) mentions, e.g. /Im3 for a picture it draws. */
-function namesIn(lib, streams) {
+// ---------------------------------------------------------------- which resources a page uses
+const WS = new Set([0, 9, 10, 12, 13, 32]);
+const DELIM = new Set([...'()<>[]{}/%'].map((c) => c.charCodeAt(0)));
+const CATS = ['XObject', 'Font', 'ExtGState', 'Shading', 'ColorSpace', 'Pattern', 'Properties'];
+// Device colours drawn with these when a scope defines them: used without being named.
+const IMPLIED = new Set(['DefaultGray', 'DefaultRGB', 'DefaultCMYK']);
+
+/** The bytes of a content stream, or tangled when they can't be read here. */
+function streamBytes(lib, st, budget) {
   const { PDFRawStream, decodePDFRawStream } = lib;
-  const out = new Set();
-  for (const st of streams) {
-    if (!st) continue;
-    let bytes;
-    try {
-      if (st instanceof PDFRawStream) bytes = decodePDFRawStream(st).decode();
-      else if (st.getContents) bytes = st.getContents();
-    } catch {
-      bytes = null;
-    }
-    if (!bytes) throw tangled(); // (can't be read here: which resources it uses isn't known)
-    let text = '';
-    for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
-    for (const m of text.matchAll(/\/([^\s/<>[\]()%{}]+)/g)) {
-      out.add(m[1].replace(/#([0-9a-fA-F]{2})/g, (_, h) => String.fromCharCode(parseInt(h, 16))));
-    }
+  let bytes = null;
+  try {
+    if (st instanceof PDFRawStream) bytes = decodePDFRawStream(st).decode();
+    else if (st && st.getContents) bytes = st.getContents();
+  } catch {
+    bytes = null;
   }
-  return out;
+  if (!bytes) throw tangled();
+  budget.bytes -= bytes.length;
+  if (budget.bytes < 0) throw tangled();
+  return bytes;
 }
 
 /**
- * A copy of `res` with only the entries `streams` use (also through pictures-in-pictures and
- * Type 3 fonts drawing with these same resources). Forms, patterns and fonts with resources of
- * their own get theirs cut the same way.
+ * What a content stream uses, by kind: {XObject: Set of names, Font: …}. Reads it as a PDF
+ * content stream: strings, comments and inline image data are skipped, and only the operands of
+ * the operators that use resources count.
  */
-function keepUsed(lib, ctx, streams, res, done) {
-  const { PDFDict, PDFName, PDFStream } = lib;
-  if (!(res instanceof PDFDict)) return null;
-  const names = namesIn(lib, streams);
-  const RES = PDFName.of('Resources');
-  const sub = (cat) => { const d = res.lookup(PDFName.of(cat)); return d instanceof PDFDict ? d : null; };
-  const nameOf = (key) => (key.decodeText ? key.decodeText() : String(key).replace(/^\//, ''));
-  // Pictures and Type 3 fonts without resources of their own draw with these: what they use counts.
-  const seen = new Set();
-  for (let grew = true; grew;) {
-    grew = false;
-    for (const cat of ['XObject', 'Font', 'Pattern']) {
-      const d = sub(cat);
-      if (!d) continue;
-      for (const [key, ref] of d.entries()) {
-        if (!names.has(nameOf(key)) || seen.has(ref)) continue;
-        seen.add(ref);
-        const o = ctx.lookup(ref);
-        const dict = o instanceof PDFStream ? o.dict : o;
-        if (!(dict instanceof PDFDict) || dict.get(RES)) continue;
-        let inner = [];
-        if (o instanceof PDFStream) inner = [o];
-        const procs = dict.lookup(PDFName.of('CharProcs'));
-        if (procs instanceof PDFDict) inner = procs.entries().map(([, v]) => ctx.lookup(v));
-        if (!inner.length) continue;
-        const before = names.size;
-        for (const n of namesIn(lib, inner)) names.add(n);
-        if (names.size !== before) grew = true;
+function usesOf(b, use) {
+  const n = b.length;
+  let i = 0;
+  let ops = [];
+  let inline = false; // (between BI and ID: the inline image's own keys)
+  const text = (from, to) => { let t = ''; for (let k = from; k < to; k++) t += String.fromCharCode(b[k]); return t; };
+  while (i < n) {
+    const c = b[i];
+    if (WS.has(c)) { i++; continue; }
+    if (c === 37) { while (i < n && b[i] !== 10 && b[i] !== 13) i++; continue; } // % comment
+    if (c === 40) { // ( string )
+      let depth = 1;
+      i++;
+      while (i < n && depth) {
+        if (b[i] === 92) i += 2; // (an escaped character)
+        else { if (b[i] === 40) depth++; else if (b[i] === 41) depth--; i++; }
       }
+      ops.push({ t: 's' });
+      continue;
     }
-  }
-  const out = new Map();
-  for (const [key, value] of res.entries()) {
-    const d = ctx.lookup(value);
-    if (!(d instanceof PDFDict)) { out.set(key, value); continue; } // (ProcSet and the like)
-    const keep = new Map();
-    for (const [k, v] of d.entries()) {
-      if (!names.has(nameOf(k))) continue;
-      keep.set(k, v);
-      const o = ctx.lookup(v);
-      const dict = o instanceof PDFStream ? o.dict : o;
-      if (dict instanceof PDFDict && dict.get(RES)) keepUsedInForm(lib, ctx, o, done);
+    if (c === 60) {
+      if (b[i + 1] === 60) { ops.push({ t: '<<' }); i += 2; continue; }
+      while (i < n && b[i] !== 62) i++; // <hex string>
+      i++;
+      ops.push({ t: 's' });
+      continue;
     }
-    out.set(key, ctx.obj(Object.fromEntries([...keep].map(([k, v]) => [nameOf(k), v]))));
+    if (c === 62) { ops.push({ t: '>>' }); i += b[i + 1] === 62 ? 2 : 1; continue; }
+    if (c === 91 || c === 93 || c === 123 || c === 125) { ops.push({ t: String.fromCharCode(c) }); i++; continue; }
+    if (c === 47) { // /Name
+      const from = ++i;
+      while (i < n && !WS.has(b[i]) && !DELIM.has(b[i])) i++;
+      ops.push({ t: 'n', v: text(from, i).replace(/#([0-9a-fA-F]{2})/g, (_, h) => String.fromCharCode(parseInt(h, 16))) });
+      continue;
+    }
+    const from = i;
+    while (i < n && !WS.has(b[i]) && !DELIM.has(b[i])) i++;
+    if (i === from) { i++; continue; } // (a stray delimiter)
+    const word = text(from, i);
+    if (/^[+-]?(\d+\.?\d*|\.\d+)$/.test(word)) { ops.push({ t: 'v' }); continue; }
+    if (word === 'true' || word === 'false' || word === 'null') { ops.push({ t: 'v' }); continue; }
+    // An operator: what it uses.
+    const names = ops.filter((o) => o.t === 'n').map((o) => o.v);
+    const last = ops.length ? ops[ops.length - 1] : null;
+    if (word === 'BI') inline = true;
+    else if (word === 'ID') {
+      // The inline image's colour space, if named; then its data, up to EI.
+      for (let k = 0; k + 1 < ops.length; k++) {
+        if (ops[k].t === 'n' && (ops[k].v === 'CS' || ops[k].v === 'ColorSpace') && ops[k + 1].t === 'n') use.ColorSpace.add(ops[k + 1].v);
+      }
+      inline = false;
+      i++; // (the one white-space character after ID)
+      while (i < n && !(b[i] === 69 && b[i + 1] === 73 && WS.has(b[i - 1]) && (i + 2 >= n || WS.has(b[i + 2])))) i++;
+      i += 2;
+    } else if (!inline) {
+      if (word === 'Do' && last && last.t === 'n') use.XObject.add(last.v);
+      else if (word === 'Tf' && ops[0] && ops[0].t === 'n') use.Font.add(ops[0].v);
+      else if (word === 'gs' && last && last.t === 'n') use.ExtGState.add(last.v);
+      else if (word === 'sh' && last && last.t === 'n') use.Shading.add(last.v);
+      else if ((word === 'cs' || word === 'CS') && last && last.t === 'n') use.ColorSpace.add(last.v);
+      else if ((word === 'scn' || word === 'SCN') && last && last.t === 'n') use.Pattern.add(last.v);
+      else if ((word === 'BDC' || word === 'DP') && ops.length === 2 && names.length === 2) use.Properties.add(names[1]);
+    }
+    if (!inline) ops = [];
   }
-  return ctx.obj(Object.fromEntries([...out].map(([k, v]) => [nameOf(k), v])));
 }
 
-/** A form, pattern or Type 3 font with resources of its own: those cut to what it uses (once). */
-function keepUsedInForm(lib, ctx, o, done) {
+/**
+ * Cut the resources of everything drawn on a page (its content, the looks of notes and fields on
+ * it) down to what is used, following forms, patterns and soft masks into their own resources.
+ * `scopes`: [{streams, res, set(newRes)}]. Anything that can't be told throws tangled.
+ */
+function keepUsedResources(lib, ctx, scopes, done, budget) {
   const { PDFDict, PDFName, PDFStream } = lib;
-  if (!o || done.has(o)) return;
-  done.add(o);
-  const dict = o instanceof PDFStream ? o.dict : o;
-  if (!(dict instanceof PDFDict)) return;
   const RES = PDFName.of('Resources');
-  const res = dict.lookup(RES);
-  if (!(res instanceof PDFDict)) return;
-  let streams = o instanceof PDFStream ? [o] : [];
-  const procs = dict.lookup(PDFName.of('CharProcs'));
-  if (procs instanceof PDFDict) streams = procs.entries().map(([, v]) => ctx.lookup(v));
-  const pruned = keepUsed(lib, ctx, streams, res, done);
-  if (pruned) dict.set(RES, pruned);
+  const nameOf = (key) => (key.decodeText ? key.decodeText() : String(key).replace(/^\//, ''));
+  const work = scopes.slice();
+  while (work.length) {
+    if (--budget.scopes < 0) throw tangled();
+    const scope = work.pop();
+    const res = scope.res instanceof PDFDict ? scope.res : null;
+    const use = Object.fromEntries(CATS.map((c) => [c, new Set()]));
+    const read = new Set();
+    const queue = []; // (forms without resources of their own: drawn with this scope's)
+    const sub = (cat) => { const d = res && res.lookup(PDFName.of(cat)); return d instanceof PDFDict ? d : null; };
+    const followed = new Set();
+    // Something with resources of its own is a scope of its own; without, it draws with these.
+    const drawing = (o) => {
+      if (!o || followed.has(o)) return;
+      followed.add(o);
+      const dict = o instanceof PDFStream ? o.dict : o;
+      if (!(dict instanceof PDFDict)) return;
+      const own = dict.lookup(RES);
+      if (own instanceof PDFDict) {
+        if (!done.has(o)) { done.add(o); work.push({ streams: [o], res: own, set: (r) => dict.set(RES, r) }); }
+      } else if (o instanceof PDFStream) queue.push(o);
+    };
+    // A page's contents are one program in pieces: read together.
+    const parts = scope.streams.filter(Boolean).map((st) => { read.add(st); return streamBytes(lib, st, budget); });
+    if (parts.length) {
+      let all = parts[0];
+      if (parts.length > 1) {
+        all = new Uint8Array(parts.reduce((t, p) => t + p.length + 1, 0));
+        let at = 0;
+        for (const p of parts) { all.set(p, at); at += p.length; all[at++] = 10; }
+      }
+      usesOf(all, use);
+    }
+    for (let grew = true; grew;) {
+      while (queue.length) {
+        const st = queue.pop();
+        if (read.has(st)) continue;
+        read.add(st);
+        usesOf(streamBytes(lib, st, budget), use);
+      }
+      // What the used names lead to.
+      const before = queue.length;
+      for (const name of use.XObject) {
+        const o = sub('XObject') && ctx.lookup(sub('XObject').get(PDFName.of(name)));
+        if (o instanceof PDFStream && o.dict.get(PDFName.of('Subtype')) === PDFName.of('Form')) drawing(o);
+      }
+      for (const name of use.ExtGState) {
+        const gs = sub('ExtGState') && ctx.lookup(sub('ExtGState').get(PDFName.of(name)));
+        const mask = gs instanceof PDFDict ? gs.lookup(PDFName.of('SMask')) : null;
+        if (mask instanceof PDFDict) drawing(ctx.lookup(mask.get(PDFName.of('G'))));
+      }
+      for (const name of use.Pattern) {
+        const pat = sub('Pattern') && ctx.lookup(sub('Pattern').get(PDFName.of(name)));
+        if (pat instanceof PDFStream) drawing(pat); // (a tiling pattern draws; a shading one doesn't)
+      }
+      for (const name of use.Font) {
+        const f = sub('Font') && ctx.lookup(sub('Font').get(PDFName.of(name)));
+        if (!(f instanceof PDFDict) || f.get(PDFName.of('Subtype')) !== PDFName.of('Type3') || followed.has(f)) continue;
+        followed.add(f);
+        // Type 3 glyphs are little drawings: ones that use resources (pictures…) can't be cut to
+        // the glyphs used here, so such pages are drawn instead.
+        const procs = f.lookup(PDFName.of('CharProcs'));
+        const glyphUse = Object.fromEntries(CATS.map((c) => [c, new Set()]));
+        if (procs instanceof PDFDict) for (const [, v] of procs.entries()) usesOf(streamBytes(lib, ctx.lookup(v), budget), glyphUse);
+        if (f.lookup(RES) || CATS.some((c) => c !== 'ColorSpace' && glyphUse[c].size)) throw tangled();
+      }
+      grew = queue.length !== before;
+    }
+    if (!res) continue;
+    // A copy with only what is used (other entries, like ProcSet, as they are).
+    const out = {};
+    for (const [key, value] of res.entries()) {
+      const cat = nameOf(key);
+      const d = ctx.lookup(value);
+      if (!CATS.includes(cat) || !(d instanceof PDFDict)) { out[cat] = value; continue; }
+      const keep = {};
+      for (const [k, v] of d.entries()) {
+        const nm = nameOf(k);
+        if (use[cat].has(nm) || (cat === 'ColorSpace' && IMPLIED.has(nm))) keep[nm] = v;
+      }
+      out[cat] = ctx.obj(keep);
+    }
+    scope.set(ctx.obj(out));
+  }
 }
 
 function leadsElsewhere(lib, ctx, start, seen = new Set()) {
