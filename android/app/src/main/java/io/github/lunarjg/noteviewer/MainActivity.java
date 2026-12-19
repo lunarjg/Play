@@ -151,17 +151,14 @@ public class MainActivity extends ComponentActivity {
                 // Results after the consent screen start with "consent_": the page doesn't retry
                 // those (it would open the screen again), and shows why it didn't work.
                 if (res.getResultCode() != RESULT_OK || res.getData() == null) {
-                    // Closed without a token. Google may still say why (this app not recognised:
+                    // Closed without finishing. Google may still say why (this app not recognised:
                     // package name / SHA-1, …): that is passed on instead of a silent "canceled".
                     String why = "consent_closed";
                     if (res.getData() != null) {
+                        // (read only for the reason: a closed screen never connects anything,
+                        // whatever else the result holds)
                         try {
-                            AuthorizationResult r = Identity.getAuthorizationClient(this)
-                                    .getAuthorizationResultFromIntent(res.getData());
-                            if (r.getAccessToken() != null) {
-                                deliverAuth(cb, r, account);
-                                return;
-                            }
+                            Identity.getAuthorizationClient(this).getAuthorizationResultFromIntent(res.getData());
                         } catch (ApiException e) {
                             why = "consent_" + errorName(e);
                         } catch (Exception e) {
