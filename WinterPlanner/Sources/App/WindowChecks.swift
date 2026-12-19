@@ -4,11 +4,14 @@ import Darwin
 
 @MainActor extension DesktopApp {
   func runCheck() {
-    runClickCheck { [weak self] results in self?.runWindowChecks(results) }
+    Task { @MainActor in
+      let results = await self.runClickCheck()
+      self.runWindowChecks(results)
+    }
   }
 
-  private func after(_ seconds: Double, _ action: @escaping () -> Void) {
-    DispatchQueue.main.asyncAfter(deadline: .now() + seconds, execute: action)
+  private func pause(_ seconds: Double) async {
+    try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
   }
 
   private func windowState() -> String {
@@ -45,70 +48,49 @@ import Darwin
     return nil
   }
 
-  private func sendClick(_ point: NSPoint, _ done: @escaping () -> Void) {
-    func event(_ type: NSEvent.EventType) -> NSEvent? {
-      NSEvent.mouseEvent(
+  private func sendClick(_ point: NSPoint) async {
+    for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+      if let event = NSEvent.mouseEvent(
         with: type, location: point, modifierFlags: [],
         timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
         context: nil, eventNumber: 0, clickCount: 1, pressure: type == .leftMouseDown ? 1 : 0)
+      {
+        NSApp.sendEvent(event)
+      }
+      await pause(0.08)
     }
-    if let down = event(.leftMouseDown) { NSApp.sendEvent(down) }
-    after(0.08) {
-      if let up = event(.leftMouseUp) { NSApp.sendEvent(up) }
-      self.after(0.8, done)
-    }
+    await pause(0.8)
   }
 
   // A click through the window server, as from a mouse while another app is active.
-  private func postClick(_ point: NSPoint, _ done: @escaping () -> Void) {
+  private func postClick(_ point: NSPoint) async {
     let screen = window.convertPoint(toScreen: point)
     let height = NSScreen.screens.first?.frame.maxY ?? 0
     let global = CGPoint(x: screen.x, y: height - screen.y)
-    func post(_ type: CGEventType) {
+    for type in [CGEventType.mouseMoved, .leftMouseDown, .leftMouseUp] {
       CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: global,
         mouseButton: .left)?.post(tap: .cghidEventTap)
+      await pause(0.1)
     }
-    post(.mouseMoved)
-    after(0.1) {
-      post(.leftMouseDown)
-      self.after(0.08) {
-        post(.leftMouseUp)
-        self.after(1.0, done)
-      }
-    }
+    await pause(1.0)
+  }
+
+  private func pinnedForClickCheck() -> Bool {
+    isPinned && nav.sheet == nil && window.attachedSheet == nil
+      && window.level == PlannerWindow.pinnedLevel && monthPanel?.level == PlannerWindow.pinnedLevel
+      && !window.ignoresMouseEvents
   }
 
   // Clicks an Apple Calendar bar in the pinned main calendar with real mouse events.
-  private func runClickCheck(_ done: @escaping ([(Bool, String)]) -> Void) {
-    guard Bundle.main.bundleIdentifier?.contains(".verification") == true else {
-      done([])
-      return
-    }
+  private func runClickCheck() async -> [(Bool, String)] {
+    guard Bundle.main.bundleIdentifier?.contains(".verification") == true else { return [] }
     var results: [(Bool, String)] = []
-    func record(_ result: Bool, _ title: String) {
-      results.append((result, title))
-      print("INFO \(title): " + windowState())
-    }
+    let details = "Winter Planner · Apple Calendar"
     let oldDesktop = UserDefaults.standard.bool(forKey: "desktop")
     let oldPass = UserDefaults.standard.bool(forKey: "pass")
     let oldDate = nav.date
     let day = Dates.day(2027, 6, 16)
     let externalID = "synthetic-calendar|synthetic-event|0"
-    func finish() {
-      desktopEditor?.close()
-      monthPanel?.close()
-      apple.showForChecks([])
-      nav.date = oldDate
-      UserDefaults.standard.set(oldDesktop, forKey: "desktop")
-      UserDefaults.standard.set(oldPass, forKey: "pass")
-      applyMode(false)
-      after(0.3) { done(results) }
-    }
-    func pinnedCalendars() -> Bool {
-      isPinned && nav.sheet == nil && window.attachedSheet == nil
-        && window.level == PlannerWindow.pinnedLevel && monthPanel?.level == PlannerWindow.pinnedLevel
-        && !window.ignoresMouseEvents
-    }
     UserDefaults.standard.set(false, forKey: "pass")
     UserDefaults.standard.set(true, forKey: "desktop")
     showMonthPanel()
@@ -117,44 +99,44 @@ import Darwin
     nav.page = .calendar
     nav.weekly = false
     nav.date = day
-    after(0.8) {
-      var item = Entry()
-      item.title = "Apple synthetic"
-      item.start = day
-      item.end = day
-      self.apple.showForChecks([
-        Occurrence(item: item, start: day, end: day, externalID: externalID)
-      ])
-      self.after(0.8) {
-        print("INFO Before clicks: " + self.windowState())
-        guard let point = self.appleBarPoint(externalID) else {
-          record(false, "Locate the Apple Calendar bar")
-          finish()
-          return
-        }
-        print("INFO Apple Calendar bar at window point \(point)")
-        self.sendClick(point) {
-          record(pinnedCalendars() && self.desktopEditor?.title == "Winter Planner · Apple Calendar",
-            "Clicking an Apple Calendar event keeps both calendars pinned")
-          self.desktopEditor?.close()
-          NSApp.deactivate()
-          self.after(0.6) {
-            print("INFO Accessibility trusted: \(AXIsProcessTrusted())")
-            self.postClick(point) {
-              let opened = self.desktopEditor?.isVisible == true || self.nav.sheet != nil
-              if opened || !self.isPinned {
-                record(pinnedCalendars()
-                  && self.desktopEditor?.title == "Winter Planner · Apple Calendar",
-                  "Clicking an Apple Calendar event from another app keeps both calendars pinned")
-              } else {
-                print("INFO The window server click was not delivered: " + self.windowState())
-              }
-              finish()
-            }
-          }
-        }
+    await pause(0.8)
+    var item = Entry()
+    item.title = "Apple synthetic"
+    item.start = day
+    item.end = day
+    apple.showForChecks([Occurrence(item: item, start: day, end: day, externalID: externalID)])
+    await pause(0.8)
+    print("INFO Before clicks: " + windowState())
+    if let point = appleBarPoint(externalID) {
+      print("INFO Apple Calendar bar at window point \(point)")
+      await sendClick(point)
+      print("INFO After an in-app click: " + windowState())
+      results.append((pinnedForClickCheck() && desktopEditor?.title == details,
+        "Clicking an Apple Calendar event keeps both calendars pinned"))
+      desktopEditor?.close()
+      NSApp.deactivate()
+      await pause(0.6)
+      print("INFO Accessibility trusted: \(AXIsProcessTrusted())")
+      await postClick(point)
+      print("INFO After a window server click: " + windowState())
+      if desktopEditor?.isVisible == true || nav.sheet != nil || !isPinned {
+        results.append((pinnedForClickCheck() && desktopEditor?.title == details,
+          "Clicking an Apple Calendar event from another app keeps both calendars pinned"))
+      } else {
+        print("INFO The window server click was not delivered")
       }
+    } else {
+      results.append((false, "Locate the Apple Calendar bar"))
     }
+    desktopEditor?.close()
+    monthPanel?.close()
+    apple.showForChecks([])
+    nav.date = oldDate
+    UserDefaults.standard.set(oldDesktop, forKey: "desktop")
+    UserDefaults.standard.set(oldPass, forKey: "pass")
+    applyMode(false)
+    await pause(0.3)
+    return results
   }
 
   private func runWindowChecks(_ prior: [(Bool, String)]) {
