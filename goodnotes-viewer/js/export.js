@@ -91,19 +91,29 @@ function keepToPage(lib, ctx, page, looked, done, budget) {
   const contents = node.lookup(PDFName.of('Contents'));
   const streams = contents instanceof PDFArray ? Array.from({ length: contents.size() }, (_, i) => contents.lookup(i)) : contents ? [contents] : [];
   const scopes = [{ streams, res, set: (r) => node.set(RES, r) }];
-  // (the looks of the notes and fields kept on it: forms drawn with their own resources)
-  for (const a of kept) {
-    const ap = ctx.lookup(a) instanceof PDFDict ? ctx.lookup(a).lookup(PDFName.of('AP')) : null;
-    if (!(ap instanceof PDFDict)) continue;
-    for (const [, v] of ap.entries()) {
-      const look = ctx.lookup(v);
-      const looks = look instanceof PDFDict && !(look instanceof lib.PDFStream) ? look.entries().map(([, x]) => ctx.lookup(x)) : [look];
-      for (const f of looks) {
-        if (!(f instanceof lib.PDFStream) || done.has(f)) continue;
-        done.add(f);
-        const own = f.dict.lookup(RES);
-        scopes.push({ streams: [f], res: own, set: (r) => f.dict.set(RES, r) });
+  // The notes and fields kept on it: every drawing they lead to (their looks, button icons, …)
+  // with resources of its own is cut the same way.
+  const { PDFStream, PDFRef } = lib;
+  const walk = kept.slice();
+  const walked = new Set();
+  while (walk.length) {
+    if (--budget.scopes < 0) throw tangled();
+    let o = walk.pop();
+    if (o instanceof PDFRef) {
+      if (walked.has(o)) continue;
+      walked.add(o);
+      o = ctx.lookup(o);
+    }
+    const dict = o instanceof PDFStream ? o.dict : o;
+    if (dict instanceof PDFDict) {
+      const own = dict.lookup(RES);
+      if (o instanceof PDFStream && own instanceof PDFDict && !done.has(o)) {
+        done.add(o);
+        scopes.push({ streams: [o], res: own, set: (r) => dict.set(RES, r) });
       }
+      for (const [k, v] of dict.entries()) if (k !== RES) walk.push(v);
+    } else if (o instanceof PDFArray) {
+      for (let i = 0; i < o.size(); i++) walk.push(o.get(i));
     }
   }
   keepUsedResources(lib, ctx, scopes, done, budget);
