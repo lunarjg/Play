@@ -26,15 +26,17 @@ export async function extractPdf(srcBlob, pageNums, inkOf = null) {
   const src = await PDFDocument.load(await srcBlob.arrayBuffer(), { ignoreEncryption: true, updateMetadata: false });
   if (src.isEncrypted) throw encrypted(); // (its pages can't be copied readable: see imagesPdf)
   // A link or form field on a picked page can point at another page: copied with it, that page
-  // (its whole content) would ride along unseen. Such entries are left out.
-  const pages = src.getPages();
-  const looked = new Set(); // (shared resources looked through once)
-  const done = new Set(); // (forms whose resources were cut already)
-  const budget = { bytes: 256 * 1024 * 1024, scopes: 20000 }; // (beyond: drawn instead)
-  for (const n of new Set(pageNums)) keepToPage(lib, src.context, pages[n - 1], looked, done, budget);
-  const out = await PDFDocument.create();
+  // (its whole content) would ride along unseen. Such entries are left out (see keepToPage).
   let bytes;
   try {
+    const pages = src.getPages();
+    const looked = new Set(); // (shared resources looked through once)
+    const done = new Set(); // (forms whose resources were cut already)
+    const budget = { bytes: 256 * 1024 * 1024, scopes: 20000 }; // (beyond: drawn instead)
+    const picked = new Set(pageNums);
+    for (const n of picked) keepToPage(lib, src.context, pages[n - 1], looked, done, budget);
+    noHiddenHalves(lib, src.context, pages, picked);
+    const out = await PDFDocument.create();
     const copied = await out.copyPages(src, pageNums.map((n) => n - 1));
     copied.forEach((p, k) => {
       out.addPage(p);
@@ -43,10 +45,67 @@ export async function extractPdf(srcBlob, pageNums, inkOf = null) {
     });
     bytes = await out.save();
   } catch (e) {
-    if (e instanceof RangeError) throw tangled(); // (nested too deep to copy: drawn instead)
+    // (nested too deep, or a page tree that loops: drawn instead)
+    if (e instanceof RangeError) throw tangled();
     throw e;
   }
   return new Blob([bytes], { type: 'application/pdf' });
+}
+
+/**
+ * A picked page drawing the same content (or picture) as a page left out that shows another part
+ * of it (a two-page spread cut by its boxes): copied, the picked page would carry the other half,
+ * hidden only by its box. Such pages are drawn instead.
+ */
+function noHiddenHalves(lib, ctx, pages, picked) {
+  const { PDFName } = lib;
+  const box = (pg) => {
+    const n = pg.node;
+    const v = n.getInheritableAttribute(PDFName.of('CropBox')) || n.getInheritableAttribute(PDFName.of('MediaBox'));
+    const r = ctx.lookup(v);
+    return `${r}|${n.getInheritableAttribute(PDFName.of('Rotate')) || 0}`;
+  };
+  const pickedBoxes = new Set([...picked].map((n) => box(pages[n - 1])));
+  const others = pages.filter((pg, i) => !picked.has(i + 1) && !(pickedBoxes.size === 1 && pickedBoxes.has(box(pg))));
+  if (!others.length) return; // (every page shows the same area: nothing is hidden by a box)
+  let steps = 2000000;
+  const drawnBy = (pg, set) => drawings(lib, ctx, pg.node, set, () => { if (--steps < 0) throw tangled(); });
+  const left = new Map(); // ref → box of a page left out that draws it
+  for (const pg of others) {
+    const b = box(pg);
+    for (const r of drawnBy(pg, new Set())) if (!left.has(r)) left.set(r, b);
+  }
+  for (const n of picked) {
+    const b = box(pages[n - 1]);
+    for (const r of drawnBy(pages[n - 1], new Set())) if (left.has(r) && left.get(r) !== b) throw tangled();
+  }
+}
+
+/** The content streams and pictures/forms a page draws (by reference), through forms' resources. */
+function drawings(lib, ctx, node, out, step) {
+  const { PDFName, PDFDict, PDFArray, PDFRef, PDFStream } = lib;
+  const RES = PDFName.of('Resources');
+  const XO = PDFName.of('XObject');
+  const work = [];
+  const contents = node.get(PDFName.of('Contents'));
+  if (contents instanceof PDFRef) work.push(contents);
+  else if (contents instanceof PDFArray) for (let i = 0; i < contents.size(); i++) work.push(contents.get(i));
+  const res = (d) => {
+    const r = d.lookup(RES);
+    const xo = r instanceof PDFDict ? r.lookup(XO) : null;
+    if (xo instanceof PDFDict) for (const [, v] of xo.entries()) work.push(v);
+  };
+  const pageRes = node.lookup(RES) || ctx.lookup(node.getInheritableAttribute(RES));
+  if (pageRes instanceof PDFDict) res(ctx.obj({ Resources: pageRes }));
+  while (work.length) {
+    step();
+    const r = work.pop();
+    if (!(r instanceof PDFRef) || out.has(r)) continue;
+    out.add(r);
+    const o = ctx.lookup(r);
+    if (o instanceof PDFStream) res(o.dict);
+  }
+  return out;
 }
 
 /**
