@@ -29,7 +29,8 @@ export async function extractPdf(srcBlob, pageNums, inkOf = null) {
   // (its whole content) would ride along unseen. Such entries are left out.
   const pages = src.getPages();
   const looked = new Set(); // (shared resources looked through once)
-  for (const n of new Set(pageNums)) keepToPage(lib, src.context, pages[n - 1], looked);
+  const done = new Set(); // (forms whose resources were cut already)
+  for (const n of new Set(pageNums)) keepToPage(lib, src.context, pages[n - 1], looked, done);
   const out = await PDFDocument.create();
   const copied = await out.copyPages(src, pageNums.map((n) => n - 1));
   copied.forEach((p, k) => {
@@ -43,32 +44,25 @@ export async function extractPdf(srcBlob, pageNums, inkOf = null) {
 
 /**
  * Take off a page whatever leads (through references) to a page or the page tree: copied along,
- * that page would ride in the new file unseen (another page's content, or this one twice).
+ * that page would ride in the new file unseen (another page's content, or this one twice). And
+ * keep of its resources (pictures, drawings, fonts…) only those it uses: a dictionary shared by
+ * every page would bring the other pages' pictures along. What can't be cut so throws `tangled`.
  */
-function keepToPage(lib, ctx, page, looked) {
+function keepToPage(lib, ctx, page, looked, done) {
   const { PDFArray, PDFDict, PDFName } = lib;
   const node = page.node;
   const P = PDFName.of('P');
   const PARENT = PDFName.of('Parent');
   const WIDGET = PDFName.of('Widget');
   const SUBTYPE = PDFName.of('Subtype');
-  // What the page is drawn from (its own or inherited): it can't be left out, so when it leads to
-  // another page the pages are drawn as pictures instead (see imagesPdf).
-  // (the same for the page's sizes and turn: copied as they are, and inherited ones too)
   const KEEP = ['Contents', 'Resources', 'MediaBox', 'CropBox', 'BleedBox', 'TrimBox', 'ArtBox', 'Rotate', 'UserUnit'];
-  const INHERITED = new Set(['Resources', 'MediaBox', 'CropBox', 'Rotate']);
-  for (const k of KEEP) {
-    const name = PDFName.of(k);
-    const v = node.get(name) || (INHERITED.has(k) && node.getInheritableAttribute ? node.getInheritableAttribute(name) : null);
-    if (v && leadsElsewhere(lib, ctx, v, looked)) throw tangled();
-  }
+  const kept = [];
   for (const [key, value] of node.entries()) {
     const k = key.decodeText ? key.decodeText() : String(key).replace(/^\//, '');
     if (k === 'Parent' || k === 'Type' || KEEP.includes(k)) continue;
     if (k === 'Annots') {
       const list = node.lookup(key);
       if (!(list instanceof PDFArray)) { node.delete(key); continue; }
-      const kept = [];
       for (let i = 0; i < list.size(); i++) {
         const a = list.get(i);
         // (its optional note of the page it is on would copy that page a second time)
@@ -84,6 +78,122 @@ function keepToPage(lib, ctx, page, looked) {
       if (kept.length) node.set(key, ctx.obj(kept)); else node.delete(key);
     } else if (leadsElsewhere(lib, ctx, value)) node.delete(key);
   }
+  // The page's own drawing, and the looks of the notes and fields kept on it.
+  const RES = PDFName.of('Resources');
+  const res = node.lookup(RES) || (node.getInheritableAttribute ? ctx.lookup(node.getInheritableAttribute(RES)) : null);
+  const contents = node.lookup(PDFName.of('Contents'));
+  const streams = contents instanceof PDFArray ? Array.from({ length: contents.size() }, (_, i) => contents.lookup(i)) : contents ? [contents] : [];
+  const pruned = keepUsed(lib, ctx, streams, res, done);
+  if (pruned) node.set(RES, pruned); else node.delete(RES);
+  for (const a of kept) {
+    const ap = ctx.lookup(a) instanceof PDFDict ? ctx.lookup(a).lookup(PDFName.of('AP')) : null;
+    if (!(ap instanceof PDFDict)) continue;
+    for (const [, v] of ap.entries()) {
+      const look = ctx.lookup(v);
+      const looks = look instanceof PDFDict ? look.entries().map(([, x]) => ctx.lookup(x)) : [look];
+      for (const f of looks) keepUsedInForm(lib, ctx, f, done);
+    }
+  }
+  // What is copied as it is (sizes and turn too, inherited ones included) mustn't lead to a page.
+  const INHERITED = new Set(['Resources', 'MediaBox', 'CropBox', 'Rotate']);
+  for (const k of KEEP) {
+    const name = PDFName.of(k);
+    const v = node.get(name) || (INHERITED.has(k) && node.getInheritableAttribute ? node.getInheritableAttribute(name) : null);
+    if (v && leadsElsewhere(lib, ctx, v, looked)) throw tangled();
+  }
+}
+
+/** The names a content stream (or several) mentions, e.g. /Im3 for a picture it draws. */
+function namesIn(lib, streams) {
+  const { PDFRawStream, decodePDFRawStream } = lib;
+  const out = new Set();
+  for (const st of streams) {
+    if (!st) continue;
+    let bytes;
+    try {
+      if (st instanceof PDFRawStream) bytes = decodePDFRawStream(st).decode();
+      else if (st.getContents) bytes = st.getContents();
+    } catch {
+      bytes = null;
+    }
+    if (!bytes) throw tangled(); // (can't be read here: which resources it uses isn't known)
+    let text = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    for (const m of text.matchAll(/\/([^\s/<>[\]()%{}]+)/g)) {
+      out.add(m[1].replace(/#([0-9a-fA-F]{2})/g, (_, h) => String.fromCharCode(parseInt(h, 16))));
+    }
+  }
+  return out;
+}
+
+/**
+ * A copy of `res` with only the entries `streams` use (also through pictures-in-pictures and
+ * Type 3 fonts drawing with these same resources). Forms, patterns and fonts with resources of
+ * their own get theirs cut the same way.
+ */
+function keepUsed(lib, ctx, streams, res, done) {
+  const { PDFDict, PDFName, PDFStream } = lib;
+  if (!(res instanceof PDFDict)) return null;
+  const names = namesIn(lib, streams);
+  const RES = PDFName.of('Resources');
+  const sub = (cat) => { const d = res.lookup(PDFName.of(cat)); return d instanceof PDFDict ? d : null; };
+  const nameOf = (key) => (key.decodeText ? key.decodeText() : String(key).replace(/^\//, ''));
+  // Pictures and Type 3 fonts without resources of their own draw with these: what they use counts.
+  const seen = new Set();
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const cat of ['XObject', 'Font', 'Pattern']) {
+      const d = sub(cat);
+      if (!d) continue;
+      for (const [key, ref] of d.entries()) {
+        if (!names.has(nameOf(key)) || seen.has(ref)) continue;
+        seen.add(ref);
+        const o = ctx.lookup(ref);
+        const dict = o instanceof PDFStream ? o.dict : o;
+        if (!(dict instanceof PDFDict) || dict.get(RES)) continue;
+        let inner = [];
+        if (o instanceof PDFStream) inner = [o];
+        const procs = dict.lookup(PDFName.of('CharProcs'));
+        if (procs instanceof PDFDict) inner = procs.entries().map(([, v]) => ctx.lookup(v));
+        if (!inner.length) continue;
+        const before = names.size;
+        for (const n of namesIn(lib, inner)) names.add(n);
+        if (names.size !== before) grew = true;
+      }
+    }
+  }
+  const out = new Map();
+  for (const [key, value] of res.entries()) {
+    const d = ctx.lookup(value);
+    if (!(d instanceof PDFDict)) { out.set(key, value); continue; } // (ProcSet and the like)
+    const keep = new Map();
+    for (const [k, v] of d.entries()) {
+      if (!names.has(nameOf(k))) continue;
+      keep.set(k, v);
+      const o = ctx.lookup(v);
+      const dict = o instanceof PDFStream ? o.dict : o;
+      if (dict instanceof PDFDict && dict.get(RES)) keepUsedInForm(lib, ctx, o, done);
+    }
+    out.set(key, ctx.obj(Object.fromEntries([...keep].map(([k, v]) => [nameOf(k), v]))));
+  }
+  return ctx.obj(Object.fromEntries([...out].map(([k, v]) => [nameOf(k), v])));
+}
+
+/** A form, pattern or Type 3 font with resources of its own: those cut to what it uses (once). */
+function keepUsedInForm(lib, ctx, o, done) {
+  const { PDFDict, PDFName, PDFStream } = lib;
+  if (!o || done.has(o)) return;
+  done.add(o);
+  const dict = o instanceof PDFStream ? o.dict : o;
+  if (!(dict instanceof PDFDict)) return;
+  const RES = PDFName.of('Resources');
+  const res = dict.lookup(RES);
+  if (!(res instanceof PDFDict)) return;
+  let streams = o instanceof PDFStream ? [o] : [];
+  const procs = dict.lookup(PDFName.of('CharProcs'));
+  if (procs instanceof PDFDict) streams = procs.entries().map(([, v]) => ctx.lookup(v));
+  const pruned = keepUsed(lib, ctx, streams, res, done);
+  if (pruned) dict.set(RES, pruned);
 }
 
 function leadsElsewhere(lib, ctx, start, seen = new Set()) {
