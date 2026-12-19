@@ -41,6 +41,6 @@ widget="$out/Winter Planner.app/Contents/PlugIns/WinterPlannerWidget.appex"
 codesign --verify --strict "$widget" || fail "위젯 서명 검증에 실패했습니다."
 echo "위젯이 포함된 앱을 만들었습니다. 기존 앱을 ⌘Q로 종료하세요."
 echo "Finder에서 선택된 Winter Planner.app을 응용 프로그램으로 옮겨 기존 앱을 대치하세요."
-echo "응용 프로그램에서 1.2.1을 열고 ⌘J를 누르면 미니 플래너가 열립니다."
+echo "응용 프로그램에서 1.2.2을 열고 ⌘J를 누르면 미니 플래너가 열립니다."
 open /Applications
 open -R "$out/Winter Planner.app"

@@ -148,6 +148,12 @@ import Foundation
     let duplicateAgenda = WidgetAgenda(day: agenda.day, events: agenda.events, tasks: agenda.events)
     try JSONEncoder().encode([duplicateAgenda]).write(to: snapshotFile)
     try check(WidgetAgenda.read(snapshotFile).isEmpty, "Duplicate widget identifiers are refused")
+    let weekIndices = (0..<7).map { PlannerMonth(d(2026, 12, 13 + $0), zone: zone).weekday }
+    try check(weekIndices == Array(0..<7), "Widget weekday labels use Sunday 0 through Saturday 6")
+    let boundary = Date(timeIntervalSince1970: 0)
+    try check(PlannerMonth(boundary, zone: zone).weekday == 3
+      && PlannerMonth(boundary, zone: TimeZone(identifier: "Asia/Seoul")!).weekday == 4,
+      "Widget weekday follows the same local date as the month grid")
     let leapGrid = PlannerMonth(d(2024, 2, 29), zone: zone)
     try check(leapGrid.cells.count == 42 && leapGrid.cells[4] == 1 && leapGrid.cells[32] == 29,
       "Widget month grid remains aligned at the end of a leap month")

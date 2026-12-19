@@ -4,6 +4,7 @@ struct PlannerMonth {
   let year: Int
   let month: Int
   let today: Int
+  let weekday: Int  // Index into the Sunday-first widget header (0...6).
   let cells: [Int]
   let startOfDay: Date
   let nextDay: Date
@@ -16,8 +17,9 @@ struct PlannerMonth {
     month = calendar.component(.month, from: date)
     today = day
     // Sunday-first grid, including months that span six weeks.
-    let weekday = calendar.component(.weekday, from: date)
-    let offset = ((weekday - day) % 7 + 7) % 7
+    let calendarWeekday = calendar.component(.weekday, from: date)
+    weekday = calendarWeekday - 1
+    let offset = ((calendarWeekday - day) % 7 + 7) % 7
     let count = calendar.range(of: .day, in: .month, for: date)?.count ?? 0
     cells = (0..<42).map { index in
       let number = index - offset + 1
