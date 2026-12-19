@@ -132,6 +132,8 @@ final class AppleCalendar: ObservableObject {
       }
     }
   }
+  // Window checks only: show synthetic rows without EventKit access.
+  func showForChecks(_ rows: [Occurrence]) { events = rows }
   func rename(
     _ o: Occurrence, title: String, notes: String, completion: @escaping (String?) -> Void
   ) {
