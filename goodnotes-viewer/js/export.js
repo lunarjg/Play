@@ -54,14 +54,17 @@ function keepToPage(lib, ctx, page, looked) {
   const SUBTYPE = PDFName.of('Subtype');
   // What the page is drawn from (its own or inherited): it can't be left out, so when it leads to
   // another page the pages are drawn as pictures instead (see imagesPdf).
-  for (const k of ['Contents', 'Resources']) {
-    const v = node.get(PDFName.of(k)) || (k === 'Resources' && node.getInheritableAttribute ? node.getInheritableAttribute(PDFName.of(k)) : null);
+  // (the same for the page's sizes and turn: copied as they are, and inherited ones too)
+  const KEEP = ['Contents', 'Resources', 'MediaBox', 'CropBox', 'BleedBox', 'TrimBox', 'ArtBox', 'Rotate', 'UserUnit'];
+  const INHERITED = new Set(['Resources', 'MediaBox', 'CropBox', 'Rotate']);
+  for (const k of KEEP) {
+    const name = PDFName.of(k);
+    const v = node.get(name) || (INHERITED.has(k) && node.getInheritableAttribute ? node.getInheritableAttribute(name) : null);
     if (v && leadsElsewhere(lib, ctx, v, looked)) throw tangled();
   }
-  const KEEP = new Set(['Parent', 'Type', 'Contents', 'Resources', 'MediaBox', 'CropBox', 'BleedBox', 'TrimBox', 'ArtBox', 'Rotate', 'UserUnit']);
   for (const [key, value] of node.entries()) {
     const k = key.decodeText ? key.decodeText() : String(key).replace(/^\//, '');
-    if (KEEP.has(k)) continue;
+    if (k === 'Parent' || k === 'Type' || KEEP.includes(k)) continue;
     if (k === 'Annots') {
       const list = node.lookup(key);
       if (!(list instanceof PDFArray)) { node.delete(key); continue; }

@@ -1513,9 +1513,9 @@ export class Viewer {
         title: t('share'),
         subtitle: joinList([t('pagesSelected', { n: nums.length }), this.locked() ? t('shareLockedHint') : '']),
         items: [
-          // (the note on an encrypted PDF was shown here: a choice is an answer to it)
-          { label: t('shareWithInk'), icon: 'pen', onClick: () => this.sharePages(true, true) },
-          { label: t('shareOriginal'), icon: 'share', onClick: () => this.sharePages(false, true) },
+          // (when the note on an encrypted PDF was shown here, a choice is an answer to it)
+          { label: t('shareWithInk'), icon: 'pen', onClick: () => this.sharePages(true, this.locked()) },
+          { label: t('shareOriginal'), icon: 'share', onClick: () => this.sharePages(false, this.locked()) },
         ],
       });
       return;
@@ -2810,9 +2810,15 @@ export async function inkNeedsMove(id, version, pages = null) {
   // No prints to compare by (or made another way): that writing can't follow its pages; it stays
   // where it is shown.
   if (!rec || rec.tag !== FP_TAG) return false;
-  if (rec.version !== version) return true; // this version not read through yet
-  const prev = rec.prev && rec.prev.version != null && Array.isArray(rec.prev.fp) ? rec.prev : null;
-  if (!prev) return false; // (nothing to follow from)
+  // The prints the writing would follow from, chosen as diffPages does: when this version isn't read
+  // through yet, the version read last (finished) or the one before it (cut short).
+  let prev;
+  if (rec.version === version) prev = rec.prev;
+  else {
+    prev = rec.done !== false ? { version: rec.version, fp: rec.fp } : rec.prev;
+    if (prev && !(String(version) > String(prev.version))) prev = null; // (an older copy compares nothing)
+  }
+  if (!prev || prev.version == null || !Array.isArray(prev.fp)) return false; // (nothing to follow from)
   // (only pages that had a print: writing beyond them can't follow, and stays where it is)
   return old.some((o) => o.v === prev.version && o.n <= prev.fp.length);
 }
