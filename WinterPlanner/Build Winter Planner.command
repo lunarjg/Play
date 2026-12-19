@@ -36,5 +36,11 @@ fi
 out="$(mktemp -d "$PWD/WinterPlanner-build.XXXXXX")"
 echo "Winter Planner 앱을 만드는 중입니다."
 /bin/bash Scripts/build.sh "$out" || fail "빌드에 실패했습니다. 위 오류 메시지를 확인하세요."
-echo "완료되었습니다. Finder에서 Winter Planner.app을 응용 프로그램 폴더로 옮기세요."
+widget="$out/Winter Planner.app/Contents/PlugIns/WinterPlannerWidget.appex"
+[ -x "$widget/Contents/MacOS/WinterPlannerWidget" ] || fail "위젯 실행 파일이 생성되지 않았습니다."
+codesign --verify --strict "$widget" || fail "위젯 서명 검증에 실패했습니다."
+echo "위젯이 포함된 앱을 만들었습니다. 기존 앱을 ⌘Q로 종료하세요."
+echo "Finder에서 선택된 Winter Planner.app을 응용 프로그램으로 옮겨 기존 앱을 대치하세요."
+echo "응용 프로그램에서 실행한 후 Check Winter Planner Widget.command를 다시 여세요."
+open /Applications
 open -R "$out/Winter Planner.app"
