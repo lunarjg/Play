@@ -120,7 +120,8 @@ function keepToPage(lib, ctx, page, looked, done, budget) {
   keepUsedResources(lib, ctx, scopes, done, budget);
   // Whatever the page still leads to: a drawing with resources of its own that wasn't cut above
   // (reached some way not followed) could carry anything, so the page is drawn instead.
-  const check = [node.get(RES), ...kept];
+  // (everything of the page that is copied: its contents too, which may carry resources of their own)
+  const check = [...node.entries().filter(([k]) => k !== PARENT).map(([, v]) => v), ...kept];
   const checked = new Set();
   let left = 200000; // (per page)
   while (check.length) {
