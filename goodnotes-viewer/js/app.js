@@ -2,7 +2,6 @@
 
 import { DEFAULT_CLIENT_ID, APP_VERSION } from './config.js';
 import { inkNoteCount, clearAllInk, moveInk, recoverInk, hasInk, inkIds, loadInk } from './ink.js';
-import { FP_TAG } from './pagediff.js';
 
 dbEvents.blocked = () => toast(t('dbBlocked'), { duration: 15000 });
 dbEvents.newer = () => toast(t('dbNewer'), { action: t('reloadPage'), onAction: () => location.reload(), duration: 30000 });
@@ -17,7 +16,7 @@ import * as mybox from './mybox.js';
 import * as webdav from './webdav.js';
 import { AuthError, NetworkError, NotFoundError, BusyError, MAX_FOLDERS as MAX_CLOUD_FOLDERS, newBudget } from './cloud.js';
 import { makeCover, openPdf, extractText, isPdfLocked, pdfPassword, rememberPdfPassword } from './pdf.js';
-import { Viewer, shareOutcome } from './viewer.js';
+import { Viewer, shareOutcome, inkNeedsMove } from './viewer.js';
 import { icon, hydrateIcons, LOGO } from './icons.js';
 import { $, $$, esc, scrollBehavior, toast, hideToast, actionSheet, dialog, formDialog, modalPage, fmtDate, fmtAgo, fmtSize, coverColor } from './ui.js';
 import { t, LANGS, applyLang, currentLang, joinList, listSep } from './i18n.js';
@@ -3301,10 +3300,13 @@ async function shareNote(id, withInk = null) {
   let res = false;
   let drawn = false;
   let err = null;
-  let stale = false;
   try {
     let blob = await getPdf(f);
-    stale = !!blob.staleVersion; // (its warning toast is replaced by the ones below)
+    if (blob.staleVersion) {
+      // The newest version couldn't be had: an older one goes only when that is what is wanted.
+      if (!(await dialog({ title: t('share'), message: t('shareStaleAsk'), okText: t('shareStaleOk') }))) { hideToast(t('sharePreparing')); return; }
+      toast(t('sharePreparing'), { duration: 120000 });
+    }
     if (blob.restricted) { toast(t('restrictedDoc'), { duration: 6000 }); return; }
     if (withInk && !locked) {
       const version = blob.staleVersion || f.modifiedTime;
@@ -3326,20 +3328,7 @@ async function shareNote(id, withInk = null) {
     sharingNote = false;
   }
   if (!res && err && err.message) toast(`${t('shareOutFailed')}: ${err.message}`, { duration: 4500 });
-  else shareOutcome(res, name, drawn, stale ? t('sharedStale') : '');
-}
-
-/** The note was read in another version than `version`, or its writing hasn't followed its pages yet. */
-async function inkNeedsMove(id, version) {
-  let rec = null;
-  try { rec = await idb.get('texts', 'fp:' + id); } catch { /* none */ }
-  if (!rec || rec.tag !== FP_TAG) return false; // (no prints: nothing to follow)
-  if (rec.version !== version || rec.done === false) return true;
-  if (!rec.prev || rec.prev.version == null || !Array.isArray(rec.prev.fp)) return false;
-  const { pages } = await loadInk(id);
-  // (only pages that had a print: writing beyond them can't follow, and stays where it is)
-  return Object.entries(pages).some(([n, e]) => +n <= rec.prev.fp.length && e && e.s
-    && e.s.some((st) => (st.v != null ? st.v : e.v) === rec.prev.version));
+  else shareOutcome(res, name, drawn);
 }
 
 /** The note's PDF with its writing drawn in (pages drawn as pictures for an encrypted one); null when none. */

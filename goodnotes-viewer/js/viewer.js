@@ -1455,6 +1455,9 @@ export class Viewer {
 
   /** The handwriting of the chosen pages, with where each page sits ({strokes, vt}; see ink.js). */
   async inkForExport(nums, src) {
+    // A newer version whose writing is still being moved to its pages: not yet.
+    if (this.meta && !this.meta.preview && nums.some((n) => this.inkOn(n))
+      && await inkNeedsMove(this.meta.id, this.meta.modifiedTime, this.inkPages || {})) throw new Error(t('inkMoving'));
     const map = new Map();
     for (const n of nums) {
       const strokes = this.inkOn(n);
@@ -1499,7 +1502,7 @@ export class Viewer {
   }
 
   /** Share the picked pages as a PDF (asks first whether the writing on them goes along). */
-  async sharePages(withInk = null) {
+  async sharePages(withInk = null, confirmed = false) {
     if (this.sharing || !this.blob || !this.doc) return;
     if (this.restricted()) { toast(t('restrictedDoc'), { duration: 6000 }); return; }
     const nums = [...this.picked].sort((a, b) => a - b);
@@ -1509,9 +1512,21 @@ export class Viewer {
         title: t('share'),
         subtitle: joinList([t('pagesSelected', { n: nums.length }), this.locked() ? t('shareLockedHint') : '']),
         items: [
-          { label: t('shareWithInk'), icon: 'pen', onClick: () => this.sharePages(true) },
-          { label: t('shareOriginal'), icon: 'share', onClick: () => this.sharePages(false) },
+          // (the note on an encrypted PDF was shown here: a choice is an answer to it)
+          { label: t('shareWithInk'), icon: 'pen', onClick: () => this.sharePages(true, true) },
+          { label: t('shareOriginal'), icon: 'share', onClick: () => this.sharePages(false, true) },
         ],
+      });
+      return;
+    }
+    // A password PDF goes out without its password when its pages are drawn (some pages, or with
+    // the writing): only once that has been said.
+    const whole = nums.length === this.doc.numPages && nums.every((n, i) => n === i + 1);
+    if (this.locked() && !confirmed && (!whole || withInk)) {
+      actionSheet({
+        title: t('share'),
+        subtitle: t('shareLockedHint'),
+        items: [{ label: t('shareAsPictures'), icon: 'share', onClick: () => this.sharePages(!!withInk, true) }],
       });
       return;
     }
@@ -1523,6 +1538,7 @@ export class Viewer {
     toast(t('sharePreparing'), { duration: 120000 });
     let res = false;
     let drawn = false;
+    let err = null;
     try {
       const inkMap = withInk ? await this.inkForExport(nums, src) : null;
       const blob = await this.pdfOfPages(nums, src, inkMap, gone);
@@ -1532,11 +1548,13 @@ export class Viewer {
     } catch (e) {
       console.error(e);
       if (gone()) { hideToast(t('sharePreparing')); return; } // (stopped by another document)
+      err = e;
     } finally {
       this.sharing = false;
       if (this.picking) this.updatePickUi();
     }
-    shareOutcome(res, name, drawn);
+    if (!res && err && err.message) toast(`${t('shareOutFailed')}: ${err.message}`, { duration: 5000 });
+    else shareOutcome(res, name, drawn);
     if (res === 'shared' && !gone() && this.picking) {
       this.setPicking(false);
       const start = $('[data-act="pick-start"]', this.sheet); // (the footer that had the focus is gone)
@@ -2741,6 +2759,7 @@ export class Viewer {
       ok = await saveFile(blob, name);
     } catch (e) {
       console.error(e);
+      if (e && e.message === t('inkMoving')) { toast(e.message, { duration: 5000 }); return; }
     }
     toast(ok ? t(drawn ? 'savedImagePdf' : 'savedToDownloads', { name }) : t('saveFailed'), drawn ? { duration: 6000 } : undefined);
   }
@@ -2757,6 +2776,23 @@ export function shareOutcome(res, name, drawn = false, extra = '') {
   else if (!res) toast(t('shareOutFailed'));
   else if (res === 'shared' && (drawn || extra)) toast(joinList([drawn ? t('sharedImagePdf') : '', extra]), { duration: 6000 });
   else hideToast(t('sharePreparing'));
+}
+
+/**
+ * The note was read in another version than `version`, or its writing hasn't followed its pages
+ * yet (viewer.diffPages / remapInk): writing drawn into a file now could land on the wrong pages.
+ * `pages`: its writing as shown (else the stored one).
+ */
+export async function inkNeedsMove(id, version, pages = null) {
+  let rec = null;
+  try { rec = await idb.get('texts', 'fp:' + id); } catch { /* none */ }
+  if (!rec || rec.tag !== FP_TAG) return false; // (no prints: nothing to follow)
+  if (rec.version !== version || rec.done === false) return true;
+  if (!rec.prev || rec.prev.version == null || !Array.isArray(rec.prev.fp)) return false;
+  if (!pages) ({ pages } = await loadInk(id));
+  // (only pages that had a print: writing beyond them can't follow, and stays where it is)
+  return Object.entries(pages).some(([n, e]) => +n <= rec.prev.fp.length && e && e.s
+    && e.s.some((st) => (st.v != null ? st.v : e.v) === rec.prev.version));
 }
 
 /** [1,2,3,5,8,9] → "1–3, 5, 8–9" (shortened when long). */

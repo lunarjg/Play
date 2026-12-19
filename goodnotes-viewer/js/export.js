@@ -25,6 +25,10 @@ export async function extractPdf(srcBlob, pageNums, inkOf = null) {
   const { PDFDocument } = lib;
   const src = await PDFDocument.load(await srcBlob.arrayBuffer(), { ignoreEncryption: true, updateMetadata: false });
   if (src.isEncrypted) throw encrypted(); // (its pages can't be copied readable: see imagesPdf)
+  // A link or form field on a picked page can point at another page: copied with it, that page
+  // (its whole content) would ride along unseen. Such entries are left out.
+  const pages = src.getPages();
+  for (const n of new Set(pageNums)) keepToPage(lib, src.context, pages[n - 1]);
   const out = await PDFDocument.create();
   const copied = await out.copyPages(src, pageNums.map((n) => n - 1));
   copied.forEach((p, k) => {
@@ -34,6 +38,62 @@ export async function extractPdf(srcBlob, pageNums, inkOf = null) {
   });
   const bytes = await out.save();
   return new Blob([bytes], { type: 'application/pdf' });
+}
+
+/**
+ * Take off a page whatever leads (through references) to a page or the page tree: copied along,
+ * that page would ride in the new file unseen (another page's content, or this one twice).
+ */
+function keepToPage(lib, ctx, page) {
+  const { PDFArray, PDFDict, PDFName } = lib;
+  const node = page.node;
+  const P = PDFName.of('P');
+  const KEEP = new Set(['Parent', 'Type', 'Contents', 'Resources', 'MediaBox', 'CropBox', 'BleedBox', 'TrimBox', 'ArtBox', 'Rotate', 'UserUnit']);
+  for (const [key, value] of node.entries()) {
+    const k = key.decodeText ? key.decodeText() : String(key).replace(/^\//, '');
+    if (KEEP.has(k)) continue;
+    if (k === 'Annots') {
+      const list = node.lookup(key);
+      if (!(list instanceof PDFArray)) { node.delete(key); continue; }
+      const kept = [];
+      for (let i = 0; i < list.size(); i++) {
+        const a = list.get(i);
+        // (its optional note of the page it is on would copy that page a second time)
+        const dict = ctx.lookup(a);
+        if (dict instanceof PDFDict) dict.delete(P);
+        if (!leadsElsewhere(lib, ctx, a)) kept.push(a);
+      }
+      if (kept.length) node.set(key, ctx.obj(kept)); else node.delete(key);
+    } else if (leadsElsewhere(lib, ctx, value)) node.delete(key);
+  }
+}
+
+function leadsElsewhere(lib, ctx, start) {
+  const { PDFRef, PDFDict, PDFArray, PDFStream, PDFName } = lib;
+  const TYPE = PDFName.of('Type');
+  const PAGE = PDFName.of('Page');
+  const PAGES = PDFName.of('Pages');
+  const seen = new Set();
+  const stack = [start];
+  let budget = 20000;
+  while (stack.length) {
+    if (--budget < 0) return true; // (too tangled to tell: left out)
+    let o = stack.pop();
+    if (o instanceof PDFRef) {
+      if (seen.has(o)) continue;
+      seen.add(o);
+      o = ctx.lookup(o);
+    }
+    if (o instanceof PDFStream) o = o.dict;
+    if (o instanceof PDFDict) {
+      const type = o.get(TYPE);
+      if (type === PAGE || type === PAGES) return true;
+      for (const [, v] of o.entries()) stack.push(v);
+    } else if (o instanceof PDFArray) {
+      for (let i = 0; i < o.size(); i++) stack.push(o.get(i));
+    }
+  }
+  return false;
 }
 
 /**
