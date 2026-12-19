@@ -400,6 +400,25 @@ El acceso a la nube es de solo lectura: la app nunca modifica ni borra tus archi
 ## 출시 노트 (이번 버전의 새로운 기능)
 **1.0.0 (첫 정식 출시)** 에는 아래 첫 블록을 씁니다. 그 아래 0.x 블록들은 정식 출시 전 개발 버전의 기록이라 Play에 올리지 않습니다(예전 문서·커밋의 1.x.y = 지금의 0.x.y). 1.0.0 이후 업데이트부터 그 버전의 블록을 새로 씁니다.
 
+1.1.1 업데이트:
+```
+<ko-KR>
+Google 드라이브 연결에서 계정을 눌러도 아무 일이 없던 경우, 이제 연결되지 않은 이유를 알려 줍니다.
+</ko-KR>
+<en-US>
+If nothing happened after you picked an account when connecting Google Drive, the app now tells you why the connection didn't finish.
+</en-US>
+<ja-JP>
+Google ドライブの接続でアカウントを選んでも何も起きなかった場合に、接続できなかった理由を表示するようになりました。
+</ja-JP>
+<zh-CN>
+连接 Google 云端硬盘时，如果选择账号后没有任何反应，现在会显示未能连接的原因。
+</zh-CN>
+<es-ES>
+Si al conectar Google Drive no pasaba nada tras elegir la cuenta, ahora la app te dice por qué no se completó la conexión.
+</es-ES>
+```
+
 1.1.0 업데이트:
 ```
 <ko-KR>
