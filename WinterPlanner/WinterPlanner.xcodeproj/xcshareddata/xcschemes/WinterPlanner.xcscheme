@@ -3,13 +3,13 @@
   <BuildAction parallelizeBuildables="YES" buildImplicitDependencies="YES">
     <BuildActionEntries>
       <BuildActionEntry buildForTesting="YES" buildForRunning="YES" buildForProfiling="YES" buildForArchiving="YES" buildForAnalyzing="YES">
-        <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="C0AE0294F8A36C464CC2E477" BuildableName="Math Atlas.app" BlueprintName="WinterPlanner" ReferencedContainer="container:WinterPlanner.xcodeproj" />
+        <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="C0AE0294F8A36C464CC2E477" BuildableName="Winter Planner.app" BlueprintName="WinterPlanner" ReferencedContainer="container:WinterPlanner.xcodeproj" />
       </BuildActionEntry>
     </BuildActionEntries>
   </BuildAction>
   <LaunchAction buildConfiguration="Debug" selectedDebuggerIdentifier="Xcode.DebuggerFoundation.Debugger.LLDB" selectedLauncherIdentifier="Xcode.DebuggerFoundation.Launcher.LLDB" launchStyle="0" useCustomWorkingDirectory="NO" ignoresPersistentStateOnLaunch="NO" debugDocumentVersioning="YES" allowLocationSimulation="NO">
     <BuildableProductRunnable runnableDebuggingMode="0">
-      <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="C0AE0294F8A36C464CC2E477" BuildableName="Math Atlas.app" BlueprintName="WinterPlanner" ReferencedContainer="container:WinterPlanner.xcodeproj" />
+      <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="C0AE0294F8A36C464CC2E477" BuildableName="Winter Planner.app" BlueprintName="WinterPlanner" ReferencedContainer="container:WinterPlanner.xcodeproj" />
     </BuildableProductRunnable>
   </LaunchAction>
   <ArchiveAction buildConfiguration="Release" revealArchiveInOrganizer="YES" />

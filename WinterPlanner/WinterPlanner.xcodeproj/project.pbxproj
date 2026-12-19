@@ -209,11 +209,11 @@
 			"defaultConfigurationIsVisible" = "0";
 			"defaultConfigurationName" = "Release";
 		};
-		"57CB7F62E789A7E0032FF67C" = {
+		"7D5689B13167CE2025F88B8D" = {
 			"isa" = "PBXFileReference";
 			"explicitFileType" = "wrapper.application";
 			"includeInIndex" = "0";
-			"path" = "Math Atlas.app";
+			"path" = "Winter Planner.app";
 			"sourceTree" = "BUILT_PRODUCTS_DIR";
 		};
 		"013324567DA0D1DBAC65F261" = {
@@ -336,7 +336,7 @@
 			"isa" = "XCBuildConfiguration";
 			"name" = "Debug";
 			"buildSettings" = {
-				"PRODUCT_NAME" = "Math Atlas";
+				"PRODUCT_NAME" = "Winter Planner";
 				"CODE_SIGN_IDENTITY" = "-";
 				"CODE_SIGN_STYLE" = "Manual";
 				"EXECUTABLE_NAME" = "WinterPlanner";
@@ -351,7 +351,7 @@
 			"isa" = "XCBuildConfiguration";
 			"name" = "Release";
 			"buildSettings" = {
-				"PRODUCT_NAME" = "Math Atlas";
+				"PRODUCT_NAME" = "Winter Planner";
 				"CODE_SIGN_IDENTITY" = "-";
 				"CODE_SIGN_STYLE" = "Manual";
 				"EXECUTABLE_NAME" = "WinterPlanner";
@@ -372,7 +372,7 @@
 			"isa" = "PBXNativeTarget";
 			"name" = "WinterPlanner";
 			"productName" = "WinterPlanner";
-			"productReference" = "57CB7F62E789A7E0032FF67C";
+			"productReference" = "7D5689B13167CE2025F88B8D";
 			"productType" = "com.apple.product-type.application";
 			"buildConfigurationList" = "78AE9C2580FFDB1AA1D30C23";
 			"buildPhases" = ("BA892A2D4DBFFB91B084227A", "0189424A5A60FED329FA868E");
@@ -467,7 +467,7 @@
 		};
 		"FBDC4F23F93125BBEEAE800C" = {
 			"isa" = "PBXGroup";
-			"children" = ("57CB7F62E789A7E0032FF67C", "B6BDC9EA5537F0A40EEF5FD3");
+			"children" = ("7D5689B13167CE2025F88B8D", "B6BDC9EA5537F0A40EEF5FD3");
 			"name" = "Products";
 			"sourceTree" = "<group>";
 		};

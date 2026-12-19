@@ -1,6 +1,6 @@
 // Deploy with access MYSELF. Credentials stay inside the Google runtime.
 function doGet() {
-  return HtmlService.createHtmlOutputFromFile('Index').setTitle('Math Atlas')
+  return HtmlService.createHtmlOutputFromFile('Index').setTitle('Winter Planner')
     .addMetaTag('viewport','width=device-width, initial-scale=1');
 }
 function blob_(obj) {

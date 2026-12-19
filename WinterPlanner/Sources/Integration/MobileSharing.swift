@@ -126,7 +126,7 @@ struct MobileSettings: View {
   @LocalState private var note = ""
   var body: some View {
     Section("Android companion") {
-      Text("Connect the private “Winter Planner Sync” folder created by your Google script, or exchange files directly.").font(.callout)
+      Text("Connect the private Winter Planner Sync folder created by your Google script, or exchange files directly.").font(.callout)
       if let folder = service.folder {
         Text(folder.lastPathComponent)
         HStack {

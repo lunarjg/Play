@@ -29,12 +29,12 @@ proj_config = configurations("project",dict(MACOSX_DEPLOYMENT_TARGET="14.0",SDKR
 for name, paths, is_app in [("WinterPlanner",sources,True),("CoreChecks",[p for p in sources if "/Core/" in p]+test_files,False)]:
     if not paths or (not is_app and not test_files):
         continue
-    product = "Math Atlas.app" if is_app else name
+    product = "Winter Planner.app" if is_app else name
     product_id = obj(product,"PBXFileReference",explicitFileType="wrapper.application" if is_app else "compiled.mach-o.executable",includeInIndex="0",path=product,sourceTree="BUILT_PRODUCTS_DIR")
     products.append(product_id)
     builds = [obj(name+p,"PBXBuildFile",fileRef=files[p]) for p in paths]
     phases = [obj(name+"sources","PBXSourcesBuildPhase",buildActionMask="2147483647",files=builds,runOnlyForDeploymentPostprocessing="0")]
-    settings = dict(PRODUCT_NAME="Math Atlas" if is_app else name,CODE_SIGN_IDENTITY="-",CODE_SIGN_STYLE="Manual")
+    settings = dict(PRODUCT_NAME="Winter Planner" if is_app else name,CODE_SIGN_IDENTITY="-",CODE_SIGN_STYLE="Manual")
     if is_app:
         settings.update(EXECUTABLE_NAME="WinterPlanner",INFOPLIST_FILE="Resources/Info.plist",PRODUCT_BUNDLE_IDENTIFIER="io.github.lunarjg.WinterPlanner",ENABLE_HARDENED_RUNTIME="YES",CODE_SIGN_ENTITLEMENTS="Resources/Planner.entitlements")
         # The icon keeps its original build-file key so existing identifiers stay stable.

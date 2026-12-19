@@ -1,7 +1,7 @@
 #!/bin/bash
 set -eu
 if [ "$#" -ne 2 ]; then
-  echo 'Usage: prepare-window-check.sh "/path/to/Math Atlas.app" /path/to/new-test-directory' >&2
+  echo 'Usage: prepare-window-check.sh "/path/to/Winter Planner.app" /path/to/new-test-directory' >&2
   exit 2
 fi
 mkdir "$2"

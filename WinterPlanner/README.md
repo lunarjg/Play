@@ -1,6 +1,6 @@
-# Math Atlas
+# Winter Planner
 
-예전 이름은 Winter Planner입니다. 이름만 바뀌었고 저장 위치, 백업 형식, Android 동기화 파일은 그대로 사용합니다.
+Winter Planner는 Math Atlas와 별개로 개발합니다. Mac 앱의 시작 화면은 달력이며, 교재 카탈로그는 이 저장소에서 독립적으로 관리합니다.
 
 Apple Silicon Mac에서 사용하는 오프라인 학업·연구 플래너. 월간 달력, 계획 목록, 학습·연구 프로젝트, 목표, 집중 타이머와 통계를 한 창에서 관리합니다. macOS 배포 대상은 14.0 이상입니다.
 
@@ -10,8 +10,8 @@ Apple Silicon Mac에서 사용하는 오프라인 학업·연구 플래너. 월�
 
 ## 설치와 첫 실행
 
-1. Mac 배포 ZIP의 압축을 풉니다.
-2. `Math Atlas.app`을 응용 프로그램 폴더로 옮긴 뒤 실행합니다. 이전 빌드가 실행 중이면 메뉴 막대의 **Quit** 메뉴로 먼저 종료합니다. 예전 `Winter Planner.app`은 지워도 됩니다. 기존 데이터는 새 앱이 그대로 읽습니다.
+1. 배포 파일 `WinterPlanner-Mac-1.1-arm64.zip`의 압축을 풉니다.
+2. `Winter Planner.app`을 응용 프로그램 폴더로 옮긴 뒤 실행합니다. 이전 빌드가 실행 중이면 메뉴 막대의 **Quit Winter Planner**로 먼저 종료합니다.
 3. **Load winter plan**은 요청한 2026–27 방학 데이터를 한 번 추가합니다. **Start empty**로 시작한 뒤 **Settings → Data**에서 불러와도 됩니다.
 4. 달력의 빈 날짜 칸을 클릭하면 새 일정을 작성할 수 있습니다. 창 가장자리를 늘리면 날짜 칸도 커집니다. 작은 창에서도 일정 글자를 읽도록 필요한 경우 달력 영역을 세로 스크롤합니다.
 
@@ -48,7 +48,7 @@ XP는 현재 저장된 기록에서 계산합니다. 목표의 제목이나 개�
 
 책을 고른 뒤 목표 범위(예: 7–11장)를 정합니다. **Chapters before the goal are already finished**를 켜 두면 앞 장들은 이미 끝낸 기록으로 표시되고 XP는 붙지 않습니다. 앞 장에도 XP를 주려면 **Award XP for those finished chapters now**를 켭니다. 이 경우 목표 범위가 1장부터로 바뀝니다. 연결하는 순간 장 제목과 장별 XP를 프로젝트에 저장하므로 나중에 카탈로그가 바뀌어도 진행 중인 보상은 그대로입니다. 같은 책으로 범위만 다시 고를 때도 저장된 XP를 유지합니다. **Unlink**하면 장 제목이 사라지고 25 XP 기준으로 돌아갑니다.
 
-목표 편집기에서 책을 고르면 그 책에 연결된 기존 프로젝트를 사용하고, 없으면 새 학습 프로젝트를 목표와 함께 저장합니다. 카탈로그는 앱에 포함된 `Resources/catalog.json`입니다. `math-book-atlas/catalog.json`이 갱신되면 `python3 Scripts/refresh-catalog.py`로 앱과 모바일 화면의 사본을 함께 바꿉니다.
+목표 편집기에서 책을 고르면 그 책에 연결된 기존 프로젝트를 사용하고, 없으면 새 학습 프로젝트를 목표와 함께 저장합니다. 카탈로그는 앱에 포함된 `Resources/catalog.json`입니다. 카탈로그를 수정한 뒤 `python3 Scripts/refresh-catalog.py`로 모바일 사본을 갱신합니다.
 
 ## 달력과 집중 기록
 
@@ -80,7 +80,7 @@ Xcode에서 `WinterPlanner.xcodeproj`를 열어 **WinterPlanner → My Mac → R
 ```sh
 ./Scripts/build.sh /tmp/WinterPlanner-build
 ./Scripts/test.sh
-open "/tmp/WinterPlanner-build/Math Atlas.app"
+open "/tmp/WinterPlanner-build/Winter Planner.app"
 ```
 
 소스는 `Sources/Core`의 데이터·날짜·진도 계산, `Calendar`의 달력 및 편집, `Academic`의 학업·연구·목표, `Integration`의 시스템 연결, `App`의 창·메뉴·설정으로 구성됩니다. 파일 목록을 바꾼 뒤에는 `python3 Scripts/project.py`로 Xcode 프로젝트를 갱신할 수 있습니다.

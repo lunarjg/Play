@@ -1,8 +1,6 @@
-# Math Atlas 1.2 · Android 연결
+# Winter Planner 1.1 · Android 연결
 
-Math Atlas의 예전 이름은 Winter Planner입니다. Google Drive의 **Winter Planner Sync** 폴더와 두 JSON 파일 이름은 기존 연결을 유지하려고 그대로 둡니다.
-
-Mac에서 시작한 학업 계획을 Android의 Chrome에서 이어서 사용할 수 있습니다. 먼저 기존 앱을 종료하고 1.2 Mac 앱으로 교체하세요. 기존 로컬 데이터는 같은 위치에서 읽습니다. 전체 백업은 **Settings → Data → Export JSON backup**에서 저장할 수 있습니다.
+Mac에서 시작한 학업 계획을 Android의 Chrome에서 이어서 사용할 수 있습니다. 먼저 기존 앱을 종료하고 1.1 Mac 앱으로 교체하세요. 기존 로컬 데이터는 같은 위치에서 읽습니다. 전체 백업은 **Settings → Data → Export JSON backup**에서 저장할 수 있습니다.
 
 ## Google 계정 없이 먼저 사용하기
 
@@ -21,7 +19,7 @@ Android 브라우저의 IndexedDB에 편집과 진행 중 타이머를 저장합
 1. Mac에서 아래 Apps Script를 열어 **새 프로젝트**를 만듭니다. 모바일 ZIP의 **Google/Code.gs** 내용을 편집기의 **Code.gs**에 붙여 넣습니다. 배포 ZIP에는 모바일 화면도 이 파일에 들어 있습니다.
 2. 프로젝트 설정에서 **편집기에 appsscript.json 매니페스트 파일 표시**를 켭니다. 편집기로 돌아가 **Google/appsscript.json**의 내용으로 교체하고 저장합니다. 기본 Cloud 프로젝트 기준이며 고급 Drive 서비스 v3와 파일 단위 접근 범위가 선언되어 있습니다. 별도 표준 Cloud 프로젝트를 직접 연결했다면 해당 프로젝트에서도 Drive API를 켜야 합니다.
 3. **배포 → 새 배포 → 웹 앱**을 선택합니다. **실행 사용자 = 나**, **액세스 권한 = 나만**을 확인하고 배포합니다. 본인 계정으로 권한을 승인합니다. 발급된 **/exec** 주소를 열면 본인 Drive에 **Winter Planner Sync** 폴더와 JSON 파일 2개가 생깁니다. 첫 화면에는 Mac 연결 안내가 표시됩니다.
-4. Mac에서 같은 계정으로 Drive 데스크톱 앱에 로그인합니다. Finder에 폴더와 두 파일이 보이면 해당 폴더를 **오프라인 사용 가능**으로 설정합니다. Math Atlas **Settings → Android → Connect Google Drive folder…**에서 그 폴더를 선택한 뒤 **Sync now**를 누릅니다.
+4. Mac에서 같은 계정으로 Drive 데스크톱 앱에 로그인합니다. Finder에 폴더와 두 파일이 보이면 해당 폴더를 **오프라인 사용 가능**으로 설정합니다. Winter Planner **Settings → Android → Connect Google Drive folder…**에서 그 폴더를 선택한 뒤 **Sync now**를 누릅니다.
 5. Android Chrome에서 같은 계정으로 **/exec** 주소를 엽니다. **Sync now**를 누른 뒤 **Agenda**를 확인하세요. Chrome 메뉴의 **홈 화면에 추가**로 바로가기를 만들 수 있습니다.
 
 [Google Apps Script](https://script.google.com/home) · [Google Drive 데스크톱](https://www.google.com/drive/download/) · [Google 웹 앱 배포 안내](https://developers.google.com/apps-script/guides/web)

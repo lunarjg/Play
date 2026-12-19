@@ -64,7 +64,7 @@ import SwiftUI
       contentRect: NSRect(x: 0, y: 0, width: 1110, height: 690),
       styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false
     )
-    window.title = "Math Atlas"
+    window.title = "Winter Planner"
     window.isReleasedWhenClosed = false
     window.isOpaque = false
     window.backgroundColor = .clear
@@ -93,7 +93,7 @@ import SwiftUI
     buildMenu()
     status = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     status.button?.image = NSImage(
-      systemSymbolName: "calendar", accessibilityDescription: "Math Atlas")
+      systemSymbolName: "calendar", accessibilityDescription: "Winter Planner")
     status.menu = NSMenu()
     status.menu?.delegate = self
     applyMode()
@@ -138,7 +138,7 @@ import SwiftUI
     app.addItem(withTitle: "Settings…", action: #selector(settings), keyEquivalent: ",").target =
       self
     app.addItem(
-      withTitle: "Quit Math Atlas", action: #selector(NSApplication.terminate(_:)),
+      withTitle: "Quit Winter Planner", action: #selector(NSApplication.terminate(_:)),
       keyEquivalent: "q")
     let editItem = NSMenuItem(title: "Edit", action: nil, keyEquivalent: "")
     main.addItem(editItem)
@@ -164,7 +164,7 @@ import SwiftUI
     func item(_ name: String, _ action: Selector) {
       menu.addItem(withTitle: name, action: action, keyEquivalent: "").target = self
     }
-    item(window.isVisible ? "Hide Math Atlas" : "Show Math Atlas", #selector(toggleVisible))
+    item(window.isVisible ? "Hide planner" : "Show planner", #selector(toggleVisible))
     item("Desktop Mode", #selector(desktop))
     item("Interactive Mode", #selector(interactive))
     menu.addItem(.separator())
@@ -177,7 +177,7 @@ import SwiftUI
       item("Start focus", #selector(start))
     }
     menu.addItem(.separator())
-    item("Quit Math Atlas", #selector(quit))
+    item("Quit Winter Planner", #selector(quit))
   }
   @objc func toggleVisible() {
     if window.isVisible { window.orderOut(nil) } else { window.orderFrontRegardless() }

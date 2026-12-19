@@ -55,7 +55,7 @@ struct TextbookPicker: View {
       } else {
         ContentUnavailableView(
           "Textbook catalog unavailable", systemImage: "books.vertical",
-          description: Text("Reinstall Math Atlas to restore the bundled catalog."))
+          description: Text("Reinstall Winter Planner to restore the bundled catalog."))
       }
       if !error.isEmpty { Text(error).foregroundStyle(.red) }
       HStack {

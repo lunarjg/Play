@@ -1,11 +1,11 @@
-"""Copy the textbook catalog from math-book-atlas into the Mac app and the Android page.
+"""Refresh the phone page from the bundled catalog or import a specified catalog.
 
-Usage: python3 Scripts/refresh-catalog.py [path/to/math-book-atlas/catalog.json]
+Usage: python3 Scripts/refresh-catalog.py [path/to/catalog.json]
        python3 Scripts/refresh-catalog.py --check   # verify the mobile copy matches Resources
 
 Writes Resources/catalog.json (full copy, bundled in the app) and rewrites the compact
 <script id="catalogData"> block inside Mobile/Index.html. The default source is
-../math-book-atlas/catalog.json next to the WinterPlanner folder.
+Resources/catalog.json in this project.
 """
 import json
 import re
@@ -80,11 +80,12 @@ def main():
             sys.exit("Mobile/Index.html catalog is stale. Run Scripts/refresh-catalog.py.")
         print("Catalog copies match:", len(c["books"]), "books")
         return
-    source = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT.parent / "math-book-atlas" / "catalog.json"
+    source = Path(sys.argv[1]) if len(sys.argv) > 1 else RESOURCE
     raw = source.read_text(encoding="utf-8")
     c = json.loads(raw)
     validate(c)
-    RESOURCE.write_text(json.dumps(c, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    if source != RESOURCE:
+        RESOURCE.write_text(json.dumps(c, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     PAGE.write_text(inject(PAGE.read_text(encoding="utf-8"), c), encoding="utf-8")
     scored = sum(1 for b in c["books"] if b["stages"])
     print(f"Catalog v{c['version']}: {len(c['books'])} books ({scored} scored), "
