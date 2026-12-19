@@ -65,6 +65,7 @@ struct SettingsView: View {
         } else {
           AlertSettings()
           AppleSettings()
+          ReminderSettings()
           Toggle(
             "Launch at login",
             isOn: Binding(

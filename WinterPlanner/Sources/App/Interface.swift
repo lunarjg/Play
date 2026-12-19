@@ -56,6 +56,7 @@ final class Navigation: ObservableObject {
   var viewport = CGRect.zero
   @Published var dragDay: Date?
   @Published var page = Page.calendar
+  @Published var showReminders = false
   @Published var date = Date()
   @Published var weekly = false
   @Published var sheet: Sheet?

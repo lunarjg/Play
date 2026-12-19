@@ -33,6 +33,7 @@ import SwiftUI
   let mobile = MobileSharing()
   let nav = Navigation()
   let apple = AppleCalendar()
+  let reminders = AppleReminders()
   let alerts = LocalAlerts()
   let probe =
     CommandLine.arguments.contains("--window-check")
@@ -42,6 +43,34 @@ import SwiftUI
   var observers = Set<AnyCancellable>()
   var lockFD: Int32 = -1
   var temporary: URL?
+  private var pendingWidgetURL: URL?
+
+  func application(_ application: NSApplication, open urls: [URL]) {
+    guard let url = urls.first(where: {
+      $0.scheme == "winterplanner" && ["today", "reminders", "item"].contains($0.host ?? "")
+    }) else { return }
+    pendingWidgetURL = url
+    if window != nil { openWidgetLink() }
+  }
+
+  private func openWidgetLink() {
+    guard let url = pendingWidgetURL else { return }
+    pendingWidgetURL = nil
+    interactive()
+    // Do not overwrite an edit in progress or execute mutations from a URL.
+    guard nav.sheet == nil, window.attachedSheet == nil else { return }
+    nav.date = Date()
+    nav.page = .calendar
+    if url.host == "reminders" {
+      nav.showReminders = true
+      nav.page = .plans
+    } else if url.host == "item", let id = UUID(uuidString: url.lastPathComponent),
+      let item = store.data.entries.first(where: { $0.id == id })
+    {
+      nav.sheet = .event(item)
+    }
+  }
+
   func applicationDidFinishLaunching(_ notification: Notification) {
     let folder: URL
     if probe {
@@ -72,6 +101,7 @@ import SwiftUI
     }
     store = Store(folder: folder)
     mobile.start(store, resume: !probe)
+    if !probe { reminders.start() }
     if probe {
       _ = store.change(Winter.load)
       nav.date = Winter.date(12, 21)
@@ -91,12 +121,13 @@ import SwiftUI
     let originalFrame = window.frame
     window.contentView = NSHostingView(
       rootView: Root().environmentObject(store).environmentObject(nav).environmentObject(apple)
-        .environmentObject(alerts).environmentObject(mobile))
+        .environmentObject(reminders).environmentObject(alerts).environmentObject(mobile))
     window.setFrame(originalFrame, display: false)
     if !probe { window.setFrameAutosaveName("WinterPlanner.Main") }
     if !probe {
       alerts.install()
       store.$data.map(\.entries).removeDuplicates().sink { [weak self] entries in
+        WidgetSharing.publish(entries)
         if self?.alerts.enabled == true { self?.alerts.update(entries) }
       }.store(in: &observers)
       for name in [
@@ -104,7 +135,9 @@ import SwiftUI
       ] {
         NotificationCenter.default.publisher(for: name).receive(on: RunLoop.main).sink {
           [weak self] _ in
-          if let self, self.alerts.enabled { self.alerts.update(self.store.data.entries) }
+          guard let self else { return }
+          WidgetSharing.publish(self.store.data.entries)
+          if self.alerts.enabled { self.alerts.update(self.store.data.entries) }
         }.store(in: &observers)
       }
     }
@@ -115,7 +148,9 @@ import SwiftUI
     status.menu = NSMenu()
     status.menu?.delegate = self
     applyMode()
-    if UserDefaults.standard.bool(forKey: "desktop") && !probe {
+    if pendingWidgetURL != nil {
+      openWidgetLink()
+    } else if UserDefaults.standard.bool(forKey: "desktop") && !probe {
       window.orderFrontRegardless()
     } else {
       window.makeKeyAndOrderFront(nil)
@@ -223,6 +258,7 @@ import SwiftUI
     window.attachedSheet?.makeKeyAndOrderFront(nil)
   }
   func applicationDidBecomeActive(_ notification: Notification) {
+    if !probe { reminders.refresh() }
     // Command-Tab and activation from another process need not send a Dock reopen.
     guard let window, window.attachedSheet == nil, nav.sheet == nil,
       NSApp.modalWindow == nil, window.isVisible || window.isMiniaturized else { return }

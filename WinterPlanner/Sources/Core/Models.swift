@@ -53,6 +53,19 @@ struct Entry: Codable, Identifiable, Equatable {
   var category = Category.personal, color: String?, status = Status.confirmed,
     priority = Priority.normal
   var beforeCompletion: Status?
+  // Older archives omit this flag. An event alert alone does not make an event a task.
+  var isTask: Bool?
+
+  mutating func setTaskCompleted(_ completed: Bool) {
+    guard isTask == true, status != .cancelled, completed != (status == .completed) else { return }
+    if completed {
+      beforeCompletion = status
+      status = .completed
+    } else {
+      status = start == nil ? .unscheduled : (beforeCompletion == .tentative ? .tentative : .confirmed)
+      beforeCompletion = nil
+    }
+  }
   var frequency = Frequency.none, repeatUntil: Date?, reminder: Int?, projectID: UUID?,
     estimate = 0.0
 }

@@ -107,6 +107,19 @@ struct PlanList: View {
   @EnvironmentObject var store: Store
   @EnvironmentObject var nav: Navigation
   var body: some View {
+    VStack(spacing: 0) {
+      Picker("Plans", selection: $nav.showReminders) {
+        Text("Unscheduled").tag(false)
+        Text("Reminders").tag(true)
+      }.labelsHidden().pickerStyle(.segmented).frame(maxWidth: 320).padding(.top, 12)
+      if nav.showReminders {
+        ReminderList()
+      } else {
+        unscheduled
+      }
+    }
+  }
+  private var unscheduled: some View {
     VStack(alignment: .leading) {
       HStack {
         sectionTitle("Unscheduled plans")

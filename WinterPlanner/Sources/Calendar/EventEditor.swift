@@ -20,10 +20,17 @@ struct EventEditor: View {
   }
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
-      sectionTitle(exists ? "Event details" : "New event").padding(20)
+      sectionTitle(e.isTask == true ? "Reminder" : (exists ? "Event details" : "New event")).padding(20)
       Form {
         TextField("Title", text: $e.title)
+        Toggle("Track as a reminder", isOn: Binding(
+          get: { e.isTask == true }, set: { e.isTask = $0 ? true : nil }))
         TextField("Notes", text: $e.notes, axis: .vertical).lineLimit(2...5)
+        if e.isTask == true && e.status != .completed && e.status != .cancelled {
+          Toggle("Schedule on calendar", isOn: Binding(
+            get: { e.status != .unscheduled },
+            set: { e.status = $0 ? .confirmed : .unscheduled }))
+        }
         menu("Status", $e.status).onChange(of: e.status) { _, s in
           if s == .unscheduled {
             e.start = nil

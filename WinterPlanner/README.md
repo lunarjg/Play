@@ -4,6 +4,16 @@ Winter Planner는 Math Atlas와 별개로 개발합니다. Mac 앱의 시작 화
 
 Apple Silicon Mac에서 사용하는 오프라인 학업·연구 플래너. 월간 달력, 계획 목록, 학습·연구 프로젝트, 목표, 집중 타이머와 통계를 한 창에서 관리합니다. macOS 배포 대상은 14.0 이상입니다.
 
+## macOS 위젯과 할 일
+
+1. Apple Silicon Mac(macOS 14 이상)에서 기존 앱을 완전히 종료하고 `Build Winter Planner.command`를 실행합니다. Apple Command Line Tools를 처음 설치했다면 설치 후 다시 실행합니다.
+2. Apple Development 인증서가 있으면 해당 번호를 선택해 앱과 위젯에 같은 팀의 App Group을 설정합니다. 인증서가 없거나 선택을 건너뛰면 월간 달력 및 앱 바로가기만 포함됩니다. 기본 Xcode 대상도 로컬 임시 서명을 사용하므로 제목 공유에는 위 빌드 파일을 사용하세요.
+3. 생성된 Winter Planner.app을 응용 프로그램 폴더로 옮기고 그곳에서 실행합니다. 바탕화면을 우클릭한 뒤 **위젯 편집 → Winter Planner**에서 소형 또는 중형을 추가합니다. 보이지 않으면 `Check Winter Planner Widget.command`로 설치 경로와 서명, 확장 등록 상태를 확인합니다. 임시 서명은 macOS 정책에 따라 등록이 제한될 수 있습니다.
+4. **Plans → Reminders → + Reminder**에서 할 일을 만듭니다. **Schedule on calendar**로 날짜를 지정합니다. 알림을 받으려면 항목의 Reminder와 **Settings → Integrations → Deliver event reminders**를 설정합니다. 반복 할 일 완료는 전체 시리즈에 적용됩니다.
+5. **Settings → Integrations**에서 Apple Calendar와 Apple Reminders를 따로 연결합니다. 선택한 달력의 일정은 Calendar에, 모든 목록의 미완료 미리 알림은 Plans → Reminders에 표시됩니다. 미리 알림은 읽기 전용이며 연결을 해제하면 앱에서 사라집니다.
+
+중형 위젯은 공유 서명이 있는 경우 오늘 일정과 미완료 할 일(날짜 미정 및 기한 경과 포함)을 각각 최대 두 건 표시합니다. 제목을 클릭하면 앱의 편집기가 열립니다. 일정과 할 일 제목·시각·식별자만 오늘과 내일에 대해 공유합니다. 메모와 Apple에서 읽은 항목은 제외합니다. 앱을 이틀 이상 닫아 두면 앱을 다시 실행해 표시 내용을 갱신하세요. 갱신 시점은 macOS가 결정합니다.
+
 ## Android와 함께 사용하기
 
 1.1은 Android Chrome용 모바일 화면과 Google Drive 선택 연동을 포함합니다. 설치와 데이터 교환은 [Android 연결 안내](Mobile/GUIDE-KO.md)를 참고하세요. Mobile 폴더의 원본을 Apps Script에서 직접 열 때는 Code.gs, Index.html, appsscript.json 세 파일을 사용합니다.

@@ -21,6 +21,42 @@ import Foundation
     try check(Dates.weeks(d(2021, 2, 1), weekly: false, in: c).count == 4, "Four-week February")
     try check(Dates.weeks(d(2026, 8, 15), weekly: false, in: c).count == 6, "Six-week August")
     try check(Dates.week(d(2027, 1, 1), in: c) == d(2026, 12, 28), "Monday start across New Year")
+    var task = Entry()
+    task.title = "Send draft"
+    task.notes = "private test note"
+    task.status = .unscheduled
+    task.isTask = true
+    var morning = Entry()
+    morning.title = "Lecture"
+    morning.zone = zone.identifier
+    morning.start = d(2027, 3, 13)
+    morning.end = morning.start
+    morning.frequency = .daily
+    let widgetDay = d(2027, 3, 14)
+    let agenda = WidgetAgenda.make([task, morning], on: widgetDay, in: c)
+    try check(agenda.events.map(\.id) == [morning.id] && agenda.tasks.map(\.id) == [task.id],
+      "Widget separates recurring events from undated reminders across DST")
+    let snapshot = try JSONEncoder().encode(agenda)
+    try check(try JSONDecoder().decode(WidgetAgenda.self, from: snapshot) == agenda
+      && !String(decoding: snapshot, as: UTF8.self).contains(task.notes),
+      "Widget snapshot round trip excludes private notes")
+    task.setTaskCompleted(true)
+    try check(WidgetAgenda.make([task], on: widgetDay, in: c).tasks.isEmpty,
+      "Completing a reminder removes it from the widget")
+    task.setTaskCompleted(false)
+    try check(task.status == .unscheduled, "Reopening an undated reminder restores its status")
+    task.start = d(2027, 3, 15)
+    task.end = task.start
+    task.zone = zone.identifier
+    task.status = .tentative
+    task.setTaskCompleted(true)
+    task.setTaskCompleted(false)
+    try check(task.status == .tentative && WidgetAgenda.make([task], on: widgetDay, in: c).tasks.isEmpty
+      && WidgetAgenda.make([task], on: d(2027, 3, 16), in: c).tasks.count == 1,
+      "Tasks preserve tentative dates and stay visible when overdue")
+    var taskArchive = Archive()
+    taskArchive.entries = [task]
+    try check(try Files.decode(Files.encode(taskArchive)) == taskArchive, "Reminder flag survives backup")
     var e = Entry()
     e.title = "연구"
     e.start = d(2027, 1, 31)

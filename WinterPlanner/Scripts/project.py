@@ -19,7 +19,9 @@ sources = sorted(str(p) for p in Path("Sources").rglob("*.swift"))
 test_files = sorted(str(p) for p in Path("Tests").glob("*.swift"))
 files = {}
 bundled = ["Resources/Planner.icns","Resources/catalog.json"]
-for path in sources+test_files+["Resources/Info.plist","Resources/Planner.entitlements"]+bundled:
+widget_sources = sorted(str(p) for p in Path("Widget").glob("*.swift"))
+widget_files = widget_sources + ["Widget/Info.plist", "Widget/Widget.entitlements"]
+for path in sources+test_files+widget_files+["Resources/Info.plist","Resources/Planner.entitlements"]+bundled:
     typ = "sourcecode.swift" if path.endswith(".swift") else ("image.icns" if path.endswith(".icns") else ("text.json" if path.endswith(".json") else "text.plist.xml"))
     if Path(path).exists():
         files[path] = obj(path,"PBXFileReference",lastKnownFileType=typ,path=path,sourceTree="<group>")
@@ -53,6 +55,31 @@ for name, paths, is_app in [("WinterPlanner",sources,True),("CoreChecks",[p for 
     ET.SubElement(scheme,"ArchiveAction",buildConfiguration="Release",revealArchiveInOrganizer="YES")
     ET.indent(scheme)
     ET.ElementTree(scheme).write(f"WinterPlanner.xcodeproj/xcshareddata/xcschemes/{name}.xcscheme",encoding="UTF-8",xml_declaration=True)
+# Embed a separately signed WidgetKit extension in Contents/PlugIns.
+widget = "WinterPlannerWidget"
+extension = obj(widget+"product", "PBXFileReference", explicitFileType="wrapper.app-extension",
+                includeInIndex="0", path=widget+".appex", sourceTree="BUILT_PRODUCTS_DIR")
+products.append(extension)
+widget_build = [obj(widget+p, "PBXBuildFile", fileRef=files[p]) for p in widget_sources + ["Sources/Core/WidgetAgenda.swift"]]
+widget_phase = obj(widget+"sources", "PBXSourcesBuildPhase", buildActionMask="2147483647",
+                   files=widget_build, runOnlyForDeploymentPostprocessing="0")
+widget_settings = dict(PRODUCT_NAME=widget, PRODUCT_BUNDLE_IDENTIFIER="io.github.lunarjg.WinterPlanner.Widget",
+                       INFOPLIST_FILE="Widget/Info.plist", CODE_SIGN_ENTITLEMENTS="Widget/Widget.entitlements",
+                       CODE_SIGN_IDENTITY="-", CODE_SIGN_STYLE="Manual", ENABLE_APP_SANDBOX="YES",
+                       APPLICATION_EXTENSION_API_ONLY="YES", SKIP_INSTALL="YES", ENABLE_HARDENED_RUNTIME="YES")
+widget_target = obj(widget+"target", "PBXNativeTarget", name=widget, productName=widget,
+                    productReference=extension, productType="com.apple.product-type.app-extension",
+                    buildConfigurationList=configurations(widget, widget_settings),
+                    buildPhases=[widget_phase], buildRules=[], dependencies=[])
+targets.append(widget_target)
+embedded = obj("embeddedWidget", "PBXBuildFile", fileRef=extension,
+               settings=dict(ATTRIBUTES=["RemoveHeadersOnCopy"]))
+copy_phase = obj("embedExtensions", "PBXCopyFilesBuildPhase", buildActionMask="2147483647",
+                 name="Embed App Extensions", dstPath="", dstSubfolderSpec="13",
+                 files=[embedded], runOnlyForDeploymentPostprocessing="0")
+host = objects[targets[0]]
+host["buildPhases"].append(copy_phase)
+host["dependencies"].append(obj("widgetDependency", "PBXTargetDependency", target=widget_target))
 pg = obj("products","PBXGroup",children=products,name="Products",sourceTree="<group>")
 group = obj("group","PBXGroup",children=list(files.values())+[pg],sourceTree="<group>")
 project = obj("project","PBXProject",attributes={"LastSwiftUpdateCheck":"1600","LastUpgradeCheck":"1600"},buildConfigurationList=proj_config,compatibilityVersion="Xcode 14.0",developmentRegion="en",hasScannedForEncodings="0",knownRegions=["en","Base"],mainGroup=group,productRefGroup=pg,projectDirPath="",projectRoot="",targets=targets)
