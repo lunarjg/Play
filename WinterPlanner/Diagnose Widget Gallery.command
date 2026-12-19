@@ -34,10 +34,16 @@ diagnose() {
     echo "Team ID 없음"
   elif [ "$a" = "$b" ]; then echo "Team ID 일치"; else echo "Team ID 불일치"; fi
   if codesign --verify --deep --strict "$app" 2>/dev/null; then echo "서명 무결성 통과"; else echo "서명 무결성 실패"; fi
-  if codesign -d --entitlements - "$ext" 2>/dev/null | plutil -convert xml1 -o - - 2>/dev/null |
-    grep -F -A1 '<key>com.apple.security.app-sandbox</key>' | grep -q '<true/>'; then
+  local entitlements
+  entitlements="$(codesign -d --entitlements - --xml "$ext" 2>/dev/null)" || entitlements=""
+  if [[ "$entitlements" != *"<dict"* ]]; then
+    echo "Sandbox 확인 불가"
+  elif printf '%s' "$entitlements" | tr -d '[:space:]' |
+    grep -Fq '<key>com.apple.security.app-sandbox</key><true/>'; then
     echo "Sandbox 있음"
-  else echo "Sandbox 확인 불가"; fi
+  else
+    echo "Sandbox 권한 없음"
+  fi
   available="$(security find-identity -v -p codesigning 2>/dev/null | grep -c '"Apple Development:' || true)"
   echo "사용 가능한 Apple Development 인증서 수: $available"
   matches="$(pluginkit -m -v -p com.apple.widgetkit-extension -i "$id" 2>&1)"
@@ -45,8 +51,8 @@ diagnose() {
   echo "$matches" | redact
   if [[ "$matches" == *"$ext"* ]]; then echo "현재 설치 경로 일치"; else echo "현재 설치 경로 확인 불가"; fi
   echo "최근 10분 중 Winter Planner 위젯 관련 로그 (최대 25줄)"
-  if output="$(/usr/bin/log show --last 10m --style compact --info --predicate '(eventMessage CONTAINS[c] "WinterPlanner" OR eventMessage CONTAINS[c] "Winter Planner") AND (process IN {"chronod","widgetkitd","NotificationCenter","runningboardd","amfid","pkd","syspolicyd","widgetextensiond","extensionkitservice","lsd","sandboxd","taskgated-helper","widgethost","ControlCenter"} OR subsystem BEGINSWITH[c] "com.apple.widget")' 2>&1)"; then
-    echo "$output" | grep -Ei 'WinterPlanner|Winter Planner' | tail -25 | redact
+  if output="$(/usr/bin/log show --last 10m --style compact --info --predicate '(eventMessage CONTAINS[c] "WinterPlanner.Widget" OR eventMessage CONTAINS[c] "WinterPlannerWidget" OR process == "WinterPlannerWidget") AND (process IN {"WinterPlannerWidget","chronod","widgetkitd","NotificationCenter","runningboardd","amfid","pkd","syspolicyd","widgetextensiond","extensionkitservice","lsd","sandboxd","taskgated-helper","widgethost","ControlCenter"} OR subsystem BEGINSWITH[c] "com.apple.widget")' 2>&1)"; then
+    echo "$output" | grep -Ei 'WinterPlanner[.]?Widget' | tail -25 | redact
   else
     echo "로그 조회 실패"
     echo "$output" | tail -2 | redact
