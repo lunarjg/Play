@@ -195,13 +195,14 @@ struct AppleSettings: View {
 }
 struct AppleDetails: View {
   @EnvironmentObject var apple: AppleCalendar
-  @Environment(\.dismiss) var dismiss
+  let dismiss: () -> Void
   let o: Occurrence
   @LocalState var title: String
   @LocalState var notes: String
   @LocalState private var error = ""
   @AppStorage("appleWrite") var write = false
-  init(o: Occurrence) {
+  init(o: Occurrence, dismiss: @escaping () -> Void) {
+    self.dismiss = dismiss
     self.o = o
     _title = LocalState(initialValue: o.item.title)
     _notes = LocalState(initialValue: o.item.notes)

@@ -287,7 +287,7 @@ private struct DesktopMonth: View {
   }
 }
 
-// The pinned calendar never owns a sheet for local events. Only this editor
+// The pinned calendar never owns an editor sheet. Only this editor
 // participates in normal window stacking, including while a draft is open.
 @MainActor extension DesktopApp {
   func showDesktopEditor(_ destination: Sheet) {
@@ -306,21 +306,21 @@ private struct DesktopMonth: View {
       if self?.desktopEditor === editor { self?.desktopEditor = nil }
     }
     switch destination {
-    case .event(let entry):
-      editor.title = "Winter Planner · 일정 편집"
-      editor.contentView = NSHostingView(rootView:
-        EventEditor(e: entry, closeWindow: close).environmentObject(store))
-    case .day(let date):
-      editor.title = "Winter Planner · 날짜별 일정"
-      editor.setContentSize(NSSize(width: 450, height: 360))
-      editor.contentView = NSHostingView(rootView:
-        DayList(date: date, pickEntry: { [weak self] entry in
-          close()
-          self?.showDesktopEditor(.event(entry))
-        }, closeWindow: close).environmentObject(store).environmentObject(nav))
-    default:
-      return
+    case .event: editor.title = "Winter Planner · 일정 편집"
+    case .day: editor.title = "Winter Planner · 날짜별 일정"
+    case .external: editor.title = "Winter Planner · Apple Calendar"
+    case .goal: editor.title = "Winter Planner · Goal"
+    case .project: editor.title = "Winter Planner · Project"
+    case .log: editor.title = "Winter Planner · Time record"
     }
+    let content = PlannerEditor(destination: destination, close: close, open: { [weak self] next in
+      // Only the day list can replace itself. Other clicks must preserve a draft.
+      close()
+      self?.showDesktopEditor(next)
+    }).environmentObject(store).environmentObject(apple)
+    let host = NSHostingView(rootView: content)
+    editor.contentView = host
+    editor.setContentSize(host.fittingSize)
     desktopEditor = editor
     editor.center()
     if !NSApp.isActive { NSApp.activate() }

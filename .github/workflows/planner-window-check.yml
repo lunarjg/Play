@@ -1,0 +1,40 @@
+name: Winter Planner window checks
+on:
+  pull_request:
+    branches: [winter-planner-standalone]
+    paths:
+      - 'WinterPlanner/**'
+      - '.github/workflows/planner-window-check.yml'
+permissions:
+  contents: read
+jobs:
+  pinned-calendars:
+    runs-on: macos-15
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: WinterPlanner
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build the app and widget without developer credentials
+        run: |
+          xcodebuild -quiet -project WinterPlanner.xcodeproj -scheme WinterPlanner \
+            -configuration Debug -destination 'platform=macOS,arch=arm64' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" CODE_SIGNING_ALLOWED=NO build
+      - name: Run isolated AppKit checks with synthetic events
+        run: |
+          app="$RUNNER_TEMP/DerivedData/Build/Products/Debug/Winter Planner.app"
+          # The verification identifier enables the test-only preference checks.
+          plutil -replace CFBundleIdentifier -string io.github.lunarjg.WinterPlanner.verification "$app/Contents/Info.plist"
+          mv "$app/Contents/PlugIns/WinterPlannerWidget.appex" "$RUNNER_TEMP/widget.disabled"
+          codesign --force --sign - "$app"
+          "$app/Contents/MacOS/WinterPlanner" --window-check | tee "$RUNNER_TEMP/window-check.log"
+          grep -q '^PASS Apple Calendar details' "$RUNNER_TEMP/window-check.log"
+          grep -q '^PASS Delete event' "$RUNNER_TEMP/window-check.log"
+          ! grep -q '^FAIL' "$RUNNER_TEMP/window-check.log"
+      - name: Run core and offline calendar tests
+        run: |
+          bash Scripts/test.sh
+          bash Scripts/test-calendar.sh

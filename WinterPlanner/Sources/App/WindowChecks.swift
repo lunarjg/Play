@@ -34,14 +34,27 @@ import Darwin
       check(window.ignoresMouseEvents, "Click-through active in Desktop Mode")
       _ = applicationShouldHandleReopen(NSApp, hasVisibleWindows: true)
       applyMode()
-      check(window.level == .normal && !window.ignoresMouseEvents && window.isVisible,
-        "Dock reopen restores interaction even for a visible click-through window")
+      check(isPinned && window.level == PlannerWindow.pinnedLevel && window.ignoresMouseEvents && window.isVisible,
+        "Dock reopen preserves click-through and pinning")
       desktop()
       applicationDidBecomeActive(Notification(name: NSApplication.didBecomeActiveNotification))
       applyMode()
       check(window.level == PlannerWindow.pinnedLevel && window.ignoresMouseEvents,
         "Activation alone preserves desktop preferences")
       showMonthPanel()
+      func pinnedCalendars(pass: Bool = false) -> Bool {
+        isPinned && nav.sheet == nil && window.attachedSheet == nil
+          && window.level == PlannerWindow.pinnedLevel && monthPanel?.level == PlannerWindow.pinnedLevel
+          && window.ignoresMouseEvents == pass && monthPanel?.ignoresMouseEvents == pass
+          && window.collectionBehavior.contains(.canJoinAllSpaces)
+      }
+      quick()
+      check(pinnedCalendars(pass: true) && desktopEditor?.isVisible == true
+        && desktopEditor?.ignoresMouseEvents == false, "Quick add respects click-through")
+      desktopEditor?.close()
+      toggleVisible()
+      toggleVisible()
+      check(window.isVisible && pinnedCalendars(pass: true), "Show planner preserves both pins")
       nav.openSettings()
       let preferences = settingsWindow
       check(preferences?.isVisible == true && preferences?.level == .normal
@@ -78,15 +91,51 @@ import Darwin
       sample.end = selected
       sample.title = "Pinned edit"
       check(store.save(sample), "Create pinned test entry")
-      nav.presentCalendar(.event(sample))
+      nav.present(.event(sample))
       check(desktopEditor?.isVisible == true && nav.sheet == nil && isPinned,
         "Existing event opens without leaving Desktop Mode")
+      desktopEditor?.close()
+      let external = Occurrence(item: sample, start: selected, end: Dates.add(3, to: selected),
+        externalID: "synthetic-multiday")
+      nav.present(.details(external))
+      applyMode()
+      check(pinnedCalendars() && desktopEditor?.title == "Winter Planner · Apple Calendar"
+        && desktopEditor?.level == .normal && desktopEditor?.isVisible == true,
+        "Apple Calendar details do not lift either pinned calendar")
+      let details = desktopEditor
+      nav.new()
+      check(details === desktopEditor && pinnedCalendars(), "Second click preserves Apple details")
+      desktopEditor?.close()
+      check(pinnedCalendars(), "Closing Apple details preserves both pins")
+      for destination in [Sheet.goal(Goal()), .project(Project()), .log(WorkLog(seconds: 1800))] {
+        nav.present(destination)
+        check(pinnedCalendars() && desktopEditor?.isVisible == true && desktopEditor?.level == .normal,
+          "Separate editor while pinned: " + (desktopEditor?.title ?? "missing"))
+        desktopEditor?.close()
+      }
+      nav.page = .plans
+      nav.new()
+      check(pinnedCalendars() && desktopEditor?.isVisible == true, "Unscheduled plan stays pinned")
+      desktopEditor?.close()
+      showDestination("reminders", itemID: nil)
+      check(nav.showReminders && pinnedCalendars(), "Reminder link preserves both pins")
+      showDestination("today", itemID: nil)
+      check(nav.page == .calendar && pinnedCalendars(), "Today link preserves both pins")
+      showDestination("item", itemID: sample.id)
+      check(pinnedCalendars() && desktopEditor?.isVisible == true, "Item link stays pinned")
       desktopEditor?.close()
       store.delete(sample.id)
       showCalendarDay(selected)
       check(desktopEditor?.isVisible == true && monthPanel?.level == PlannerWindow.pinnedLevel,
         "Day list opens above the pinned monthly calendar")
       desktopEditor?.close()
+      interactive()
+      check(!isPinned && window.level == .normal && monthPanel?.level == .normal,
+        "Explicit Interactive Mode unpins both calendars")
+      nav.present(.details(external))
+      check(nav.sheet?.id == external.id && desktopEditor?.isVisible != true,
+        "Normal mode retains Apple details sheet")
+      nav.dismissSheet()
       monthPanel?.close()
       UserDefaults.standard.set(oldDesktop, forKey: "desktop")
       UserDefaults.standard.set(old, forKey: "pass")
@@ -96,8 +145,8 @@ import Darwin
     toggleVisible()
     check(!window.isVisible, "Hide")
     toggleVisible()
-    check(window.isVisible && window.level == .normal && !window.ignoresMouseEvents,
-      "Show returns to an editable normal window")
+    check(window.isVisible && window.level == (isPinned ? PlannerWindow.pinnedLevel : .normal),
+      "Show preserves the chosen mode")
     var e = Entry()
     e.title = "한글 입력"
     e.start = Date()

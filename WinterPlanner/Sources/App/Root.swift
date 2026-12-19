@@ -56,7 +56,7 @@ struct Root: View {
             ForEach(store.data.entries.filter { $0.status == .unscheduled }) { e in
               Text(e.title).foregroundStyle(Ink.green).padding(.horizontal, 9).padding(.vertical, 4)
                 .background(Ink.green.opacity(0.09), in: RoundedRectangle(cornerRadius: 5))
-                .contentShape(Rectangle()).onTapGesture { nav.sheet = .event(e) }
+                .contentShape(Rectangle()).onTapGesture { nav.present(.event(e)) }
                 .modifier(MoveEntry(entry: e))
                 .accessibilityAddTraits(.isButton)
             }
@@ -70,14 +70,8 @@ struct Root: View {
       .coordinateSpace(name: "planner")
       .onChange(of: nav.date, initial: true) { _, v in apple.show(v, weekly: nav.weekly) }
       .onChange(of: nav.weekly) { _, v in apple.show(nav.date, weekly: v) }
-      .sheet(item: $nav.sheet) { sheet in
-        switch sheet {
-        case .event(let e): EventEditor(e: e)
-        case .day(let d): DayList(date: d, external: apple.events)
-        case .goal(let g): GoalEditor(goal: g)
-        case .project(let p): ProjectEditor(p: p)
-        case .external(let o): AppleDetails(o: o)
-        }
+      .sheet(item: nav.sheetBinding) { sheet in
+        PlannerEditor(destination: sheet, close: nav.dismissSheet, open: nav.present)
       }.alert(
         "Winter Planner",
         isPresented: Binding(get: { store.message != nil }, set: { if !$0 { store.message = nil } })
@@ -126,7 +120,7 @@ struct PlanList: View {
       List {
         ForEach(store.data.entries.filter { $0.status == .unscheduled }) { e in
           Button {
-            nav.sheet = .event(e)
+            nav.present(.event(e))
           } label: {
             VStack(alignment: .leading, spacing: 4) {
               Text(e.title).font(.headline)
@@ -145,14 +139,31 @@ struct PlanList: View {
     }
   }
 }
+// Use the same content for normal sheets and independent desktop windows.
+struct PlannerEditor: View {
+  @EnvironmentObject var apple: AppleCalendar
+  let destination: Sheet
+  let close: () -> Void
+  let open: (Sheet) -> Void
+
+  var body: some View {
+    switch destination {
+    case .event(let entry): EventEditor(e: entry, finish: close)
+    case .day(let date): DayList(date: date, external: apple.events, open: open, close: close)
+    case .goal(let goal): GoalEditor(dismiss: close, goal: goal)
+    case .project(let project): ProjectEditor(dismiss: close, p: project)
+    case .external(let occurrence): AppleDetails(o: occurrence, dismiss: close)
+    case .log(let log): LogEditor(dismiss: close, log: log)
+    }
+  }
+}
+
 struct DayList: View {
   @EnvironmentObject var store: Store
-  @EnvironmentObject var nav: Navigation
-  @Environment(\.dismiss) var dismiss
   let date: Date
-  var external: [Occurrence] = []
-  var pickEntry: ((Entry) -> Void)? = nil
-  var closeWindow: (() -> Void)? = nil
+  let external: [Occurrence]
+  let open: (Sheet) -> Void
+  let close: () -> Void
   var body: some View {
     VStack(alignment: .leading, spacing: 12) {
       sectionTitle(date.formatted(date: .abbreviated, time: .omitted))
@@ -165,8 +176,7 @@ struct DayList: View {
         }).sorted { $0.start < $1.start }
       List(items) { o in
         Button {
-          if let pickEntry { pickEntry(o.item) }
-          else { nav.sheet = o.externalID == nil ? .event(o.item) : .external(o) }
+          open(.details(o))
         } label: {
           HStack {
             Text(o.item.allDay ? "All day" : o.start.formatted(date: .omitted, time: .shortened))
@@ -177,19 +187,13 @@ struct DayList: View {
       }
       HStack {
         addButton("일정 추가") {
-          if let pickEntry {
-            var draft = Entry()
-            draft.start = Dates.local.startOfDay(for: date)
-            draft.end = draft.start
-            pickEntry(draft)
-          } else {
-            nav.new(date)
-          }
+          var draft = Entry()
+          draft.start = Dates.local.startOfDay(for: date)
+          draft.end = draft.start
+          open(.event(draft))
         }
         Spacer()
-        Button("Done") {
-          if let closeWindow { closeWindow() } else { dismiss() }
-        }
+        Button("Done", action: close).keyboardShortcut(.cancelAction)
       }
     }.padding().frame(width: 450, height: 360)
   }

@@ -15,7 +15,7 @@ struct ProjectsView: View {
         addButton("Project") {
           var p = Project()
           p.kind = kind
-          nav.sheet = .project(p)
+          nav.present(.project(p))
         }
       }.padding([.horizontal, .top], 20)
       let projects = store.data.projects.filter { $0.kind == kind }
@@ -26,7 +26,7 @@ struct ProjectsView: View {
         ) {
           ForEach(projects) { p in
             Button {
-              nav.sheet = .project(p)
+              nav.present(.project(p))
             } label: {
               VStack(alignment: .leading, spacing: 10) {
                 HStack {
@@ -69,7 +69,7 @@ struct ProjectsView: View {
 }
 struct ProjectEditor: View {
   @EnvironmentObject var store: Store
-  @Environment(\.dismiss) var dismiss
+  let dismiss: () -> Void
   @LocalState var p: Project
   @LocalState var error = ""
   @LocalState private var finding = false

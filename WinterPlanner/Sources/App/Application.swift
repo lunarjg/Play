@@ -84,11 +84,11 @@ import SwiftUI
       showDesktopEditor(.day(date))
       return
     }
-    interactive()
+    revealPlanner()
     guard nav.sheet == nil, window.attachedSheet == nil else { return }
     nav.page = .calendar
     nav.date = date
-    nav.sheet = .day(date)
+    nav.present(.day(date))
   }
 
   func showDestination(_ destination: String, itemID: UUID?) {
@@ -97,7 +97,7 @@ import SwiftUI
       showDesktopEditor(.event(entry))
       return
     }
-    interactive()
+    revealPlanner()
     // Do not overwrite an edit in progress or execute mutations from a URL.
     guard nav.sheet == nil, window.attachedSheet == nil else { return }
     nav.date = Date()
@@ -108,7 +108,7 @@ import SwiftUI
     } else if destination == "item", let id = itemID,
       let item = store.data.entries.first(where: { $0.id == id })
     {
-      nav.sheet = .event(item)
+      nav.present(.event(item))
     }
   }
 
@@ -210,8 +210,6 @@ import SwiftUI
     NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification).receive(
       on: RunLoop.main
     ).sink { [weak self] _ in self?.applyMode() }.store(in: &observers)
-    nav.$sheet.receive(on: RunLoop.main).sink { [weak self] _ in self?.applyMode() }.store(
-      in: &observers)
     if probe {
       DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.runCheck() }
     } else if !UserDefaults.standard.bool(forKey: "welcomed") && !store.blocked {
@@ -262,8 +260,8 @@ import SwiftUI
   }
   func applyMode(_ override: Bool? = nil) {
     guard window != nil else { return }
-    let pinned = override ?? isPinned
-    let desktop = pinned && nav.sheet == nil
+    // The pin belongs to the calendars, independently of any open editor.
+    let desktop = override ?? isPinned
     let pass = UserDefaults.standard.bool(forKey: "pass")
     window.level = desktop ? PlannerWindow.pinnedLevel : .normal
     window.collectionBehavior =
@@ -271,9 +269,9 @@ import SwiftUI
     window.ignoresMouseEvents = desktop && pass
     window.subtitle = desktop ? (pass ? "클릭 통과 중 · 메뉴 막대에서 클릭 허용" : "바탕화면 고정 · 클릭 가능") : ""
     window.hasShadow = !desktop
-    monthPanel?.level = pinned ? PlannerWindow.pinnedLevel : .normal
-    monthPanel?.ignoresMouseEvents = pinned && pass
-    monthPanel?.subtitle = pinned ? (pass ? "클릭 통과 중" : "바탕화면 고정 · 클릭 가능") : ""
+    monthPanel?.level = desktop ? PlannerWindow.pinnedLevel : .normal
+    monthPanel?.ignoresMouseEvents = desktop && pass
+    monthPanel?.subtitle = desktop ? (pass ? "클릭 통과 중" : "바탕화면 고정 · 클릭 가능") : ""
   }
 
   @objc func enableCalendarClicks() {
@@ -308,23 +306,30 @@ import SwiftUI
     item("Quit Winter Planner", #selector(quit))
   }
   @objc func toggleVisible() {
-    if window.isVisible && !window.isMiniaturized { window.orderOut(nil) } else { interactive() }
+    if window.isVisible && !window.isMiniaturized { window.orderOut(nil) } else { revealPlanner() }
   }
   @objc func desktop() {
     UserDefaults.standard.set(true, forKey: "desktop")
     applyMode()
     window.orderFrontRegardless()
   }
+  // Only the explicit Interactive Mode command changes the saved preference.
   @objc func interactive() {
-    showForEditing()
-    if !NSApp.isActive { NSApp.activate() }
-  }
-  private func showForEditing() {
     if !probe || Bundle.main.bundleIdentifier?.contains(".verification") == true {
       UserDefaults.standard.set(false, forKey: "desktop")
     }
-    applyMode(false)
+    revealPlanner()
+  }
+
+  private func revealPlanner() {
+    applyMode()
     if window.isMiniaturized { window.deminiaturize(nil) }
+    if isPinned {
+      window.orderFrontRegardless()
+      if let editor = desktopEditor, editor.isVisible { editor.makeKeyAndOrderFront(nil) }
+      return
+    }
+    if !NSApp.isActive { NSApp.activate() }
     window.makeKeyAndOrderFront(nil)
     window.attachedSheet?.makeKeyAndOrderFront(nil)
   }
@@ -335,10 +340,10 @@ import SwiftUI
     // Command-Tab and activation from another process need not send a Dock reopen.
     guard let window, window.attachedSheet == nil, nav.sheet == nil,
       NSApp.modalWindow == nil, window.isVisible || window.isMiniaturized else { return }
-    showForEditing()
+    revealPlanner()
   }
   @objc func quick() {
-    interactive()
+    if !isPinned { revealPlanner() }
     nav.new(Date())
   }
   @objc func settings() {
@@ -367,17 +372,8 @@ import SwiftUI
   @objc func quit() { NSApp.terminate(nil) }
   func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool
   {
-    // An explicit Dock reopen in click-through mode remains an escape hatch.
     guard window != nil else { return true }
-    if isPinned && !UserDefaults.standard.bool(forKey: "pass") {
-      if let editor = desktopEditor, editor.isVisible {
-        editor.makeKeyAndOrderFront(nil)
-      } else {
-        window.orderFrontRegardless()
-      }
-      return false
-    }
-    interactive()
+    revealPlanner()
     return false
   }
   func applicationWillTerminate(_ notification: Notification) {
