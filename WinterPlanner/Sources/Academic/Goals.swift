@@ -9,7 +9,7 @@ struct GoalsView: View {
         HStack {
           sectionTitle("Goals")
           Spacer()
-          addButton("Goal") { nav.sheet = .goal(Goal()) }
+          addButton("Goal") { nav.present(.goal(Goal())) }
         }
         if (store.data.goals ?? []).isEmpty {
           ContentUnavailableView(
@@ -21,7 +21,7 @@ struct GoalsView: View {
             HStack {
               Text(g.title).font(.headline)
               Spacer()
-              Button("Edit") { nav.sheet = .goal(g) }
+              Button("Edit") { nav.present(.goal(g)) }
             }
             if let due = g.due {
               Text("Through " + due.formatted(date: .abbreviated, time: .omitted)).foregroundStyle(
@@ -72,7 +72,7 @@ struct GoalsView: View {
 }
 struct GoalEditor: View {
   @EnvironmentObject var store: Store
-  @Environment(\.dismiss) var dismiss
+  let dismiss: () -> Void
   @LocalState var goal: Goal
   @LocalState private var added: [Entry] = []
   @LocalState private var draft = ""

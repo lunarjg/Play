@@ -117,7 +117,7 @@ struct WeekRow: View {
                 ).padding(.top, 3).padding(.leading, 4)
               Spacer(minLength: 0)
               if remaining > 0 {
-                Button("+\(remaining) more") { nav.presentCalendar(.day(d)) }.buttonStyle(.plain)
+                Button("+\(remaining) more") { nav.present(.day(d)) }.buttonStyle(.plain)
                   .foregroundStyle(Ink.green).font(.caption.weight(.medium)).padding(.trailing, 5)
               }
             }
@@ -151,7 +151,7 @@ struct WeekRow: View {
         )
         .background(color.opacity(0.17), in: RoundedRectangle(cornerRadius: 4))
         .contentShape(Rectangle()).onTapGesture {
-          if o.externalID == nil { nav.presentCalendar(.event(e)) } else { nav.sheet = .external(o) }
+          nav.present(.details(o))
         }
         .help(e.title + " · " + e.status.rawValue)
         Group {

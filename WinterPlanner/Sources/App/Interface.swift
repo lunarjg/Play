@@ -39,6 +39,12 @@ enum Sheet: Identifiable {
   case day(Date)
   case project(Project)
   case external(Occurrence)
+  case log(WorkLog)
+
+  static func details(_ occurrence: Occurrence) -> Sheet {
+    occurrence.externalID == nil ? .event(occurrence.item) : .external(occurrence)
+  }
+
   var id: String {
     switch self {
     case .goal(let g): return "goal" + g.id.uuidString
@@ -46,12 +52,13 @@ enum Sheet: Identifiable {
     case .project(let p): return "project" + p.id.uuidString
     case .day(let d): return "day" + String(d.timeIntervalSinceReferenceDate)
     case .external(let o): return o.id
+    case .log(let log): return "log" + log.id.uuidString
     }
   }
 }
 final class Navigation: ObservableObject {
   var presentPinned: (Sheet) -> Bool = { _ in false }
-  func presentCalendar(_ destination: Sheet) {
+  func present(_ destination: Sheet) {
     if !presentPinned(destination) { sheet = destination }
   }
   var openSettings: () -> Void = {}
@@ -63,13 +70,18 @@ final class Navigation: ObservableObject {
   @Published var showReminders = false
   @Published var date = Date()
   @Published var weekly = false
-  @Published var sheet: Sheet?
+  @Published private(set) var sheet: Sheet?
+  var sheetBinding: Binding<Sheet?> {
+    Binding(get: { self.sheet }, set: { self.sheet = $0 })
+  }
+  func dismissSheet() { sheet = nil }
+
   func new(_ date: Date? = nil) {
     var e = Entry()
     e.start = date.map { Dates.local.startOfDay(for: $0) }
     e.end = e.start
     if date == nil { e.status = .unscheduled }
-    if date != nil && page == .calendar { presentCalendar(.event(e)) } else { sheet = .event(e) }
+    present(.event(e))
   }
 }
 func menu<T: Choice & Hashable>(_ name: String, _ value: Binding<T>) -> some View {

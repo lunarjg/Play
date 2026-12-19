@@ -4,14 +4,14 @@ struct FocusView: View {
   @EnvironmentObject var store: Store
   @LocalState private var project: UUID?
   @LocalState private var entry: UUID?
-  @LocalState private var edit: WorkLog?
+  @EnvironmentObject var nav: Navigation
   var body: some View {
     VStack(alignment: .leading, spacing: 16) {
       HStack {
         sectionTitle("Focus")
         Spacer()
         addButton("Time record") {
-          edit = WorkLog(seconds: 1800, projectID: project, entryID: entry)
+          nav.present(.log(WorkLog(seconds: 1800, projectID: project, entryID: entry)))
         }
       }
       if let t = store.data.clock {
@@ -48,7 +48,7 @@ struct FocusView: View {
       Text("Time records").font(.headline)
       List(store.data.logs.sorted { $0.date > $1.date }) { l in
         Button {
-          edit = l
+          nav.present(.log(l))
         } label: {
           HStack {
             Text(l.date.formatted(date: .abbreviated, time: .shortened))
@@ -59,7 +59,7 @@ struct FocusView: View {
           }
         }.buttonStyle(.plain)
       }
-    }.padding(20).sheet(item: $edit) { l in LogEditor(log: l) }
+    }.padding(20)
   }
 }
 struct ProjectPicker: View {
@@ -74,7 +74,7 @@ struct ProjectPicker: View {
 }
 struct LogEditor: View {
   @EnvironmentObject var store: Store
-  @Environment(\.dismiss) var dismiss
+  let dismiss: () -> Void
   @LocalState var log: WorkLog
   @LocalState private var warning = ""
   var body: some View {

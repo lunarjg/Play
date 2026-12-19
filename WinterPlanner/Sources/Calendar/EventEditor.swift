@@ -2,12 +2,8 @@ import SwiftUI
 
 struct EventEditor: View {
   @EnvironmentObject var store: Store
-  @Environment(\.dismiss) var dismiss
   @LocalState var e: Entry
-  var closeWindow: (() -> Void)? = nil
-  private func finish() {
-    if let closeWindow { closeWindow() } else { dismiss() }
-  }
+  let finish: () -> Void
   @LocalState private var deleting = false
   @LocalState private var error = ""
   var exists: Bool { store.data.entries.contains { $0.id == e.id } }

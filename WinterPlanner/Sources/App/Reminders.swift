@@ -22,7 +22,7 @@ struct ReminderList: View {
           var task = Entry()
           task.isTask = true
           task.status = .unscheduled
-          nav.sheet = .event(task)
+          nav.present(.event(task))
         }
       }.padding()
       List {
@@ -36,7 +36,7 @@ struct ReminderList: View {
                 _ = store.save(updated)
               })).toggleStyle(.checkbox).labelsHidden()
               Button {
-                nav.sheet = .event(item)
+                nav.present(.event(item))
               } label: {
                 HStack {
                   Text(item.title).strikethrough(item.status == .completed)
