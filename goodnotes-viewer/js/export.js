@@ -96,8 +96,9 @@ function keepToPage(lib, ctx, page, looked, done, budget) {
   const { PDFStream, PDFRef } = lib;
   const walk = kept.slice();
   const walked = new Set();
+  let steps = 200000; // (per page)
   while (walk.length) {
-    if (--budget.scopes < 0) throw tangled();
+    if (--steps < 0) throw tangled();
     let o = walk.pop();
     if (o instanceof PDFRef) {
       if (walked.has(o)) continue;
@@ -117,6 +118,27 @@ function keepToPage(lib, ctx, page, looked, done, budget) {
     }
   }
   keepUsedResources(lib, ctx, scopes, done, budget);
+  // Whatever the page still leads to: a drawing with resources of its own that wasn't cut above
+  // (reached some way not followed) could carry anything, so the page is drawn instead.
+  const check = [node.get(RES), ...kept];
+  const checked = new Set();
+  let left = 200000; // (per page)
+  while (check.length) {
+    if (--left < 0) throw tangled();
+    let o = check.pop();
+    if (o instanceof PDFRef) {
+      if (checked.has(o)) continue;
+      checked.add(o);
+      o = ctx.lookup(o);
+    }
+    const dict = o instanceof PDFStream ? o.dict : o;
+    if (dict instanceof PDFDict) {
+      if (o instanceof PDFStream && dict.lookup(RES) instanceof PDFDict && !done.has(o)) throw tangled();
+      for (const [, v] of dict.entries()) check.push(v);
+    } else if (o instanceof PDFArray) {
+      for (let i = 0; i < o.size(); i++) check.push(o.get(i));
+    }
+  }
   // What is copied as it is (sizes and turn too, inherited ones included) mustn't lead to a page.
   const INHERITED = new Set(['Resources', 'MediaBox', 'CropBox', 'Rotate']);
   for (const k of KEEP) {
@@ -300,17 +322,19 @@ function keepUsedResources(lib, ctx, scopes, done, budget) {
         // (anything but a picture may draw: followed like a form)
         if (o instanceof PDFStream && o.dict.lookup(PDFName.of('Subtype')) !== PDFName.of('Image')) drawing(o);
       }
-      for (const name of use.ExtGState) {
-        const gs = sub('ExtGState') && ctx.lookup(sub('ExtGState').get(PDFName.of(name)));
-        if (!(gs instanceof PDFDict)) continue;
+      const state = (gs) => {
+        if (!(gs instanceof PDFDict)) return;
         const mask = gs.lookup(PDFName.of('SMask'));
         if (mask instanceof PDFDict) drawing(ctx.lookup(mask.get(PDFName.of('G'))));
         const font = gs.lookup(PDFName.of('Font')); // ([font size]: a font chosen without Tf)
         if (font instanceof lib.PDFArray && font.size()) checkFont(ctx.lookup(font.get(0)));
-      }
+      };
+      for (const name of use.ExtGState) state(sub('ExtGState') && ctx.lookup(sub('ExtGState').get(PDFName.of(name))));
       for (const name of use.Pattern) {
         const pat = sub('Pattern') && ctx.lookup(sub('Pattern').get(PDFName.of(name)));
-        if (pat instanceof PDFStream) drawing(pat); // (a tiling pattern draws; a shading one doesn't)
+        if (pat instanceof PDFStream) drawing(pat); // (a tiling pattern draws)
+        const patDict = pat instanceof PDFStream ? pat.dict : pat;
+        if (patDict instanceof PDFDict) state(patDict.lookup(PDFName.of('ExtGState'))); // (its own graphics state)
       }
       for (const name of use.Font) checkFont(sub('Font') && ctx.lookup(sub('Font').get(PDFName.of(name))));
       grew = queue.length !== before;
