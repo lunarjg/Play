@@ -33,6 +33,7 @@ jobs:
           codesign --force --sign - "$app"
           "$app/Contents/MacOS/WinterPlanner" --window-check | tee "$RUNNER_TEMP/window-check.log"
           grep -q '^PASS Apple Calendar details' "$RUNNER_TEMP/window-check.log"
+          grep -q '^PASS First click on an Apple Calendar event' "$RUNNER_TEMP/window-check.log"
           grep -q '^PASS Delete event' "$RUNNER_TEMP/window-check.log"
           ! grep -q '^FAIL' "$RUNNER_TEMP/window-check.log"
       - name: Run core and offline calendar tests

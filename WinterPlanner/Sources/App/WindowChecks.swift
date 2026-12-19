@@ -119,29 +119,16 @@ import Darwin
       await sendClick(point)
       print("INFO After an in-app click: " + windowState())
       results.append((pinnedForClickCheck() && desktopEditor?.title == details,
-        "Clicking an Apple Calendar event keeps both calendars pinned"))
-      if desktopEditor?.isVisible != true && nav.sheet == nil && isPinned {
-        NSApp.activate()
-        window.makeKeyAndOrderFront(nil)
-        await pause(0.5)
-        await sendClick(point)
-        print("INFO After an in-app click while active: " + windowState())
-      }
+        "First click on an Apple Calendar event opens details and keeps both calendars pinned"))
       desktopEditor?.close()
       NSApp.deactivate()
       await pause(0.6)
       print("INFO Accessibility trusted: \(AXIsProcessTrusted())")
       await postClick(point)
       print("INFO After a window server click: " + windowState())
-      if desktopEditor?.isVisible != true && nav.sheet == nil && isPinned {
-        await postClick(point)
-        print("INFO After a second window server click: " + windowState())
-      }
-      if desktopEditor?.isVisible == true || nav.sheet != nil || !isPinned {
+      if AXIsProcessTrusted() {
         results.append((pinnedForClickCheck() && desktopEditor?.title == details,
-          "Clicking an Apple Calendar event from another app keeps both calendars pinned"))
-      } else {
-        print("INFO The window server click was not delivered")
+          "One mouse click from another app opens Apple details and keeps both calendars pinned"))
       }
     } else {
       results.append((false, "Locate the Apple Calendar bar"))
