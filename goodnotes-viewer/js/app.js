@@ -1772,6 +1772,18 @@ const AUTH_ERRORS = {
   busy: '', // another sign-in screen is already open
 };
 
+/**
+ * What to tell after a sign-in that didn't work ('' for nothing). The Android app marks results
+ * from after the consent screen "consent_…": closed with no answer is said too (it may be Google
+ * not letting the app in, which would otherwise look like nothing happening).
+ */
+function authErrorMessage(error) {
+  const e = String(error || '');
+  if (e === 'consent_closed' || e === 'consent_canceled') return t('authNotCompleted');
+  const base = e.replace(/^consent_/, '');
+  return base in AUTH_ERRORS ? (AUTH_ERRORS[base] && t(AUTH_ERRORS[base])) : t('authFailed', { e: base });
+}
+
 function connectDrive() {
   if (!configured()) { openSetupGuide(); return; }
   if (!navigator.onLine) { toast(t('noInternet')); return; }
@@ -1785,9 +1797,9 @@ function connectDrive() {
         sync();
         return;
       }
-      const msg = r.error in AUTH_ERRORS ? (AUTH_ERRORS[r.error] && t(AUTH_ERRORS[r.error])) : t('authFailed', { e: r.error });
-      if (msg) toast(msg);
-      if (r.error === 'developer_error') openSetupGuide();
+      const msg = authErrorMessage(r.error);
+      if (msg) toast(msg, { duration: 8000 });
+      if (String(r.error || '').replace(/^consent_/, '') === 'developer_error') openSetupGuide();
     });
     return;
   }
@@ -3207,8 +3219,8 @@ async function addAnotherAccount() {
   if (!drive.account() && !(await drive.fetchAccount().catch(() => null))) { toast(t('checkConnection')); return; }
   const r = await drive.nativeAddAccount();
   if (!r.ok) {
-    const msg = r.error in AUTH_ERRORS ? (AUTH_ERRORS[r.error] && t(AUTH_ERRORS[r.error])) : t('authFailed', { e: r.error });
-    if (msg) toast(msg);
+    const msg = authErrorMessage(r.error);
+    if (msg) toast(msg, { duration: 8000 });
     return;
   }
   let acct = r.acct;

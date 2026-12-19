@@ -148,8 +148,27 @@ public class MainActivity extends ComponentActivity {
                 pendingAuthCallback = null;
                 pendingAuthAccount = "";
                 if (cb == null) return;
+                // Results after the consent screen start with "consent_": the page doesn't retry
+                // those (it would open the screen again), and shows why it didn't work.
                 if (res.getResultCode() != RESULT_OK || res.getData() == null) {
-                    sendAuth(cb, null, "canceled", false);
+                    // Closed without a token. Google may still say why (this app not recognised:
+                    // package name / SHA-1, …): that is passed on instead of a silent "canceled".
+                    String why = "consent_closed";
+                    if (res.getData() != null) {
+                        try {
+                            AuthorizationResult r = Identity.getAuthorizationClient(this)
+                                    .getAuthorizationResultFromIntent(res.getData());
+                            if (r.getAccessToken() != null) {
+                                deliverAuth(cb, r, account);
+                                return;
+                            }
+                        } catch (ApiException e) {
+                            why = "consent_" + errorName(e);
+                        } catch (Exception e) {
+                            // nothing more to tell
+                        }
+                    }
+                    sendAuth(cb, null, why, false);
                     return;
                 }
                 try {
@@ -157,7 +176,7 @@ public class MainActivity extends ComponentActivity {
                             .getAuthorizationResultFromIntent(res.getData());
                     deliverAuth(cb, r, account);
                 } catch (ApiException e) {
-                    sendAuth(cb, null, errorName(e), false);
+                    sendAuth(cb, null, "consent_" + errorName(e), false);
                 }
             });
 

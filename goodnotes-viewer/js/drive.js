@@ -63,7 +63,9 @@ export function nativeAuthorize(interactive, acct = '') {
   const p = ask(email).then((r) => {
     // The main account's Drive address may not be its name on the phone (alias, letter case):
     // with no other account to confuse it with, let Play services pick it as before 1.13.
-    const notFound = !r.token && !r.needsInteraction && !['network_error', 'canceled', 'busy'].includes(r.error);
+    // (not after the consent screen was shown: "consent_…" — asking again would show it twice)
+    const notFound = !r.token && !r.needsInteraction && !['network_error', 'canceled', 'busy'].includes(r.error)
+      && !/^consent_/.test(r.error || '');
     return !acct && email && notFound && !extraAccounts().length ? ask('') : r;
   }).then((r) => {
     if (gen(acct) !== started) return { ok: false, error: 'canceled' }; // disconnected meanwhile
