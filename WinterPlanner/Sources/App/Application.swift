@@ -13,6 +13,22 @@ import SwiftUI
   }
 }
 
+@MainActor final class PlannerWindow: NSWindow {
+  var onDesktopClick: (() -> Void)?
+
+  override func sendEvent(_ event: NSEvent) {
+    if event.type == .leftMouseDown { prepareForClick() }
+    super.sendEvent(event)
+  }
+
+  func prepareForClick() {
+    // A desktop window can receive a click while this app is already active.
+    if level.rawValue < NSWindow.Level.normal.rawValue {
+      onDesktopClick?()
+    }
+  }
+}
+
 @MainActor final class DesktopApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
   let mobile = MobileSharing()
   let nav = Navigation()
@@ -60,10 +76,12 @@ import SwiftUI
       _ = store.change(Winter.load)
       nav.date = Winter.date(12, 21)
     }
-    window = NSWindow(
+    let planner = PlannerWindow(
       contentRect: NSRect(x: 0, y: 0, width: 1110, height: 690),
       styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false
     )
+    window = planner
+    planner.onDesktopClick = { [weak self] in self?.interactive() }
     window.title = "Winter Planner"
     window.isReleasedWhenClosed = false
     window.isOpaque = false
@@ -101,7 +119,7 @@ import SwiftUI
       window.orderFrontRegardless()
     } else {
       window.makeKeyAndOrderFront(nil)
-      NSApp.activate(ignoringOtherApps: true)
+      NSApp.activate()
     }
     NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification).receive(
       on: RunLoop.main
@@ -167,7 +185,8 @@ import SwiftUI
     func item(_ name: String, _ action: Selector) {
       menu.addItem(withTitle: name, action: action, keyEquivalent: "").target = self
     }
-    item(window.isVisible ? "Hide planner" : "Show planner", #selector(toggleVisible))
+    item(window.isVisible && !window.isMiniaturized ? "Hide planner" : "Show planner",
+      #selector(toggleVisible))
     item("Desktop Mode", #selector(desktop))
     item("Interactive Mode", #selector(interactive))
     menu.addItem(.separator())
@@ -183,7 +202,7 @@ import SwiftUI
     item("Quit Winter Planner", #selector(quit))
   }
   @objc func toggleVisible() {
-    if window.isVisible { window.orderOut(nil) } else { window.orderFrontRegardless() }
+    if window.isVisible && !window.isMiniaturized { window.orderOut(nil) } else { interactive() }
   }
   @objc func desktop() {
     UserDefaults.standard.set(true, forKey: "desktop")
@@ -191,11 +210,23 @@ import SwiftUI
     window.orderFrontRegardless()
   }
   @objc func interactive() {
-    UserDefaults.standard.set(false, forKey: "desktop")
-    applyMode()
+    showForEditing()
+    if !NSApp.isActive { NSApp.activate() }
+  }
+  private func showForEditing() {
+    if !probe || Bundle.main.bundleIdentifier?.contains(".verification") == true {
+      UserDefaults.standard.set(false, forKey: "desktop")
+    }
+    applyMode(false)
     if window.isMiniaturized { window.deminiaturize(nil) }
     window.makeKeyAndOrderFront(nil)
-    NSApp.activate(ignoringOtherApps: true)
+    window.attachedSheet?.makeKeyAndOrderFront(nil)
+  }
+  func applicationDidBecomeActive(_ notification: Notification) {
+    // Command-Tab and activation from another process need not send a Dock reopen.
+    guard let window, window.attachedSheet == nil, nav.sheet == nil,
+      NSApp.modalWindow == nil, window.isVisible || window.isMiniaturized else { return }
+    showForEditing()
   }
   @objc func quick() {
     interactive()
@@ -205,7 +236,7 @@ import SwiftUI
     nav.sheet = .settings
     applyMode(false)
     window.makeKeyAndOrderFront(nil)
-    NSApp.activate(ignoringOtherApps: true)
+    NSApp.activate()
   }
   @objc func start() { store.start(project: nil, entry: nil) }
   @objc func pause() { store.pauseResume() }

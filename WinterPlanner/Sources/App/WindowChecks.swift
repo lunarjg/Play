@@ -30,6 +30,17 @@ import Darwin
       applyMode()
       check(window.level == .normal && !window.ignoresMouseEvents && window.isVisible,
         "Dock reopen restores interaction even for a visible click-through window")
+      desktop()
+      applicationDidBecomeActive(Notification(name: NSApplication.didBecomeActiveNotification))
+      applyMode()
+      check(window.level == .normal && !window.ignoresMouseEvents
+        && !window.collectionBehavior.contains(.ignoresCycle),
+        "App activation restores normal window stacking and mouse input")
+      UserDefaults.standard.set(false, forKey: "pass")
+      desktop()
+      (window as? PlannerWindow)?.prepareForClick()
+      check(window.level == .normal && !UserDefaults.standard.bool(forKey: "desktop"),
+        "Clicking the desktop window restores ordinary stacking")
       UserDefaults.standard.set(oldDesktop, forKey: "desktop")
       UserDefaults.standard.set(old, forKey: "pass")
       applyMode(false)
@@ -38,7 +49,8 @@ import Darwin
     toggleVisible()
     check(!window.isVisible, "Hide")
     toggleVisible()
-    check(window.isVisible, "Show")
+    check(window.isVisible && window.level == .normal && !window.ignoresMouseEvents,
+      "Show returns to an editable normal window")
     var e = Entry()
     e.title = "한글 입력"
     e.start = Date()

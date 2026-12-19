@@ -57,7 +57,7 @@ Apple Silicon Mac에서 사용하는 오프라인 학업·연구 플래너. 월�
 
 ## 바탕화면과 설정
 
-메뉴 막대의 달력 아이콘에서 **Desktop Mode** 또는 **Interactive Mode**를 선택합니다. Desktop Mode는 일반 창 아래에 배치하고 여러 Spaces에 참여합니다. 창을 옮기거나 크기를 조절하려면 Interactive Mode가 편리합니다. **Settings → General → Click through**가 켜져 있으면 클릭이 뒤쪽 창으로 전달됩니다. Dock에서 Winter Planner를 클릭하거나 앱이 활성화된 상태에서 **⌘I**를 눌러 Interactive Mode로 복귀합니다. 이전 버전에서는 메뉴 막대의 달력 아이콘에서 **Interactive Mode**를 선택하세요. 배경 투명도, 글자 크기, 일정 행 수와 카테고리별 색상도 여기서 설정합니다. 개별 일정의 색상은 일정 편집기에서 바꿀 수 있습니다.
+메뉴 막대의 달력 아이콘에서 **Desktop Mode** 또는 **Interactive Mode**를 선택합니다. Desktop Mode는 일반 창 아래에 배치하고 여러 Spaces에 참여합니다. 창을 옮기거나 크기를 조절하려면 Interactive Mode가 편리합니다. **Settings → General → Click through**가 켜져 있으면 클릭이 뒤쪽 창으로 전달됩니다. Dock에서 Winter Planner를 클릭하거나 **⌘Tab**으로 앱을 선택하면 일반 창으로 돌아와 앞에 표시됩니다. 다른 앱을 선택하면 그 앱이 앞으로 옵니다. 클릭 통과가 꺼져 있으면 바탕화면의 플래너 창을 직접 클릭해도 됩니다. 앱이 활성화된 상태에서는 **⌘I**로도 Interactive Mode에 복귀합니다. 이전 버전에서는 메뉴 막대의 달력 아이콘에서 **Interactive Mode**를 선택하세요. 배경 투명도, 글자 크기, 일정 행 수와 카테고리별 색상도 여기서 설정합니다. 개별 일정의 색상은 일정 편집기에서 바꿀 수 있습니다.
 
 **Settings → Integrations**에서 로그인 실행, 로컬 알림, Apple Calendar 연결을 각각 선택합니다. macOS가 로그인 항목 승인을 요구하면 시스템 설정에서도 승인합니다. 이벤트 알림은 각 일정에서 시점을 정하고 **Deliver event reminders**를 켭니다. 최대 120일 범위에서 가까운 60건을 예약하며 앱을 실행하거나 일정이 바뀌거나 날짜가 넘어갈 때 갱신합니다. 종일 일정에서 시작 시각은 현지 자정입니다.
 
