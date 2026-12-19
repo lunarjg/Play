@@ -109,16 +109,34 @@ import Darwin
     print("INFO Before clicks: " + windowState())
     if let point = appleBarPoint(externalID) {
       print("INFO Apple Calendar bar at window point \(point)")
+      var hit = window.contentView?.hitTest(point)
+      var chain: [String] = []
+      while let view = hit {
+        chain.append("\(type(of: view))(firstMouse=\(view.acceptsFirstMouse(for: nil)))")
+        hit = view.superview
+      }
+      print("INFO Hit chain: " + chain.joined(separator: " < "))
       await sendClick(point)
       print("INFO After an in-app click: " + windowState())
       results.append((pinnedForClickCheck() && desktopEditor?.title == details,
         "Clicking an Apple Calendar event keeps both calendars pinned"))
+      if desktopEditor?.isVisible != true && nav.sheet == nil && isPinned {
+        NSApp.activate()
+        window.makeKeyAndOrderFront(nil)
+        await pause(0.5)
+        await sendClick(point)
+        print("INFO After an in-app click while active: " + windowState())
+      }
       desktopEditor?.close()
       NSApp.deactivate()
       await pause(0.6)
       print("INFO Accessibility trusted: \(AXIsProcessTrusted())")
       await postClick(point)
       print("INFO After a window server click: " + windowState())
+      if desktopEditor?.isVisible != true && nav.sheet == nil && isPinned {
+        await postClick(point)
+        print("INFO After a second window server click: " + windowState())
+      }
       if desktopEditor?.isVisible == true || nav.sheet != nil || !isPinned {
         results.append((pinnedForClickCheck() && desktopEditor?.title == details,
           "Clicking an Apple Calendar event from another app keeps both calendars pinned"))
