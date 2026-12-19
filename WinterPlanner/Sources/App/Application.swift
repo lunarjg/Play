@@ -31,6 +31,38 @@ import SwiftUI
     return super.performKeyEquivalent(with: event)
   }
 
+  // SwiftUI's scroll document view refuses the first mouse, so AppKit would spend
+  // a click on a pinned calendar only on activation. Deliver that click instead.
+  private weak var firstMouseView: NSView?
+
+  override func sendEvent(_ event: NSEvent) {
+    switch event.type {
+    case .leftMouseDown:
+      firstMouseView = nil
+      if level == PlannerWindow.pinnedLevel, !NSApp.isActive || !isKeyWindow,
+        let root = contentView, let frame = root.superview,
+        let hit = root.hitTest(frame.convert(event.locationInWindow, from: nil)),
+        hit !== root, hit.isDescendant(of: root), !hit.acceptsFirstMouse(for: event)
+      {
+        firstMouseView = hit
+        hit.mouseDown(with: event)
+        return
+      }
+    case .leftMouseDragged:
+      if let view = firstMouseView {
+        view.mouseDragged(with: event)
+        return
+      }
+    case .leftMouseUp:
+      if let view = firstMouseView {
+        firstMouseView = nil
+        view.mouseUp(with: event)
+        return
+      }
+    default: break
+    }
+    super.sendEvent(event)
+  }
 }
 
 // Forward the first click to SwiftUI even while another application is active.
