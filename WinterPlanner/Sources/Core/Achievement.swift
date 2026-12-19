@@ -31,26 +31,3 @@ struct Goal: Codable, Identifiable, Equatable {
     }
   }
 }
-struct Achievement {
-  let focus: Int, chapters: Int, milestones: Int, tasks: Int
-  init(_ a: Archive) {
-    focus = Int(a.logs.reduce(0) { $0 + $1.seconds } / 300)
-    let books = a.projects.filter { $0.kind == .study && $0.tracksChapters != false }
-    // Linked books use their locked catalog XP per chapter; unlinked books 25 XP per chapter.
-    chapters = books.reduce(0) { $0 + $1.chapterXP }
-    milestones = 50 * books.filter { $0.target > $0.baseline && $0.fraction >= 1 }.count
-    tasks = 10 * a.entries.filter { $0.status == .completed }.count
-  }
-  var total: Int { focus + chapters + milestones + tasks }
-  // Level 1 begins at 0, level 2 at 100 and level 3 at 250 XP.
-  static func threshold(_ level: Int) -> Int {
-    let n = level - 1
-    return 100 * n + 25 * n * (n - 1)
-  }
-  var level: Int {
-    let n = Int((sqrt(5625 + 100 * Double(total)) - 75) / 50)
-    return n + 1
-  }
-  var within: Int { total - Self.threshold(level) }
-  var needed: Int { Self.threshold(level + 1) - Self.threshold(level) }
-}

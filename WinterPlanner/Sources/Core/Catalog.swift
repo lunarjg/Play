@@ -12,19 +12,17 @@ struct CatalogEra: Codable, Equatable, Hashable {
   var years: String?, style: String?
 }
 struct CatalogStage: Codable, Equatable {
-  let n: Int, label: String, title: String, xp: Int
+  let n: Int, label: String, title: String
   var why: String?
 }
 struct CatalogBook: Codable, Equatable, Identifiable {
   let id: String, title: String, author: String
   var edition: String?, categories: [String] = [], scope: String?, status: String?, notes: String?,
     source: String?
-  var totalXP: Int?
   var stages: [CatalogStage] = []
-  var scored: Bool { !stages.isEmpty }
+  var hasChapters: Bool { !stages.isEmpty }
   // Catalog stages may start at 0 (prologue). Project chapters are positions 1...count.
   var ordered: [CatalogStage] { stages.sorted { $0.n < $1.n } }
-  var xpTotal: Int { stages.reduce(0) { $0 + $1.xp } }
 }
 // A road between two books: "prereq" (from is recommended before to), "next" (a natural
 // continuation) or "bridge" (a cross-field connection). Older catalogs have no roads.
@@ -35,7 +33,6 @@ struct CatalogRoad: Codable, Equatable {
 }
 struct Catalog: Codable, Equatable {
   var version: Int
-  var xpRule: String?
   var categories: [CatalogCategory]
   var books: [CatalogBook]
   var roads: [CatalogRoad]?
@@ -65,8 +62,7 @@ struct Catalog: Codable, Equatable {
       throw PlannerError("Textbook catalog has duplicate books.")
     }
     for b in c.books {
-      guard b.stages.count <= 1000, Set(b.stages.map(\.n)).count == b.stages.count,
-        b.stages.allSatisfy({ (0...BookChapter.maxXP).contains($0.xp) })
+      guard b.stages.count <= 1000, Set(b.stages.map(\.n)).count == b.stages.count
       else { throw PlannerError("Textbook catalog entry \(b.id) is invalid.") }
     }
     return c
@@ -120,7 +116,7 @@ struct Catalog: Codable, Equatable {
         chapters.formUnion(inChapters.map { $0 + 1 })
       }
       guard ok else { continue }
-      if !b.scored { rank += 10 }
+      if !b.hasChapters { rank += 10 }
       hits.append((rank, Match(book: b, chapters: chapters.sorted())))
     }
     return hits.enumerated().sorted {
@@ -129,11 +125,8 @@ struct Catalog: Codable, Equatable {
   }
 }
 
-// XP values are copied ("locked") when a book is linked, so catalog updates never change the
-// reward for a project already in progress.
 struct BookChapter: Codable, Equatable {
-  static let maxXP = 10000
-  var label: String, title: String, xp: Int
+  var label: String, title: String
 }
 struct BookLink: Codable, Equatable {
   var id: String, title: String, author: String
@@ -142,32 +135,17 @@ struct BookLink: Codable, Equatable {
   var chapters: [BookChapter]
   // Field keys at link time (first = primary field). Absent in links made before the atlas.
   var categories: [String]?
-  var totalXP: Int { chapters.reduce(0) { $0 + $1.xp } }
 }
 
 extension Project {
-  static let flatChapterXP = 25
-  // XP for completing chapter n (1-based): the locked catalog value, or 25 for unlinked books.
-  func xp(chapter n: Int) -> Int {
-    if let b = book, n >= 1, n <= b.chapters.count { return b.chapters[n - 1].xp }
-    return Self.flatChapterXP
-  }
   func chapterName(_ n: Int) -> String {
     guard let b = book, n >= 1, n <= b.chapters.count else { return "Ch. \(n)" }
     let c = b.chapters[n - 1]
     return c.label.isEmpty ? c.title : "\(c.label). \(c.title)"
   }
-  // XP from chapters completed after the starting point. A Set cannot hold a chapter twice.
-  var chapterXP: Int { done.filter { $0 > baseline }.reduce(0) { $0 + xp(chapter: $1) } }
-  // XP available inside the current goal range (baseline+1...target).
-  var goalXP: Int {
-    target > baseline ? ((baseline + 1)...target).reduce(0) { $0 + xp(chapter: $1) } : 0
-  }
-
-  // Links (or re-links) the project to a catalog book. Re-linking the same book keeps the
-  // locked XP. Completed chapters that do not exist in the book are refused, never dropped.
+  // Reject books that would discard completed chapters.
   mutating func link(_ b: CatalogBook, catalogVersion: Int?) throws {
-    guard b.scored else { throw PlannerError("This textbook has no scored chapters yet.") }
+    guard b.hasChapters else { throw PlannerError("This textbook has no chapters yet.") }
     let stages = b.ordered
     guard stages.count <= 1000 else { throw PlannerError("This textbook has too many chapters.") }
     guard done.allSatisfy({ $0 <= stages.count }) else {
@@ -179,27 +157,22 @@ extension Project {
     tracksChapters = true
     if title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { title = b.title }
     if book?.id == b.id, book?.chapters.count == stages.count { return }
-    var locked = stages.map { BookChapter(label: $0.label, title: $0.title, xp: $0.xp) }
-    // Same book with a changed chapter list: completed chapters keep the XP they were linked with.
-    if let old = book, old.id == b.id {
-      for n in done where n <= old.chapters.count { locked[n - 1].xp = old.chapters[n - 1].xp }
-    }
+    let chaptersForLink = stages.map { BookChapter(label: $0.label, title: $0.title) }
     book = BookLink(
       id: b.id, title: b.title, author: b.author, edition: b.edition,
-      catalogVersion: catalogVersion, chapters: locked, categories: b.categories)
+      catalogVersion: catalogVersion, chapters: chaptersForLink, categories: b.categories)
     chapters = stages.count
     baseline = min(baseline, chapters)
     target = min(max(target, baseline, 1), chapters)
   }
   // Sets the chapter goal from...through. Chapters before `from` are history: when `finished`,
-  // they are marked complete. They earn XP only when `award` is chosen, which moves the
-  // starting point to the beginning of the book (the goal then spans 1...through).
-  mutating func plan(from: Int, through: Int, finished: Bool, award: Bool = false) throws {
+  // they are marked complete without changing the selected range.
+  mutating func plan(from: Int, through: Int, finished: Bool) throws {
     guard (1...chapters).contains(from), (from...chapters).contains(through) else {
       throw PlannerError("Choose a chapter range inside the book.")
     }
     if finished && from > 1 { done.formUnion(1..<from) }
-    baseline = award && finished ? 0 : from - 1
+    baseline = from - 1
     target = through
   }
 }

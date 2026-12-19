@@ -43,7 +43,6 @@ struct Root: View {
       Divider()
       HStack {
         if store.data.winterLoaded { WinterProgress() }
-        LevelBadge()
         Spacer()
         if nav.page == .calendar {
           Button {

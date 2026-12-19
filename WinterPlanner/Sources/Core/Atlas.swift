@@ -12,7 +12,7 @@ struct AtlasArea: Equatable {
 }
 enum AtlasStatus: String { case unexplored, inProgress = "in-progress", cleared }
 struct AtlasStage: Equatable {
-  let n: Int, name: String, xp: Int
+  let n: Int, name: String
 }
 struct AtlasFrame: Equatable {
   var x = 0.0, y = 0.0, w = 0.0, h = 0.0
@@ -21,16 +21,11 @@ struct AtlasBook: Identifiable, Equatable {
   let id: String, title: String, author: String, edition: String
   let categories: [String]
   var primary: String? { categories.first }
-  let chapters: Int, totalXP: Int, scored: Bool, inCatalog: Bool
+  let chapters: Int, hasChapters: Bool, inCatalog: Bool
   var status = AtlasStatus.unexplored
   var projectID: UUID?
-  var done = 0, earnedXP = 0
+  var done = 0
   var next: AtlasStage?
-  // 0 = unscored ruin, 1 hamlet, 2 town, 3 castle, 4 citadel (by total XP).
-  var tier: Int {
-    guard scored else { return 0 }
-    return totalXP < 300 ? 1 : totalXP < 600 ? 2 : totalXP < 1000 ? 3 : 4
-  }
   var x = 0.0, y = 0.0
 }
 struct AtlasRegion: Identifiable, Equatable {
@@ -43,10 +38,8 @@ struct AtlasRegion: Identifiable, Equatable {
   var members: [String] = []
   // Books whose primary field is this one; only these are drawn here.
   var settled: [String] = []
-  var inProgress = 0, cleared = 0, unexplored = 0, scored = 0
-  // XP from linked books whose primary field is this one (never counted twice).
-  var xp = 0
-  // Completed chapters / chapters of the scored books in this field.
+  var inProgress = 0, cleared = 0, unexplored = 0, withChapters = 0
+  // Completed chapters / chapters of the books with chapters in this field.
   var progress = 0.0
   var suggestions: [String] = []
   var suggestedByRoad = false
@@ -54,7 +47,7 @@ struct AtlasRegion: Identifiable, Equatable {
 }
 struct AtlasRoad: Equatable {
   let from: String, to: String, kind: String, why: String
-  // From a cleared book to an unexplored scored one: the road ahead.
+  // From a cleared book to an unexplored one with chapters: the road ahead.
   var ahead = false
 }
 
@@ -94,7 +87,6 @@ struct AtlasSummary {
   var regions: [AtlasRegion] = []
   var areaFrames: [(area: AtlasArea, frame: AtlasFrame)] = []
   var roads: [AtlasRoad] = []
-  var xp = 0, unplacedXP = 0
   var width = 0.0, height = 0.0
 
   init(_ a: Archive, catalog: Catalog) {
@@ -103,7 +95,7 @@ struct AtlasSummary {
       add(
         AtlasBook(
           id: b.id, title: b.title, author: b.author, edition: b.edition ?? "",
-          categories: b.categories, chapters: b.stages.count, totalXP: b.xpTotal, scored: b.scored,
+          categories: b.categories, chapters: b.stages.count, hasChapters: b.hasChapters,
           inCatalog: true))
     }
     let linked = a.projects.filter { $0.kind == .study && $0.tracksChapters != false && $0.book != nil }
@@ -114,7 +106,7 @@ struct AtlasSummary {
           AtlasBook(
             id: link.id, title: link.title, author: link.author, edition: link.edition ?? "",
             categories: link.categories ?? [], chapters: link.chapters.count,
-            totalXP: link.totalXP, scored: true, inCatalog: false))
+            hasChapters: true, inCatalog: false))
       }
       var book = books[link.id]!
       let count = p.chapters
@@ -130,29 +122,19 @@ struct AtlasSummary {
         book.done = doneCount
         book.next = Self.next(p)
       }
-      book.earnedXP += p.chapterXP
       books[link.id] = book
-      // XP belongs to the primary field only.
-      let primary = link.categories?.first ?? catalog.book(link.id)?.categories.first
-      xp += p.chapterXP
-      if let primary, catalog.category(primary) != nil {
-        pendingXP[primary, default: 0] += p.chapterXP
-      } else {
-        unplacedXP += p.chapterXP
-      }
     }
     roads = catalog.usableRoads.map {
       AtlasRoad(from: $0.from, to: $0.to, kind: $0.kind, why: $0.why ?? "")
     }
     for i in roads.indices {
       let from = books[roads[i].from]!, to = books[roads[i].to]!
-      roads[i].ahead = from.status == .cleared && to.status == .unexplored && to.scored
+      roads[i].ahead = from.status == .cleared && to.status == .unexplored && to.hasChapters
     }
     buildRegions(catalog)
     layout()
   }
 
-  private var pendingXP: [String: Int] = [:]
   private mutating func add(_ b: AtlasBook) {
     books[b.id] = b
     order.append(b.id)
@@ -163,7 +145,7 @@ struct AtlasSummary {
     guard let n = ahead ?? (1...max(1, p.chapters)).first(where: { !p.done.contains($0) }) else {
       return nil
     }
-    return AtlasStage(n: n, name: p.chapterName(n), xp: n > p.baseline ? p.xp(chapter: n) : 0)
+    return AtlasStage(n: n, name: p.chapterName(n))
   }
 
   private mutating func buildRegions(_ catalog: Catalog) {
@@ -200,15 +182,14 @@ struct AtlasSummary {
         case .inProgress: r.inProgress += 1
         case .unexplored: r.unexplored += 1
         }
-        if b.scored {
-          r.scored += 1
+        if b.hasChapters {
+          r.withChapters += 1
           chapters += b.chapters
           finished += min(b.done, b.chapters)
         }
       }
       r.progress = chapters > 0 ? Double(finished) / Double(chapters) : 0
-      r.xp = pendingXP[r.key] ?? 0
-      let open = r.members.filter { books[$0]!.status == .unexplored && books[$0]!.scored }
+      let open = r.members.filter { books[$0]!.status == .unexplored && books[$0]!.hasChapters }
       let kindRank = ["prereq": 0, "next": 1, "bridge": 2]
       var byRoad: [String: Int] = [:]
       for road in roads where road.ahead && open.contains(road.to) {
@@ -217,15 +198,15 @@ struct AtlasSummary {
       if !byRoad.isEmpty {
         r.suggestedByRoad = true
         r.suggestions = byRoad.keys.sorted {
-          (byRoad[$0]!, books[$0]!.totalXP, $0) < (byRoad[$1]!, books[$1]!.totalXP, $1)
+          (byRoad[$0]!, books[$0]!.chapters, $0) < (byRoad[$1]!, books[$1]!.chapters, $1)
         }.prefix(3).map { $0 }
       } else {
-        // Fallback: books whose recommended prerequisites are all cleared, lightest first.
+        // Fallback: books whose recommended prerequisites are all cleared, fewest chapters first.
         func blocked(_ id: String) -> Int {
           (prereqInto[id] ?? []).contains { books[$0.from]!.status != .cleared } ? 1 : 0
         }
         r.suggestions = open.sorted {
-          (blocked($0), books[$0]!.totalXP, $0) < (blocked($1), books[$1]!.totalXP, $1)
+          (blocked($0), books[$0]!.chapters, $0) < (blocked($1), books[$1]!.chapters, $1)
         }.prefix(3).map { $0 }
       }
       list[i] = r
@@ -233,7 +214,7 @@ struct AtlasSummary {
     regions = list
   }
 
-  // Settlements: columns by road depth inside the region (prereq/next roads), lighter books first.
+  // Settlements: columns by road depth inside the region (prereq/next roads), shorter books first.
   private func columns(_ r: AtlasRegion) -> [[String]] {
     let here = Set(r.settled)
     let inner = roads.filter {
@@ -251,7 +232,7 @@ struct AtlasSummary {
     var cols: [[String]] = []
     for d in Set(depth.values).sorted() {
       let layer = r.settled.filter { depth[$0] == d }.sorted {
-        (books[$0]!.totalXP, $0) < (books[$1]!.totalXP, $1)
+        (books[$0]!.chapters, $0) < (books[$1]!.chapters, $1)
       }
       var i = 0
       while i < layer.count {

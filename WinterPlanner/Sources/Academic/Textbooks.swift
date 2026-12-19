@@ -2,16 +2,16 @@ import SwiftUI
 
 struct TextbookChoice {
   let book: CatalogBook
-  let from: Int, through: Int, finished: Bool, award: Bool
+  let from: Int, through: Int, finished: Bool
 }
 
 extension Project {
-  // Applies a picker choice. Re-picking the linked book keeps its locked XP and changes the range.
+  // Applies a picker choice. Re-picking the linked book changes the range.
   mutating func apply(_ choice: TextbookChoice, catalog: Catalog?) throws {
     var next = self
     try next.link(choice.book, catalogVersion: catalog?.version)
     try next.plan(
-      from: choice.from, through: choice.through, finished: choice.finished, award: choice.award)
+      from: choice.from, through: choice.through, finished: choice.finished)
     self = next
   }
 }
@@ -28,7 +28,6 @@ struct TextbookPicker: View {
   @LocalState private var from = 1
   @LocalState private var through = 1
   @LocalState private var finished = true
-  @LocalState private var award = false
   @LocalState private var error = ""
 
   init(catalog: Catalog?, current: Project? = nil, onLink: @escaping (TextbookChoice) -> String?) {
@@ -64,18 +63,16 @@ struct TextbookPicker: View {
         Button("Link textbook") {
           guard let id = selected, let book = catalog?.book(id) else { return }
           let choice = TextbookChoice(
-            book: book, from: from, through: max(from, through), finished: finished && from > 1,
-            award: award && finished && from > 1)
+            book: book, from: from, through: max(from, through), finished: finished && from > 1)
           if let message = onLink(choice) { error = message } else { dismiss() }
         }.keyboardShortcut(.defaultAction)
-          .disabled(selected.flatMap { catalog?.book($0) }?.scored != true)
+          .disabled(selected.flatMap { catalog?.book($0) }?.hasChapters != true)
       }
     }.padding(20).frame(width: 860, height: 620)
       .onChange(of: selected) { _, id in
         let count = id.flatMap { catalog?.book($0) }?.stages.count ?? 1
         from = 1
         through = max(1, count)
-        award = false
         error = ""
       }
       .onChange(of: from) { _, n in if through < n { through = n } }
@@ -106,8 +103,8 @@ struct TextbookPicker: View {
         Text([m.book.author, m.book.edition ?? ""].filter { !$0.isEmpty }.joined(separator: " · "))
           .font(.caption).foregroundStyle(.secondary)
         Text(
-          m.book.scored
-            ? "\(m.book.stages.count) chapters · \(m.book.xpTotal) XP" : "Not yet scored"
+          m.book.hasChapters
+            ? "\(m.book.stages.count) chapters" : "No chapters available"
         ).font(.caption).monospacedDigit()
         Text(fields(m.book, catalog)).font(.caption2).foregroundStyle(.secondary)
         if !query.isEmpty, !m.chapters.isEmpty {
@@ -115,7 +112,7 @@ struct TextbookPicker: View {
           Text("Chapter match: " + m.chapters.prefix(2).map { stages[$0 - 1].title }.joined(separator: "; "))
             .font(.caption2).foregroundStyle(Ink.green).lineLimit(2)
         }
-      }.padding(.vertical, 2).opacity(m.book.scored ? 1 : 0.55)
+      }.padding(.vertical, 2).opacity(m.book.hasChapters ? 1 : 0.55)
     }.overlay {
       if matches.isEmpty {
         ContentUnavailableView.search(text: query)
@@ -136,7 +133,7 @@ struct TextbookPicker: View {
           .foregroundStyle(.secondary)
         Text(fields(book, catalog)).font(.caption).foregroundStyle(.secondary)
         if stages.isEmpty {
-          Text("This book has no chapter XP yet. Choose another book or track it without a link.")
+          Text("This book has no chapter list yet. Choose another book or track it without a link.")
             .foregroundStyle(.secondary)
         } else {
           rangeControls(stages)
@@ -144,7 +141,7 @@ struct TextbookPicker: View {
         }
       }.padding(.leading, 14)
     } else {
-      Text("Select a book to see its chapters and XP.").foregroundStyle(.secondary).padding(14)
+      Text("Select a book to see its chapters.").foregroundStyle(.secondary).padding(14)
     }
   }
 
@@ -159,17 +156,7 @@ struct TextbookPicker: View {
       ForEach(start...count, id: \.self) { n in Text(name(stages[n - 1], n)).tag(n) }
     }
     Toggle("Chapters before the goal are already finished", isOn: $finished).disabled(start == 1)
-    Toggle("Award XP for those finished chapters now", isOn: $award)
-      .disabled(start == 1 || !finished)
-      .help("Off: earlier chapters count as cleared history without XP.")
-    let goalXP = stages[(start - 1)..<end].reduce(0) { $0 + $1.xp }
-    let earlierXP = award && finished ? stages[0..<(start - 1)].reduce(0) { $0 + $1.xp } : 0
-    Text(
-      "Goal: \(end - start + 1) chapters · \(goalXP) XP plus a 50 XP target bonus"
-        + (earlierXP > 0 ? " · \(earlierXP) XP awarded now for earlier chapters" : "")
-    ).font(.callout).foregroundStyle(Ink.green)
-    Text("Chapter XP is locked when you link the book; later catalog updates do not change it.")
-      .font(.caption).foregroundStyle(.secondary)
+    Text("Goal: \(end - start + 1) chapters").font(.callout).foregroundStyle(Ink.green)
   }
 
   private func chapterList(_ stages: [CatalogStage]) -> some View {
@@ -180,7 +167,6 @@ struct TextbookPicker: View {
       HStack {
         Text(name(item.element, n)).lineLimit(1)
         Spacer()
-        Text("\(item.element.xp) XP").monospacedDigit()
       }.foregroundStyle((start...end).contains(n) ? Color.primary : Color.secondary)
         .help(item.element.why ?? "")
     }

@@ -30,7 +30,7 @@ import Foundation
     let payload = try JSONEncoder().encode(PhoneQueue(pair:pair,operations:[op]))
     try payload.write(to:phone)
     links.refresh(); try await idle()
-    try check(store.data.logs.count == 1 && Achievement(store.data).focus == 5,"Shared file becomes a saved focus record")
+    try check(store.data.logs.count == 1 && store.data.logs.first?.seconds == 1500,"Shared file becomes a saved focus record")
     links.refresh(force:true); try await idle()
     let latest = try JSONSerialization.jsonObject(with:Data(contentsOf:mac)) as! [String:Any]
     try check((latest["receipts"] as? [String:String])?[op.id.uuidString] == "" && store.data.logs.count == 1,"Mac writes acknowledgment and ignores repeated queue")

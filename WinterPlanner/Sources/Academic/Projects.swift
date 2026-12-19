@@ -40,7 +40,7 @@ struct ProjectsView: View {
                   ProgressView(value: p.fraction)
                   if let b = p.book {
                     Text(p.chapterName(p.currentChapter)).font(.caption).lineLimit(1)
-                    Text("\(b.author)  ·  goal \(p.baseline + 1)–\(p.target)  ·  \(p.goalXP) XP")
+                    Text("\(b.author)  ·  goal \(p.baseline + 1)–\(p.target)")
                       .font(.caption).foregroundStyle(.secondary)
                   } else {
                     Text("Chapter \(p.currentChapter)  ·  target \(p.target)").font(.caption)
@@ -172,7 +172,7 @@ struct ProjectEditor: View {
         }
       }
       .confirmationDialog(
-        "Unlink this textbook? Chapter titles are removed and completed chapters count 25 XP each.",
+        "Unlink this textbook? Chapter titles are removed.",
         isPresented: $unlinking
       ) {
         Button("Unlink textbook", role: .destructive) { p.book = nil }
@@ -183,11 +183,11 @@ struct ProjectEditor: View {
       if let b = p.book {
         VStack(alignment: .trailing) {
           Text(b.title)
-          Text("\(b.author) · \(b.chapters.count) chapters · \(b.totalXP) XP")
+          Text("\(b.author) · \(b.chapters.count) chapters")
             .font(.caption).foregroundStyle(.secondary)
         }
       } else {
-        Text("Not linked · 25 XP per chapter").foregroundStyle(.secondary)
+        Text("Not linked").foregroundStyle(.secondary)
       }
     }
     HStack {
@@ -207,8 +207,7 @@ struct ProjectEditor: View {
         HStack {
           Text(p.chapterName(n)).lineLimit(1)
           Spacer()
-          Text(n > p.baseline ? "\(p.xp(chapter: n)) XP" : "earlier")
-            .monospacedDigit().foregroundStyle(.secondary)
+          if n <= p.baseline { Text("earlier").foregroundStyle(.secondary) }
         }
       }.toggleStyle(.checkbox)
     }

@@ -139,7 +139,6 @@ enum Files {
             && (b.categories.map { $0.count <= 50 && $0.allSatisfy { !$0.isEmpty && $0.count <= 100 } } ?? true)
             && b.chapters.allSatisfy {
               $0.label.count <= 50 && $0.title.count <= 1000
-                && (0...BookChapter.maxXP).contains($0.xp)
             }, "Check the linked textbook and its chapters.")
       }
       try require(

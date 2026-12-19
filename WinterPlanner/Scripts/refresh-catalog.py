@@ -36,7 +36,7 @@ def validate(c):
         ns = [s["n"] for s in b["stages"]]
         assert len(ns) == len(set(ns)), f"duplicate stage numbers in {b['id']}"
         for s in b["stages"]:
-            assert isinstance(s["n"], int) and isinstance(s["xp"], int) and 0 <= s["xp"] <= 10000
+            assert isinstance(s["n"], int)
             assert isinstance(s["label"], str) and isinstance(s["title"], str)
 
 
@@ -53,7 +53,7 @@ def compact(c):
             {
                 "id": b["id"], "title": b["title"], "author": b["author"],
                 "edition": b.get("edition") or "", "categories": b["categories"],
-                "stages": [[s["label"], s["title"], s["xp"]]
+                "stages": [[s["label"], s["title"]]
                            for s in sorted(b["stages"], key=lambda s: s["n"])],
             }
             for b in c["books"]
@@ -83,12 +83,17 @@ def main():
     source = Path(sys.argv[1]) if len(sys.argv) > 1 else RESOURCE
     raw = source.read_text(encoding="utf-8")
     c = json.loads(raw)
+    c.pop("xpRule", None)
+    for book in c["books"]:
+        book.pop("totalXP", None)
+        for stage in book["stages"]:
+            stage.pop("xp", None)
     validate(c)
     if source != RESOURCE:
         RESOURCE.write_text(json.dumps(c, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     PAGE.write_text(inject(PAGE.read_text(encoding="utf-8"), c), encoding="utf-8")
-    scored = sum(1 for b in c["books"] if b["stages"])
-    print(f"Catalog v{c['version']}: {len(c['books'])} books ({scored} scored), "
+    linkable = sum(1 for b in c["books"] if b["stages"])
+    print(f"Catalog v{c['version']}: {len(c['books'])} books ({linkable} linkable), "
           f"{len(c['categories'])} fields -> {RESOURCE.relative_to(ROOT)}, {PAGE.relative_to(ROOT)}")
 
 

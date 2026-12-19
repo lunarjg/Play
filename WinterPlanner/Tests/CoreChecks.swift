@@ -129,7 +129,7 @@ import Foundation
     clock.clock = ClockState(started: d(2027, 3, 14))
     Store.flushClock(&clock, now: d(2027, 3, 15).addingTimeInterval(3600), in: c)
     try check(
-      clock.logs.map(\.seconds) == [23 * 3600, 3600] && clock.clock?.started == nil,
+      clock.logs.map(\.seconds) == [23.0 * 3600, 3600] && clock.clock?.started == nil,
       "Focus accounting splits local days across DST")
     // Use the already recovered writer to verify a paused clock survives a fresh load.
     broken.start(project: nil, entry: nil)
@@ -137,8 +137,6 @@ import Foundation
     try check(
       Store(folder: tmp).data.clock != nil && Store(folder: tmp).data.clock?.started == nil,
       "Paused clock survives restart")
-    try check(
-      Achievement(a).total == 0, "Winter seed awards zero XP for previously studied chapters")
     var demo = a
     let jones = demo.projects.first { $0.title == "Jones Polynomial" }!
     let day = d(2027, 1, 12)
@@ -149,17 +147,17 @@ import Foundation
     goal.due = day
     goal.projectID = jones.id
     try check(
-      goal.progress(demo, now: day, in: c).current == 1.5 && Achievement(demo).focus == 18,
-      "90 minutes of Jones research gives 50% of a 3 h goal and 18 XP")
+      goal.progress(demo, now: day, in: c).current == 1.5,
+      "90 minutes of Jones research gives 50% of a 3 h goal")
     demo.goals = [goal]
     var another = goal
     another.id = UUID()
     demo.goals?.append(another)
-    try check(Achievement(demo).total == 18, "Overlapping goals share the same underlying XP")
+    try check(another.progress(demo, now: day, in: c).current == 1.5, "Overlapping goals share focus time")
     demo.logs.append(WorkLog(date: day, seconds: 5400, projectID: jones.id))
     try check(
-      goal.progress(demo, now: day, in: c).current == 3 && Achievement(demo).total == 36,
-      "Completing the 3 h goal yields exactly 36 XP")
+      goal.progress(demo, now: day, in: c).current == 3,
+      "Completing the three-hour goal")
     demo.logs.append(
       WorkLog(date: Dates.add(1, to: day, in: c), seconds: 3600, projectID: jones.id))
     demo.logs.append(WorkLog(date: day, seconds: 3600, projectID: nil))
@@ -168,9 +166,8 @@ import Foundation
       "Goals ignore other projects and out-of-period sessions")
     demo.clock = ClockState(projectID: jones.id, started: day)
     try check(
-      goal.progress(demo, now: day.addingTimeInterval(1800), in: c).current == 3.5
-        && Achievement(demo).focus == 60,
-      "Active time contributes to goal progress; XP is banked on pause or stop")
+      goal.progress(demo, now: day.addingTimeInterval(1800), in: c).current == 3.5,
+      "Active time contributes to goal progress")
     demo.clock = nil
     var step = Entry()
     step.title = "Draft slides"
@@ -182,23 +179,17 @@ import Foundation
     tasks.steps = [step.id]
     demo.goals?.append(tasks)
     try check(
-      try Files.decode(Files.encode(demo)) == demo && tasks.progress(demo).current == 1
-        && Achievement(demo).tasks == 10,
-      "Undated completed checklist item round-trips and earns 10 XP")
+      try Files.decode(Files.encode(demo)) == demo && tasks.progress(demo).current == 1,
+      "Undated completed checklist item round-trips")
     demo.entries[demo.entries.count - 1].status = .unscheduled
     try check(
-      Achievement(demo).tasks == 0 && tasks.progress(demo).current == 0,
-      "Unchecking reverses progress without duplicate XP")
+      tasks.progress(demo).current == 0,
+      "Unchecking reverses progress")
     let book = demo.projects.firstIndex { $0.title == "Characteristic Classes" }!
     demo.projects[book].done = Set(1...11)
     try check(
-      Achievement(demo).chapters == 125 && Achievement(demo).milestones == 50,
-      "Chapters 7–11 earn 125 XP plus the 50 XP target bonus")
-    var levels = Archive()
-    for (xp, lvl) in [(0, 1), (99, 1), (100, 2), (249, 2), (250, 3), (450, 4)] {
-      levels.logs = [WorkLog(seconds: Double(xp) * 300)]
-      try check(Achievement(levels).level == lvl, "Level boundary at \(xp) XP")
-    }
+      demo.projects[book].fraction == 1,
+      "Chapters 7–11 complete the winter goal")
     let huge = tmp.appendingPathComponent("oversized.json")
     try Data(repeating: 0, count: Files.limit + 1).write(to: huge)
     try check(rejects { _ = try Files.read(huge) }, "Oversized import rejected before decoding")
@@ -290,11 +281,10 @@ import Foundation
     let edits = PhoneQueue(pair: pair, operations: [add, complete, timedLog])
     try PhoneLink.merge(edits, into: &phoneData)
     try check(phoneData.entries.last?.status == .completed && phoneData.entries.last?.start == nil, "Phone creates and completes an undated Korean plan")
-    try check(Achievement(phoneData).total == Achievement(demo).total + 15, "Phone focus and completion use the Mac XP formula")
     let once = phoneData
     phoneData = try Files.decode(Files.encode(phoneData))
     try PhoneLink.merge(edits, into: &phoneData)
-    try check(phoneData == once, "Receipts survive disk reload and replay without duplicate XP")
+    try check(phoneData == once, "Receipts survive disk reload and replay")
     var foreign = edits
     foreign = PhoneQueue(pair: UUID(), operations: edits.operations)
     try check(rejects { try PhoneLink.merge(foreign, into: &phoneData) } && phoneData == once, "Reject another planner's edits atomically")
@@ -315,36 +305,35 @@ import Foundation
     try PhoneLink.merge(PhoneQueue(pair:pair,operations:[phoneGoal,chapter,chapter]),into:&phoneData)
     try check(phoneData.goals?.last?.hours == 3 && phoneData.goals?.last?.projectID == mobileBook.id, "Phone creates a project focus goal")
     try check(phoneData.projects.first(where: { $0.id == mobileBook.id })!.done.contains(mobileBook.baseline + 1), "Phone chapter completion updates the Mac book")
-    // Textbook catalog, per-chapter XP and backward compatibility (1.2).
+    // Textbook catalog and backward compatibility (1.2).
     let synthetic = """
-      {"version":2,"xpRule":"test","categories":[
+      {"version":2,"categories":[
        {"key":"alg-top","ko":"대수적 위상수학","en":"Algebraic Topology"},
        {"key":"linear-algebra","ko":"선형대수","en":"Linear Algebra"}],
       "books":[
        {"id":"synth-top","title":"Synthetic Topology Notes","author":"Tester","edition":"1판",
-        "categories":["alg-top"],"scope":"","status":"","notes":"","source":"","totalXP":210,"stages":[
-        {"n":5,"label":"5","title":"Characteristic Classes","xp":60,"why":""},
-        {"n":0,"label":"0","title":"Preliminaries","xp":10,"why":""},
-        {"n":1,"label":"1","title":"Fundamental Group","xp":20,"why":""},
-        {"n":2,"label":"2","title":"Covering Spaces","xp":30,"why":""},
-        {"n":3,"label":"3","title":"Homology","xp":40,"why":""},
-        {"n":4,"label":"4","title":"Cohomology","xp":50,"why":""}]},
+        "categories":["alg-top"],"scope":"","status":"","notes":"","source":"","stages":[
+        {"n":5,"label":"5","title":"Characteristic Classes","why":""},
+        {"n":0,"label":"0","title":"Preliminaries","why":""},
+        {"n":1,"label":"1","title":"Fundamental Group","why":""},
+        {"n":2,"label":"2","title":"Covering Spaces","why":""},
+        {"n":3,"label":"3","title":"Homology","why":""},
+        {"n":4,"label":"4","title":"Cohomology","why":""}]},
        {"id":"synth-la","title":"선형대수 연습","author":"김테스트","edition":"","categories":["linear-algebra"],
-        "totalXP":45,"stages":[{"n":1,"label":"1","title":"Vector Spaces","xp":20,"why":""},
-        {"n":2,"label":"2","title":"Determinants","xp":25,"why":""}]},
+        "stages":[{"n":1,"label":"1","title":"Vector Spaces","why":""},
+        {"n":2,"label":"2","title":"Determinants","why":""}]},
        {"id":"synth-empty","title":"Unscored Book","author":"Nobody","edition":"","categories":["alg-top"],
-        "totalXP":0,"stages":[]}]}
+        "stages":[]}]}
       """
     let catalog = try Catalog.decode(Data(synthetic.utf8))
     let topo = catalog.book("synth-top")!
     try check(
       catalog.books.count == 3 && topo.ordered.map(\.label) == ["0", "1", "2", "3", "4", "5"]
-        && topo.xpTotal == 210 && catalog.category("alg-top")?.en == "Algebraic Topology",
+        && catalog.category("alg-top")?.en == "Algebraic Topology",
       "Catalog decodes and orders stages from chapter 0")
     try check(
-      rejects { _ = try Catalog.decode(Data(synthetic.replacingOccurrences(of: "\"version\":2", with: "\"version\":1").utf8)) }
-        && rejects { _ = try Catalog.decode(Data(synthetic.replacingOccurrences(of: "\"xp\":60", with: "\"xp\":-5").utf8)) },
-      "Catalog rejects old versions and negative XP")
+      rejects { _ = try Catalog.decode(Data(synthetic.replacingOccurrences(of: "\"version\":2", with: "\"version\":1").utf8)) },
+      "Catalog rejects old versions")
     let found = catalog.search("covering")
     try check(
       found.map(\.book.id) == ["synth-top"] && found[0].chapters == [3]
@@ -360,7 +349,7 @@ import Foundation
     let bundled = try Catalog.decode(Data(contentsOf: bundledURL))
     let keys = Set(bundled.categories.map(\.key))
     try check(
-      bundled.books.contains(where: \.scored)
+      bundled.books.contains(where: \.hasChapters)
         && bundled.books.allSatisfy { b in
           b.categories.allSatisfy(keys.contains)
             && bundled.search(b.title).contains { $0.book.id == b.id }
@@ -370,63 +359,57 @@ import Foundation
     try linked.plan(from: 4, through: 6, finished: true)
     try check(
       linked.title == "Synthetic Topology Notes" && linked.chapters == 6 && linked.baseline == 3
-        && linked.target == 6 && linked.done == [1, 2, 3] && linked.chapterXP == 0
-        && linked.goalXP == 150 && linked.chapterName(1) == "0. Preliminaries"
+        && linked.target == 6 && linked.done == [1, 2, 3]
+        && linked.chapterName(1) == "0. Preliminaries"
         && linked.book?.chapters[5].title == "Characteristic Classes",
-      "Linking a book sets chapters, titles, goal range and cleared history without XP")
-    var credited = linked
-    try credited.plan(from: 4, through: 6, finished: true, award: true)
-    try check(
-      credited.baseline == 0 && credited.chapterXP == 60,
-      "Optional award credits earlier finished chapters")
-    var xpBook = Archive()
+      "Linking a book sets chapters, titles, goal range and cleared history")
+    var study = Archive()
     var plain = Project()
     plain.title = "Unlinked notes"
     plain.chapters = 10
     plain.target = 10
     plain.done = [1]
     linked.done.insert(4)
-    xpBook.projects = [linked, plain]
+    study.projects = [linked, plain]
     try check(
-      Achievement(xpBook).chapters == 40 + 25 && Achievement(xpBook).milestones == 0,
-      "Linked chapter uses catalog XP; unlinked chapter keeps 25 XP")
-    xpBook.projects[0].done.formUnion([5, 6])
+      linked.fraction == 1.0 / 3 && plain.fraction == 0.1,
+      "Only chapters in the goal range advance progress")
+    study.projects[0].done.formUnion([5, 6])
     try check(
-      Achievement(xpBook).chapters == 150 + 25 && Achievement(xpBook).milestones == 50,
-      "Finishing a catalog goal range adds the 50 XP target bonus")
-    let changed = try Catalog.decode(
-      Data(
-        synthetic.replacingOccurrences(of: "\"xp\":50", with: "\"xp\":500")
-          .replacingOccurrences(of: "\"xp\":40", with: "\"xp\":400").utf8))
-    var relinked = xpBook.projects[0]
+      study.projects[0].fraction == 1,
+      "Finishing a catalog goal range completes the project goal")
+    let changed = try Catalog.decode(Data(synthetic.replacingOccurrences(of: "Homology", with: "New title").utf8))
+    var relinked = study.projects[0]
     try relinked.link(changed.book("synth-top")!, catalogVersion: 3)
-    let restored = try Files.decode(Files.encode(xpBook))
+    let saved = String(decoding: try Files.encode(study), as: UTF8.self)
+    let legacyChapters = saved.replacingOccurrences(of: "\"label\":", with: "\"xp\":25,\"label\":")
+    let restored = try Files.decode(Data(legacyChapters.utf8))
+    try check(legacyChapters != saved && !saved.contains("\"xp\"") && restored == study,
+      "Legacy chapter scores are ignored while progress is preserved")
     try check(
-      relinked == xpBook.projects[0] && restored == xpBook && Achievement(restored).chapters == 175,
-      "Locked XP survives catalog changes, relinking and disk round trip")
+      relinked == study.projects[0] && restored == study,
+      "Linked chapters survive catalog changes, relinking and disk round trip")
     let grown = synthetic.replacingOccurrences(
-      of: "{\"n\":0,", with: "{\"n\":6,\"label\":\"6\",\"title\":\"Bundles\",\"xp\":70},{\"n\":0,"
-    ).replacingOccurrences(of: "\"xp\":40", with: "\"xp\":400")
-    var regrown = xpBook.projects[0]
+      of: "{\"n\":0,", with: "{\"n\":6,\"label\":\"6\",\"title\":\"Bundles\"},{\"n\":0,"
+    )
+    var regrown = study.projects[0]
     try regrown.link(try Catalog.decode(Data(grown.utf8)).book("synth-top")!, catalogVersion: 3)
     try check(
-      regrown.chapters == 7 && regrown.xp(chapter: 4) == 40 && regrown.xp(chapter: 7) == 70
+      regrown.chapters == 7 && regrown.done == relinked.done
         && regrown.chapterName(7) == "6. Bundles",
-      "Re-linking a grown book keeps XP of completed chapters")
+      "Re-linking a grown book keeps completed chapters")
     var tooShort = plain
     tooShort.done = [9]
     try check(
       rejects { try tooShort.link(catalog.book("synth-la")!, catalogVersion: 2) }
         && tooShort.book == nil && tooShort.chapters == 10
         && rejects { try tooShort.link(catalog.book("synth-empty")!, catalogVersion: 2) },
-      "Linking refuses unscored books and never drops completed chapters")
-    var tampered = xpBook
+      "Linking refuses books without chapters and never drops completed chapters")
+    var tampered = study
     tampered.projects[0].book?.chapters.removeLast()
-    var negative = xpBook
-    negative.projects[0].book?.chapters[0].xp = -1
     try check(
-      rejects { _ = try Files.encode(tampered) } && rejects { _ = try Files.encode(negative) },
-      "Reject linked books whose chapters or XP are inconsistent")
+      rejects { _ = try Files.encode(tampered) },
+      "Reject inconsistent chapter counts")
     let oldJSON = """
       {"version":3,"entries":[],"logs":[],"winterLoaded":false,"projects":[{"id":"6F1C2E52-7A86-4A55-9D3C-0F4B8C1A2B3C",
       "title":"옛 교재","kind":"Study","goal":"","notes":"","chapters":10,"baseline":2,"target":5,"done":[1,2,3,4],
@@ -436,8 +419,8 @@ import Foundation
     let old = try Files.decode(Data(oldJSON.utf8))
     let reencoded = String(decoding: try Files.encode(old), as: UTF8.self)
     try check(
-      old.projects[0].book == nil && Achievement(old).chapters == 50 && !reencoded.contains("\"book\""),
-      "Planner JSON from 1.1 loads unchanged with 25 XP chapters")
+      old.projects[0].book == nil && old.projects[0].done == [1, 2, 3, 4] && !reencoded.contains("\"book\""),
+      "Planner JSON from 1.1 retains chapter progress")
     // Atlas home screen: regions, attribution, statuses, roads and layout.
     let atlasJSON = """
       {"version":2,"eras":[{"key":"ancient","ko":"고대 그리스","en":"Ancient Greece","years":"BC 300","style":"메안더"}],
@@ -451,18 +434,18 @@ import Foundation
        {"key":"tropical","ko":"열대기하","en":"Tropical Geometry"}],
       "books":[
        {"id":"a1","title":"First Analysis","author":"A","categories":["basic-analysis"],"stages":[
-        {"n":1,"label":"1","title":"Numbers","xp":20},{"n":2,"label":"2","title":"Limits","xp":30}]},
+        {"n":1,"label":"1","title":"Numbers"},{"n":2,"label":"2","title":"Limits"}]},
        {"id":"a2","title":"Second Analysis","author":"B","categories":["basic-analysis"],"stages":[
-        {"n":1,"label":"1","title":"Series","xp":200},{"n":2,"label":"2","title":"Integrals","xp":250}]},
+        {"n":1,"label":"1","title":"Series"},{"n":2,"label":"2","title":"Integrals"}]},
        {"id":"a3","title":"Light Analysis","author":"C","categories":["basic-analysis"],"stages":[
-        {"n":1,"label":"1","title":"Sets","xp":15}]},
+        {"n":1,"label":"1","title":"Sets"}]},
        {"id":"la","title":"선형대수와 군","author":"D","categories":["linear-algebra","group-theory"],"stages":[
-        {"n":1,"label":"1","title":"벡터공간","xp":40},{"n":2,"label":"2","title":"군","xp":60}]},
+        {"n":1,"label":"1","title":"벡터공간"},{"n":2,"label":"2","title":"군"}]},
        {"id":"top","title":"Topology Tower","author":"E","categories":["alg-top","diff-geom"],"stages":[
-        {"n":1,"label":"1","title":"Spaces","xp":700},{"n":2,"label":"2","title":"Bundles","xp":800}]},
+        {"n":1,"label":"1","title":"Spaces"},{"n":2,"label":"2","title":"Bundles"}]},
        {"id":"ruin","title":"Unscored Ruin","author":"F","categories":["basic-analysis"],"stages":[]},
        {"id":"trop","title":"Tropical Notes","author":"G","categories":["tropical"],"stages":[
-        {"n":1,"label":"1","title":"Tropical Semirings","xp":50}]}],
+        {"n":1,"label":"1","title":"Tropical Semirings"}]}],
       "roads":[
        {"from":"a1","to":"a2","kind":"prereq","why":"기초 다음"},
        {"from":"a1","to":"la","kind":"bridge","why":"다리"},
@@ -479,8 +462,8 @@ import Foundation
         && (try Catalog.decode(Data(synthetic.utf8))).usableRoads.isEmpty,
       "Roads with unknown books, loops, repeats or kinds are ignored; old catalogs have none")
     try check(
-      empty.xp == 0 && empty.regions.count == 7 && empty.books.values.allSatisfy { $0.status == .unexplored }
-        && analysis.members == ["a1", "a2", "a3", "ruin"] && analysis.scored == 3 && analysis.progress == 0
+      empty.regions.count == 7 && empty.books.values.allSatisfy { $0.status == .unexplored }
+        && analysis.members == ["a1", "a2", "a3", "ruin"] && analysis.withChapters == 3 && analysis.progress == 0
         && !analysis.suggestedByRoad && analysis.suggestions == ["a3", "a1", "a2"]
         && empty.region("tropical")?.area == "other",
       "Empty planner: all unexplored, fallback suggestions skip unmet prerequisites")
@@ -490,9 +473,8 @@ import Foundation
       "A book counts in every field but settles only in its primary field")
     let ruin = empty.books["ruin"]!
     try check(
-      ruin.tier == 0 && !ruin.scored && !empty.regions.contains { $0.suggestions.contains("ruin") }
-        && empty.books["a1"]!.tier == 1 && empty.books["top"]!.tier == 4,
-      "Unscored books are ruins and never suggested; settlement size follows total XP")
+      !ruin.hasChapters && !empty.regions.contains { $0.suggestions.contains("ruin") },
+      "Books without chapters are never suggested")
     let repeatLayout = AtlasSummary(Archive(), catalog: atlasCatalog)
     let points = empty.regions.flatMap(\.settled).map { "\(empty.books[$0]!.x),\(empty.books[$0]!.y)" }
     try check(
@@ -520,16 +502,10 @@ import Foundation
     unlinkedBook.done = [1]
     atlasPlan.projects = [analysisBook, group, unlinkedBook]
     let atlas = AtlasSummary(atlasPlan, catalog: atlasCatalog)
-    let fieldXP = atlas.regions.reduce(0) { $0 + $1.xp } + atlas.unplacedXP
-    try check(
-      atlas.region("linear-algebra")!.xp == 40 && atlas.region("group-theory")!.xp == 0
-        && atlas.region("basic-analysis")!.xp == 50 && fieldXP == 90 && atlas.xp == 90
-        && Achievement(atlasPlan).chapters == 90 + 25,
-      "Field XP goes to the primary field only and sums to the linked chapter XP")
     let la = atlas.books["la"]!
     try check(
       atlas.books["a1"]!.status == .cleared && atlas.books["a1"]!.next == nil
-        && la.status == .inProgress && la.next == AtlasStage(n: 2, name: "2. 군", xp: 60)
+        && la.status == .inProgress && la.next == AtlasStage(n: 2, name: "2. 군")
         && atlas.region("group-theory")!.inProgress == 1 && atlas.region("basic-analysis")!.cleared == 1
         && atlas.region("basic-analysis")!.progress == 2.0 / 5.0,
       "Cleared and in-progress books, next stage and field progress")
@@ -553,11 +529,9 @@ import Foundation
     stray.projects += [gone, legacyLink, nowhere]
     let strayAtlas = AtlasSummary(stray, catalog: atlasCatalog)
     try check(
-      strayAtlas.books["synth-top"]?.inCatalog == false && strayAtlas.region("alg-top")!.xp == 10
-        && strayAtlas.region("alg-top")!.settled == ["top", "synth-top"] && strayAtlas.unplacedXP == 10
-        && strayAtlas.books["la"]!.status == .cleared && strayAtlas.region("linear-algebra")!.xp == 40 + 100
-        && strayAtlas.xp == 50 + 140 + 10 + 10
-        && strayAtlas.xp == strayAtlas.regions.reduce(0) { $0 + $1.xp } + strayAtlas.unplacedXP,
+      strayAtlas.books["synth-top"]?.inCatalog == false
+        && strayAtlas.region("alg-top")!.settled == ["top", "synth-top"]
+        && strayAtlas.books["la"]!.status == .cleared && strayAtlas.books["retired-book"] != nil,
       "Links missing from the catalog or made before the atlas are still attributed once")
     try check(
       empty.region("basic-analysis")?.era?.en == "Ancient Greece"
@@ -588,10 +562,9 @@ import Foundation
     let linkQueue = PhoneQueue(pair: pair, operations: [linkOp, first, again])
     try PhoneLink.merge(linkQueue, into: &linkData, catalog: catalog)
     let phoneBook = linkData.projects.first { $0.id == linkOp.id }
-    let xpAfterLink = Achievement(linkData).total
     try check(
       phoneBook?.book?.id == "synth-top" && phoneBook?.baseline == 1 && phoneBook?.target == 4
-        && phoneBook?.done == [1, 2] && xpAfterLink == Achievement(phoneData).total + 20,
+        && phoneBook?.done == [1, 2],
       "Phone links a catalog book; a chapter completed twice counts once")
     try PhoneLink.merge(linkQueue, into: &linkData, catalog: changed)
     let macSide = linkData.projects.firstIndex { $0.id == linkOp.id }!
@@ -601,8 +574,8 @@ import Foundation
     try PhoneLink.merge(PhoneQueue(pair: pair, operations: [both]), into: &linkData, catalog: catalog)
     try check(
       linkData.projects.filter { $0.id == linkOp.id }.count == 1
-        && Achievement(linkData).total == xpAfterLink + 30,
-      "Resent link and a chapter completed on both devices do not double-count XP")
+        && linkData.projects[macSide].done == [1, 2, 3],
+      "Repeated edits preserve a single completion per chapter")
     let unknown = PhoneOperation(id: UUID(), action: "link", book: "missing", stages: 1, from: 1, through: 1)
     let mismatch = PhoneOperation(id: UUID(), action: "link", book: "synth-la", stages: 9, from: 1, through: 1)
     let olderMac = PhoneOperation(id: UUID(), action: "link", book: "synth-la", stages: 2, from: 1, through: 2)
@@ -623,13 +596,12 @@ import Foundation
       catalog: nil)
     let afterLegacy = linkData.projects.first { $0.id == linkOp.id }!
     try check(
-      afterLegacy.done.contains(4) && afterLegacy.book == phoneBook?.book
-        && Achievement(linkData).total == xpAfterLink + 30 + 40 + 50,
-      "Edits from the 1.1 phone page keep the locked textbook and earn its XP")
+      afterLegacy.done.contains(4) && afterLegacy.book == phoneBook?.book,
+      "Edits from the 1.1 phone page keep the linked textbook")
     phoneData = linkData
     // Mobile fixture: one cleared book with a road leading on, and one book in progress.
-    if let road = bundled.usableRoads.first(where: { $0.kind != "bridge" && bundled.book($0.from)!.scored }),
-      let other = bundled.books.first(where: { $0.scored && $0.id != road.from && $0.id != road.to && $0.stages.count > 2 })
+    if let road = bundled.usableRoads.first(where: { $0.kind != "bridge" && bundled.book($0.from)!.hasChapters }),
+      let other = bundled.books.first(where: { $0.hasChapters && $0.id != road.from && $0.id != road.to && $0.stages.count > 2 })
     {
       var done = Project()
       try done.link(bundled.book(road.from)!, catalogVersion: bundled.version)
@@ -649,7 +621,7 @@ import Foundation
         for r in map.regions {
           regionRows.append([
             "key": r.key, "members": r.members, "settled": r.settled, "inProgress": r.inProgress,
-            "cleared": r.cleared, "unexplored": r.unexplored, "scored": r.scored, "xp": r.xp,
+            "cleared": r.cleared, "unexplored": r.unexplored, "withChapters": r.withChapters,
             "progress": (r.progress * 10000).rounded() / 10000, "suggestions": r.suggestions,
             "suggestedByRoad": r.suggestedByRoad, "era": r.era?.key ?? "",
             "frame": [r.frame.x, r.frame.y, r.frame.w, r.frame.h],
@@ -657,10 +629,10 @@ import Foundation
         }
         var bookRows: [String: Any] = [:]
         for (id, b) in map.books {
-          bookRows[id] = [b.x, b.y, b.status.rawValue, b.tier, b.done, b.next?.name ?? "", b.next?.xp ?? -1] as [Any]
+          bookRows[id] = [b.x, b.y, b.status.rawValue, b.done, b.next?.name ?? ""] as [Any]
         }
         let atlasFixture: [String: Any] = [
-          "width": map.width, "height": map.height, "xp": map.xp, "unplacedXP": map.unplacedXP,
+          "width": map.width, "height": map.height,
           "regions": regionRows, "books": bookRows,
           "ahead": map.roads.filter(\.ahead).map { $0.from + ">" + $0.to },
         ]
@@ -670,7 +642,7 @@ import Foundation
     }
     let output = try PhoneLink.snapshot(phoneData, now: d(2027,1,15))
     let projection = try JSONSerialization.jsonObject(with: output) as! [String:Any]
-    try check(projection["pair"] as? String == pair.uuidString && projection["xp"] as? Int == Achievement(phoneData).total && projection["logs"] == nil && projection["clock"] == nil, "Projection contains receipts and XP and excludes raw focus history")
+    try check(projection["pair"] as? String == pair.uuidString && projection["xp"] == nil && projection["level"] == nil && projection["logs"] == nil && projection["clock"] == nil, "Projection contains receipts and excludes raw focus history")
     let dataText = String(decoding: output, as: UTF8.self)
     try check(!dataText.contains("research-private-test"), "Private research notes excluded from snapshot")
     let rows = projection["projects"] as! [[String: Any]]
@@ -678,10 +650,10 @@ import Foundation
     let plainRow = rows.first { $0["id"] as? String == mobileBook.id.uuidString }
     try check(
       (linkedRow?["chapterTitles"] as? [String])?.first == "Preliminaries"
-        && linkedRow?["chapterXP"] as? [Int] == [10, 20, 30, 40, 50, 60]
+        && linkedRow?["chapterXP"] == nil
         && linkedRow?["done"] as? [Int] == [1, 2, 3, 4] && plainRow?["book"] == nil
         && plainRow?["done"] != nil,
-      "Snapshot adds chapter titles and XP for linked books only")
+      "Snapshot adds chapter titles for linked books only")
     if let path = ProcessInfo.processInfo.environment["PLANNER_MOBILE_FIXTURE"] {
       try output.write(to: URL(fileURLWithPath:path))
     }

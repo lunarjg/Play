@@ -66,7 +66,7 @@ struct Project: Codable, Identifiable, Equatable {
   var weeklyFrom: Date?, tracksChapters: Bool?, due: Date?, estimate = 0.0, weekly = 0.0
   var progress = "", weeklyGoal = "", questions = "", ideas = "", stage = "Exploring",
     paper = "Not started"
-  // Optional catalog link (absent in planners saved before 1.2). Holds the locked chapter XP.
+  // Optional catalog link (absent in planners saved before 1.2).
   var book: BookLink?
   var currentChapter: Int {
     (1...max(1, chapters)).first(where: { !done.contains($0) }) ?? chapters

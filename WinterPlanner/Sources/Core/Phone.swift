@@ -23,7 +23,7 @@ struct PhoneOperation: Codable {
   var chapter: Int?
   var marked: Bool?
   // "link": catalog book id, its chapter count as seen on the phone, goal range and whether
-  // the chapters before the range are already finished (history without XP).
+  // the chapters before the range are already finished.
   var book: String?
   var stages: Int?
   var from: Int?
@@ -189,7 +189,6 @@ enum PhoneLink {
             "categories": link.categories ?? []] as [String: Any]
           row["chapterLabels"] = link.chapters.map(\.label)
           row["chapterTitles"] = link.chapters.map(\.title)
-          row["chapterXP"] = link.chapters.map(\.xp)
         }
       }
       return row
@@ -198,10 +197,9 @@ enum PhoneLink {
       let (n, target) = goal.progress(a, now: now, in: c)
       return ["title": goal.title, "current": n, "target": target, "metric": goal.metric.rawValue]
     }
-    let xp = Achievement(a)
     let json: [String: Any] = ["kind": "mobile-snapshot", "format": 1, "pair": history.pair.uuidString, "receipts": history.receipts,
       "revision": history.revision ?? 0, "from": civil(lo, c), "until": civil(Dates.add(-1, to: hi), c), "zone": c.timeZone.identifier,
-      "items": items, "agenda": agenda, "projects": projects, "goals": goals, "xp": xp.total, "level": xp.level]
+      "items": items, "agenda": agenda, "projects": projects, "goals": goals]
     let bytes = try JSONSerialization.data(withJSONObject: json, options: [.sortedKeys])
     guard bytes.count <= Files.limit else { throw PlannerError("Mobile snapshot exceeds 12 MB.") }
     return bytes

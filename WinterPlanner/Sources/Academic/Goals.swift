@@ -1,40 +1,9 @@
 import SwiftUI
 
-struct LevelBadge: View {
-  @EnvironmentObject var store: Store
-  @EnvironmentObject var nav: Navigation
-  @LocalState private var gain = ""
-  @LocalState private var noticeID = 0
-  var body: some View {
-    let xp = Achievement(store.data)
-    Button {
-      nav.page = .goals
-    } label: {
-      HStack(spacing: 5) {
-        Image(systemName: "leaf")
-        Text("Level \(xp.level)")
-        ProgressView(value: Double(xp.within), total: Double(xp.needed)).frame(width: 44)
-        Text(gain.isEmpty ? "\(xp.within)/\(xp.needed) XP" : gain).monospacedDigit()
-      }
-    }.buttonStyle(.plain).foregroundStyle(Ink.green).help("Open goals and experience breakdown")
-      .onChange(of: xp.total) { old, new in
-        noticeID += 1
-        gain = new > old ? "+\(new-old) XP" : ""
-      }
-      .task(id: noticeID) {
-        guard !gain.isEmpty else { return }
-        do {
-          try await Task.sleep(for: .seconds(4))
-          gain = ""
-        } catch {}
-      }
-  }
-}
 struct GoalsView: View {
   @EnvironmentObject var store: Store
   @EnvironmentObject var nav: Navigation
   var body: some View {
-    let xp = Achievement(store.data)
     ScrollView {
       VStack(alignment: .leading, spacing: 16) {
         HStack {
@@ -42,37 +11,6 @@ struct GoalsView: View {
           Spacer()
           addButton("Goal") { nav.sheet = .goal(Goal()) }
         }
-        VStack(alignment: .leading, spacing: 8) {
-          HStack {
-            Text("Level \(xp.level)").font(.title2.weight(.medium))
-            Spacer()
-            Text("\(xp.total) XP total").monospacedDigit()
-          }
-          ProgressView(value: Double(xp.within), total: Double(xp.needed))
-          Text("\(xp.needed-xp.within) XP to level \(xp.level+1)").foregroundStyle(.secondary)
-          DisclosureGroup("Experience breakdown") {
-            VStack(alignment: .leading, spacing: 5) {
-              LabeledContent("Focus · 1 XP per 5 recorded minutes", value: "\(xp.focus) XP")
-              LabeledContent(
-                "Completed events and checklist items · 10 XP each", value: "\(xp.tasks) XP")
-              LabeledContent(
-                "New chapters · catalog XP per chapter for linked textbooks, 25 XP otherwise",
-                value: "\(xp.chapters) XP")
-              ForEach(
-                store.data.projects.filter {
-                  $0.kind == .study && $0.tracksChapters != false && $0.chapterXP > 0
-                }
-              ) { p in
-                LabeledContent(
-                  "    " + p.title + (p.book == nil ? " · 25 XP each" : " · locked catalog XP"),
-                  value: "\(p.chapterXP) XP"
-                ).font(.caption).foregroundStyle(.secondary)
-              }
-              LabeledContent(
-                "Active textbook targets reached · 50 XP each", value: "\(xp.milestones) XP")
-            }.padding(6)
-          }
-        }.padding(14).background(Ink.green.opacity(0.09), in: RoundedRectangle(cornerRadius: 9))
         if (store.data.goals ?? []).isEmpty {
           ContentUnavailableView(
             "Create your first goal", systemImage: "target",
@@ -255,7 +193,7 @@ struct GoalEditor: View {
       }
       newBook = p
       goal.projectID = p.id
-      bookNote = "New study project · chapters \(p.baseline + 1)–\(p.target) · \(p.goalXP) XP"
+      bookNote = "New study project · chapters \(p.baseline + 1)–\(p.target)"
     }
     if goal.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
       goal.title = choice.book.title
