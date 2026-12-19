@@ -6,6 +6,7 @@ import android.accounts.AccountManager;
 import android.app.PendingIntent;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
+import android.content.ComponentName;
 import android.content.ClipboardManager;
 import android.content.ContentValues;
 import android.content.Context;
@@ -42,6 +43,7 @@ import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.IntentSenderRequest;
 import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.core.content.FileProvider;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
@@ -118,10 +120,19 @@ public class MainActivity extends ComponentActivity {
     private static final class PendingFile {
         final Uri uri;
         final OutputStream out;
+        /** Set for a file being written for sharing (Bridge.beginShare): it lives in cache/share. */
+        final File share;
+        final String mime;
 
         PendingFile(Uri uri, OutputStream out) {
+            this(uri, out, null, null);
+        }
+
+        PendingFile(Uri uri, OutputStream out, File share, String mime) {
             this.uri = uri;
             this.out = out;
+            this.share = share;
+            this.mime = mime;
         }
     }
     /** True while the app is on screen: the page syncs by itself, so SyncWorker stays quiet. */
@@ -412,7 +423,8 @@ public class MainActivity extends ComponentActivity {
                 // closing anyway
             }
             try {
-                getContentResolver().delete(f.uri, null, null);
+                if (f.share != null) deleteTree(f.share.getParentFile());
+                else getContentResolver().delete(f.uri, null, null);
             } catch (Exception ignored) {
                 // already gone
             }
@@ -703,6 +715,32 @@ public class MainActivity extends ComponentActivity {
     }
 
     /** File or folder name without the characters Android doesn't allow. */
+    /** Folder for files handed to other apps with the share sheet (see res/xml/file_paths.xml). */
+    private File shareRoot() {
+        return new File(getCacheDir(), "share");
+    }
+
+    private static void deleteTree(File f) {
+        if (f == null) return;
+        File[] kids = f.listFiles();
+        if (kids != null) for (File k : kids) deleteTree(k);
+        //noinspection ResultOfMethodCallIgnored
+        f.delete();
+    }
+
+    /**
+     * Shared files stay a while so the app they went to can still read them (a mail app may
+     * attach it only when sent); anything older than a day is removed.
+     */
+    private void cleanOldShares() {
+        File[] dirs = shareRoot().listFiles();
+        if (dirs == null) return;
+        long old = System.currentTimeMillis() - 24L * 60 * 60 * 1000;
+        for (File d : dirs) {
+            if (d.lastModified() < old) deleteTree(d);
+        }
+    }
+
     private static String cleanName(String s, String fallback) {
         String c = s == null ? "" : s.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]", "_").trim();
         while (c.startsWith(".")) c = c.substring(1);
@@ -1067,8 +1105,9 @@ public class MainActivity extends ComponentActivity {
         /** Finish (ok) or throw away (!ok) a file started with beginFile. Returns true when saved. */
         @JavascriptInterface
         public boolean endFile(String id, boolean ok) {
-            PendingFile f = pendingFiles.remove(id);
-            if (f == null) return false;
+            PendingFile f = pendingFiles.get(id);
+            if (f == null || f.share != null) return false;
+            pendingFiles.remove(id);
             try {
                 f.out.close();
             } catch (IOException e) {
@@ -1084,6 +1123,69 @@ public class MainActivity extends ComponentActivity {
                 getContentResolver().update(f.uri, v, null, null);
                 return true;
             } catch (Exception e) {
+                return false;
+            }
+        }
+
+        /**
+         * Start a file to hand to another app with the share sheet (PDF / PNG / ZIP only).
+         * The page sends it with appendFile and finishes with endShare. Returns an id, or "".
+         */
+        @JavascriptInterface
+        public String beginShare(String name, String mime) {
+            String ext = exportExtension(mime);
+            if (ext == null || name == null || !name.toLowerCase(Locale.ROOT).endsWith(ext)) return "";
+            try {
+                cleanOldShares();
+                String base = name.substring(0, name.length() - ext.length());
+                if (base.length() > 100) base = base.substring(0, 100);
+                File dir = new File(shareRoot(), UUID.randomUUID().toString());
+                if (!dir.mkdirs()) return "";
+                File file = new File(dir, cleanName(base, "file") + ext);
+                OutputStream os = new java.io.FileOutputStream(file);
+                String id = UUID.randomUUID().toString();
+                pendingFiles.put(id, new PendingFile(null, os, file, mime));
+                return id;
+            } catch (Exception e) {
+                return "";
+            }
+        }
+
+        /** Finish a file started with beginShare and open the share sheet (ok), or throw it away. */
+        @JavascriptInterface
+        public boolean endShare(String id, boolean ok) {
+            PendingFile f = pendingFiles.get(id);
+            if (f == null || f.share == null) return false;
+            pendingFiles.remove(id);
+            try {
+                f.out.close();
+            } catch (IOException e) {
+                ok = false;
+            }
+            if (!ok) {
+                deleteTree(f.share.getParentFile());
+                return false;
+            }
+            try {
+                Uri uri = FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".files", f.share);
+                Intent send = new Intent(Intent.ACTION_SEND)
+                        .setType(f.mime)
+                        .putExtra(Intent.EXTRA_STREAM, uri)
+                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                send.setClipData(ClipData.newRawUri(f.share.getName(), uri));
+                Intent chooser = Intent.createChooser(send, null)
+                        .putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS,
+                                new ComponentName[] {new ComponentName(MainActivity.this, MainActivity.class)});
+                runOnUiThread(() -> {
+                    try {
+                        startActivity(chooser);
+                    } catch (Exception e) {
+                        deleteTree(f.share.getParentFile());
+                    }
+                });
+                return true;
+            } catch (Exception e) {
+                deleteTree(f.share.getParentFile());
                 return false;
             }
         }

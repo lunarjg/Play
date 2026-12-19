@@ -701,14 +701,17 @@ body:has(.viewer.previewing:not(.bars-hidden)) #toast { bottom: calc(92px + var(
 .sheet-head [hidden] { display: none !important; }
 .sheet-head .pick-count { font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .sheet-foot {
-  flex: none; display: flex; justify-content: center; padding: 12px 16px calc(12px + var(--sab));
+  flex: none; display: flex; justify-content: center; gap: 10px; padding: 12px 16px calc(12px + var(--sab));
   background: var(--bar); box-shadow: 0 -1px 0 var(--sep);
 }
 .sheet-foot[hidden] { display: none; }
 .pick-export {
-  display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; max-width: 420px; height: 48px;
-  border-radius: 14px; background: var(--accent-fill); color: #fff; font-size: 16px; font-weight: 600;
+  display: flex; align-items: center; justify-content: center; gap: 8px; flex: 1 1 0; min-width: 0; max-width: 260px; height: 48px;
+  padding: 0 10px; border-radius: 14px; background: var(--accent-fill); color: #fff; font-size: 16px; font-weight: 600;
 }
+.pick-export b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pick-export .ic { flex: none; }
+.pick-share { background: var(--accent-tint); color: var(--accent); }
 .pick-export .ic { width: 20px; height: 20px; }
 .pick-export:disabled { opacity: .4;  cursor: not-allowed; }
 /* picking pages: a check circle on each thumbnail */

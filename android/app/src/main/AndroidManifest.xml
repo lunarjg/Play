@@ -100,5 +100,16 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_resume_info" />
         </receiver>
+
+        <!-- Lets apps picked in the share sheet read the one file they were given (cache/share). -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
     </application>
 </manifest>

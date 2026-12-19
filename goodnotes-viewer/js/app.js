@@ -1,7 +1,8 @@
 // App shell: routing, library (문서), favorites, search, settings, Drive, GitHub and other clouds' sync.
 
 import { DEFAULT_CLIENT_ID, APP_VERSION } from './config.js';
-import { inkNoteCount, clearAllInk, moveInk, recoverInk, hasInk, inkIds } from './ink.js';
+import { inkNoteCount, clearAllInk, moveInk, recoverInk, hasInk, inkIds, loadInk } from './ink.js';
+import { FP_TAG } from './pagediff.js';
 
 dbEvents.blocked = () => toast(t('dbBlocked'), { duration: 15000 });
 dbEvents.newer = () => toast(t('dbNewer'), { action: t('reloadPage'), onAction: () => location.reload(), duration: 30000 });
@@ -18,10 +19,10 @@ import { AuthError, NetworkError, NotFoundError, BusyError, MAX_FOLDERS as MAX_C
 import { makeCover, openPdf, extractText, isPdfLocked, pdfPassword, rememberPdfPassword } from './pdf.js';
 import { Viewer } from './viewer.js';
 import { icon, hydrateIcons, LOGO } from './icons.js';
-import { $, $$, esc, scrollBehavior, toast, actionSheet, dialog, formDialog, modalPage, fmtDate, fmtAgo, fmtSize, coverColor } from './ui.js';
+import { $, $$, esc, scrollBehavior, toast, hideToast, actionSheet, dialog, formDialog, modalPage, fmtDate, fmtAgo, fmtSize, coverColor } from './ui.js';
 import { t, LANGS, applyLang, currentLang, joinList, listSep } from './i18n.js';
 import { ocrSupported, ocrOn, loadOcr, indexDoc, doneCount, findAll } from './ocr.js';
-import { base64Of } from './export.js';
+import { base64Of, inkIntoWholePdf, imagesPdf, shareFile, safeFileName } from './export.js';
 import { isPro, proSold, proState, onProChange, buyPro, restorePro, proError } from './pro.js';
 import { baseName, formatOf, converted, sniff, cfbFormat, DOCX_TYPE, CONVERT_VERSION, driveFormat, zipFormat, formatTag } from './formats.js';
 
@@ -3262,6 +3263,7 @@ function itemMenu(id, { resume = false } = {}) {
     if (cache.isFresh(f)) items.push({ label: t('deleteOffline'), icon: 'trash', onClick: async () => { await cache.remove(id); refreshCells(id); toast(t('offlineDeleted')); } });
     else items.push({ label: t('downloadOffline'), icon: 'download', onClick: () => downloadOne(f) });
   }
+  items.push({ label: t('share'), icon: 'share', onClick: () => shareNote(id) });
   items.push({ label: t('delete'), icon: 'trash', danger: true, onClick: () => confirmDelete([id]) });
   const path = folderPath(f.parent).join(' › ');
   actionSheet({
@@ -3269,6 +3271,101 @@ function itemMenu(id, { resume = false } = {}) {
     subtitle: joinList([fmtDate(f.modifiedTime), f.size ? fmtSize(f.size) : '', path]),
     items,
   });
+}
+
+/**
+ * Share a note as a PDF with the share sheet (from the library). When it has writing on it, asks
+ * whether the writing goes along. Word and Hangul notes go as the PDF they are shown as.
+ */
+let sharingNote = false;
+async function shareNote(id, withInk = null) {
+  const f = findFile(id);
+  if (!f || sharingNote) return;
+  if (cache.restricted(id)) { toast(t('restrictedDoc'), { duration: 6000 }); return; }
+  // (a locked PDF whose password isn't known this session can only go as it is)
+  const locked = lockedPdf(f) && pdfPassword(id) == null;
+  if (withInk == null && hasInk(id) && !locked) {
+    actionSheet({
+      title: t('share'),
+      subtitle: f.name,
+      items: [
+        { label: t('shareWithInk'), icon: 'pen', onClick: () => shareNote(id, true) },
+        { label: t('shareOriginal'), icon: 'share', onClick: () => shareNote(id, false) },
+      ],
+    });
+    return;
+  }
+  sharingNote = true;
+  toast(t('sharePreparing'), { duration: 120000 });
+  const name = safeFileName(f.name) + '.pdf';
+  let res = false;
+  let drawn = false;
+  let err = null;
+  try {
+    let blob = await getPdf(f);
+    if (blob.restricted) { toast(t('restrictedDoc'), { duration: 6000 }); return; }
+    if (withInk && !locked) {
+      const version = blob.staleVersion || f.modifiedTime;
+      // Writing still on the pages of a version read before (it follows its pages when the note is
+      // opened): open the note first, so it lands on the right pages.
+      if (await inkNeedsMove(id, version)) {
+        toast(t('shareOpenFirst'), { action: t('open'), onAction: () => openFromApp(id), duration: 8000 });
+        return;
+      }
+      const made = await pdfWithInk(id, blob);
+      if (made) { blob = made; drawn = !!made.drawn; }
+    }
+    res = await shareFile(blob, name);
+  } catch (e) {
+    console.error(e);
+    if (e && e.pro) { hideToast(); openPro('docs'); return; }
+    err = e;
+  } finally {
+    sharingNote = false;
+  }
+  if (res === 'saved') toast(t('shareSavedInstead', { name }), { duration: 4500 });
+  else if (!res) toast(err && err.message ? `${t('shareFailed')}: ${err.message}` : t('shareFailed'), { duration: 4500 });
+  else if (drawn && res === 'shared') toast(t('sharedImagePdf'), { duration: 6000 });
+  else hideToast();
+}
+
+/** The note was read in another version than `version`, or its writing hasn't followed its pages yet. */
+async function inkNeedsMove(id, version) {
+  let rec = null;
+  try { rec = await idb.get('texts', 'fp:' + id); } catch { /* none */ }
+  if (!rec || rec.tag !== FP_TAG) return false; // (no prints: nothing to follow)
+  if (rec.version !== version || rec.done === false) return true;
+  if (!rec.prev || rec.prev.version == null) return false;
+  const { pages } = await loadInk(id);
+  return Object.values(pages).some((e) => e && e.s && e.s.some((st) => (st.v != null ? st.v : e.v) === rec.prev.version));
+}
+
+/** The note's PDF with its writing drawn in (pages drawn as pictures for an encrypted one); null when none. */
+async function pdfWithInk(id, blob) {
+  if (viewer.meta && viewer.meta.id === id) await viewer.flushInk(); // (the latest strokes, if it is open)
+  const { pages } = await loadInk(id);
+  const doc = await openPdf(blob, { password: pdfPassword(id) });
+  try {
+    const map = new Map();
+    for (const [key, e] of Object.entries(pages)) {
+      const n = +key;
+      if (!e || !e.s || !e.s.length || !(n >= 1 && n <= doc.numPages)) continue;
+      const page = await doc.getPage(n);
+      map.set(n, { strokes: e.s.slice(), vt: page.getViewport({ scale: 1 }).transform });
+    }
+    if (!map.size) return null;
+    try {
+      return await inkIntoWholePdf(blob, (n) => map.get(n));
+    } catch (e) {
+      if (!e || !e.encrypted) throw e;
+      const all = Array.from({ length: doc.numPages }, (_, i) => i + 1);
+      const out = await imagesPdf(doc, all, (n) => (map.get(n) ? map.get(n).strokes : null));
+      out.drawn = true;
+      return out;
+    }
+  } finally {
+    doc.destroy().catch(() => {});
+  }
 }
 
 /** Take a note off the 이어 읽기 shelf; it returns the next time the note is opened. */

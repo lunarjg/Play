@@ -208,3 +208,41 @@ export async function saveFile(blob, name, { folder = '' } = {}) {
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
   return true;
 }
+
+/**
+ * Hand a file to another app: the Android share sheet, or the browser's share sheet (Web Share).
+ * Where neither works the file is downloaded instead. Returns 'shared', 'saved', 'cancelled'
+ * or false (failed).
+ */
+export async function shareFile(blob, name) {
+  const native = window.GNVNative;
+  const type = blob.type || 'application/octet-stream';
+  if (native && native.beginShare) {
+    const id = native.beginShare(name, type);
+    if (!id) return false;
+    let ok = true;
+    try {
+      for (let at = 0; at < blob.size && ok; at += CHUNK) {
+        ok = native.appendFile(id, await base64Of(blob.slice(at, at + CHUNK)));
+      }
+    } catch {
+      ok = false;
+    }
+    return native.endShare(id, ok) && ok ? 'shared' : false;
+  }
+  if (native) return (await saveFile(blob, name)) ? 'saved' : false; // older app without sharing
+  let file = null;
+  try {
+    file = new File([blob], name, { type });
+  } catch { /* very old browser */ }
+  if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file] });
+      return 'shared';
+    } catch (e) {
+      if (e && e.name === 'AbortError') return 'cancelled';
+      // NotAllowedError: the tap that started it is too long ago (a slow build) → download.
+    }
+  }
+  return (await saveFile(blob, name)) ? 'saved' : false;
+}

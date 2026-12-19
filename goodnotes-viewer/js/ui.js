@@ -34,6 +34,12 @@ export function toast(msg, { action, onAction, duration = 2600 } = {}) {
   toastTimer = setTimeout(hide, action ? Math.max(duration, 6000) : duration);
 }
 
+/** Take the toast down now (e.g. a "working…" one when the work ends). */
+export function hideToast() {
+  clearTimeout(toastTimer);
+  $('#toast').classList.remove('show');
+}
+
 export function mountOverlay(html, cls) {
   const root = $('#overlay');
   const wrap = document.createElement('div');

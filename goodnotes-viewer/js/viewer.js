@@ -5,9 +5,9 @@
 
 import { openPdf, renderToCanvas, extractText, isPdfLocked, pdfPasswordWrong, pdfPassword, rememberPdfPassword } from './pdf.js';
 import { docState, updateDocState, kv, settings, saveSettings, idb, cache } from './store.js';
-import { $, $$, esc, scrollBehavior, toast, dialog, formDialog, actionSheet, mountOverlay, fmtDate, fmtSize } from './ui.js';
+import { $, $$, esc, scrollBehavior, toast, hideToast, dialog, formDialog, actionSheet, mountOverlay, fmtDate, fmtSize } from './ui.js';
 import { icon, hydrateIcons } from './icons.js';
-import { extractPdf, inkIntoWholePdf, imagesPdf, pageToPng, makeZip, saveFile, safeFileName } from './export.js';
+import { extractPdf, inkIntoWholePdf, imagesPdf, pageToPng, makeZip, saveFile, shareFile, safeFileName } from './export.js';
 import { t, joinList, listSep } from './i18n.js';
 import { ocrSupported, ocrOn, loadOcr, indexDoc, doneCount, findAll, boxFor } from './ocr.js';
 import { detectToc } from './toc.js';
@@ -1188,7 +1188,7 @@ export class Viewer {
     const total = $$('.thumb', this.sheet).length;
     left.textContent = n && n === total ? t('pickNone') : t('pickAll');
     $('.pick-count', this.sheet).textContent = n ? t('pagesSelected', { n }) : t('pickPages');
-    $('.pick-export', this.sheet).disabled = !n;
+    for (const b of $$('.pick-export', this.sheet)) b.disabled = !n || (b.dataset.act === 'pick-share' && !!this.sharing);
   }
 
   /**
@@ -1465,9 +1465,12 @@ export class Viewer {
     return map.size ? map : null;
   }
 
-  async exportPdf(nums, file, progress, src, inkMap = null, isCancelled = () => false) {
+  /**
+   * A PDF of these pages with the given writing: the original file when it is all of it unwritten.
+   * An encrypted PDF's pages are drawn instead (the blob is marked `drawn`). null when cancelled.
+   */
+  async pdfOfPages(nums, src, inkMap = null, isCancelled = () => false) {
     if (!src || src.blob.restricted) throw new Error(t('restrictedDoc'));
-    progress(t('exportingPdf'), null);
     const whole = nums.length === src.doc.numPages && nums.every((n, i) => n === i + 1);
     const strokesOf = (n) => (inkMap && inkMap.get(n) ? inkMap.get(n).strokes : null);
     let blob;
@@ -1479,14 +1482,63 @@ export class Viewer {
       // An encrypted PDF (a password, or only print/copy limits): its pages are drawn instead.
       if (!e || !e.encrypted) throw e;
       blob = await imagesPdf(src.doc, nums, strokesOf, isCancelled);
-      if (!blob) return ''; // (cancelled: nothing is saved)
+      if (!blob) return null; // (cancelled)
       blob.drawn = true;
     }
-    if (isCancelled()) return ''; // (not even a copy made already: cancelled before saving)
+    return isCancelled() ? null : blob;
+  }
+
+  async exportPdf(nums, file, progress, src, inkMap = null, isCancelled = () => false) {
+    progress(t('exportingPdf'), null);
+    const blob = await this.pdfOfPages(nums, src, inkMap, isCancelled);
+    if (!blob) return ''; // (cancelled: nothing is saved)
     progress(t('exportingSave'), null);
     const name = file + '.pdf';
     if (!(await saveFile(blob, name))) throw new Error(t('saveFailed'));
     return t(blob.drawn ? 'savedImagePdf' : 'savedToDownloads', { name });
+  }
+
+  /** Share the picked pages as a PDF (asks first whether the writing on them goes along). */
+  async sharePages(withInk = null) {
+    if (this.sharing || !this.blob || !this.doc) return;
+    if (this.restricted()) { toast(t('restrictedDoc'), { duration: 6000 }); return; }
+    const nums = [...this.picked].sort((a, b) => a - b);
+    if (!nums.length) return;
+    if (withInk == null && nums.some((n) => this.inkOn(n))) {
+      actionSheet({
+        title: t('share'),
+        items: [
+          { label: t('shareWithInk'), icon: 'pen', onClick: () => this.sharePages(true) },
+          { label: t('shareOriginal'), icon: 'share', onClick: () => this.sharePages(false) },
+        ],
+      });
+      return;
+    }
+    const src = { blob: this.blob, doc: this.doc };
+    const name = safeFileName(this.meta.name) + '.pdf';
+    const gone = () => this.blob !== src.blob || this.doc !== src.doc;
+    this.sharing = true;
+    this.updatePickUi();
+    toast(t('sharePreparing'), { duration: 120000 });
+    let res = false;
+    let drawn = false;
+    try {
+      const inkMap = withInk ? await this.inkForExport(nums, src) : null;
+      const blob = await this.pdfOfPages(nums, src, inkMap, gone);
+      if (!blob) { hideToast(); return; } // (another document was opened meanwhile)
+      drawn = !!blob.drawn;
+      res = await shareFile(blob, name);
+    } catch (e) {
+      console.error(e);
+    } finally {
+      this.sharing = false;
+      if (this.picking) this.updatePickUi();
+    }
+    if (res === 'saved') toast(t('shareSavedInstead', { name }), { duration: 4500 });
+    else if (!res) toast(t('shareFailed'));
+    else if (drawn && res === 'shared') toast(t('sharedImagePdf'), { duration: 6000 });
+    else hideToast();
+    if (res === 'shared' && !gone()) this.setPicking(false);
   }
 
   async exportImages(nums, file, zip, progress, isCancelled, src, inkMap = null) {
@@ -1916,6 +1968,7 @@ export class Viewer {
       else if (act === 'pick-all') this.pickAll();
       else if (act === 'pick-cancel') this.setPicking(false);
       else if (act === 'pick-export') this.openExport();
+      else if (act === 'pick-share') this.sharePages();
       else if (act === 'bookmark') this.toggleBookmark();
       else if (act === 'menu') this.openMenu();
       else if (act === 'search') this.openSearch();

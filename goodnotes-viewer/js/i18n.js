@@ -319,7 +319,7 @@ const M = {
   showGrid: ['격자로 보기', 'Show as grid', 'グリッドで表示', '以网格显示', 'Ver como cuadrícula'],
   onlyPdf: ['PDF, Word(.docx), 한글(.hwp, .hwpx) 파일만 가져올 수 있습니다', 'Only PDF, Word (.docx) and Hancom Hangul (.hwp, .hwpx) files can be imported', '追加できるのは PDF、Word（.docx）、HWP（.hwp・.hwpx）ファイルだけです', '只能导入 PDF、Word（.docx）和 HWP（.hwp、.hwpx）文件', 'Solo se pueden importar archivos PDF, Word (.docx) y Hancom Hangul (.hwp, .hwpx)'],
   convLocked: ['암호가 걸려 있거나 DRM으로 보호된 문서라서 열 수 없어요.', 'This document is password- or DRM-protected, so it can’t be opened.', 'パスワードまたは DRM で保護された文書のため開けません。', '该文档设有密码或受 DRM 保护，无法打开。', 'Este documento está protegido con contraseña o DRM, así que no se puede abrir.'],
-  restrictedDoc: ['배포용 문서라서 읽기만 할 수 있어요. PDF 저장·페이지 추출·글자 검색은 할 수 없어요.', 'This Hangul file is a distribution document, so it’s read-only: it can’t be saved, exported or searched.', '配布用文書のため閲覧のみできます。書き出し・保存・文字検索はできません。', '这是分发用文档，只能阅读，无法导出、保存或搜索文字。', 'Es un documento de distribución de Hangul: solo se puede leer; no se puede guardar, exportar ni buscar texto.'],
+  restrictedDoc: ['배포용 문서라서 읽기만 할 수 있어요. PDF 저장·공유·페이지 추출·글자 검색은 할 수 없어요.', 'This Hangul file is a distribution document, so it’s read-only: it can’t be saved, shared, exported or searched.', '配布用文書のため閲覧のみできます。書き出し・保存・共有・文字検索はできません。', '这是分发用文档，只能阅读，无法导出、保存、分享或搜索文字。', 'Es un documento de distribución de Hangul: solo se puede leer; no se puede guardar, compartir, exportar ni buscar texto.'],
   restrictedSearch: ['배포용 문서라서 글자를 검색할 수 없어요.', 'This is a distribution document, so its text can’t be searched.', '配布用文書のため、文字は検索できません。', '这是分发用文档，无法搜索文字。', 'Es un documento de distribución, así que no se puede buscar su texto.'],
   restrictedInfo: ['배포용 문서(읽기 전용)', 'Distribution document (read-only)', '配布用文書（閲覧のみ）', '分发用文档（仅可阅读）', 'Documento de distribución (solo lectura)'],
   readOnlyTag: ['읽기 전용', 'Read-only', '閲覧のみ', '仅可阅读', 'Solo lectura'],
@@ -506,6 +506,14 @@ const M = {
   savePdfOriginal: ['원본만 저장', 'Save the original only', '元のファイルだけを保存', '只保存原文件', 'Guardar solo el original'],
   info: ['정보', 'Info', '情報', '信息', 'Información'],
   savedToDownloads: ['다운로드 폴더에 저장했습니다: {name}', 'Saved to Downloads: {name}', 'ダウンロードに保存しました: {name}', '已保存到“下载”：{name}', 'Guardado en Descargas: {name}'],
+  share: ['공유', 'Share', '共有', '分享', 'Compartir'],
+  shareWithInk: ['필기와 함께 공유', 'Share with the writing', '書き込みを含めて共有', '连同书写内容一起分享', 'Compartir con las anotaciones'],
+  shareOriginal: ['원본만 공유', 'Share the original only', '元のファイルだけを共有', '只分享原文件', 'Compartir solo el original'],
+  sharePreparing: ['공유할 PDF를 만드는 중…', 'Preparing the PDF…', '共有する PDF を準備中…', '正在准备 PDF…', 'Preparando el PDF…'],
+  shareFailed: ['공유하지 못했습니다', "Couldn't share", '共有できませんでした', '无法分享', 'No se pudo compartir'],
+  shareSavedInstead: ['여기서는 공유할 수 없어 다운로드했어요: {name}', "Sharing isn't available here, so it was downloaded: {name}", 'ここでは共有できないため、ダウンロードしました: {name}', '此处无法分享，已改为下载：{name}', 'Aquí no se puede compartir, así que se descargó: {name}'],
+  sharedImagePdf: ['암호가 걸린 PDF라 페이지를 그림으로 담아 공유해요(암호 없음, 글자 선택 안 됨).', 'As the PDF is encrypted, its pages are shared as pictures (no password; text can’t be selected).', '暗号化された PDF のため、ページを画像にして共有します（パスワードなし、文字は選択できません）。', '由于此 PDF 已加密，页面以图片形式分享（无密码，文字无法选择）。', 'Como el PDF está cifrado, las páginas se comparten como imágenes (sin contraseña; el texto no se puede seleccionar).'],
+  shareOpenFirst: ['노트가 새 버전으로 바뀌었어요. 필기가 맞는 페이지에 놓이도록 한 번 연 뒤 공유해 주세요.', 'This note has a new version. Open it once so the writing moves to the right pages, then share it.', 'ノートが新しい版になりました。書き込みが正しいページに移るよう、一度開いてから共有してください。', '此笔记已有新版本。请先打开一次，让书写内容移到正确的页面，然后再分享。', 'Esta nota tiene una versión nueva. Ábrela una vez para que las anotaciones pasen a las páginas correctas y luego compártela.'],
   saveFailed: ['저장하지 못했습니다', "Couldn't save", '保存できませんでした', '无法保存', 'No se pudo guardar'],
 
   // ---- web sign-in results / drive errors
