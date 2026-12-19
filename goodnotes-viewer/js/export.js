@@ -28,7 +28,8 @@ export async function extractPdf(srcBlob, pageNums, inkOf = null) {
   // A link or form field on a picked page can point at another page: copied with it, that page
   // (its whole content) would ride along unseen. Such entries are left out.
   const pages = src.getPages();
-  for (const n of new Set(pageNums)) keepToPage(lib, src.context, pages[n - 1]);
+  const looked = new Set(); // (shared resources looked through once)
+  for (const n of new Set(pageNums)) keepToPage(lib, src.context, pages[n - 1], looked);
   const out = await PDFDocument.create();
   const copied = await out.copyPages(src, pageNums.map((n) => n - 1));
   copied.forEach((p, k) => {
@@ -44,10 +45,19 @@ export async function extractPdf(srcBlob, pageNums, inkOf = null) {
  * Take off a page whatever leads (through references) to a page or the page tree: copied along,
  * that page would ride in the new file unseen (another page's content, or this one twice).
  */
-function keepToPage(lib, ctx, page) {
+function keepToPage(lib, ctx, page, looked) {
   const { PDFArray, PDFDict, PDFName } = lib;
   const node = page.node;
   const P = PDFName.of('P');
+  const PARENT = PDFName.of('Parent');
+  const WIDGET = PDFName.of('Widget');
+  const SUBTYPE = PDFName.of('Subtype');
+  // What the page is drawn from (its own or inherited): it can't be left out, so when it leads to
+  // another page the pages are drawn as pictures instead (see imagesPdf).
+  for (const k of ['Contents', 'Resources']) {
+    const v = node.get(PDFName.of(k)) || (k === 'Resources' && node.getInheritableAttribute ? node.getInheritableAttribute(PDFName.of(k)) : null);
+    if (v && leadsElsewhere(lib, ctx, v, looked)) throw tangled();
+  }
   const KEEP = new Set(['Parent', 'Type', 'Contents', 'Resources', 'MediaBox', 'CropBox', 'BleedBox', 'TrimBox', 'ArtBox', 'Rotate', 'UserUnit']);
   for (const [key, value] of node.entries()) {
     const k = key.decodeText ? key.decodeText() : String(key).replace(/^\//, '');
@@ -60,7 +70,12 @@ function keepToPage(lib, ctx, page) {
         const a = list.get(i);
         // (its optional note of the page it is on would copy that page a second time)
         const dict = ctx.lookup(a);
-        if (dict instanceof PDFDict) dict.delete(P);
+        if (dict instanceof PDFDict) {
+          dict.delete(P);
+          // A form field's box: it shows its own look (the field, spread over other pages, isn't
+          // copied anyway), so it stays without the link to the field.
+          if (dict.get(SUBTYPE) === WIDGET) dict.delete(PARENT);
+        }
         if (!leadsElsewhere(lib, ctx, a)) kept.push(a);
       }
       if (kept.length) node.set(key, ctx.obj(kept)); else node.delete(key);
@@ -68,12 +83,11 @@ function keepToPage(lib, ctx, page) {
   }
 }
 
-function leadsElsewhere(lib, ctx, start) {
+function leadsElsewhere(lib, ctx, start, seen = new Set()) {
   const { PDFRef, PDFDict, PDFArray, PDFStream, PDFName } = lib;
   const TYPE = PDFName.of('Type');
   const PAGE = PDFName.of('Page');
   const PAGES = PDFName.of('Pages');
-  const seen = new Set();
   const stack = [start];
   let budget = 20000;
   while (stack.length) {
@@ -115,6 +129,13 @@ export async function inkIntoWholePdf(srcBlob, inkOf) {
  * An encrypted PDF (a password, or only print/copy limits): pdf-lib can't decrypt it, so pages copied
  * from it would come out blank. Such pages are drawn instead (imagesPdf).
  */
+/** The picked pages are tied up with other pages in a way that can't be cut: draw them instead. */
+function tangled() {
+  const e = new Error('tangled');
+  e.tangled = true;
+  return e;
+}
+
 function encrypted() {
   const e = new Error('encrypted');
   e.encrypted = true;

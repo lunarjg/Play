@@ -3318,6 +3318,11 @@ async function shareNote(id, withInk = null) {
       }
       const made = await pdfWithInk(id, blob);
       if (made) { blob = made; drawn = !!made.drawn; }
+      // Found only now to be encrypted (print/copy limits, no password): asked before it goes.
+      if (drawn && !lockedPdf(f)) {
+        hideToast(t('sharePreparing'));
+        if (!(await dialog({ title: t('share'), message: t('shareLockedHint'), okText: t('shareAsPictures') }))) return;
+      }
     }
     res = await shareFile(blob, name);
   } catch (e) {

@@ -1482,11 +1482,12 @@ export class Viewer {
         : whole ? await inkIntoWholePdf(src.blob, (n) => inkMap.get(n)) // (keeps its outline and forms)
           : await extractPdf(src.blob, nums, inkMap && ((n) => inkMap.get(n)));
     } catch (e) {
-      // An encrypted PDF (a password, or only print/copy limits): its pages are drawn instead.
-      if (!e || !e.encrypted) throw e;
+      // An encrypted PDF (a password, or only print/copy limits), or picked pages tied up with
+      // others (see extractPdf): its pages are drawn instead.
+      if (!e || !(e.encrypted || e.tangled)) throw e;
       blob = await imagesPdf(src.doc, nums, strokesOf, isCancelled);
       if (!blob) return null; // (cancelled)
-      blob.drawn = true;
+      blob.drawn = !!e.encrypted; // (said so: it went without its password or limits)
     }
     return isCancelled() ? null : blob;
   }
@@ -1544,6 +1545,11 @@ export class Viewer {
       const blob = await this.pdfOfPages(nums, src, inkMap, gone);
       if (!blob) { hideToast(t('sharePreparing')); return; } // (another document was opened meanwhile)
       drawn = !!blob.drawn;
+      // Found only now to be encrypted (print/copy limits without a password): asked before it goes.
+      if (drawn && !confirmed) {
+        hideToast(t('sharePreparing'));
+        if (!(await dialog({ title: t('share'), message: t('shareLockedHint'), okText: t('shareAsPictures') })) || gone()) return;
+      }
       res = await shareFile(blob, name);
     } catch (e) {
       console.error(e);
@@ -2784,15 +2790,31 @@ export function shareOutcome(res, name, drawn = false, extra = '') {
  * `pages`: its writing as shown (else the stored one).
  */
 export async function inkNeedsMove(id, version, pages = null) {
-  let rec = null;
-  try { rec = await idb.get('texts', 'fp:' + id); } catch { /* none */ }
-  if (!rec || rec.tag !== FP_TAG) return false; // (no prints: nothing to follow)
-  if (rec.version !== version || rec.done === false) return true;
-  if (!rec.prev || rec.prev.version == null || !Array.isArray(rec.prev.fp)) return false;
   if (!pages) ({ pages } = await loadInk(id));
+  // Writing made on an older version of the note, by page (writing on this version needs nothing).
+  const old = [];
+  for (const [n, e] of Object.entries(pages)) {
+    if (!e || !e.s) continue;
+    for (const st of e.s) {
+      const v = st.v != null ? st.v : e.v;
+      if (v !== version) old.push({ n: +n, v });
+    }
+  }
+  if (!old.length) return false;
+  let rec;
+  try {
+    rec = await idb.get('texts', 'fp:' + id);
+  } catch {
+    return true; // (not known: not now)
+  }
+  // No prints to compare by (or made another way): that writing can't follow its pages; it stays
+  // where it is shown.
+  if (!rec || rec.tag !== FP_TAG) return false;
+  if (rec.version !== version) return true; // this version not read through yet
+  const prev = rec.prev && rec.prev.version != null && Array.isArray(rec.prev.fp) ? rec.prev : null;
+  if (!prev) return false; // (nothing to follow from)
   // (only pages that had a print: writing beyond them can't follow, and stays where it is)
-  return Object.entries(pages).some(([n, e]) => +n <= rec.prev.fp.length && e && e.s
-    && e.s.some((st) => (st.v != null ? st.v : e.v) === rec.prev.version));
+  return old.some((o) => o.v === prev.version && o.n <= prev.fp.length);
 }
 
 /** [1,2,3,5,8,9] → "1–3, 5, 8–9" (shortened when long). */
