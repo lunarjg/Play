@@ -711,7 +711,7 @@ body:has(.viewer.previewing:not(.bars-hidden)) #toast { bottom: calc(92px + var(
 }
 .pick-export b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pick-export .ic { flex: none; }
-.pick-share { background: var(--accent-tint); color: var(--accent); }
+.pick-share { background: var(--accent-tint); color: var(--accent-strong); }
 .pick-export .ic { width: 20px; height: 20px; }
 .pick-export:disabled { opacity: .4;  cursor: not-allowed; }
 /* picking pages: a check circle on each thumbnail */

@@ -1507,6 +1507,7 @@ export class Viewer {
     if (withInk == null && nums.some((n) => this.inkOn(n))) {
       actionSheet({
         title: t('share'),
+        subtitle: joinList([t('pagesSelected', { n: nums.length }), this.locked() ? t('shareLockedHint') : '']),
         items: [
           { label: t('shareWithInk'), icon: 'pen', onClick: () => this.sharePages(true) },
           { label: t('shareOriginal'), icon: 'share', onClick: () => this.sharePages(false) },
@@ -1536,7 +1537,11 @@ export class Viewer {
       if (this.picking) this.updatePickUi();
     }
     shareOutcome(res, name, drawn);
-    if (res === 'shared' && !gone()) this.setPicking(false);
+    if (res === 'shared' && !gone() && this.picking) {
+      this.setPicking(false);
+      const start = $('[data-act="pick-start"]', this.sheet); // (the footer that had the focus is gone)
+      if (start && !this.sheet.hidden) start.focus({ preventScroll: true });
+    }
   }
 
   async exportImages(nums, file, zip, progress, isCancelled, src, inkMap = null) {

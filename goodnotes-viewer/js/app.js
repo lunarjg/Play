@@ -3287,7 +3287,7 @@ async function shareNote(id, withInk = null) {
   if (withInk == null && hasInk(id) && !locked) {
     actionSheet({
       title: t('share'),
-      subtitle: f.name,
+      subtitle: joinList([f.name, lockedPdf(f) ? t('shareLockedHint') : '']),
       items: [
         { label: t('shareWithInk'), icon: 'pen', onClick: () => shareNote(id, true) },
         { label: t('shareOriginal'), icon: 'share', onClick: () => shareNote(id, false) },
