@@ -31,7 +31,7 @@ if [[ -z "${PLANNER_IDENTITY:-}" && -z "${PLANNER_TEAM:-}" ]]; then
   fi
 fi
 if [[ -z "${PLANNER_IDENTITY:-}" ]]; then
-  echo "공유 서명이 없어 위젯은 월간 달력과 앱 바로가기만 지원합니다."
+  echo "인증서 없이 설치합니다. 전체 일정과 할 일은 앱에서 ⌘J로 확인할 수 있습니다."
 fi
 out="$(mktemp -d "$PWD/WinterPlanner-build.XXXXXX")"
 echo "Winter Planner 앱을 만드는 중입니다."
@@ -41,6 +41,6 @@ widget="$out/Winter Planner.app/Contents/PlugIns/WinterPlannerWidget.appex"
 codesign --verify --strict "$widget" || fail "위젯 서명 검증에 실패했습니다."
 echo "위젯이 포함된 앱을 만들었습니다. 기존 앱을 ⌘Q로 종료하세요."
 echo "Finder에서 선택된 Winter Planner.app을 응용 프로그램으로 옮겨 기존 앱을 대치하세요."
-echo "응용 프로그램에서 실행한 후 Check Winter Planner Widget.command를 다시 여세요."
+echo "응용 프로그램에서 1.2.1을 열고 ⌘J를 누르면 미니 플래너가 열립니다."
 open /Applications
 open -R "$out/Winter Planner.app"

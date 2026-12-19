@@ -4,17 +4,17 @@ Winter Planner는 Math Atlas와 별개로 개발합니다. Mac 앱의 시작 화
 
 Apple Silicon Mac에서 사용하는 오프라인 학업·연구 플래너. 월간 달력, 계획 목록, 학습·연구 프로젝트, 목표, 집중 타이머와 통계를 한 창에서 관리합니다. macOS 배포 대상은 14.0 이상입니다.
 
-## 위젯이 목록에 없을 때
+## 1.2.1 업데이트와 미니 플래너
 
-먼저 `Check Winter Planner Widget.command`를 실행합니다. 두 응용 프로그램 폴더를 각각 확인하고 설치된 위젯이 없으면 현재 폴더와 다운로드 폴더의 Winter Planner 빌드를 찾습니다. 새 빌드가 필요하면 안내에 따라 y를 입력합니다. Finder에 표시된 앱의 위치와 출처를 확인하고 현재 실행 중인 앱을 종료한 뒤 응용 프로그램의 이전 앱을 대치합니다. 소스 폴더를 옮기는 것만으로는 설치되지 않습니다.
+실행 중인 앱에서 편집을 저장하고 ⌘Q로 종료합니다. 새 폴더의 **Build Winter Planner.command**를 실행한 후 Finder가 선택한 **Winter Planner.app**으로 응용 프로그램의 기존 앱을 대치합니다. 이전 일정과 설정의 저장 위치는 유지됩니다.
 
-응용 프로그램에서 새 앱을 열고 검사를 다시 실행합니다. 등록 경로가 없을 때 y를 입력하면 해당 위젯을 macOS에 등록 요청합니다. 사용자 설정을 강제로 변경하거나 캐시를 초기화하지 않습니다. 결과를 공유할 때 개인 폴더 이름은 가리세요.
+앱에서 **⌘J**를 누르거나 메뉴 막대의 달력 아이콘에서 **바탕화면 미니 플래너**를 선택합니다. 앱이 실행되는 동안 월간 달력과 오늘 일정, 미완료 할 일을 표시합니다. 각 목록에는 최대 두 항목이 나오며 제목을 누르면 편집기가 열립니다. 배경을 끌어 이동하고 ⌘J로 닫을 수 있습니다. 앱이 종료되면 패널도 닫힙니다. 이 패널에는 개발자 인증서나 WidgetKit 등록이 필요 없습니다.
 
 ## macOS 위젯과 할 일
 
 1. Apple Silicon Mac(macOS 14 이상)에서 기존 앱을 완전히 종료하고 `Build Winter Planner.command`를 실행합니다. Apple Command Line Tools를 처음 설치했다면 설치 후 다시 실행합니다.
 2. Apple Development 인증서가 있으면 해당 번호를 선택해 앱과 위젯에 같은 팀의 App Group을 설정합니다. 인증서가 없거나 선택을 건너뛰면 월간 달력 및 앱 바로가기만 포함됩니다. 기본 Xcode 대상도 로컬 임시 서명을 사용하므로 제목 공유에는 위 빌드 파일을 사용하세요.
-3. 생성된 Winter Planner.app을 응용 프로그램 폴더로 옮기고 그곳에서 실행합니다. 바탕화면을 우클릭한 뒤 **위젯 편집 → Winter Planner**에서 소형 또는 중형을 추가합니다. 보이지 않으면 `Check Winter Planner Widget.command`로 설치 경로와 서명, 확장 등록 상태를 확인합니다. 임시 서명은 macOS 정책에 따라 등록이 제한될 수 있습니다.
+3. 생성된 Winter Planner.app을 응용 프로그램 폴더로 옮기고 그곳에서 실행합니다. 바탕화면을 우클릭한 뒤 **위젯 편집 → Winter Planner**에서 소형 또는 중형을 추가합니다. 목록에 보이지 않을 때에도 위의 미니 플래너를 사용할 수 있습니다. 임시 서명은 macOS 정책에 따라 등록이 제한될 수 있습니다.
 4. **Plans → Reminders → + Reminder**에서 할 일을 만듭니다. **Schedule on calendar**로 날짜를 지정합니다. 알림을 받으려면 항목의 Reminder와 **Settings → Integrations → Deliver event reminders**를 설정합니다. 반복 할 일 완료는 전체 시리즈에 적용됩니다.
 5. **Settings → Integrations**에서 Apple Calendar와 Apple Reminders를 따로 연결합니다. 선택한 달력의 일정은 Calendar에, 모든 목록의 미완료 미리 알림은 Plans → Reminders에 표시됩니다. 미리 알림은 읽기 전용이며 연결을 해제하면 앱에서 사라집니다.
 

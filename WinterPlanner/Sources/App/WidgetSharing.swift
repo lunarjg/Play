@@ -2,6 +2,14 @@ import Foundation
 import WidgetKit
 
 enum WidgetSharing {
+  // Ask WidgetKit to refresh after an upgrade, even for builds without a shared container.
+  static func refreshAfterUpgrade() {
+    guard let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String,
+      UserDefaults.standard.string(forKey: "widgetRefreshBuild") != build else { return }
+    WidgetCenter.shared.reloadTimelines(ofKind: "WinterPlannerCalendar")
+    UserDefaults.standard.set(build, forKey: "widgetRefreshBuild")
+  }
+
   static func publish(_ entries: [Entry]) {
     guard let url = WidgetAgenda.file else { return }
     let now = Date()

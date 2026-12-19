@@ -15,14 +15,35 @@ cp Resources/Info.plist "$app/Contents/Info.plist"
 if [ -f Resources/Planner.icns ]; then cp Resources/Planner.icns "$app/Contents/Resources/"; fi
 cp Resources/catalog.json "$app/Contents/Resources/"
 widget="$app/Contents/PlugIns/WinterPlannerWidget.appex"
-mkdir -p "$widget/Contents/MacOS"
-cp Widget/Info.plist "$widget/Contents/Info.plist"
-xcrun swiftc -swift-version 5 -O -parse-as-library -application-extension \
-  -module-cache-path "$out/modules" -target arm64-apple-macosx14.0 \
-  -module-name WinterPlannerWidget Widget/*.swift Sources/Core/WidgetAgenda.swift -framework WidgetKit -framework SwiftUI \
-  -o "$widget/Contents/MacOS/WinterPlannerWidget"
 identity="${PLANNER_IDENTITY:--}"
 team="${PLANNER_TEAM:-}"
+condition=""
+if [ "$identity" = "-" ]; then condition="PLANNER_LOCAL_WIDGET"; fi
+# Use the native extension target when full Xcode is active. The app is signed last.
+mkdir -p "$app/Contents/PlugIns"
+if xcodebuild -version >/dev/null 2>&1 && \
+   xcodebuild -project WinterPlanner.xcodeproj -target WinterPlannerWidget \
+     -configuration Release -sdk macosx ARCHS=arm64 CODE_SIGNING_ALLOWED=NO \
+     CONFIGURATION_BUILD_DIR="$stage/products" OBJROOT="$stage/objects" \
+     SWIFT_ACTIVE_COMPILATION_CONDITIONS="$condition" build && \
+   [ -x "$stage/products/WinterPlannerWidget.appex/Contents/MacOS/WinterPlannerWidget" ]; then
+  ditto "$stage/products/WinterPlannerWidget.appex" "$widget"
+else
+  echo "Apple Command Line Tools로 위젯을 빌드합니다."
+  mkdir -p "$widget/Contents/MacOS"
+  cp Widget/Info.plist "$widget/Contents/Info.plist"
+  flags=(-application-extension)
+  if [ -n "$condition" ]; then flags+=(-D "$condition"); fi
+  xcrun --sdk macosx swiftc -swift-version 5 -O -parse-as-library "${flags[@]}" \
+    -sdk "$(xcrun --sdk macosx --show-sdk-path)" \
+    -module-cache-path "$out/modules" -target arm64-apple-macosx14.0 \
+    -module-name PlannerWidgetsExtension Widget/*.swift Sources/Core/WidgetAgenda.swift \
+    Sources/Core/PlannerMonth.swift -framework WidgetKit -framework SwiftUI \
+    -Xlinker -rpath -Xlinker /usr/lib/swift \
+    -Xlinker -rpath -Xlinker @executable_path/../Frameworks \
+    -Xlinker -rpath -Xlinker @executable_path/../../../../Frameworks \
+    -o "$widget/Contents/MacOS/WinterPlannerWidget"
+fi
 cp Widget/Widget.entitlements "$stage/widget.plist"
 cp Resources/Planner.entitlements "$stage/app.plist"
 xattr -cr "$app"

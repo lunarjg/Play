@@ -4,22 +4,35 @@ import WidgetKit
 private struct PlannerEntry: TimelineEntry {
   let date: Date
   var agenda: WidgetAgenda? = nil
+  var preview = false
 }
 
 private struct PlannerProvider: TimelineProvider {
-  func placeholder(in context: Context) -> PlannerEntry { PlannerEntry(date: Date()) }
+  func placeholder(in context: Context) -> PlannerEntry { PlannerEntry(date: Date(), preview: true) }
 
   func getSnapshot(in context: Context, completion: @escaping (PlannerEntry) -> Void) {
-    completion(placeholder(in: context))
+    if context.isPreview {
+      completion(placeholder(in: context))
+    } else {
+      let now = Date()
+      completion(PlannerEntry(date: now, agenda: days().first { Calendar.current.isDate($0.day, inSameDayAs: now) }))
+    }
+  }
+
+  private func days() -> [WidgetAgenda] {
+    #if PLANNER_LOCAL_WIDGET
+    return []
+    #else
+    return WidgetAgenda.read(WidgetAgenda.file)
+    #endif
   }
 
   func getTimeline(in context: Context, completion: @escaping (Timeline<PlannerEntry>) -> Void) {
     let now = Date()
     let midnight = PlannerMonth(now).nextDay
-    let days = WidgetAgenda.file.flatMap { try? Data(contentsOf: $0) }
-      .flatMap { try? JSONDecoder().decode([WidgetAgenda].self, from: $0) } ?? []
+    let snapshots = days()
     let entries = [now, midnight].map { date in
-      PlannerEntry(date: date, agenda: days.first { Calendar.current.isDate($0.day, inSameDayAs: date) })
+      PlannerEntry(date: date, agenda: snapshots.first { Calendar.current.isDate($0.day, inSameDayAs: date) })
     }
     completion(Timeline(entries: entries, policy: .after(midnight.addingTimeInterval(60))))
   }
@@ -29,26 +42,31 @@ private struct PlannerCalendar: View {
   @Environment(\.widgetFamily) private var family
   let month: PlannerMonth
   let agenda: WidgetAgenda?
+  let preview: Bool
   private let weekdays = ["일", "월", "화", "수", "목", "금", "토"]
   private let accent = Color(red: 0.12, green: 0.46, blue: 0.39)
 
   private func section(_ title: String, _ host: String, _ rows: [WidgetAgenda.Row]) -> some View {
     VStack(alignment: .leading, spacing: 3) {
-      Link(destination: URL(string: "winterplanner://" + host)!) {
-        Text(title + " ↗").font(.caption.bold()).foregroundStyle(accent)
+      if let url = URL(string: "winterplanner://" + host) {
+        Link(destination: url) {
+          Text(title + " ↗").font(.caption.bold()).foregroundStyle(accent)
+        }
       }
       ForEach(Array(rows.prefix(2))) { row in
-        Link(destination: URL(string: "winterplanner://item/" + row.id.uuidString)!) {
-          HStack(spacing: 4) {
-            if let time = row.time {
-              if time < month.startOfDay {
-                Text("지남")
-              } else {
-                Text(time, style: .time).monospacedDigit()
+        if let url = URL(string: "winterplanner://item/" + row.id.uuidString) {
+          Link(destination: url) {
+            HStack(spacing: 4) {
+              if let time = row.time {
+                if time < month.startOfDay {
+                  Text("지남")
+                } else {
+                  Text(time, style: .time).monospacedDigit()
+                }
               }
-            }
-            Text(row.title).lineLimit(1)
-          }.font(.caption2).privacySensitive()
+              Text(row.title).lineLimit(1)
+            }.font(.caption2).privacySensitive()
+          }
         }
       }
       if rows.isEmpty {
@@ -61,9 +79,15 @@ private struct PlannerCalendar: View {
     HStack(spacing: 12) {
       if family == .systemMedium {
         VStack(alignment: .leading, spacing: 5) {
-          section("오늘 일정", "today", agenda?.events ?? [])
-          Divider()
-          section("할 일", "reminders", agenda?.tasks ?? [])
+          if preview {
+            Label("오늘 일정", systemImage: "calendar")
+            Divider()
+            Label("할 일", systemImage: "checklist")
+          } else {
+            section("오늘 일정", "today", agenda?.events ?? [])
+            Divider()
+            section("할 일", "reminders", agenda?.tasks ?? [])
+          }
         }.frame(maxWidth: .infinity, alignment: .leading)
         Divider()
       }
@@ -101,10 +125,14 @@ private struct PlannerCalendar: View {
 }
 
 @main
+struct PlannerWidgets: WidgetBundle {
+  var body: some Widget { WinterPlannerWidget() }
+}
+
 struct WinterPlannerWidget: Widget {
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: "WinterPlannerCalendar", provider: PlannerProvider()) { entry in
-      PlannerCalendar(month: PlannerMonth(entry.date), agenda: entry.agenda)
+      PlannerCalendar(month: PlannerMonth(entry.date), agenda: entry.agenda, preview: entry.preview)
     }
     .configurationDisplayName("Winter Planner")
     .description("이번 달과 오늘 날짜를 확인하고 플래너를 여세요.")

@@ -136,6 +136,23 @@ import Foundation
     let s = Store(folder: tmp)
     try check(s.change { $0 = a }, "Commit seed to isolated store")
     try check(Store(folder: tmp).data == a, "Atomic JSON round trip")
+    let snapshotFile = tmp.appendingPathComponent("widget-test.json")
+    try check(WidgetAgenda.read(nil).isEmpty && WidgetAgenda.read(snapshotFile).isEmpty,
+      "No group or missing snapshot falls back to calendar")
+    try JSONEncoder().encode([agenda]).write(to: snapshotFile)
+    try check(WidgetAgenda.read(snapshotFile) == [agenda], "Valid widget agenda is readable")
+    try Data("{".utf8).write(to: snapshotFile)
+    try check(WidgetAgenda.read(snapshotFile).isEmpty, "Truncated agenda falls back to calendar")
+    try Data(repeating: 32, count: 65537).write(to: snapshotFile)
+    try check(WidgetAgenda.read(snapshotFile).isEmpty, "Oversized agenda is refused")
+    let duplicateAgenda = WidgetAgenda(day: agenda.day, events: agenda.events, tasks: agenda.events)
+    try JSONEncoder().encode([duplicateAgenda]).write(to: snapshotFile)
+    try check(WidgetAgenda.read(snapshotFile).isEmpty, "Duplicate widget identifiers are refused")
+    let leapGrid = PlannerMonth(d(2024, 2, 29), zone: zone)
+    try check(leapGrid.cells.count == 42 && leapGrid.cells[4] == 1 && leapGrid.cells[32] == 29,
+      "Widget month grid remains aligned at the end of a leap month")
+    try check(PlannerMonth(widgetDay, zone: zone).nextDay == d(2027, 3, 15),
+      "Widget timeline advances to local midnight over DST")
     let bad = Data("{\"version\":99}".utf8)
     try check(rejects { _ = try Files.decode(bad) }, "Reject future schema")
     var invalid = a

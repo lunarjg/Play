@@ -13,6 +13,11 @@ import Darwin
     }
     check(window.windowNumber > 0 && window.isVisible, "AppKit window ordered on screen")
     check(status.button != nil, "Menu bar item created")
+    toggleAgenda()
+    check(agendaPanel?.isVisible == true && agendaPanel?.hidesOnDeactivate == false,
+      "Local mini planner opens without the gallery or an app group")
+    toggleAgenda()
+    check(agendaPanel?.isVisible == false && window.isVisible, "Closing the mini planner leaves the main window open")
     applyMode(true)
     check(
       window.level.rawValue == Int(CGWindowLevelForKey(.desktopWindow)) + 1

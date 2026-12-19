@@ -60,7 +60,7 @@ widget = "WinterPlannerWidget"
 extension = obj(widget+"product", "PBXFileReference", explicitFileType="wrapper.app-extension",
                 includeInIndex="0", path=widget+".appex", sourceTree="BUILT_PRODUCTS_DIR")
 products.append(extension)
-widget_build = [obj(widget+p, "PBXBuildFile", fileRef=files[p]) for p in widget_sources + ["Sources/Core/WidgetAgenda.swift"]]
+widget_build = [obj(widget+p, "PBXBuildFile", fileRef=files[p]) for p in widget_sources + ["Sources/Core/WidgetAgenda.swift", "Sources/Core/PlannerMonth.swift"]]
 widget_phase = obj(widget+"sources", "PBXSourcesBuildPhase", buildActionMask="2147483647",
                    files=widget_build, runOnlyForDeploymentPostprocessing="0")
 widget_settings = dict(PRODUCT_NAME=widget, PRODUCT_BUNDLE_IDENTIFIER="io.github.lunarjg.WinterPlanner.Widget",

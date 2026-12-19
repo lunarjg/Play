@@ -43,6 +43,7 @@ import SwiftUI
   var observers = Set<AnyCancellable>()
   var lockFD: Int32 = -1
   var temporary: URL?
+  var agendaPanel: NSPanel?
   private var pendingWidgetURL: URL?
 
   func application(_ application: NSApplication, open urls: [URL]) {
@@ -56,15 +57,19 @@ import SwiftUI
   private func openWidgetLink() {
     guard let url = pendingWidgetURL else { return }
     pendingWidgetURL = nil
+    showDestination(url.host ?? "today", itemID: UUID(uuidString: url.lastPathComponent))
+  }
+
+  func showDestination(_ destination: String, itemID: UUID?) {
     interactive()
     // Do not overwrite an edit in progress or execute mutations from a URL.
     guard nav.sheet == nil, window.attachedSheet == nil else { return }
     nav.date = Date()
     nav.page = .calendar
-    if url.host == "reminders" {
+    if destination == "reminders" {
       nav.showReminders = true
       nav.page = .plans
-    } else if url.host == "item", let id = UUID(uuidString: url.lastPathComponent),
+    } else if destination == "item", let id = itemID,
       let item = store.data.entries.first(where: { $0.id == id })
     {
       nav.sheet = .event(item)
@@ -126,6 +131,7 @@ import SwiftUI
     if !probe { window.setFrameAutosaveName("WinterPlanner.Main") }
     if !probe {
       alerts.install()
+      WidgetSharing.refreshAfterUpgrade()
       store.$data.map(\.entries).removeDuplicates().sink { [weak self] entries in
         WidgetSharing.publish(entries)
         if self?.alerts.enabled == true { self?.alerts.update(entries) }
@@ -156,6 +162,7 @@ import SwiftUI
       window.makeKeyAndOrderFront(nil)
       NSApp.activate()
     }
+    if !probe && UserDefaults.standard.bool(forKey: "showDesktopAgenda") { toggleAgenda() }
     NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification).receive(
       on: RunLoop.main
     ).sink { [weak self] _ in self?.applyMode() }.store(in: &observers)
@@ -188,6 +195,8 @@ import SwiftUI
     let appItem = NSMenuItem()
     main.addItem(appItem)
     appItem.submenu = app
+    app.addItem(withTitle: "바탕화면 미니 플래너", action: #selector(toggleAgenda), keyEquivalent: "j")
+      .target = self
     app.addItem(withTitle: "Interactive Mode", action: #selector(interactive), keyEquivalent: "i")
       .target = self
     app.addItem(withTitle: "Settings…", action: #selector(settings), keyEquivalent: ",").target =
@@ -222,6 +231,7 @@ import SwiftUI
     }
     item(window.isVisible && !window.isMiniaturized ? "Hide planner" : "Show planner",
       #selector(toggleVisible))
+    item(agendaPanel?.isVisible == true ? "미니 플래너 숨기기" : "바탕화면 미니 플래너", #selector(toggleAgenda))
     item("Desktop Mode", #selector(desktop))
     item("Interactive Mode", #selector(interactive))
     menu.addItem(.separator())
