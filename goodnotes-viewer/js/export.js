@@ -122,10 +122,16 @@ function noHiddenParts(lib, ctx, pages, picked, budget) {
       const gsd = it.res instanceof PDFDict ? it.res.lookup(PDFName.of('ExtGState')) : null;
       const masks = (name) => {
         const g = gsd instanceof PDFDict ? gsd.lookup(PDFName.of(name)) : null;
-        if (!(g instanceof PDFDict)) return true; // (not known: counts as hiding)
+        if (!(g instanceof PDFDict)) return null;
+        const set = {};
         const sm = g.get(PDFName.of('SMask'));
-        if (sm && sm !== PDFName.of('None')) return true;
-        return ['CA', 'ca'].some((k) => { const a = num(g.get(PDFName.of(k))); return Number.isFinite(a) && a < 1; });
+        if (sm) set.sm = sm !== PDFName.of('None');
+        for (const k of ['CA', 'ca']) {
+          if (!g.get(PDFName.of(k))) continue;
+          const a = num(g.get(PDFName.of(k)));
+          set[k] = Number.isFinite(a) ? a : 0; // (not a number: counts as hiding)
+        }
+        return set;
       };
       for (const pl of placesOf(it.bytes, masks)) {
         step();
@@ -192,20 +198,21 @@ function noHiddenParts(lib, ctx, pages, picked, budget) {
 /**
  * Where a content stream places pictures and forms: [{name, m (its matrix), clip (a rectangle it
  * is clipped to, in the stream's space, or null), clipped (clipped some other way, or masked)}].
- * `masks(name)`: whether a graphics state hides some of what is drawn (a soft mask, transparency).
+ * `masks(name)`: what a graphics state sets of {sm (a soft mask), CA, ca}, or null if not known.
  */
 function placesOf(b, masks) {
   const out = [];
   let m = [1, 0, 0, 1, 0, 0];
   let clip = null;
   let clipped = false;
+  let gs = { sm: false, CA: 1, ca: 1 }; // (soft mask, transparency: what graphics states set)
   let path = []; // (the rectangles of the path being built; null once it is anything else)
   const stack = [];
   const straight = (t) => Math.abs(t[1]) < 1e-9 && Math.abs(t[2]) < 1e-9;
   scanOps(b, (word, ops) => {
     const v = ops.filter((o) => o.t === 'v').map((o) => o.v);
-    if (word === 'q') stack.push([m, clip, clipped]);
-    else if (word === 'Q') { if (stack.length) [m, clip, clipped] = stack.pop(); }
+    if (word === 'q') stack.push([m, clip, clipped, gs]);
+    else if (word === 'Q') { if (stack.length) [m, clip, clipped, gs] = stack.pop(); }
     else if (word === 'cm') {
       if (v.length !== 6 || !v.every(Number.isFinite)) { m = [NaN, NaN, NaN, NaN, NaN, NaN]; return; }
       const a = v;
@@ -221,15 +228,19 @@ function placesOf(b, masks) {
         const pts = [[x, y], [x + w, y + h]].map(([px, py]) => [m[0] * px + m[2] * py + m[4], m[1] * px + m[3] * py + m[5]]);
         const r = [Math.min(pts[0][0], pts[1][0]), Math.min(pts[0][1], pts[1][1]), Math.max(pts[0][0], pts[1][0]), Math.max(pts[0][1], pts[1][1])];
         clip = clip ? [Math.max(clip[0], r[0]), Math.max(clip[1], r[1]), Math.min(clip[2], r[2]), Math.min(clip[3], r[3])] : r;
+        if (!(clip[0] < clip[2] && clip[1] < clip[3])) clipped = true; // (nothing left: all hidden)
       } else clipped = true;
     } else if (['n', 'S', 's', 'f', 'F', 'f*', 'B', 'B*', 'b', 'b*'].includes(word)) path = [];
     else if (word === 'Tr') { if (v.length && v[0] >= 4) clipped = true; }
     else if (word === 'gs') {
       const last = ops[ops.length - 1];
-      if (!last || last.t !== 'n' || masks(last.v)) clipped = true;
+      const set = last && last.t === 'n' ? masks(last.v) : null;
+      if (!set) clipped = true; // (not known: counts as hiding from here on)
+      else gs = { ...gs, ...set };
     } else if (word === 'Do') {
       const last = ops[ops.length - 1];
-      if (last && last.t === 'n') out.push({ name: last.v, m, clip, clipped });
+      const hidden = gs.sm || gs.CA < 1 || gs.ca < 1;
+      if (last && last.t === 'n') out.push({ name: last.v, m, clip, clipped: clipped || hidden });
     }
   });
   return out;
