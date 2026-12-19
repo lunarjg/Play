@@ -145,11 +145,18 @@ function noHiddenParts(lib, ctx, pages, picked, budget) {
         const ext = bbox && fm.every(Number.isFinite) ? extent(bbox, fm) : null;
         // (a rectangle it is clipped to, placed in the page by this stream's matrix)
         const clip = pl.clip ? (straight(it.m) ? cut(it.clip, extent(pl.clip, it.m)) : null) : it.clip;
-        const full = !!ext && !!clip && it.exact && !pl.clipped && inside(ext, clip);
+        // Hidden in part by a mask or transparency (a picture isn't stroked: stroke opacity doesn't
+        // count for it), or by an opaque rectangle painted over it afterwards.
+        const faded = pl.gs.sm || pl.gs.ca < 1 || (form && pl.gs.CA < 1);
+        const covered = !form && !!ext && pl.coveredBy.some((r) => {
+          const c = straight(it.m) ? extent(r, it.m) : null;
+          return !c || (Math.min(c[2], ext[2]) - Math.max(c[0], ext[0]) > 0.5 && Math.min(c[3], ext[3]) - Math.max(c[1], ext[1]) > 0.5);
+        });
+        const full = !!ext && !!clip && it.exact && !pl.clipped && !faded && !covered && inside(ext, clip);
         whole.set(ref, (whole.has(ref) ? whole.get(ref) : true) && full);
         if (form && ext) {
           const own = o.dict.lookup(RES);
-          work.push({ bytes: streamBytes(lib, o, budget), res: own instanceof PDFDict ? own : it.res, m: fm, clip: cut(clip || it.clip, ext), exact: it.exact && !!clip && !pl.clipped && straight(fm) });
+          work.push({ bytes: streamBytes(lib, o, budget), res: own instanceof PDFDict ? own : it.res, m: fm, clip: cut(clip || it.clip, ext), exact: it.exact && !!clip && !pl.clipped && !faded && straight(fm) });
         }
       }
     }
@@ -202,6 +209,7 @@ function noHiddenParts(lib, ctx, pages, picked, budget) {
  */
 function placesOf(b, masks) {
   const out = [];
+  const covers = []; // ({at: how many placements came before, r: its rectangle})
   let m = [1, 0, 0, 1, 0, 0];
   let clip = null;
   let clipped = false;
@@ -230,7 +238,16 @@ function placesOf(b, masks) {
         clip = clip ? [Math.max(clip[0], r[0]), Math.max(clip[1], r[1]), Math.min(clip[2], r[2]), Math.min(clip[3], r[3])] : r;
         if (!(clip[0] < clip[2] && clip[1] < clip[3])) clipped = true; // (nothing left: all hidden)
       } else clipped = true;
-    } else if (['n', 'S', 's', 'f', 'F', 'f*', 'B', 'B*', 'b', 'b*'].includes(word)) path = [];
+    } else if (['n', 'S', 's', 'f', 'F', 'f*', 'B', 'B*', 'b', 'b*'].includes(word)) {
+      // An opaque filled rectangle covers what is under it (a white box over part of a scan).
+      if (word !== 'n' && word !== 'S' && word !== 's' && path && path.length && !gs.sm && gs.ca >= 1 && straight(m) && m.every(Number.isFinite)) {
+        for (const [x, y, w, h] of path) {
+          const pts = [[x, y], [x + w, y + h]].map(([px, py]) => [m[0] * px + m[2] * py + m[4], m[1] * px + m[3] * py + m[5]]);
+          covers.push({ at: out.length, r: [Math.min(pts[0][0], pts[1][0]), Math.min(pts[0][1], pts[1][1]), Math.max(pts[0][0], pts[1][0]), Math.max(pts[0][1], pts[1][1])] });
+        }
+      }
+      path = [];
+    }
     else if (word === 'Tr') { if (v.length && v[0] >= 4) clipped = true; }
     else if (word === 'gs') {
       const last = ops[ops.length - 1];
@@ -239,10 +256,11 @@ function placesOf(b, masks) {
       else gs = { ...gs, ...set };
     } else if (word === 'Do') {
       const last = ops[ops.length - 1];
-      const hidden = gs.sm || gs.CA < 1 || gs.ca < 1;
-      if (last && last.t === 'n') out.push({ name: last.v, m, clip, clipped: clipped || hidden });
+      if (last && last.t === 'n') out.push({ name: last.v, m, clip, clipped, gs });
     }
   });
+  // (what is covered after being placed)
+  out.forEach((pl, k) => { pl.coveredBy = covers.filter((c) => c.at > k).map((c) => c.r); });
   return out;
 }
 
