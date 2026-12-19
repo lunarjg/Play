@@ -1781,7 +1781,10 @@ function authErrorMessage(error) {
   const e = String(error || '');
   if (e === 'consent_closed' || e === 'consent_canceled') return t('authNotCompleted');
   const base = e.replace(/^consent_/, '');
-  return base in AUTH_ERRORS ? (AUTH_ERRORS[base] && t(AUTH_ERRORS[base])) : t('authFailed', { e: base });
+  if (base in AUTH_ERRORS) return AUTH_ERRORS[base] && t(AUTH_ERRORS[base]);
+  const code = base.replace(/^api_error_/, '');
+  // (after the consent screen, an unknown code: the advice, and the code for support)
+  return e.startsWith('consent_') ? `${t('authNotCompleted')} (${code})` : t('authFailed', { e: code });
 }
 
 function connectDrive() {
@@ -3221,6 +3224,7 @@ async function addAnotherAccount() {
   if (!r.ok) {
     const msg = authErrorMessage(r.error);
     if (msg) toast(msg, { duration: 8000 });
+    if (String(r.error || '').replace(/^consent_/, '') === 'developer_error') openSetupGuide();
     return;
   }
   let acct = r.acct;

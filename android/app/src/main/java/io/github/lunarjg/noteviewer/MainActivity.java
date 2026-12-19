@@ -174,9 +174,12 @@ public class MainActivity extends ComponentActivity {
                 try {
                     AuthorizationResult r = Identity.getAuthorizationClient(this)
                             .getAuthorizationResultFromIntent(res.getData());
-                    deliverAuth(cb, r, account);
+                    if (r.getAccessToken() == null) sendAuth(cb, null, "consent_no_token", false);
+                    else deliverAuth(cb, r, account);
                 } catch (ApiException e) {
                     sendAuth(cb, null, "consent_" + errorName(e), false);
+                } catch (Exception e) {
+                    sendAuth(cb, null, "consent_error", false); // (a result that can't be read)
                 }
             });
 
