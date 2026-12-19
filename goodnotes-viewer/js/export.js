@@ -33,13 +33,19 @@ export async function extractPdf(srcBlob, pageNums, inkOf = null) {
   const budget = { bytes: 256 * 1024 * 1024, scopes: 20000 }; // (beyond: drawn instead)
   for (const n of new Set(pageNums)) keepToPage(lib, src.context, pages[n - 1], looked, done, budget);
   const out = await PDFDocument.create();
-  const copied = await out.copyPages(src, pageNums.map((n) => n - 1));
-  copied.forEach((p, k) => {
-    out.addPage(p);
-    const ink = inkOf && inkOf(pageNums[k]);
-    if (ink && ink.strokes.length) inkIntoPdfPage(lib, p, ink.strokes, ink.vt);
-  });
-  const bytes = await out.save();
+  let bytes;
+  try {
+    const copied = await out.copyPages(src, pageNums.map((n) => n - 1));
+    copied.forEach((p, k) => {
+      out.addPage(p);
+      const ink = inkOf && inkOf(pageNums[k]);
+      if (ink && ink.strokes.length) inkIntoPdfPage(lib, p, ink.strokes, ink.vt);
+    });
+    bytes = await out.save();
+  } catch (e) {
+    if (e instanceof RangeError) throw tangled(); // (nested too deep to copy: drawn instead)
+    throw e;
+  }
   return new Blob([bytes], { type: 'application/pdf' });
 }
 
@@ -177,21 +183,45 @@ function usesOf(b, use) {
     while (i < n && !WS.has(b[i]) && !DELIM.has(b[i])) i++;
     if (i === from) { i++; continue; } // (a stray delimiter)
     const word = text(from, i);
-    if (/^[+-]?(\d+\.?\d*|\.\d+)$/.test(word)) { ops.push({ t: 'v' }); continue; }
-    if (word === 'true' || word === 'false' || word === 'null') { ops.push({ t: 'v' }); continue; }
+    if (/^[+-]?(\d+\.?\d*|\.\d+)$/.test(word)) { ops.push({ t: 'v', v: Number(word) }); continue; }
+    if (word === 'true' || word === 'false' || word === 'null') { ops.push({ t: 'v', v: word === 'true' }); continue; }
     // An operator: what it uses.
     const names = ops.filter((o) => o.t === 'n').map((o) => o.v);
     const last = ops.length ? ops[ops.length - 1] : null;
     if (word === 'BI') inline = true;
     else if (word === 'ID') {
-      // The inline image's colour space, if named; then its data, up to EI.
-      for (let k = 0; k + 1 < ops.length; k++) {
-        if (ops[k].t === 'n' && (ops[k].v === 'CS' || ops[k].v === 'ColorSpace') && ops[k + 1].t === 'n') use.ColorSpace.add(ops[k + 1].v);
+      // The inline image: its keys, then exactly its data (its size from them), then EI. Data
+      // that is encoded, or whose size can't be told, can't be skipped surely: drawn instead.
+      const key = {};
+      for (let k = 0; k < ops.length;) {
+        if (ops[k].t !== 'n' || k + 1 >= ops.length) throw tangled(); // (not key, value: unknown)
+        const name = ops[k].v;
+        let v = ops[k + 1];
+        k += 2;
+        if (v.t === '[') { // (an array value: skipped)
+          while (k < ops.length && ops[k].t !== ']') k++;
+          k++;
+          v = { t: 'a' };
+        }
+        key[name] = v;
       }
-      inline = false;
-      i++; // (the one white-space character after ID)
-      while (i < n && !(b[i] === 69 && b[i + 1] === 73 && WS.has(b[i - 1]) && (i + 2 >= n || WS.has(b[i + 2])))) i++;
+      const val = (a, b2) => key[a] || key[b2];
+      const cs = val('CS', 'ColorSpace');
+      if (cs && cs.t === 'n') use.ColorSpace.add(cs.v);
+      if (val('F', 'Filter')) throw tangled();
+      const mask = val('IM', 'ImageMask');
+      const w = val('W', 'Width');
+      const h = val('H', 'Height');
+      const bpc = mask && mask.v === true ? { v: 1 } : val('BPC', 'BitsPerComponent');
+      const comps = mask && mask.v === true ? 1
+        : cs && cs.t === 'n' ? { G: 1, DeviceGray: 1, I: 1, Indexed: 1, RGB: 3, DeviceRGB: 3, CMYK: 4, DeviceCMYK: 4 }[cs.v] : 0;
+      if (!w || !h || !bpc || !comps || !(w.v > 0) || !(h.v > 0) || !(bpc.v > 0)) throw tangled();
+      const size = Math.ceil((w.v * comps * bpc.v) / 8) * h.v;
+      i += 1 + size; // (the one white-space character after ID, then the data)
+      while (i < n && WS.has(b[i])) i++;
+      if (!(b[i] === 69 && b[i + 1] === 73)) throw tangled(); // (EI not where it should be)
       i += 2;
+      inline = false;
     } else if (!inline) {
       if (word === 'Do' && last && last.t === 'n') use.XObject.add(last.v);
       else if (word === 'Tf' && ops[0] && ops[0].t === 'n') use.Font.add(ops[0].v);
@@ -257,29 +287,33 @@ function keepUsedResources(lib, ctx, scopes, done, budget) {
       const before = queue.length;
       for (const name of use.XObject) {
         const o = sub('XObject') && ctx.lookup(sub('XObject').get(PDFName.of(name)));
-        if (o instanceof PDFStream && o.dict.get(PDFName.of('Subtype')) === PDFName.of('Form')) drawing(o);
+        // (anything but a picture may draw: followed like a form)
+        if (o instanceof PDFStream && o.dict.lookup(PDFName.of('Subtype')) !== PDFName.of('Image')) drawing(o);
       }
       for (const name of use.ExtGState) {
         const gs = sub('ExtGState') && ctx.lookup(sub('ExtGState').get(PDFName.of(name)));
-        const mask = gs instanceof PDFDict ? gs.lookup(PDFName.of('SMask')) : null;
+        if (!(gs instanceof PDFDict)) continue;
+        const mask = gs.lookup(PDFName.of('SMask'));
         if (mask instanceof PDFDict) drawing(ctx.lookup(mask.get(PDFName.of('G'))));
+        const font = gs.lookup(PDFName.of('Font')); // ([font size]: a font chosen without Tf)
+        if (font instanceof lib.PDFArray && font.size()) checkFont(ctx.lookup(font.get(0)));
       }
       for (const name of use.Pattern) {
         const pat = sub('Pattern') && ctx.lookup(sub('Pattern').get(PDFName.of(name)));
         if (pat instanceof PDFStream) drawing(pat); // (a tiling pattern draws; a shading one doesn't)
       }
-      for (const name of use.Font) {
-        const f = sub('Font') && ctx.lookup(sub('Font').get(PDFName.of(name)));
-        if (!(f instanceof PDFDict) || f.get(PDFName.of('Subtype')) !== PDFName.of('Type3') || followed.has(f)) continue;
-        followed.add(f);
-        // Type 3 glyphs are little drawings: ones that use resources (pictures…) can't be cut to
-        // the glyphs used here, so such pages are drawn instead.
-        const procs = f.lookup(PDFName.of('CharProcs'));
-        const glyphUse = Object.fromEntries(CATS.map((c) => [c, new Set()]));
-        if (procs instanceof PDFDict) for (const [, v] of procs.entries()) usesOf(streamBytes(lib, ctx.lookup(v), budget), glyphUse);
-        if (f.lookup(RES) || CATS.some((c) => c !== 'ColorSpace' && glyphUse[c].size)) throw tangled();
-      }
+      for (const name of use.Font) checkFont(sub('Font') && ctx.lookup(sub('Font').get(PDFName.of(name))));
       grew = queue.length !== before;
+    }
+    function checkFont(f) {
+      if (!(f instanceof PDFDict) || f.lookup(PDFName.of('Subtype')) !== PDFName.of('Type3') || followed.has(f)) return;
+      followed.add(f);
+      // Type 3 glyphs are little drawings: ones that use resources (pictures…) can't be cut to
+      // the glyphs used here, so such pages are drawn instead.
+      const procs = f.lookup(PDFName.of('CharProcs'));
+      const glyphUse = Object.fromEntries(CATS.map((c) => [c, new Set()]));
+      if (procs instanceof PDFDict) for (const [, v] of procs.entries()) usesOf(streamBytes(lib, ctx.lookup(v), budget), glyphUse);
+      if (f.lookup(RES) || CATS.some((c) => c !== 'ColorSpace' && glyphUse[c].size)) throw tangled();
     }
     if (!res) continue;
     // A copy with only what is used (other entries, like ProcSet, as they are).
