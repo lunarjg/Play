@@ -35,7 +35,7 @@ export async function extractPdf(srcBlob, pageNums, inkOf = null) {
     const budget = { bytes: 256 * 1024 * 1024, scopes: 20000 }; // (beyond: drawn instead)
     const picked = new Set(pageNums);
     for (const n of picked) keepToPage(lib, src.context, pages[n - 1], looked, done, budget);
-    noHiddenHalves(lib, src.context, pages, picked);
+    noHiddenParts(lib, src.context, pages, picked, budget);
     const out = await PDFDocument.create();
     const copied = await out.copyPages(src, pageNums.map((n) => n - 1));
     copied.forEach((p, k) => {
@@ -53,58 +53,150 @@ export async function extractPdf(srcBlob, pageNums, inkOf = null) {
 }
 
 /**
- * A picked page drawing the same content (or picture) as a page left out that shows another part
- * of it (a two-page spread cut by its boxes): copied, the picked page would carry the other half,
- * hidden only by its box. Such pages are drawn instead.
+ * Pictures and forms a picked page doesn't show whole (placed partly off its box, clipped, or
+ * drawn from notes, patterns or masks whose placing isn't followed here), and its content
+ * streams: when a page left out reaches any of them too, that page may show the part hidden here
+ * (a two-page spread cut by boxes or by placing), so the picked pages are drawn instead.
  */
-function noHiddenHalves(lib, ctx, pages, picked) {
-  const { PDFName } = lib;
-  const box = (pg) => {
-    const n = pg.node;
-    const v = n.getInheritableAttribute(PDFName.of('CropBox')) || n.getInheritableAttribute(PDFName.of('MediaBox'));
-    const r = ctx.lookup(v);
-    return `${r}|${n.getInheritableAttribute(PDFName.of('Rotate')) || 0}`;
-  };
-  const pickedBoxes = new Set([...picked].map((n) => box(pages[n - 1])));
-  const others = pages.filter((pg, i) => !picked.has(i + 1) && !(pickedBoxes.size === 1 && pickedBoxes.has(box(pg))));
-  if (!others.length) return; // (every page shows the same area: nothing is hidden by a box)
-  let steps = 2000000;
-  const drawnBy = (pg, set) => drawings(lib, ctx, pg.node, set, () => { if (--steps < 0) throw tangled(); });
-  const left = new Map(); // ref → box of a page left out that draws it
-  for (const pg of others) {
-    const b = box(pg);
-    for (const r of drawnBy(pg, new Set())) if (!left.has(r)) left.set(r, b);
-  }
-  for (const n of picked) {
-    const b = box(pages[n - 1]);
-    for (const r of drawnBy(pages[n - 1], new Set())) if (left.has(r) && left.get(r) !== b) throw tangled();
-  }
-}
-
-/** The content streams and pictures/forms a page draws (by reference), through forms' resources. */
-function drawings(lib, ctx, node, out, step) {
+function noHiddenParts(lib, ctx, pages, picked, budget) {
   const { PDFName, PDFDict, PDFArray, PDFRef, PDFStream } = lib;
   const RES = PDFName.of('Resources');
   const XO = PDFName.of('XObject');
-  const work = [];
-  const contents = node.get(PDFName.of('Contents'));
-  if (contents instanceof PDFRef) work.push(contents);
-  else if (contents instanceof PDFArray) for (let i = 0; i < contents.size(); i++) work.push(contents.get(i));
-  const res = (d) => {
-    const r = d.lookup(RES);
-    const xo = r instanceof PDFDict ? r.lookup(XO) : null;
-    if (xo instanceof PDFDict) for (const [, v] of xo.entries()) work.push(v);
+  const SUBTYPE = PDFName.of('Subtype');
+  const TYPE = PDFName.of('Type');
+  const num = (o) => { const v = ctx.lookup(o); return v && typeof v.asNumber === 'function' ? v.asNumber() : NaN; };
+  const rectOf = (o) => {
+    const a = ctx.lookup(o);
+    if (!(a instanceof PDFArray) || a.size() < 4) return null;
+    const [x1, y1, x2, y2] = [0, 1, 2, 3].map((k) => num(a.get(k)));
+    if (![x1, y1, x2, y2].every(Number.isFinite)) return null;
+    return [Math.min(x1, x2), Math.min(y1, y2), Math.max(x1, x2), Math.max(y1, y2)];
   };
-  const pageRes = node.lookup(RES) || ctx.lookup(node.getInheritableAttribute(RES));
-  if (pageRes instanceof PDFDict) res(ctx.obj({ Resources: pageRes }));
-  while (work.length) {
-    step();
-    const r = work.pop();
-    if (!(r instanceof PDFRef) || out.has(r)) continue;
-    out.add(r);
-    const o = ctx.lookup(r);
-    if (o instanceof PDFStream) res(o.dict);
+  const mul = (a, b) => [a[0] * b[0] + a[1] * b[2], a[0] * b[1] + a[1] * b[3], a[2] * b[0] + a[3] * b[2], a[2] * b[1] + a[3] * b[3], a[4] * b[0] + a[5] * b[2] + b[4], a[4] * b[1] + a[5] * b[3] + b[5]];
+  const extent = (r, m) => {
+    const pts = [[r[0], r[1]], [r[2], r[1]], [r[0], r[3]], [r[2], r[3]]].map(([x, y]) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]]);
+    const xs = pts.map((p) => p[0]);
+    const ys = pts.map((p) => p[1]);
+    return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+  };
+  const inside = (r, c) => r[0] >= c[0] - 0.5 && r[1] >= c[1] - 0.5 && r[2] <= c[2] + 0.5 && r[3] <= c[3] + 0.5;
+  const cut = (a, b) => [Math.max(a[0], b[0]), Math.max(a[1], b[1]), Math.min(a[2], b[2]), Math.min(a[3], b[3])];
+  const straight = (m) => Math.abs(m[1]) < 1e-9 && Math.abs(m[2]) < 1e-9;
+  const ID = [1, 0, 0, 1, 0, 0];
+  const whole = new Map(); // ref → shown whole wherever placed on the picked pages
+  const mine = new Set(); // refs the picked pages lead to (their own content streams included)
+  const contentRefs = new Set(); // the picked pages' content streams
+  let steps = 3000000;
+  const step = () => { if (--steps < 0) throw tangled(); };
+  for (const n of picked) {
+    const node = pages[n - 1].node;
+    const box = rectOf(node.getInheritableAttribute(PDFName.of('CropBox'))) || rectOf(node.getInheritableAttribute(PDFName.of('MediaBox')));
+    if (!box) throw tangled();
+    // Everything the page leads to (but other pages).
+    const all = node.entries().filter(([k]) => k !== PDFName.of('Parent')).map(([, v]) => v);
+    while (all.length) {
+      step();
+      let o = all.pop();
+      if (o instanceof PDFRef) { if (mine.has(o)) continue; mine.add(o); o = ctx.lookup(o); }
+      const d = o instanceof PDFStream ? o.dict : o;
+      if (d instanceof PDFDict) {
+        const t = d.get(TYPE);
+        if (t === PDFName.of('Page') || t === PDFName.of('Pages')) continue;
+        for (const [, v] of d.entries()) all.push(v);
+      } else if (o instanceof PDFArray) for (let i = 0; i < o.size(); i++) all.push(o.get(i));
+    }
+    // Where its pictures and forms are placed (from its content, into forms).
+    const contents = node.lookup(PDFName.of('Contents'));
+    const refs = contents instanceof PDFArray ? Array.from({ length: contents.size() }, (_, i) => contents.get(i)) : [node.get(PDFName.of('Contents'))];
+    for (const r of refs) if (r instanceof PDFRef) contentRefs.add(r);
+    const parts = contents instanceof PDFArray ? Array.from({ length: contents.size() }, (_, i) => contents.lookup(i)) : contents ? [contents] : [];
+    const bytes = parts.map((st) => streamBytes(lib, st, budget));
+    let joined = new Uint8Array(bytes.reduce((t, p) => t + p.length + 1, 0));
+    let at = 0;
+    for (const p of bytes) { joined.set(p, at); at += p.length; joined[at++] = 10; }
+    const work = [{ bytes: joined, res: node.lookup(RES), m: ID, clip: box, exact: true }];
+    while (work.length) {
+      step();
+      const it = work.pop();
+      const xo = it.res instanceof PDFDict ? it.res.lookup(XO) : null;
+      for (const pl of placesOf(it.bytes)) {
+        step();
+        const ref = xo instanceof PDFDict ? xo.get(PDFName.of(pl.name)) : null;
+        const o = ctx.lookup(ref);
+        if (!(ref instanceof PDFRef) || !(o instanceof PDFStream)) continue;
+        const m = mul(pl.m, it.m);
+        const form = o.dict.lookup(SUBTYPE) !== PDFName.of('Image');
+        const fm = form ? mul(rectOf(o.dict.get(PDFName.of('Matrix'))) ? [0, 1, 2, 3, 4, 5].map((k) => num(o.dict.lookup(PDFName.of('Matrix')).get(k))) : ID, m) : m;
+        const bbox = form ? rectOf(o.dict.get(PDFName.of('BBox'))) : [0, 0, 1, 1];
+        const ext = bbox && fm.every(Number.isFinite) ? extent(bbox, fm) : null;
+        const full = !!ext && it.exact && !pl.clipped && inside(ext, it.clip);
+        whole.set(ref, (whole.has(ref) ? whole.get(ref) : true) && full);
+        if (form && ext) {
+          const own = o.dict.lookup(RES);
+          work.push({ bytes: streamBytes(lib, o, budget), res: own instanceof PDFDict ? own : it.res, m: fm, clip: cut(it.clip, ext), exact: it.exact && !pl.clipped && straight(fm) });
+        }
+      }
+    }
   }
+  // What can show only part of itself here: content streams, and pictures/forms not shown whole.
+  const partly = new Set(contentRefs);
+  for (const r of mine) {
+    const o = ctx.lookup(r);
+    if (!(o instanceof PDFStream)) continue;
+    const st = o.dict.lookup(SUBTYPE);
+    if ((st === PDFName.of('Image') || st === PDFName.of('Form')) && whole.get(r) !== true) partly.add(r);
+  }
+  if (!partly.size) return;
+  // Reached from the pages left out? (Not through the picked pages' own notes and fields, which a
+  // field spread over pages lists: reaching them isn't showing them.)
+  const seen = new Set();
+  for (const n of picked) {
+    const an = pages[n - 1].node.lookup(PDFName.of('Annots'));
+    if (an instanceof PDFArray) for (let k = 0; k < an.size(); k++) if (an.get(k) instanceof PDFRef) seen.add(an.get(k));
+  }
+  for (let i = 0; i < pages.length; i++) {
+    if (picked.has(i + 1)) continue;
+    const all = pages[i].node.entries().filter(([k]) => k !== PDFName.of('Parent')).map(([, v]) => v);
+    while (all.length) {
+      step();
+      let o = all.pop();
+      if (o instanceof PDFRef) {
+        if (seen.has(o)) continue;
+        seen.add(o);
+        if (partly.has(o)) throw tangled();
+        o = ctx.lookup(o);
+      }
+      const d = o instanceof PDFStream ? o.dict : o;
+      if (d instanceof PDFDict) {
+        const t = d.get(TYPE);
+        if (t === PDFName.of('Page') || t === PDFName.of('Pages')) continue;
+        for (const [, v] of d.entries()) all.push(v);
+      } else if (o instanceof PDFArray) for (let k = 0; k < o.size(); k++) all.push(o.get(k));
+    }
+  }
+}
+
+/** Where a content stream places pictures and forms: [{name, m (its matrix), clipped}]. */
+function placesOf(b) {
+  const out = [];
+  let m = [1, 0, 0, 1, 0, 0];
+  let clipped = false;
+  const stack = [];
+  scanOps(b, (word, ops) => {
+    if (word === 'q') stack.push([m, clipped]);
+    else if (word === 'Q') { if (stack.length) [m, clipped] = stack.pop(); }
+    else if (word === 'cm') {
+      const v = ops.filter((o) => o.t === 'v').map((o) => o.v);
+      if (v.length !== 6 || !v.every(Number.isFinite)) { m = [NaN, NaN, NaN, NaN, NaN, NaN]; return; }
+      const a = v;
+      m = [a[0] * m[0] + a[1] * m[2], a[0] * m[1] + a[1] * m[3], a[2] * m[0] + a[3] * m[2], a[2] * m[1] + a[3] * m[3], a[4] * m[0] + a[5] * m[2] + m[4], a[4] * m[1] + a[5] * m[3] + m[5]];
+    } else if (word === 'W' || word === 'W*') clipped = true;
+    else if (word === 'Tr') { const v = ops.find((o) => o.t === 'v'); if (v && v.v >= 4) clipped = true; }
+    else if (word === 'Do') {
+      const last = ops[ops.length - 1];
+      if (last && last.t === 'n') out.push({ name: last.v, m, clipped });
+    }
+  });
   return out;
 }
 
@@ -237,6 +329,29 @@ function streamBytes(lib, st, budget) {
  * the operators that use resources count.
  */
 function usesOf(b, use) {
+  scanOps(b, (word, ops) => {
+    const names = ops.filter((o) => o.t === 'n').map((o) => o.v);
+    const last = ops.length ? ops[ops.length - 1] : null;
+    if (word === 'ID') {
+      for (let k = 0; k + 1 < ops.length; k++) {
+        if (ops[k].t === 'n' && (ops[k].v === 'CS' || ops[k].v === 'ColorSpace') && ops[k + 1].t === 'n') use.ColorSpace.add(ops[k + 1].v);
+      }
+    } else if (word === 'Do' && last && last.t === 'n') use.XObject.add(last.v);
+    else if (word === 'Tf' && ops[0] && ops[0].t === 'n') use.Font.add(ops[0].v);
+    else if (word === 'gs' && last && last.t === 'n') use.ExtGState.add(last.v);
+    else if (word === 'sh' && last && last.t === 'n') use.Shading.add(last.v);
+    else if ((word === 'cs' || word === 'CS') && last && last.t === 'n') use.ColorSpace.add(last.v);
+    else if ((word === 'scn' || word === 'SCN') && last && last.t === 'n') use.Pattern.add(last.v);
+    else if ((word === 'BDC' || word === 'DP') && ops.length === 2 && names.length === 2) use.Properties.add(names[1]);
+  });
+}
+
+/**
+ * Read a content stream token by token, calling onOp(operator, operands) for each operator.
+ * Strings, comments and inline image data (BI … ID data EI) are skipped; 'ID' is reported with
+ * the inline image's keys.
+ */
+function scanOps(b, onOp) {
   const n = b.length;
   let i = 0;
   let ops = [];
@@ -277,9 +392,7 @@ function usesOf(b, use) {
     const word = text(from, i);
     if (/^[+-]?(\d+\.?\d*|\.\d+)$/.test(word)) { ops.push({ t: 'v', v: Number(word) }); continue; }
     if (word === 'true' || word === 'false' || word === 'null') { ops.push({ t: 'v', v: word === 'true' }); continue; }
-    // An operator: what it uses.
-    const names = ops.filter((o) => o.t === 'n').map((o) => o.v);
-    const last = ops.length ? ops[ops.length - 1] : null;
+    // An operator.
     if (word === 'BI') inline = true;
     else if (word === 'ID') {
       // The inline image: its keys, then exactly its data (its size from them), then EI. Data
@@ -297,9 +410,9 @@ function usesOf(b, use) {
         }
         key[name] = v;
       }
+      onOp('ID', ops);
       const val = (a, b2) => key[a] || key[b2];
       const cs = val('CS', 'ColorSpace');
-      if (cs && cs.t === 'n') use.ColorSpace.add(cs.v);
       if (val('F', 'Filter')) throw tangled();
       const mask = val('IM', 'ImageMask');
       const w = val('W', 'Width');
@@ -314,15 +427,7 @@ function usesOf(b, use) {
       if (!(b[i] === 69 && b[i + 1] === 73)) throw tangled(); // (EI not where it should be)
       i += 2;
       inline = false;
-    } else if (!inline) {
-      if (word === 'Do' && last && last.t === 'n') use.XObject.add(last.v);
-      else if (word === 'Tf' && ops[0] && ops[0].t === 'n') use.Font.add(ops[0].v);
-      else if (word === 'gs' && last && last.t === 'n') use.ExtGState.add(last.v);
-      else if (word === 'sh' && last && last.t === 'n') use.Shading.add(last.v);
-      else if ((word === 'cs' || word === 'CS') && last && last.t === 'n') use.ColorSpace.add(last.v);
-      else if ((word === 'scn' || word === 'SCN') && last && last.t === 'n') use.Pattern.add(last.v);
-      else if ((word === 'BDC' || word === 'DP') && ops.length === 2 && names.length === 2) use.Properties.add(names[1]);
-    }
+    } else if (!inline) onOp(word, ops);
     if (!inline) ops = [];
   }
 }
