@@ -7,7 +7,7 @@ import { openPdf, renderToCanvas, extractText, isPdfLocked, pdfPasswordWrong, pd
 import { docState, updateDocState, kv, settings, saveSettings, idb, cache } from './store.js';
 import { $, $$, esc, scrollBehavior, toast, hideToast, dialog, formDialog, actionSheet, mountOverlay, fmtDate, fmtSize } from './ui.js';
 import { icon, hydrateIcons } from './icons.js';
-import { extractPdf, inkIntoWholePdf, imagesPdf, pageToPng, makeZip, saveFile, shareFile, safeFileName } from './export.js';
+import { extractPdf, inkIntoWholePdf, imagesPdf, pageToPng, makeZip, saveFile, shareFile, shareAgain, safeFileName } from './export.js';
 import { t, joinList, listSep } from './i18n.js';
 import { ocrSupported, ocrOn, loadOcr, indexDoc, doneCount, findAll, boxFor } from './ocr.js';
 import { detectToc } from './toc.js';
@@ -1525,19 +1525,17 @@ export class Viewer {
     try {
       const inkMap = withInk ? await this.inkForExport(nums, src) : null;
       const blob = await this.pdfOfPages(nums, src, inkMap, gone);
-      if (!blob) { hideToast(); return; } // (another document was opened meanwhile)
+      if (!blob) { hideToast(t('sharePreparing')); return; } // (another document was opened meanwhile)
       drawn = !!blob.drawn;
       res = await shareFile(blob, name);
     } catch (e) {
       console.error(e);
+      if (gone()) { hideToast(t('sharePreparing')); return; } // (stopped by another document)
     } finally {
       this.sharing = false;
       if (this.picking) this.updatePickUi();
     }
-    if (res === 'saved') toast(t('shareSavedInstead', { name }), { duration: 4500 });
-    else if (!res) toast(t('shareFailed'));
-    else if (drawn && res === 'shared') toast(t('sharedImagePdf'), { duration: 6000 });
-    else hideToast();
+    shareOutcome(res, name, drawn);
     if (res === 'shared' && !gone()) this.setPicking(false);
   }
 
@@ -2741,6 +2739,19 @@ export class Viewer {
     }
     toast(ok ? t(drawn ? 'savedImagePdf' : 'savedToDownloads', { name }) : t('saveFailed'), drawn ? { duration: 6000 } : undefined);
   }
+}
+
+/**
+ * Tell how a share went (shareFile's answer): 'tap' offers a button that shares from a new tap.
+ * `extra`: a note for after a share that went out (an encrypted PDF drawn, an older copy).
+ */
+export function shareOutcome(res, name, drawn = false, extra = '') {
+  if (res === 'tap') {
+    toast(t('shareReady'), { action: t('share'), duration: 15000, onAction: async () => shareOutcome(await shareAgain(), name, drawn, extra) });
+  } else if (res === 'saved') toast(t('shareSavedInstead', { name }), { duration: 4500 });
+  else if (!res) toast(t('shareOutFailed'));
+  else if (res === 'shared' && (drawn || extra)) toast(joinList([drawn ? t('sharedImagePdf') : '', extra]), { duration: 6000 });
+  else hideToast(t('sharePreparing'));
 }
 
 /** [1,2,3,5,8,9] → "1–3, 5, 8–9" (shortened when long). */

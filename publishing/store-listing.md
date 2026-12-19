@@ -46,7 +46,7 @@
 · 목차가 없는 PDF도 제목·장 번호를 보고 장(章)을 자동으로 찾아 이동 (베타)
 
 ■ 필요한 페이지만 추출
-페이지 목록에서 원하는 페이지를 골라 PDF 또는 이미지(PNG)로 저장하고, 이미지는 ZIP 파일 하나로 묶을 수도 있습니다.
+페이지 목록에서 원하는 페이지를 골라 PDF 또는 이미지(PNG)로 저장하고, 이미지는 ZIP 파일 하나로 묶을 수도 있습니다. 노트나 고른 페이지를 PDF로 다른 앱에 바로 공유할 수도 있습니다.
 
 ■ 오프라인에서도
 받아 둔 노트는 인터넷 없이 볼 수 있습니다.
@@ -122,7 +122,7 @@ Even with the app closed, changed notes are detected and you get a notification;
 · Chapters detected automatically from headings in PDFs without an outline (beta)
 
 ■ Export just the pages you need
-Pick pages in the page list and save them as a PDF or as PNG images, optionally bundled into one ZIP file.
+Pick pages in the page list and save them as a PDF or as PNG images, optionally bundled into one ZIP file, or share a note or picked pages as a PDF to another app.
 
 ■ Works offline
 Downloaded notes open without a connection.
@@ -198,7 +198,7 @@ Cloud access is read-only; the app never modifies or deletes your files.
 · 目次のない PDF でも章を自動で見つけてすぐ移動（ベータ）
 
 ■ 必要なページだけ書き出し
-ページ一覧で選んだページを PDF または PNG 画像で保存。画像は 1 つの ZIP にまとめることもできます。
+ページ一覧で選んだページを PDF または PNG 画像で保存。画像は 1 つの ZIP にまとめることもできます。ノートや選んだページを PDF で他のアプリに共有することもできます。
 
 ■ オフラインでも
 ダウンロード済みのノートはインターネットなしで読めます。
@@ -274,7 +274,7 @@ Google ドライブのノートフォルダ 1 つと PDF は、書き込み・�
 · 没有目录的 PDF 也能自动识别章节并跳转（测试版）
 
 ■ 只导出需要的页面
-在页面列表中选择页面，保存为 PDF 或 PNG 图片，图片也可以打包为一个 ZIP 文件。
+在页面列表中选择页面，保存为 PDF 或 PNG 图片，图片也可以打包为一个 ZIP 文件。也可以将笔记或所选页面以 PDF 分享到其他应用。
 
 ■ 离线也能看
 已下载的笔记无需网络即可打开。
@@ -350,7 +350,7 @@ Incluso con la app cerrada, detecta las notas que cambian y te avisa; con Wi‑F
 · Capítulos detectados automáticamente en PDF sin índice, para ir directo (beta)
 
 ■ Exporta solo las páginas que necesitas
-Elige páginas en la lista y guárdalas como PDF o como imágenes PNG, también juntas en un archivo ZIP.
+Elige páginas en la lista y guárdalas como PDF o como imágenes PNG, también juntas en un archivo ZIP, o comparte una nota o las páginas elegidas como PDF con otra app.
 
 ■ Sin conexión
 Las notas descargadas se abren sin internet.
@@ -399,6 +399,27 @@ El acceso a la nube es de solo lectura: la app nunca modifica ni borra tus archi
 
 ## 출시 노트 (이번 버전의 새로운 기능)
 **1.0.0 (첫 정식 출시)** 에는 아래 첫 블록을 씁니다. 그 아래 0.x 블록들은 정식 출시 전 개발 버전의 기록이라 Play에 올리지 않습니다(예전 문서·커밋의 1.x.y = 지금의 0.x.y). 1.0.0 이후 업데이트부터 그 버전의 블록을 새로 씁니다.
+
+1.1.0 업데이트:
+```
+<ko-KR>
+노트나 고른 페이지를 PDF로 다른 앱에 공유할 수 있습니다. 서재에서 노트 아래 화살표 → 공유, 또는 페이지 목록에서 페이지를 고른 뒤 ‘공유’를 누르세요. 페이지에 쓴 필기를 함께 넣을지 고를 수 있습니다.
+</ko-KR>
+<en-US>
+Share a note or picked pages as a PDF to another app: the arrow under a note in the library → Share, or pick pages in the page list and tap Share. Choose whether your writing goes along.
+</en-US>
+<ja-JP>
+ノートや選んだページを PDF で他のアプリに共有できます。本棚のノートの下の矢印 → 共有、またはページ一覧でページを選んで「共有」。書き込みを含めるか選べます。
+</ja-JP>
+<zh-CN>
+可将笔记或所选页面以 PDF 分享到其他应用：在书架中点笔记下方的箭头 → 分享，或在页面列表中选择页面后点“分享”。可选择是否包含书写内容。
+</zh-CN>
+<es-ES>
+Comparte una nota o las páginas elegidas como PDF con otra app: la flecha bajo una nota en la biblioteca → Compartir, o elige páginas en la lista y toca Compartir. Decide si van con tus anotaciones.
+</es-ES>
+```
+
+1.0.0:
 ```
 <ko-KR>
 첫 출시입니다. 태블릿 노트 앱이 Google 드라이브에 백업한 PDF 노트를 휴대폰에서 노트북처럼 읽어 보세요. 바뀐 노트 자동 동기화, 이어 읽기, 페이지 위 필기, 검색, 암호 걸린 PDF 열기까지 무료입니다. Word·한글 문서, 노트 폴더·계정 여러 개, 다른 클라우드와 GitHub는 노트 뷰어 Pro(한 번 구매)로 쓸 수 있습니다.

@@ -44,6 +44,7 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.IntentSenderRequest;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.core.content.FileProvider;
+import androidx.lifecycle.Lifecycle;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
@@ -114,6 +115,8 @@ public class MainActivity extends ComponentActivity {
     private final Handwriting handwriting = new Handwriting();
     /** Note Viewer Pro (Google Play purchase); made in onCreate before the page loads. */
     private volatile Billing billing;
+    /** A share sheet made while the app was in the background, opened in onResume (Bridge.endShare). */
+    private Intent pendingChooser;
     /** A note to open, from a tap on the home screen widget: {"id","page"} (Bridge.takeOpenNote). */
     private volatile String pendingOpen;
 
@@ -208,6 +211,7 @@ public class MainActivity extends ComponentActivity {
     protected void onCreate(Bundle savedInstanceState) {
         EdgeToEdge.enable(this);
         super.onCreate(savedInstanceState);
+        new Thread(this::cleanOldShares, "share-clean").start(); // (files shared over a day ago)
 
         root = new FrameLayout(this);
         web = new WebView(this);
@@ -399,6 +403,15 @@ public class MainActivity extends ComponentActivity {
         Cloud.appResumed();
         // A purchase finished meanwhile (a pending payment, a promo code redeemed in Play) or refunded.
         if (billing != null) billing.refresh(false);
+        if (pendingChooser != null) {
+            Intent chooser = pendingChooser;
+            pendingChooser = null;
+            try {
+                startActivity(chooser);
+            } catch (Exception ignored) {
+                // nothing can take it: the file is removed with the old ones
+            }
+        }
     }
 
     @Override
@@ -714,7 +727,6 @@ public class MainActivity extends ComponentActivity {
         }
     }
 
-    /** File or folder name without the characters Android doesn't allow. */
     /** Folder for files handed to other apps with the share sheet (see res/xml/file_paths.xml). */
     private File shareRoot() {
         return new File(getCacheDir(), "share");
@@ -741,10 +753,23 @@ public class MainActivity extends ComponentActivity {
         }
     }
 
+    /**
+     * File or folder name without the characters Android doesn't allow (nor invisible ones that
+     * turn text around), at most 200 bytes (the file system's limit is 255) and whole characters.
+     */
     private static String cleanName(String s, String fallback) {
-        String c = s == null ? "" : s.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]", "_").trim();
+        String c = s == null ? "" : s.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}\\p{Cf}]", "_").trim();
         while (c.startsWith(".")) c = c.substring(1);
-        if (c.length() > 120) c = c.substring(0, 120);
+        int bytes = 0;
+        int end = 0;
+        while (end < c.length()) {
+            int cp = c.codePointAt(end);
+            int n = cp < 0x80 ? 1 : cp < 0x800 ? 2 : cp < 0x10000 ? 3 : 4;
+            if (bytes + n > 200) break;
+            bytes += n;
+            end += Character.charCount(cp);
+        }
+        c = c.substring(0, end).trim();
         return c.isEmpty() ? fallback : c;
     }
 
@@ -1068,7 +1093,7 @@ public class MainActivity extends ComponentActivity {
             if (ext == null || name == null || !name.toLowerCase(Locale.ROOT).endsWith(ext)) return ""; // PDF / PNG / ZIP only
             try {
                 ContentValues v = new ContentValues();
-                v.put(MediaStore.Downloads.DISPLAY_NAME, cleanName(name, "file"));
+                v.put(MediaStore.Downloads.DISPLAY_NAME, cleanName(name.substring(0, name.length() - ext.length()), "file") + ext);
                 v.put(MediaStore.Downloads.MIME_TYPE, mime);
                 if (folder != null && !folder.trim().isEmpty()) {
                     v.put(MediaStore.Downloads.RELATIVE_PATH,
@@ -1138,14 +1163,18 @@ public class MainActivity extends ComponentActivity {
             try {
                 cleanOldShares();
                 String base = name.substring(0, name.length() - ext.length());
-                if (base.length() > 100) base = base.substring(0, 100);
                 File dir = new File(shareRoot(), UUID.randomUUID().toString());
                 if (!dir.mkdirs()) return "";
-                File file = new File(dir, cleanName(base, "file") + ext);
-                OutputStream os = new java.io.FileOutputStream(file);
-                String id = UUID.randomUUID().toString();
-                pendingFiles.put(id, new PendingFile(null, os, file, mime));
-                return id;
+                try {
+                    File file = new File(dir, cleanName(base, "file") + ext);
+                    OutputStream os = new java.io.FileOutputStream(file);
+                    String id = UUID.randomUUID().toString();
+                    pendingFiles.put(id, new PendingFile(null, os, file, mime));
+                    return id;
+                } catch (Exception e) {
+                    deleteTree(dir);
+                    return "";
+                }
             } catch (Exception e) {
                 return "";
             }
@@ -1177,6 +1206,12 @@ public class MainActivity extends ComponentActivity {
                         .putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS,
                                 new ComponentName[] {new ComponentName(MainActivity.this, MainActivity.class)});
                 runOnUiThread(() -> {
+                    // Made while the app was in the background (Android wouldn't show it then):
+                    // it opens when the app comes back.
+                    if (!getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.RESUMED)) {
+                        pendingChooser = chooser;
+                        return;
+                    }
                     try {
                         startActivity(chooser);
                     } catch (Exception e) {

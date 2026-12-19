@@ -78,8 +78,10 @@ OAuth 동의 화면은 2026-11-18부터 **프로덕션(인증 전)**입니다. �
   needs no write scope). The project has two OAuth clients: an Android client (Google Play
   services) and a Web application client (JavaScript origin https://lunarjg.github.io, redirect
   URI https://lunarjg.github.io/noteviewer/app/), both requesting only drive.readonly.
-  Google user data is never
-  sent to the developer or any third party, is not used for ads, and is not used to train AI/ML
+  Files leave the device only when the user explicitly exports pages to Downloads or taps Share
+  and picks a receiving app in the system share sheet; the app never sends Drive data anywhere
+  on its own. Google user data is never sent to the developer, nor to any third party other
+  than an app the user picks when sharing, is not used for ads, and is not used to train AI/ML
   models. Handwriting search uses Google ML Kit's pre-trained on-device model from Google Play
   services; page images and recognized text never leave the phone. ML Kit may send Google its own
   diagnostics (device/app info, performance metrics) that contain no Drive data. Users can connect

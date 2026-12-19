@@ -34,10 +34,12 @@ export function toast(msg, { action, onAction, duration = 2600 } = {}) {
   toastTimer = setTimeout(hide, action ? Math.max(duration, 6000) : duration);
 }
 
-/** Take the toast down now (e.g. a "working…" one when the work ends). */
-export function hideToast() {
+/** Take the toast down now (e.g. a "working…" one when the work ends); with `msg`, only if it still shows that. */
+export function hideToast(msg = null) {
+  const el = $('#toast');
+  if (msg != null && el.textContent !== msg) return; // (another one came meanwhile)
   clearTimeout(toastTimer);
-  $('#toast').classList.remove('show');
+  el.classList.remove('show');
 }
 
 export function mountOverlay(html, cls) {

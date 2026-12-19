@@ -209,6 +209,8 @@ export async function saveFile(blob, name, { folder = '' } = {}) {
   return true;
 }
 
+const EXT_TYPES = { pdf: 'application/pdf', png: 'image/png', zip: 'application/zip' };
+
 /**
  * Hand a file to another app: the Android share sheet, or the browser's share sheet (Web Share).
  * Where neither works the file is downloaded instead. Returns 'shared', 'saved', 'cancelled'
@@ -216,7 +218,10 @@ export async function saveFile(blob, name, { folder = '' } = {}) {
  */
 export async function shareFile(blob, name) {
   const native = window.GNVNative;
-  const type = blob.type || 'application/octet-stream';
+  // (by the name: a file stored without a type, or one a server sent as octet-stream, is still a PDF)
+  const ext = /\.(pdf|png|zip)$/i.exec(name);
+  const type = ext ? EXT_TYPES[ext[1].toLowerCase()] : blob.type || 'application/octet-stream';
+  if (ext && blob.type !== type) blob = new Blob([blob], { type });
   if (native && native.beginShare) {
     const id = native.beginShare(name, type);
     if (!id) return false;
@@ -241,8 +246,24 @@ export async function shareFile(blob, name) {
       return 'shared';
     } catch (e) {
       if (e && e.name === 'AbortError') return 'cancelled';
-      // NotAllowedError: the tap that started it is too long ago (a slow build) → download.
+      // The tap that started it is too long ago (a slow build): it needs another tap (shareAgain).
+      if (e && e.name === 'NotAllowedError') { readyFile = file; return 'tap'; }
     }
   }
   return (await saveFile(blob, name)) ? 'saved' : false;
+}
+
+let readyFile = null;
+/** After shareFile said 'tap': share that file from this new tap. Resolves like shareFile. */
+export async function shareAgain() {
+  const file = readyFile;
+  readyFile = null;
+  if (!file) return false;
+  try {
+    await navigator.share({ files: [file] });
+    return 'shared';
+  } catch (e) {
+    if (e && e.name === 'AbortError') return 'cancelled';
+    return (await saveFile(file, file.name)) ? 'saved' : false;
+  }
 }
