@@ -39,5 +39,7 @@ listed here until Codex reviews them.
 - CI (`.github/workflows/android.yml`) builds and signs with the upload key from GitHub
   Secrets and publishes `NoteViewer.apk` / `NoteViewer.aab` on the `apk` branch.
   Upload key SHA-1: `19:22:1C:D8:41:D8:76:81:85:79:F8:4D:A9:89:D4:E0:0E:8F:10:E9`.
+  Play app signing (hybrid, three keys, each its own Android OAuth client): deployment `09:85:28:95:…:2D:D5`,
+  hybrid classical `A0:98:0A:09:…:80:79`, hybrid PQC `65:77:5D:46:…:11:53` (see `publishing/play-console.md`).
 - Bump `versionCode`/`versionName` (`android/app/build.gradle`), `APP_VERSION`
   (`goodnotes-viewer/js/config.js`) and `VERSION` (`goodnotes-viewer/sw.js`) together.

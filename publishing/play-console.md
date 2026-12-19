@@ -114,7 +114,11 @@
 1. Play Console → 테스트 및 출시 → **앱 무결성**(새 화면에서는 **Protected with Play**, 또는 검색창에 ‘앱 서명’) → 앱 서명 → **앱 서명 키 인증서**(**Classical key**라고 표시되면 그 키)의 **SHA-1** 복사
 2. Google Cloud → [클라이언트](https://console.cloud.google.com/auth/clients) → 클라이언트 만들기 → **Android**
    - 패키지 이름 `io.github.lunarjg.noteviewer`, SHA-1 = 위 값
-   - **Post-quantum cryptography key** 탭의 앱 서명 키 SHA-1도 **따로 등록**하세요. Play는 최신 Android 휴대폰에 이 키로 서명한 앱을 내려보낼 수 있고(실제로 Galaxy에서 PQC 키 `65:77:5D:…`로 인식됨), 그 값이 없으면 계정을 골라도 창이 닫힙니다(1.1.1부터 ‘로그인이 완료되지 않았습니다 (8)’).
+   - **양자 내성 하이브리드 서명(새 앱은 자동 적용)**: Google이 앱 서명 키를 **세 개** 씁니다. 앱 서명 페이지의 **인증서 다운로드** zip(`deployment_cert.der`, `hybrid_classical_cert.der`, `hybrid_pqc_cert.der`)의 SHA-1을 **모두** 각각의 Android 클라이언트로 등록하세요(페이지의 Classical key / Post-quantum cryptography key 버튼은 앞의 둘만 보여 주고 `deployment_cert`는 zip에만 있음). 노트 뷰어는 아래 세 값이 등록됨:
+     - `deployment_cert` (Android 16 이하): `09:85:28:95:FF:F6:46:4A:22:42:80:A6:E2:53:31:C2:00:21:2D:D5`
+     - `hybrid_classical_cert` (Android 17+): `A0:98:0A:09:D3:DE:38:71:F1:25:7D:1F:60:25:45:EE:5B:1F:80:79`
+     - `hybrid_pqc_cert` (Android 17+, 휴대폰이 앱 서명으로 보여 주는 값): `65:77:5D:46:DB:39:30:B3:2A:23:80:3A:D9:BB:91:1F:3C:18:11:53`
+     - 하나라도 빠지면 계정을 골라도 창이 닫힙니다(1.1.1부터 ‘로그인이 완료되지 않았습니다 (8)’). 세 개를 모두 등록하자 Android 17 휴대폰에서 연결됨(2026-12-19). SHA-1은 `openssl x509 -inform DER -in <파일> -noout -fingerprint -sha1`로 계산.
    - **확인 방법**: Play에서 받은 앱의 설정에서 **버전을 7번 빠르게 탭** → 개발자 모드 → 고급에 휴대폰이 실제로 인식하는 **SHA-1**이 보입니다. 이 값이 Google Cloud의 Android 클라이언트 중 하나와 같아야 합니다.
    - Android 클라이언트 하나에는 SHA-1 하나만 들어갑니다. 앱 서명 키·업로드 키·내부 앱 공유 인증서마다 **클라이언트를 따로** 만드세요(기존 클라이언트의 SHA-1을 바꾸지 말 것). 같은 프로젝트면 클라이언트 ID 앞자리 숫자가 모두 같습니다.
 3. **업로드 키 SHA-1** `19:22:1C:D8:41:D8:76:81:85:79:F8:4D:A9:89:D4:E0:0E:8F:10:E9`도 등록 (개인용 APK가 이 키를 씀). **내부 앱 공유**를 쓰면 Play가 별도 테스트 인증서로 다시 서명하므로, 앱 무결성 → **내부 앱 공유** 탭의 인증서 SHA-1도 Android 클라이언트로 등록하세요 (업로드 키는 README 2번의 키 교체 작업에서 이미 했다면 생략, 내부 앱 공유 인증서는 따로 등록)
