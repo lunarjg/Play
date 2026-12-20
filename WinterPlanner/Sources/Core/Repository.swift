@@ -237,8 +237,11 @@ final class Store: ObservableObject {
     guard !blocked else { throw PlannerError("Recover the store first.") }
     try Files.encode(data).write(to: url, options: .atomic)
   }
-  func save(_ item: Entry) -> Bool {
+  func save(_ item: Entry, replacing original: Entry? = nil) -> Bool {
     change { a in
+      guard a.entries.first(where: { $0.id == item.id }) == original else {
+        throw PlannerError("This entry changed or was deleted. Copy your edits and reopen it.")
+      }
       if let i = a.entries.firstIndex(where: { $0.id == item.id }) {
         a.entries[i] = item
       } else {
@@ -246,8 +249,12 @@ final class Store: ObservableObject {
       }
     }
   }
-  func delete(_ id: UUID) {
+  @discardableResult func delete(_ original: Entry) -> Bool {
     change { a in
+      let id = original.id
+      guard a.entries.contains(original) else {
+        throw PlannerError("This entry changed or was deleted. Reopen it before deleting.")
+      }
       a.entries.removeAll { $0.id == id }
       for i in (a.goals ?? []).indices { a.goals?[i].steps.remove(id) }
       for i in a.logs.indices where a.logs[i].entryID == id { a.logs[i].entryID = nil }

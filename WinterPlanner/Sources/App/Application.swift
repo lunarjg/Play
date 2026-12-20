@@ -87,6 +87,7 @@ import SwiftUI
   var agendaPanel: NSPanel?
   var monthPanel: NSPanel?
   var desktopEditor: NSWindow?
+  var editorClose: AnyCancellable?
   var settingsWindow: NSWindow?
   var isPinned: Bool { UserDefaults.standard.bool(forKey: "desktop") }
   private var pendingWidgetURL: URL?
@@ -187,8 +188,11 @@ import SwiftUI
     nav.openSettings = { [weak self] in self?.settings() }
     nav.openMonth = { [weak self] in self?.showMonthPanel() }
     planner.onMonthShortcut = nav.openMonth
+    nav.$sheet.sink { [weak self] sheet in
+      self?.apple.showDetail(sheet?.detailDate)
+    }.store(in: &observers)
     nav.presentPinned = { [weak self] sheet in
-      guard let self, self.isPinned, self.nav.sheet == nil else { return false }
+      guard let self, self.isPinned || self.desktopEditor?.isVisible == true, self.nav.sheet == nil else { return false }
       self.showDesktopEditor(sheet)
       return true
     }

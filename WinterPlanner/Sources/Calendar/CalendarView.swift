@@ -175,7 +175,8 @@ struct WeekRow: View {
       parts.count == 2
       ? Double(parts[1]).flatMap { abs($0) < 7e9 ? Date(timeIntervalSinceReferenceDate: $0) : nil }
       : nil
+    let original = e
     Layout.move(&e, from: origin, to: day)
-    return store.save(e)
+    return store.save(e, replacing: original)
   }
 }

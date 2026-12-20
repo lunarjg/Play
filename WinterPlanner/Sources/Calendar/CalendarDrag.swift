@@ -38,7 +38,7 @@ struct MoveEntry: ViewModifier {
           else { return }
           let source = nav.day(at: value.startLocation)
           Layout.move(&latest, from: source, to: destination)
-          _ = store.save(latest)
+          _ = store.save(latest, replacing: entry)
         }
     )
   }

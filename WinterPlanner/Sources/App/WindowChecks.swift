@@ -118,8 +118,9 @@ import Darwin
       print("INFO Hit chain: " + chain.joined(separator: " < "))
       await sendClick(point)
       print("INFO After an in-app click: " + windowState())
-      results.append((pinnedForClickCheck() && desktopEditor?.title == details,
+      results.append((pinnedForClickCheck() && desktopEditor?.isVisible == true && desktopEditor?.title == details,
         "First click on an Apple Calendar event opens details and keeps both calendars pinned"))
+      let firstEditor = desktopEditor
       desktopEditor?.close()
       NSApp.deactivate()
       await pause(0.6)
@@ -127,7 +128,7 @@ import Darwin
       await postClick(point)
       print("INFO After a window server click: " + windowState())
       if AXIsProcessTrusted() {
-        results.append((pinnedForClickCheck() && desktopEditor?.title == details,
+        results.append((firstEditor !== desktopEditor && pinnedForClickCheck() && desktopEditor?.isVisible == true && desktopEditor?.title == details,
           "One mouse click from another app opens Apple details and keeps both calendars pinned"))
       }
     } else {
@@ -226,6 +227,10 @@ import Darwin
         && nav.sheet == nil && window.level == PlannerWindow.pinnedLevel,
         "New event opens separately without lifting the calendar")
       let draft = desktopEditor
+      interactive()
+      nav.new(selected)
+      check(draft === desktopEditor && nav.sheet == nil, "Unpinning preserves the single draft")
+      desktop()
       showCalendarDay(selected)
       check(draft === desktopEditor, "Second click preserves the open draft")
       desktopEditor?.close()
@@ -267,7 +272,7 @@ import Darwin
       showDestination("item", itemID: sample.id)
       check(pinnedCalendars() && desktopEditor?.isVisible == true, "Item link stays pinned")
       desktopEditor?.close()
-      store.delete(sample.id)
+      store.delete(sample)
       showCalendarDay(selected)
       check(desktopEditor?.isVisible == true && monthPanel?.level == PlannerWindow.pinnedLevel,
         "Day list opens above the pinned monthly calendar")
@@ -295,11 +300,12 @@ import Darwin
     e.start = Date()
     e.end = e.start
     check(store.save(e), "Create event")
+    let originalEntry = e
     e.title += " 수정"
-    check(store.save(e), "Update event")
+    check(store.save(e, replacing: originalEntry), "Update event")
     let reopened = Store(folder: store.folder)
     check(reopened.data.entries.contains(e), "Reopen stored Korean event")
-    store.delete(e.id)
+    store.delete(e)
     check(!store.data.entries.contains(where: { $0.id == e.id }), "Delete event")
     if let i = CommandLine.arguments.firstIndex(of: "--capture"),
       CommandLine.arguments.indices.contains(i + 1), let view = window.contentView,

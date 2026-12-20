@@ -148,7 +148,8 @@ struct PlannerEditor: View {
 
   var body: some View {
     switch destination {
-    case .event(let entry): EventEditor(e: entry, finish: close)
+    case .newEvent(let entry): EventEditor(e: entry, original: nil, finish: close)
+    case .event(let entry): EventEditor(e: entry, original: entry, finish: close)
     case .day(let date): DayList(date: date, external: apple.events, open: open, close: close)
     case .goal(let goal): GoalEditor(dismiss: close, goal: goal)
     case .project(let project): ProjectEditor(dismiss: close, p: project)
@@ -190,7 +191,7 @@ struct DayList: View {
           var draft = Entry()
           draft.start = Dates.local.startOfDay(for: date)
           draft.end = draft.start
-          open(.event(draft))
+          open(.newEvent(draft))
         }
         Spacer()
         Button("Done", action: close).keyboardShortcut(.cancelAction)

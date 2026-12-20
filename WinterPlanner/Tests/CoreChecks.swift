@@ -171,6 +171,17 @@ import Foundation
         && a.projects.map(\.weekly).reduce(0, +) == 34, "70 days and 34 proposed weekly hours")
     let tmp = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     defer { try? FileManager.default.removeItem(at: tmp) }
+    let concurrentStore = Store(folder: tmp.appendingPathComponent("concurrentStore"))
+    let editBase = a.entries[0]
+    try check(concurrentStore.change { $0 = a }, "Seed concurrent edit check")
+    var editedEntry = editBase
+    editedEntry.title += " moved"
+    try check(concurrentStore.save(editedEntry, replacing: editBase), "Accept unchanged baseline")
+    try check(!concurrentStore.save(editBase) && !concurrentStore.save(editBase, replacing: editBase) && !concurrentStore.delete(editBase)
+      && concurrentStore.data.entries.contains(editedEntry), "Reject stale overwrite, duplicate create and stale delete")
+    try check(concurrentStore.save(a.entries[1], replacing: a.entries[1]), "Allow unrelated edits")
+    try check(concurrentStore.delete(editedEntry) && !concurrentStore.save(editBase, replacing: editedEntry)
+      && !Store(folder: concurrentStore.folder).data.entries.contains(editedEntry), "No resurrection after delete")
     let s = Store(folder: tmp)
     try check(s.change { $0 = a }, "Commit seed to isolated store")
     try check(Store(folder: tmp).data == a, "Atomic JSON round trip")
@@ -311,7 +322,7 @@ import Foundation
       migrated.version == 3 && migrated.goals == [] && migrated.logs == demo.logs,
       "Migrate v2 to goals schema with intact time records")
     try check(broken.change { $0 = demo }, "Persist goal references")
-    broken.delete(step.id)
+    try check(!broken.delete(step) && broken.delete(demo.entries.last!), "Delete only current checklist state")
     try check(
       broken.data.goals?.last?.steps.isEmpty == true,
       "Deleting a linked event cleans checklist references")

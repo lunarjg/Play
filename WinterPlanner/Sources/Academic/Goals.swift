@@ -58,7 +58,7 @@ struct GoalsView: View {
                           item.beforeCompletion ?? (item.start == nil ? .unscheduled : .tentative)
                         item.beforeCompletion = nil
                       }
-                      _ = store.save(item)
+                      _ = store.save(item, replacing: e)
                     })
                 ).toggleStyle(.checkbox)
               }

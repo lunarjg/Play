@@ -3,10 +3,11 @@ import SwiftUI
 struct EventEditor: View {
   @EnvironmentObject var store: Store
   @LocalState var e: Entry
+  let original: Entry?
   let finish: () -> Void
   @LocalState private var deleting = false
   @LocalState private var error = ""
-  var exists: Bool { store.data.entries.contains { $0.id == e.id } }
+  var exists: Bool { original != nil }
   var c: Calendar { Dates.calendar(TimeZone(identifier: e.zone) ?? .current) }
   func dateBinding(_ path: WritableKeyPath<Entry, Date?>) -> Binding<Date> {
     Binding(
@@ -115,7 +116,7 @@ struct EventEditor: View {
             e.start = e.start.map(c.startOfDay)
             e.end = e.end.map(c.startOfDay)
           }
-          if store.save(e) {
+          if store.save(e, replacing: original) {
             finish()
           } else {
             error = store.message ?? "Save failed"
@@ -127,8 +128,12 @@ struct EventEditor: View {
     }.frame(width: 520, height: 600)
       .confirmationDialog("Delete this event and its entire series?", isPresented: $deleting) {
         Button("Delete event", role: .destructive) {
-          store.delete(e.id)
-          finish()
+          if let original, store.delete(original) {
+            finish()
+          } else {
+            error = store.message ?? "Delete failed"
+            store.message = nil
+          }
         }
       }
   }

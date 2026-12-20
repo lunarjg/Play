@@ -19,6 +19,13 @@ final class AppleCalendar: ObservableObject {
   private var snapshots: [String: AppleSnapshot] = [:]
   private var generation = 0
   private var range: DateInterval?
+  private var detailRange: DateInterval?
+  func showDetail(_ date: Date?) {
+    let next = date.flatMap { Dates.local.dateInterval(of: .day, for: $0) }
+    guard detailRange != next else { return }
+    detailRange = next
+    if connected { refresh() }
+  }
   private var observer: NSObjectProtocol?
   private let defaults: UserDefaults
   init(defaults: UserDefaults = .standard) {
@@ -73,7 +80,7 @@ final class AppleCalendar: ObservableObject {
     generation += 1
     let token = generation
     let chosen = selected
-    let period = range
+    let periods = Set([range, detailRange].compactMap { $0 })
     guard connected && EKEventStore.authorizationStatus(for: .event) == .fullAccess else {
       connected = false
       sources = []
@@ -88,7 +95,7 @@ final class AppleCalendar: ObservableObject {
       let calendars = available.filter { chosen.contains($0.calendarIdentifier) }
       var rows: [Occurrence] = []
       var lookup: [String: AppleSnapshot] = [:]
-      if let period, !calendars.isEmpty {
+      for period in periods where !calendars.isEmpty {
         let predicate = self.kit.predicateForEvents(
           withStart: period.start, end: period.end, calendars: calendars)
         for raw in self.kit.events(matching: predicate) {

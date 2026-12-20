@@ -35,11 +35,20 @@ enum Page: String, CaseIterable {
 }
 enum Sheet: Identifiable {
   case goal(Goal)
+  case newEvent(Entry)
   case event(Entry)
   case day(Date)
   case project(Project)
   case external(Occurrence)
   case log(WorkLog)
+
+  var detailDate: Date? {
+    switch self {
+    case .day(let date): return date
+    case .external(let event): return event.start
+    default: return nil
+    }
+  }
 
   static func details(_ occurrence: Occurrence) -> Sheet {
     occurrence.externalID == nil ? .event(occurrence.item) : .external(occurrence)
@@ -48,6 +57,7 @@ enum Sheet: Identifiable {
   var id: String {
     switch self {
     case .goal(let g): return "goal" + g.id.uuidString
+    case .newEvent(let e): return "new" + e.id.uuidString
     case .event(let e): return "event" + e.id.uuidString
     case .project(let p): return "project" + p.id.uuidString
     case .day(let d): return "day" + String(d.timeIntervalSinceReferenceDate)
@@ -81,7 +91,7 @@ final class Navigation: ObservableObject {
     e.start = date.map { Dates.local.startOfDay(for: $0) }
     e.end = e.start
     if date == nil { e.status = .unscheduled }
-    present(.event(e))
+    present(.newEvent(e))
   }
 }
 func menu<T: Choice & Hashable>(_ name: String, _ value: Binding<T>) -> some View {

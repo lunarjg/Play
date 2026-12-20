@@ -306,7 +306,7 @@ private struct DesktopMonth: View {
       if self?.desktopEditor === editor { self?.desktopEditor = nil }
     }
     switch destination {
-    case .event: editor.title = "Winter Planner · 일정 편집"
+    case .event, .newEvent: editor.title = "Winter Planner · 일정 편집"
     case .day: editor.title = "Winter Planner · 날짜별 일정"
     case .external: editor.title = "Winter Planner · Apple Calendar"
     case .goal: editor.title = "Winter Planner · Goal"
@@ -322,6 +322,14 @@ private struct DesktopMonth: View {
     editor.contentView = host
     editor.setContentSize(host.fittingSize)
     desktopEditor = editor
+    apple.showDetail(destination.detailDate)
+    editorClose = NotificationCenter.default.publisher(for: NSWindow.willCloseNotification, object: editor)
+      .sink { [weak self, weak editor] _ in
+        guard let self, self.desktopEditor === editor else { return }
+        self.desktopEditor = nil
+        self.apple.showDetail(nil)
+        self.editorClose = nil
+      }
     editor.center()
     if !NSApp.isActive { NSApp.activate() }
     editor.makeKeyAndOrderFront(nil)

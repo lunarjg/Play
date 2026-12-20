@@ -22,7 +22,7 @@ struct ReminderList: View {
           var task = Entry()
           task.isTask = true
           task.status = .unscheduled
-          nav.present(.event(task))
+          nav.present(.newEvent(task))
         }
       }.padding()
       List {
@@ -33,7 +33,7 @@ struct ReminderList: View {
               Toggle("Completed", isOn: Binding(get: { item.status == .completed }, set: { value in
                 var updated = item
                 updated.setTaskCompleted(value)
-                _ = store.save(updated)
+                _ = store.save(updated, replacing: item)
               })).toggleStyle(.checkbox).labelsHidden()
               Button {
                 nav.present(.event(item))
