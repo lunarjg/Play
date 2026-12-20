@@ -46,7 +46,6 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.core.content.FileProvider;
 import androidx.lifecycle.Lifecycle;
 import android.os.SystemClock;
-import android.view.MotionEvent;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
@@ -117,19 +116,12 @@ public class MainActivity extends ComponentActivity {
     private final Handwriting handwriting = new Handwriting();
     /** Note Viewer Pro (Google Play purchase); made in onCreate before the page loads. */
     private volatile Billing billing;
-    /** When the user last lifted a finger on the screen (Bridge.redeemPro only answers a real tap). */
-    private volatile long lastTapAt = -1;
     /** When Bridge.redeemPro last answered, and when Google Play's redeem screen was last opened. */
     private long redeemAt = -100_000;
     private long redeemOpenedAt = -100_000;
     /** The "open Google Play?" question while it shows (only one at a time). */
     private android.app.AlertDialog redeemAsk;
 
-    @Override
-    public boolean dispatchTouchEvent(MotionEvent ev) {
-        if (ev.getActionMasked() == MotionEvent.ACTION_UP) lastTapAt = SystemClock.uptimeMillis();
-        return super.dispatchTouchEvent(ev);
-    }
 
 
     /** A share sheet made while the app was in the background, opened in onResume (Bridge.endShare). */
@@ -452,7 +444,6 @@ public class MainActivity extends ComponentActivity {
 
     @Override
     protected void onPause() {
-        lastTapAt = -1; // (a tap before leaving doesn't count for later)
         onScreen = false;
         super.onPause();
     }
@@ -1053,27 +1044,20 @@ public class MainActivity extends ComponentActivity {
         public void redeemPro() {
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) return;
-                // Straight to Google Play only for a finger lifted on the app's screen just now (used
-                // once); otherwise (a key, TalkBack, a slow press, or a script in the page) the app
-                // asks first in a dialog of its own, one at a time. The app is on screen, and at most
-                // once in 2 s.
+                // The app itself asks first, in a dialog of its own (one at a time, while it is on
+                // screen, at most once in 2 s): a script in the page can't take the user out to
+                // Google Play, and the user learns where they are going and that Pro turns on after.
                 long now = SystemClock.uptimeMillis();
                 if (!getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.RESUMED)) return;
                 if (redeemAsk != null || now - redeemAt < 2000) return;
                 redeemAt = now;
-                boolean tapped = lastTapAt >= 0 && now - lastTapAt <= 3000;
-                lastTapAt = -1;
-                if (tapped) {
-                    openRedeem();
-                } else {
-                    redeemAsk = new android.app.AlertDialog.Builder(MainActivity.this)
-                            .setTitle(R.string.redeem_confirm_title)
-                            .setMessage(R.string.redeem_confirm_msg)
-                            .setPositiveButton(R.string.redeem_confirm_ok, (d, w) -> openRedeem())
-                            .setNegativeButton(android.R.string.cancel, null)
-                            .setOnDismissListener((d) -> redeemAsk = null)
-                            .show();
-                }
+                redeemAsk = new android.app.AlertDialog.Builder(MainActivity.this)
+                        .setTitle(R.string.redeem_confirm_title)
+                        .setMessage(R.string.redeem_confirm_msg)
+                        .setPositiveButton(R.string.redeem_confirm_ok, (d, w) -> openRedeem())
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .setOnDismissListener((d) -> redeemAsk = null)
+                        .show();
             });
         }
 
