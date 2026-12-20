@@ -53,13 +53,18 @@ function combine_(snapshot, queue, pair, incoming) {
   if (ops.size > 1000) throw Error('Open the Mac app to process queued edits.');
   return {kind:'phone-edits', format:1, pair:snapshot.pair, operations:[...ops.values()]};
 }
-function exchange(pair, incoming) {
+function exchange(pair, incoming, revision) {
   const lock = LockService.getScriptLock();
   lock.waitLock(15000);
   try {
     const files = documents_();
     const snapshot = read_(files.mac);
     if (snapshot.kind === 'empty') return {waiting:true};
+    const current = snapshot.revision === undefined ? 0 : snapshot.revision;
+    if (!Number.isSafeInteger(current) || current < 0 || current < (revision || 0))
+      throw Error('Drive snapshot is behind this device. Wait for Mac sync.');
+    if (!pair && (!Array.isArray(incoming) || incoming.length))
+      throw Error('Connect a Mac snapshot before sending changes.');
     const old = read_(files.phone);
     const next = combine_(snapshot,old,pair,incoming);
     if (JSON.stringify(old) !== JSON.stringify(next))

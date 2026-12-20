@@ -71,6 +71,13 @@ struct SettingsView: View {
           Text(
             "Adds the break, deadlines, tentative goals, study groups and research projects. Your existing items are kept."
           ).font(.caption)
+          Section("Winter Planner · " + (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")) {
+            Link("GitHub에서 최신 버전 확인", destination: URL(string:
+              "https://github.com/lunarjg/Play/tree/winter-planner-standalone/WinterPlanner")!)
+            Link("독립 브랜치 소스 ZIP 다운로드", destination: URL(string:
+              "https://github.com/lunarjg/Play/archive/refs/heads/winter-planner-standalone.zip")!)
+            Text("GitHub 로그인 후 WinterPlanner 폴더의 Build Winter Planner.command를 실행하세요.").font(.caption)
+          }
           Button("Export JSON backup…", action: export)
           Button("Import JSON…", action: chooseImport)
           Button("Restore previous save…") { restoreURL = store.backup }

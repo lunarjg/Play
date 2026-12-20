@@ -1,4 +1,12 @@
-> 아래 기록은 이전 버전의 검증 자료입니다. 1.3.0 서명 및 설치 절차는 README.md를 따르세요.
+# 2.0.0 검증 방법
+
+- Mac에서 bash Scripts/test.sh, bash Scripts/test-calendar.sh, bash Scripts/test-mobile-service.sh를 실행합니다. GitHub Actions의 PR 검사에서는 앱과 위젯을 서명 없이 빌드하고 격리한 앱으로 창 동작과 모바일 교환까지 검사합니다.
+- 배포 소스 ZIP은 Git 체크아웃에서 python3 Scripts/package-mac.py /tmp 로 만듭니다. HEAD의 파일만 포함하며 기존 ZIP을 덮어쓰지 않습니다.
+- 실제 기기에서는 기존 일정 백업 후 같은 Team으로 설치합니다. 메인 창과 큰 달력에서 다른 달을 열고 Apple 일정, 클릭 통과, 독립 고정, 잠금, 설정 열기와 재시작을 확인합니다. ⌘J 및 WidgetKit 갤러리도 확인합니다.
+- Apple 미리 알림의 테스트 목록에서 생성, 기한 수정, 반복 완료와 외부 수정 충돌을 확인합니다. 연동 해제 후에는 편집할 수 없어야 합니다.
+- 테스트용 Drive 폴더에서 양쪽의 수동·자동 교환, 오프라인 수정 후 재시도, Mac에서 먼저 바꾼 항목의 거절 사유와 복원 파일을 확인합니다.
+
+> 아래 기록은 이전 버전의 검증 자료입니다. 2.0.0 서명 및 설치 절차는 README.md를 따르세요.
 
 # Winter Planner 1.0 · 구현 및 검증 보고서
 

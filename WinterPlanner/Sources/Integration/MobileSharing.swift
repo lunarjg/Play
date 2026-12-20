@@ -35,23 +35,51 @@ private enum SharedFiles {
   static func placeholder(_ data: Data) throws -> Bool {
     (try JSONSerialization.jsonObject(with: data) as? [String: Any])?["kind"] as? String == "empty"
   }
-  static func put(_ bytes: Data, folder: URL, pair: UUID) throws {
+  private struct Header: Decodable {
+    let kind: String
+    let format: Int
+    let pair: UUID
+    let revision: Int?
+    let receipts: [String: String]
+  }
+  // Check before merging the inbox and again inside the coordinated write. A restored
+  // backup may have a higher revision while missing previously acknowledged edits.
+  @discardableResult private static func validate(_ old: Data, against local: PhoneHistory) throws -> Bool {
+    if try placeholder(old) { return true }
+    guard let header = try? JSONDecoder().decode(Header.self, from: old),
+      header.kind == "mobile-snapshot", header.format == 1, header.pair == local.pair
+    else { throw PlannerError("The shared folder contains another planner or an invalid snapshot.") }
+    guard (0...(local.revision ?? 0)).contains(header.revision ?? 0),
+      header.receipts.allSatisfy({ local.receipts[$0.key] == $0.value })
+    else { throw PlannerError("Drive has a newer snapshot or different edit history. Check your Mac backup before syncing.") }
+    return (header.revision ?? 0) < (local.revision ?? 0)
+  }
+  static func inspect(_ folder: URL, history: PhoneHistory) throws -> Bool {
+    try coordinated(folder.appendingPathComponent(PhoneLink.snapshotName)) { url in
+      let old = try Files.read(url)
+      return try validate(old, against: history)
+    }
+  }
+  static func put(_ bytes: Data, folder: URL, history: PhoneHistory) throws {
     try coordinated(folder.appendingPathComponent(PhoneLink.snapshotName), writing: true) { url in
       let old = try Files.read(url)
-      if !(try placeholder(old)) {
-        let obj = try JSONSerialization.jsonObject(with: old) as? [String: Any]
-        guard obj?["kind"] as? String == "mobile-snapshot", obj?["pair"] as? String == pair.uuidString else {
-          throw PlannerError("The shared folder contains another planner. Select its matching backup or a new folder.")
-        }
-      }
+      try validate(old, against: history)
       guard old != bytes else { return }
       // Keep the cloud provider's existing document ID.
       let f = try FileHandle(forWritingTo: url)
       defer { try? f.close() }
-      try f.seek(toOffset: 0)
-      try f.write(contentsOf: bytes)
-      try f.truncate(atOffset: UInt64(bytes.count))
-      try f.synchronize()
+      func replaceContents(_ data: Data) throws {
+        try f.seek(toOffset: 0)
+        try f.write(contentsOf: data)
+        try f.truncate(atOffset: UInt64(data.count))
+        try f.synchronize()
+      }
+      do { try replaceContents(bytes) }
+      catch {
+        do { try replaceContents(old) }
+        catch { throw PlannerError("Drive write and recovery failed. Check the shared snapshot. Mac data is saved locally.") }
+        throw error
+      }
     }
   }
 }
@@ -60,43 +88,79 @@ private enum SharedFiles {
   @Published var status = "Disconnected"
   @Published var folder: URL?
   @Published var busy = false
+  @Published private(set) var automatic = false
+  private let defaults: UserDefaults
+  init(defaults: UserDefaults = .standard) { self.defaults = defaults }
   private var timer: Timer?
   private var previous: Archive?
   private var previousDay: Date?
   weak var store: Store?
   func start(_ store: Store, resume: Bool) {
     self.store = store
-    if resume, let path = UserDefaults.standard.string(forKey: "mobileFolder") {
-      connect(URL(fileURLWithPath: path))
+    if resume, let path = defaults.string(forKey: "mobileFolder") {
+      folder = URL(fileURLWithPath: path)
+      status = "Connected · Manual sync"
+      if defaults.bool(forKey: "mobileAutomatic") { setAutomatic(true) }
     }
   }
   func connect(_ url: URL) {
-    guard ensurePair() else { return }
+    guard !busy, ensurePair() else { return }
     disconnect()
     folder = url
-    UserDefaults.standard.set(url.path, forKey: "mobileFolder")
+    defaults.set(url.path, forKey: "mobileFolder")
+    refresh()
+  }
+  func setAutomatic(_ enabled: Bool) {
+    guard folder != nil else { return }
+    timer?.invalidate(); timer = nil
+    automatic = enabled
+    defaults.set(enabled, forKey: "mobileAutomatic")
+    guard enabled else { return }
     timer = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] _ in
-      Task { @MainActor in self?.refresh() }
+      Task { @MainActor in if self?.automatic == true { self?.refresh() } }
     }
     refresh()
   }
   func disconnect() {
     timer?.invalidate(); timer = nil
+    automatic = false
+    defaults.removeObject(forKey: "mobileAutomatic")
     folder = nil; previous = nil
-    UserDefaults.standard.removeObject(forKey: "mobileFolder")
+    defaults.removeObject(forKey: "mobileFolder")
     status = "Disconnected"
+  }
+  func exportSnapshot(to destination: URL) throws {
+    if let folder {
+      let path = destination.standardizedFileURL.resolvingSymlinksInPath().path
+      for name in [PhoneLink.snapshotName, PhoneLink.queueName] {
+        let managed = folder.appendingPathComponent(name).standardizedFileURL.resolvingSymlinksInPath().path
+        if managed.caseInsensitiveCompare(path) == .orderedSame {
+          throw PlannerError("Use Sync now for the connected files. Export to a separate location.")
+        }
+      }
+    }
+    guard let store, ensurePair() else { throw PlannerError("Restore your local backup first.") }
+    try PhoneLink.snapshot(store.data).write(to: destination, options: .atomic)
   }
   func ensurePair() -> Bool {
     guard let store, !store.blocked else { status = "Restore your local backup first."; return false }
     return store.data.phone != nil || store.change { $0.phone = PhoneHistory() }
   }
   func refresh(force: Bool = false) {
-    guard !busy, let folder, let store, !store.blocked, let pair = store.data.phone?.pair else { return }
+    guard !busy, let folder, let store else { return }
+    guard !store.blocked, let history = store.data.phone else {
+      status = "Sync paused. Restore your backup or reconnect this planner."
+      return
+    }
+    let pair = history.pair
     busy = true
     Task {
       defer { busy = false }
       do {
-        let queue = try await Task.detached { try SharedFiles.inbox(folder, pair: pair) }.value
+        let (needsPublish, queue) = try await Task.detached {
+          let needsPublish = try SharedFiles.inspect(folder, history: history)
+          return (needsPublish, try SharedFiles.inbox(folder, pair: pair))
+        }.value
         guard self.folder == folder, store.data.phone?.pair == pair else { return }
         if let queue, queue.operations.contains(where: { store.data.phone?.receipts[$0.id.uuidString] == nil }) {
           guard store.change({ try PhoneLink.merge(queue, into: &$0) }) else {
@@ -105,14 +169,16 @@ private enum SharedFiles {
         }
         let day = Dates.local.startOfDay(for: Date())
         let archive = store.data
-        if force || previous != archive || previousDay != day {
+        guard let latest = archive.phone else { return }
+        if needsPublish || force || previous != archive || previousDay != day {
           try await Task.detached {
-            try SharedFiles.put(PhoneLink.snapshot(archive), folder: folder, pair: pair)
+            try SharedFiles.put(PhoneLink.snapshot(archive), folder: folder, history: latest)
           }.value
           guard self.folder == folder else { return }
           previous = archive; previousDay = day
         }
-        status = "Last checked " + Date().formatted(date: .omitted, time: .standard)
+        let rejected = queue?.operations.filter { !(latest.receipts[$0.id.uuidString] ?? "").isEmpty }.count ?? 0
+        status = (rejected > 0 ? "Review \(rejected) edits on Android. " : "") + "Folder checked " + Date().formatted(date: .omitted, time: .standard)
       } catch {
         if self.folder == folder { status = error.localizedDescription }
       }
@@ -129,6 +195,10 @@ struct MobileSettings: View {
       Text("Connect the private Winter Planner Sync folder created by your Google script, or exchange files directly.").font(.callout)
       if let folder = service.folder {
         Text(folder.lastPathComponent)
+        Toggle("Auto-sync every 30 seconds while open",
+          isOn: Binding(get: { service.automatic }, set: { service.setAutomatic($0) }))
+          .disabled(service.busy)
+        Text("Checks the local folder. Drive transfers may take longer.").font(.caption)
         HStack {
           Button("Sync now") { service.refresh(force: true) }.disabled(service.busy)
           Button("Disconnect") { service.disconnect() }.disabled(service.busy)
@@ -146,8 +216,8 @@ struct MobileSettings: View {
       Text(service.status).font(.caption)
       Button("Export mobile snapshot…") {
         let p = NSSavePanel(); p.nameFieldStringValue = PhoneLink.snapshotName
-        guard p.runModal() == .OK, let u = p.url, service.ensurePair() else { return }
-        do { try PhoneLink.snapshot(store.data).write(to: u, options: .atomic); note = "Snapshot exported." }
+        guard p.runModal() == .OK, let u = p.url else { return }
+        do { try service.exportSnapshot(to: u); note = "Snapshot exported." }
         catch { note = error.localizedDescription }
       }
       Button("Import Android changes…") {

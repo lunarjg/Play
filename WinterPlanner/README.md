@@ -1,8 +1,17 @@
-# Winter Planner
+# Winter Planner 2.0.0
 
 Winter Planner는 Math Atlas와 별개로 개발합니다. Mac 앱의 시작 화면은 달력이며, 교재 카탈로그는 이 저장소에서 독립적으로 관리합니다.
 
 Apple Silicon Mac에서 사용하는 오프라인 학업·연구 플래너. 월간 달력, 계획 목록, 학습·연구 프로젝트, 목표, 집중 타이머와 통계를 한 창에서 관리합니다. macOS 배포 대상은 14.0 이상입니다.
+
+## 2.0.0 기기 간 동기화와 업데이트
+
+업데이트 전에는 휴대폰에서 보류 중인 변경을 동기화하고 Mac의 Settings → Data → Export JSON backup으로 백업하세요. Google Apps Script를 쓴다면 기존 배포도 같은 프로젝트에서 업데이트하세요. [Android 연결 안내](Mobile/GUIDE-KO.md)에 순서가 있습니다.
+
+- 기본값은 수동입니다. 연결한 Mac에서 Settings → Android → Auto-sync를 켜면 앱이 열린 동안 30초마다 공유 폴더를 확인합니다. Android 웹 앱에서도 Sync → Auto-sync를 켜면 화면이 보이는 동안 편집 후와 1분마다 확인합니다.
+- 로컬 폴더 확인과 Google Drive 서버 반영 사이에는 지연이 있습니다. 한 폴더에는 한 대의 Mac만 연결하세요. 같은 버전 번호를 가진 두 Mac의 동시 수정은 감지하지 못할 수 있습니다.
+- 거절된 편집은 Sync → Save rejected edits for review로 내보낼 수 있습니다. 이전 세션 복원 시 기존 대기열과 합칩니다. 새 버전에서 종료한 집중 타이머는 같은 기기의 대기열과 처리 기록으로 재등록을 막습니다.
+- Settings → Data에서 설치 버전과 GitHub 최신 버전을 비교하고 독립 브랜치 ZIP을 받을 수 있습니다. GitHub 로그인이 필요합니다. ZIP 안의 WinterPlanner 폴더에서 빌드하세요. 자동 설치는 하지 않습니다.
 
 ## 1.8.0 Apple 미리 알림
 
@@ -76,16 +85,14 @@ WinterPlanner.xcodeproj를 열고 프로젝트의 TARGETS → Signing & Capabili
 
 ## Android와 함께 사용하기
 
-1.1은 Android Chrome용 모바일 화면과 Google Drive 선택 연동을 포함합니다. 설치와 데이터 교환은 [Android 연결 안내](Mobile/GUIDE-KO.md)를 참고하세요. Mobile 폴더의 원본을 Apps Script에서 직접 열 때는 Code.gs, Index.html, appsscript.json 세 파일을 사용합니다.
+2.0.0은 Android Chrome용 모바일 화면과 Google Drive 선택 연동을 포함합니다. 설치와 데이터 교환은 [Android 연결 안내](Mobile/GUIDE-KO.md)를 참고하세요. Mobile 폴더의 원본을 Apps Script에서 직접 열 때는 Code.gs, Index.html, appsscript.json 세 파일을 사용합니다.
 
 ## 설치와 첫 실행
 
-1. 배포 파일 `WinterPlanner-Mac-1.1-arm64.zip`의 압축을 풉니다.
-2. `Winter Planner.app`을 응용 프로그램 폴더로 옮긴 뒤 실행합니다. 이전 빌드가 실행 중이면 메뉴 막대의 **Quit Winter Planner**로 먼저 종료합니다.
+1. 소스 ZIP을 풀고 위의 처음 설치 절차대로 빌드합니다.
+2. 응용 프로그램에서 Winter Planner를 실행합니다.
 3. **Load winter plan**은 요청한 2026–27 방학 데이터를 한 번 추가합니다. **Start empty**로 시작한 뒤 **Settings → Data**에서 불러와도 됩니다.
 4. 달력의 빈 날짜 칸을 클릭하면 새 일정을 작성할 수 있습니다. 창 가장자리를 늘리면 날짜 칸도 커집니다. 작은 창에서도 일정 글자를 읽도록 필요한 경우 달력 영역을 세로 스크롤합니다.
-
-배포본에는 로컬 ad-hoc 서명이 적용되어 있습니다. 인터넷에서 내려받은 복사본에는 macOS가 개발자 확인을 요구할 수 있습니다. 조직 관리 정책으로 실행이 제한된 경우 소스 프로젝트에서 직접 빌드할 수 있습니다. 실제 검증 환경과 배포 한계는 `VERIFICATION.md`에 있습니다.
 
 ## 내 방학 계획 사용하기
 

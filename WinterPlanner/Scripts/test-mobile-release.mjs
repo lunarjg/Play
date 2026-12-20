@@ -24,3 +24,9 @@ assert.equal(JSON.parse(documents.get(properties.get('phoneDoc')).value).operati
 source.receipts[op.id]='';documents.get(properties.get('macDoc')).value=JSON.stringify(source);
 env.exchange(source.pair,[]);assert.equal(JSON.parse(documents.get(properties.get('phoneDoc')).value).operations.length,0);
 console.log('PASS  Simulated Drive exchange preserves edits until Mac confirmation');
+const before=documents.get(properties.get('phoneDoc')).value;
+assert.throws(()=>env.exchange(source.pair,[op],(source.revision??0)+1),/behind/);
+assert.throws(()=>env.exchange('',[op],0),/Connect/);
+assert.equal(documents.get(properties.get('phoneDoc')).value,before);
+assert(!lock.acquired);
+console.log('PASS  Stale Drive revisions and unpaired uploads leave queue intact and release lock');

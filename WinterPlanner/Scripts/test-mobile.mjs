@@ -85,3 +85,74 @@ if(process.argv[3]){
  const test=client.replace("'winter-planner-mobile-v1'","'winter-planner-verify-"+Date.now()+"'").replace('</body>','<script>'+smoke+'</script></body>');
  fs.writeFileSync(process.argv[3],test);
 }
+
+// Model a visible Apps Script page with delayed callbacks and no persistent storage.
+const nodes={},requests=[];
+const bridge={
+  withSuccessHandler(ok){return {withFailureHandler(no){return {exchange(pair,ops,revision){requests.push({ok,no,pair,ops,revision})}}}}}
+};
+const browser=vm.createContext({google:{script:{run:bridge}},document:{hidden:false,
+  getElementById:id=>nodes[id]??={}},navigator:{onLine:true},structuredClone,crypto:webcrypto,
+  setTimeout,clearTimeout,s});
+const mobile=code=>vm.runInContext(code,browser);
+mobile(script.slice(0,script.indexOf("function tab(")));
+mobile('function render(){};receive(state,s)');
+await mobile('exchange()');
+assert.equal(requests.length,0);
+const nextTurn=()=>new Promise(ok=>setImmediate(ok));
+const manual=mobile('exchange(true)');await nextTurn();
+assert.equal(requests.length,1);
+requests.shift().ok({snapshot:s});await manual;
+console.log('PASS  Drive requires opt-in and manual sync works independently');
+await mobile("change(x=>{x.automatic=true;enqueue(x,{action:'add',title:'First'})})");
+browser.navigator.onLine=false;
+await mobile('exchange()');assert.equal(requests.length,0);
+assert.equal(mobile('state.ops.length'),1);
+browser.navigator.onLine=true;
+const send=mobile('exchange()');await nextTurn();
+assert.equal(requests.length,1);
+const first=requests.shift();
+await mobile("change(x=>enqueue(x,{action:'add',title:'Second'}))");
+await mobile('exchange()');assert.equal(requests.length,0);
+first.ok({snapshot:s});await nextTurn();
+assert.equal(requests.length,1);const second=requests.shift();
+assert.equal(second.ops.length,2);
+second.no(Error('Timeout'));await send;
+assert.equal(mobile('state.ops.length'),2);
+console.log('PASS  Offline edits, in-flight edits and transport failure survive coalesced requests');
+const retry=mobile('exchange()');await nextTurn();
+const last=requests.shift();
+assert.equal(last.ops[0].id,first.ops[0].id);
+const ack=structuredClone(s);ack.receipts[last.ops[0].id]='';ack.receipts[last.ops[1].id]='Check on Mac';
+last.ok({snapshot:ack});await retry;
+assert.equal(mobile('state.ops.length'),0);
+assert.equal(mobile('state.rejected[0].op.title'),'Second');
+assert.throws(()=>mobile('receive(state,s)'),/history/);
+browser.document.hidden=true;await mobile('exchange()');assert.equal(requests.length,0);
+console.log('PASS  Retry keeps IDs, preserves rejected payloads, rejects receipt rollback and respects visibility');
+
+ev(`const restored=structuredClone(initial), recovered=portableSession(state);
+importMobile(restored,recovered);importMobile(restored,recovered)`);
+check(ev("restored.rejected.length===1 && !restored.ops.length && restored.rejected[0].reason==='Changed on Mac'"),'Rejected payloads survive repeated portable session imports');
+ev(`const legacy={kind:'mobile-session',format:1,snapshot:s,ops:batch.operations,clock:null};
+const older=structuredClone(initial);importMobile(older,legacy);
+const recent={...recovered,snapshot:{...recovered.snapshot,revision:8}};
+importMobile(older,recent); importMobile(older,legacy)`);
+check(ev("older.snapshot.revision===8 && !older.ops.length && older.rejected.length===1"),'Legacy session upgrade and stale retry preserve the newer receipt history');
+ev("const conflict=structuredClone(initial);importMobile(conflict,legacy)");
+assert.throws(()=>ev("importMobile(conflict,{...legacy,ops:[{...legacy.ops[0],title:'other'}]})"),/Conflicting operation/);
+assert.throws(()=>ev("importMobile(conflict,{...legacy,snapshot:{...s,pair:uuid()}})"),/another planner/);
+check(ev("conflict.ops.length===2 && conflict.ops[0].title===legacy.ops[0].title"),'Conflicting imports leave pending edits intact');
+assert.throws(()=>ev("importMobile(conflict,{...legacy,ops:[{id:uuid(),action:'focus',seconds:'x'}]})"),/Invalid mobile session/);
+assert.throws(()=>ev("importMobile(conflict,{...legacy,ops:[{id:uuid(),action:'add',category:'Invalid'}]})"),/Invalid mobile session/);
+console.log('PASS  Malformed edits cannot poison the shared queue');
+ev("checkSize('mobile-session',13*1024*1024)");
+assert.throws(()=>ev("checkSize('mobile-snapshot',13*1024*1024)"),/12 MB/);
+assert.throws(()=>ev("checkSize('mobile-session',33*1024*1024)"),/32 MB/);
+console.log('PASS  Portable backup size allows extra edits and enforces the import ceiling');
+ev(`const paused={...legacy,clock:{id:uuid(),since:null,elapsed:10,parts:[{time:1700000000,seconds:10}]}};
+const replay=structuredClone(initial);importMobile(replay,paused);replay.clock=null;
+enqueue(replay,{id:paused.clock.id,action:'focus',seconds:10,time:1700000000});importMobile(replay,paused)`);
+check(ev("!replay.clock"),'Finished timer is not revived by importing a stale session');
+ev("receive(replay,{...s,receipts:{...s.receipts,[paused.clock.id]:''}});importMobile(replay,paused)");
+check(ev("!replay.clock"),'Mac acknowledgment prevents duplicate timer recovery');
