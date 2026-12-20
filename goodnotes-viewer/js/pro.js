@@ -39,6 +39,10 @@ export const proRedeemable = () => SELLS && typeof N.redeemPro === 'function';
 
 /** Open Google Play's "redeem a code" screen; back in the app, Google Play is asked again. */
 let redeemAt = 0;
+let onRedeemFailed = null;
+/** fn() when Google Play's redeem screen couldn't be opened (the page explains another way). */
+export function onRedeemFail(fn) { onRedeemFailed = fn; }
+if (SELLS) window.__gnvRedeemFailed = () => { if (onRedeemFailed) onRedeemFailed(); };
 export function redeemPro() {
   if (!proRedeemable() || Date.now() - redeemAt < 1500) return; // (a double tap opens it once)
   redeemAt = Date.now();

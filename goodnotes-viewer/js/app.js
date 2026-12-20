@@ -22,7 +22,7 @@ import { $, $$, esc, scrollBehavior, toast, hideToast, actionSheet, dialog, form
 import { t, LANGS, applyLang, currentLang, joinList, listSep } from './i18n.js';
 import { ocrSupported, ocrOn, loadOcr, indexDoc, doneCount, findAll } from './ocr.js';
 import { base64Of, inkIntoWholePdf, imagesPdf, shareFile, safeFileName } from './export.js';
-import { isPro, proSold, proState, onProChange, buyPro, restorePro, proRedeemable, redeemPro, proError } from './pro.js';
+import { isPro, proSold, proState, onProChange, buyPro, restorePro, proRedeemable, redeemPro, onRedeemFail, proError } from './pro.js';
 import { baseName, formatOf, converted, sniff, cfbFormat, DOCX_TYPE, CONVERT_VERSION, driveFormat, zipFormat, formatTag } from './formats.js';
 
 settings.ghRepos = github.cleanRepos(settings.ghRepos);
@@ -4209,6 +4209,8 @@ function drawProActions() {
     if (to) to.focus({ preventScroll: true }); else { box.tabIndex = -1; box.focus({ preventScroll: true }); }
   }
 }
+
+onRedeemFail(() => toast(t('proRedeemFailed'), { duration: 10000 }));
 
 let hadPro = isPro();
 onProChange((st, event) => {

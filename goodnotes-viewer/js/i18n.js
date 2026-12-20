@@ -250,6 +250,7 @@ const M = {
   proBuy: ["구매하기", "Buy", "購入する", "购买", "Comprar"],
   proRedeem: ['프로모션 코드 사용', 'Redeem a promo code', 'プロモーションコードを利用', '兑换代码', 'Canjear un código promocional'],
   proRedeemNote: ['프로모션 코드는 Google Play에서 입력하고 돌아오면 Pro가 켜져요.', 'Promo codes are entered in Google Play; Pro turns on when you come back.', 'プロモーションコードは Google Play で入力します。戻ると Pro が有効になります。', '代码请在 Google Play 中输入，返回后 Pro 即会开通。', 'Los códigos se canjean en Google Play; al volver, Pro se activa.'],
+  proRedeemFailed: ["Google Play를 열지 못했어요. Play 스토어 앱 → 프로필 → 결제 및 정기 결제 → 코드 사용에서 코드를 넣은 뒤, 여기서 '구매 복원'을 눌러 주세요.", "Couldn't open Google Play. In the Play Store app, go to Profile → Payments & subscriptions → Redeem code, then tap 'Restore purchase' here.", 'Google Play を開けませんでした。Play ストアアプリの プロフィール → お支払いと定期購入 → コードを利用 でコードを入力してから、ここで「購入を復元」をタップしてください。', '无法打开 Google Play。请在 Play 商店应用中依次点按“个人资料”→“付款和订阅”→“兑换代码”输入代码，然后在这里点按“恢复购买”。', "No se pudo abrir Google Play. En la app Play Store, ve a Perfil → Pagos y suscripciones → Canjear código y luego toca «Restaurar compra» aquí."],
   proRestore: ["구매 복원", "Restore purchase", "購入を復元", "恢复购买", "Restaurar compra"],
   proChecking: ["Google Play에서 확인하는 중…", "Checking with Google Play…", "Google Play で確認しています…", "正在通过 Google Play 确认…", "Comprobando con Google Play…"],
   proBought: ["Pro가 켜졌어요. 감사합니다!", "Pro is on. Thank you!", "Pro が有効になりました。ありがとうございます！", "Pro 已开通，谢谢支持！", "Pro está activado. ¡Gracias!"],

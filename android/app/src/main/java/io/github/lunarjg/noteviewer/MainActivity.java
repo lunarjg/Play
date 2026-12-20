@@ -45,6 +45,10 @@ import androidx.activity.result.IntentSenderRequest;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.core.content.FileProvider;
 import androidx.lifecycle.Lifecycle;
+import android.os.SystemClock;
+import android.view.MotionEvent;
+import android.view.KeyEvent;
+import android.view.accessibility.AccessibilityManager;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
@@ -115,6 +119,34 @@ public class MainActivity extends ComponentActivity {
     private final Handwriting handwriting = new Handwriting();
     /** Note Viewer Pro (Google Play purchase); made in onCreate before the page loads. */
     private volatile Billing billing;
+    /** When the user last lifted a finger on the screen (Bridge.redeemPro only answers a real tap). */
+    private volatile long lastTapAt = -1;
+    /** When Google Play's redeem screen was last opened (Bridge.redeemPro: at most once in 2 s). */
+    private long redeemAt = -100_000;
+
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent ev) {
+        if (ev.getActionMasked() == MotionEvent.ACTION_UP) lastTapAt = SystemClock.uptimeMillis();
+        return super.dispatchTouchEvent(ev);
+    }
+
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent ev) {
+        // (a keyboard's Enter or a remote's centre key presses buttons too)
+        int k = ev.getKeyCode();
+        if (ev.getAction() == KeyEvent.ACTION_UP && (k == KeyEvent.KEYCODE_ENTER || k == KeyEvent.KEYCODE_DPAD_CENTER
+                || k == KeyEvent.KEYCODE_NUMPAD_ENTER || k == KeyEvent.KEYCODE_SPACE)) {
+            lastTapAt = SystemClock.uptimeMillis();
+        }
+        return super.dispatchKeyEvent(ev);
+    }
+
+    /** TalkBack (or the like) presses buttons without touches reaching the app. */
+    private boolean touchExploring() {
+        AccessibilityManager am = getSystemService(AccessibilityManager.class);
+        return am != null && am.isEnabled() && am.isTouchExplorationEnabled();
+    }
+
     /** A share sheet made while the app was in the background, opened in onResume (Bridge.endShare). */
     private Intent pendingChooser;
     /** A note to open, from a tap on the home screen widget: {"id","page"} (Bridge.takeOpenNote). */
@@ -1009,19 +1041,31 @@ public class MainActivity extends ComponentActivity {
         public void redeemPro() {
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) return;
+                // Only for a tap on the app's screen just now, while it is on screen, and once in a
+                // while: a script in the page can't keep pushing the user out to Google Play.
+                long now = SystemClock.uptimeMillis();
+                if (!getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.RESUMED)) return;
+                if (now - redeemAt < 2000) return;
+                if (!touchExploring() && (lastTapAt < 0 || now - lastTapAt > 3000)) return;
+                redeemAt = now;
                 Uri u = Uri.parse("https://play.google.com/redeem");
+                boolean opened = false;
                 try {
                     startActivity(new Intent(Intent.ACTION_VIEW, u).setPackage("com.android.vending"));
+                    opened = true;
                 } catch (ActivityNotFoundException e) {
                     try {
                         // (no Play Store app: the web page, in a browser)
                         startActivity(new Intent(Intent.ACTION_VIEW, u).addCategory(Intent.CATEGORY_BROWSABLE));
+                        opened = true;
                     } catch (Exception ignored) {
-                        // nothing can open it
+                        // nothing can open it: said below
                     }
                 } catch (Exception ignored) {
-                    // (not allowed to open it: nothing to do)
+                    // not allowed to open it: said below
                 }
+                // (the page says how to redeem a code in the Play Store app instead)
+                if (!opened && web != null) web.evaluateJavascript("window.__gnvRedeemFailed && window.__gnvRedeemFailed()", null);
             });
         }
 
