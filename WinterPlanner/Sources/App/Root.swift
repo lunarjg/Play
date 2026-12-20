@@ -160,6 +160,7 @@ struct PlannerEditor: View {
 }
 
 struct DayList: View {
+  @EnvironmentObject var apple: AppleCalendar
   @EnvironmentObject var store: Store
   let date: Date
   let external: [Occurrence]
@@ -169,7 +170,7 @@ struct DayList: View {
     VStack(alignment: .leading, spacing: 12) {
       sectionTitle(date.formatted(date: .abbreviated, time: .omitted))
       let items =
-        (store.data.entries.flatMap {
+        (apple.visible(store.data.entries).flatMap {
           Layout.occurrences($0, from: date, to: Dates.add(1, to: date))
         }
         + external.filter {

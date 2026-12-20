@@ -219,8 +219,11 @@ import SwiftUI
     if !probe {
       alerts.install()
       WidgetSharing.refreshAfterUpgrade()
-      store.$data.map(\.entries).removeDuplicates().sink { [weak self] entries in
-        WidgetSharing.publish(entries)
+      let entries = store.$data.map(\.entries).removeDuplicates()
+      entries.combineLatest(apple.$hiddenLocal.removeDuplicates()).sink { rows, hidden in
+        WidgetSharing.publish(rows.filter { !hidden.contains($0.id) })
+      }.store(in: &observers)
+      entries.sink { [weak self] entries in
         if self?.alerts.enabled == true { self?.alerts.update(entries) }
       }.store(in: &observers)
       for name in [
@@ -229,7 +232,7 @@ import SwiftUI
         NotificationCenter.default.publisher(for: name).receive(on: RunLoop.main).sink {
           [weak self] _ in
           guard let self else { return }
-          WidgetSharing.publish(self.store.data.entries)
+          WidgetSharing.publish(self.apple.visible(self.store.data.entries))
           if self.alerts.enabled { self.alerts.update(self.store.data.entries) }
         }.store(in: &observers)
       }

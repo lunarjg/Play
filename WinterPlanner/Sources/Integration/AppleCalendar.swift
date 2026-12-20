@@ -6,11 +6,43 @@ struct CalendarSource: Identifiable {
 }
 private struct AppleSnapshot {
   let event: EKEvent, initialModified: Date?
+  let start: Date, end: Date, calendarID: String
 }
 // Every EventKit object is owned by one queue. Only value snapshots reach SwiftUI.
 final class AppleCalendar: ObservableObject {
   @Published private(set) var sources: [CalendarSource] = []
-  @Published private(set) var events: [Occurrence] = []
+  @Published private var loaded: [Occurrence] = []
+  @Published private(set) var hidden: [String: Date] = [:]
+  @Published private(set) var hiddenLocal = Set<UUID>()
+  var events: [Occurrence] {
+    loaded.filter { hidden[$0.externalID ?? ""] == nil }
+  }
+  func visible(_ entries: [Entry]) -> [Entry] {
+    hiddenLocal.isEmpty ? entries : entries.filter { !hiddenLocal.contains($0.id) }
+  }
+  func setLocalHidden(_ id: UUID, _ hide: Bool) {
+    if hide { hiddenLocal.insert(id) } else { hiddenLocal.remove(id) }
+    defaults.set(hiddenLocal.map { $0.uuidString }, forKey: "hiddenPlannerEntries")
+  }
+  // Persist only identifiers and dates. Never copy external titles or notes to the archive.
+  func hide(_ o: Occurrence) {
+    guard let key = o.externalID else { return }
+    hidden[key] = o.start
+    defaults.set(hidden, forKey: "hiddenCalendarOccurrences")
+  }
+  func restore(_ key: String) {
+    hidden.removeValue(forKey: key)
+    defaults.set(hidden, forKey: "hiddenCalendarOccurrences")
+  }
+  func hiddenTitle(_ key: String) -> String {
+    loaded.first { $0.externalID == key }?.item.title ?? "외부 일정"
+  }
+  private static func identity(_ event: EKEvent) -> String? {
+    guard let calendar = event.calendar, let start = event.startDate else { return nil }
+    let id = String(calendar.calendarIdentifier.utf8.count) + ":" + calendar.calendarIdentifier + event.calendarItemIdentifier
+    guard event.hasRecurrenceRules || event.isDetached else { return id + "|single" }
+    return id + "|" + String((event.occurrenceDate ?? start).timeIntervalSinceReferenceDate)
+  }
   @Published private(set) var selected = Set<String>()
   @Published private(set) var connected = false
   @Published var message = ""
@@ -37,6 +69,8 @@ final class AppleCalendar: ObservableObject {
   private let defaults: UserDefaults
   init(defaults: UserDefaults = .standard) {
     self.defaults = defaults
+    hidden = defaults.dictionary(forKey: "hiddenCalendarOccurrences") as? [String: Date] ?? [:]
+    hiddenLocal = Set((defaults.stringArray(forKey: "hiddenPlannerEntries") ?? []).compactMap(UUID.init(uuidString:)))
     selected = Set(defaults.stringArray(forKey: "appleCalendarIDs") ?? [])
     connected =
       defaults.bool(forKey: "appleEnabled")
@@ -65,6 +99,7 @@ final class AppleCalendar: ObservableObject {
     connected = false
     defaults.set(false, forKey: "appleEnabled")
     defaults.set(false, forKey: "appleWrite")
+    defaults.set(false, forKey: "externalDelete")
     selected.removeAll()
     defaults.removeObject(forKey: "appleCalendarIDs")
     message = ""
@@ -91,7 +126,7 @@ final class AppleCalendar: ObservableObject {
     guard connected && EKEventStore.authorizationStatus(for: .event) == .fullAccess else {
       connected = false
       sources = []
-      events = []
+      loaded = []
       worker.async { self.snapshots = [:] }
       return
     }
@@ -107,10 +142,7 @@ final class AppleCalendar: ObservableObject {
           withStart: period.start, end: period.end, calendars: calendars)
         for raw in self.kit.events(matching: predicate) {
           guard let start = raw.startDate, let end = raw.endDate, end >= start else { continue }
-          let key =
-            raw.calendar.calendarIdentifier + "|" + raw.calendarItemIdentifier + "|"
-            + String((raw.occurrenceDate ?? start).timeIntervalSinceReferenceDate)
-          guard lookup[key] == nil else { continue }
+          guard let key = Self.identity(raw), lookup[key] == nil else { continue }
           var e = Entry()
           e.title = String((raw.title ?? "Untitled event").prefix(500))
           e.notes = String((raw.notes ?? "").prefix(100000))
@@ -134,45 +166,72 @@ final class AppleCalendar: ObservableObject {
           }
           if raw.status == .canceled { e.status = .cancelled }
           if raw.status == .tentative { e.status = .tentative }
-          rows.append(Occurrence(item: e, start: e.start!, end: e.end!, externalID: key))
-          lookup[key] = AppleSnapshot(event: raw, initialModified: raw.lastModifiedDate)
+          rows.append(Occurrence(item: e, start: e.start!, end: e.end!, externalID: key,
+            externalModified: raw.lastModifiedDate, externalWritable: raw.calendar.allowsContentModifications,
+            externalSource: "\(raw.calendar.source?.title ?? "") · \(raw.calendar.title)"))
+          lookup[key] = AppleSnapshot(event: raw, initialModified: raw.lastModifiedDate,
+            start: start, end: end, calendarID: raw.calendar.calendarIdentifier)
         }
       }
       self.snapshots = lookup
       DispatchQueue.main.async {
         guard self.generation == token else { return }
         self.sources = sources
-        self.events = rows
+        self.loaded = rows
       }
     }
   }
   // Window checks only: show synthetic rows without EventKit access.
-  func showForChecks(_ rows: [Occurrence]) { events = rows }
+  func showForChecks(_ rows: [Occurrence]) { loaded = rows }
   func rename(
     _ o: Occurrence, title: String, notes: String, completion: @escaping (String?) -> Void
   ) {
-    guard connected, defaults.bool(forKey: "appleWrite"), let key = o.externalID,
-      selected.contains(where: { key.hasPrefix($0 + "|") }),
-      !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, title.count <= 500,
+    guard !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, title.count <= 500,
       notes.count <= 100000
     else {
       completion("Enable Apple event editing and check the title and notes.")
       return
     }
+    mutate(o, edit: (title, notes), completion: completion)
+  }
+  func deleteOccurrence(_ o: Occurrence, completion: @escaping (String?) -> Void) {
+    mutate(o, edit: nil, completion: completion)
+  }
+  private func mutate(_ o: Occurrence, edit: (String, String)?, completion: @escaping (String?) -> Void) {
+    let permission = edit == nil ? "externalDelete" : "appleWrite"
+    guard connected, defaults.bool(forKey: permission), o.externalWritable,
+      let key = o.externalID, events.contains(where: {
+        $0.externalID == key && $0.start == o.start && $0.end == o.end && $0.externalWritable
+      }) else {
+      completion("원본을 변경할 수 없습니다. 캘린더 선택과 편집 권한을 확인하세요.")
+      return
+    }
     worker.async {
       do {
-        guard self.defaults.bool(forKey: "appleWrite"),
+        guard self.defaults.bool(forKey: "appleEnabled"), self.defaults.bool(forKey: permission),
           EKEventStore.authorizationStatus(for: .event) == .fullAccess,
-          let snapshot = self.snapshots[key], snapshot.event.calendar.allowsContentModifications,
-          snapshot.event.refresh(), snapshot.event.lastModifiedDate == snapshot.initialModified,
-          snapshot.event.title == o.item.title, (snapshot.event.notes ?? "") == o.item.notes
+          let snapshot = self.snapshots[key], snapshot.initialModified == o.externalModified,
+          self.defaults.stringArray(forKey: "appleCalendarIDs")?.contains(snapshot.calendarID) == true,
+          snapshot.event.refresh(), Self.identity(snapshot.event) == key,
+          snapshot.event.calendar.allowsContentModifications,
+          snapshot.event.lastModifiedDate == snapshot.initialModified,
+          snapshot.event.startDate == snapshot.start, snapshot.event.endDate == snapshot.end,
+          snapshot.event.isAllDay == o.item.allDay,
+          (snapshot.event.title ?? "Untitled event") == o.item.title,
+          (snapshot.event.notes ?? "") == o.item.notes
         else {
           throw PlannerError("The calendar is read-only or this event changed. Reopen its details.")
         }
         let e = snapshot.event
-        e.title = title
-        e.notes = notes
-        do { try self.kit.save(e, span: .thisEvent, commit: true) } catch {
+        do {
+          if let (title, notes) = edit {
+            e.title = title
+            e.notes = notes
+            try self.kit.save(e, span: .thisEvent, commit: true)
+          } else {
+            try self.kit.remove(e, span: .thisEvent, commit: true)
+          }
+        } catch {
           self.kit.reset()
           throw error
         }
@@ -186,7 +245,9 @@ final class AppleCalendar: ObservableObject {
 }
 extension Int { fileprivate var clampedByte: Int { Swift.min(255, Swift.max(0, self)) } }
 struct AppleSettings: View {
+  @EnvironmentObject var store: Store
   @EnvironmentObject var apple: AppleCalendar
+  @AppStorage("externalDelete") var allowDelete = false
   @AppStorage("appleWrite") var write = false
   var body: some View {
     Section("Apple Calendar") {
@@ -196,7 +257,8 @@ struct AppleSettings: View {
             s.title,
             isOn: Binding(get: { apple.selected.contains(s.id) }, set: { _ in apple.toggle(s.id) }))
         }
-        Toggle("Allow editing Apple event titles and notes", isOn: $write)
+        Toggle("외부 일정 제목 및 메모 편집 허용", isOn: $write)
+        Toggle("외부 일정 원본 삭제 허용", isOn: $allowDelete)
         Button("Disconnect calendars") { apple.disconnect() }
       } else {
         Button("Connect Apple Calendar…") { apple.connect() }
@@ -207,6 +269,27 @@ struct AppleSettings: View {
           : apple.message
       ).font(.caption)
     }
+    if !apple.hidden.isEmpty || !apple.hiddenLocal.isEmpty {
+      Section("숨긴 일정") {
+        ForEach(apple.hidden.keys.sorted { (apple.hidden[$0] ?? .distantPast) < (apple.hidden[$1] ?? .distantPast) }, id: \.self) { key in
+          HStack {
+            VStack(alignment: .leading) {
+              Text(apple.hiddenTitle(key)).lineLimit(1)
+              if let date = apple.hidden[key] { Text(date.formatted()).font(.caption) }
+            }
+            Spacer()
+            Button("다시 표시") { apple.restore(key) }
+          }
+        }
+        ForEach(store.data.entries.filter { apple.hiddenLocal.contains($0.id) }) { entry in
+          HStack {
+            Text(entry.title).lineLimit(1)
+            Spacer()
+            Button("다시 표시") { apple.setLocalHidden(entry.id, false) }
+          }
+        }
+      }
+    }
   }
 }
 struct AppleDetails: View {
@@ -216,6 +299,15 @@ struct AppleDetails: View {
   @LocalState var title: String
   @LocalState var notes: String
   @LocalState private var error = ""
+  @LocalState private var deleting = false
+  @LocalState private var busy = false
+  private var editable: Bool { write && o.externalWritable && apple.connected }
+  private var dirty: Bool { title != o.item.title || notes != o.item.notes }
+  private func complete(_ problem: String?) {
+    busy = false
+    if let problem { error = problem } else { dismiss() }
+  }
+  @AppStorage("externalDelete") var allowDelete = false
   @AppStorage("appleWrite") var write = false
   init(o: Occurrence, dismiss: @escaping () -> Void) {
     self.dismiss = dismiss
@@ -225,30 +317,45 @@ struct AppleDetails: View {
   }
   var body: some View {
     VStack(alignment: .leading, spacing: 12) {
-      Label("Apple Calendar", systemImage: "calendar").foregroundStyle(Ink.green)
-      if write {
+      Label(o.externalSource.isEmpty ? "외부 일정" : o.externalSource, systemImage: "calendar").foregroundStyle(Ink.green)
+      if editable {
         TextField("Title", text: $title)
         TextField("Notes", text: $notes, axis: .vertical).lineLimit(2...8)
       } else {
-        sectionTitle(title)
-        Text(notes).textSelection(.enabled)
+        sectionTitle(title).lineLimit(2)
+        ScrollView { Text(notes).textSelection(.enabled) }.frame(maxHeight: 110)
       }
       Text(
         o.start.formatted(date: .abbreviated, time: o.item.allDay ? .omitted : .shortened) + " – "
           + o.end.formatted(date: .abbreviated, time: o.item.allDay ? .omitted : .shortened)
       ).foregroundStyle(.secondary)
-      if !error.isEmpty { Text(error).foregroundStyle(.red) }
+      Text(!o.externalWritable ? "읽기 전용 일정입니다. 이 Mac에서만 숨길 수 있습니다."
+        : (!allowDelete ? "원본 삭제는 설정 → Integrations에서 ‘외부 일정 원본 삭제 허용’을 켜세요."
+          : "숨기기는 이 Mac에만 적용됩니다. 삭제하면 연결된 캘린더에서도 사라집니다."))
+        .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+      if dirty { Text("숨기거나 삭제하려면 먼저 변경을 저장하거나 취소하세요.").font(.caption) }
+      if !error.isEmpty { Text(error).foregroundStyle(.red).lineLimit(2).help(error) }
       HStack {
+        Button("숨기기") { apple.hide(o); dismiss() }.disabled(dirty)
+        Button("원본 삭제…", role: .destructive) { deleting = true }.disabled(!allowDelete || !o.externalWritable || !apple.connected || dirty)
         Spacer()
-        Button("Close") { dismiss() }
-        if write {
-          Button("Save this occurrence") {
-            apple.rename(o, title: title, notes: notes) { message in
-              if let message { error = message } else { dismiss() }
-            }
+        Button("닫기") { dismiss() }
+        if editable {
+          Button("저장") {
+            busy = true
+            apple.rename(o, title: title, notes: notes, completion: complete)
           }
         }
       }
-    }.padding(22).frame(width: 470)
+    }.padding(22).frame(width: 470, height: 410, alignment: .topLeading).disabled(busy)
+      .confirmationDialog("연결된 캘린더에서 원본을 삭제할까요?", isPresented: $deleting, titleVisibility: .visible) {
+        Button("이 일정만 삭제", role: .destructive) {
+          busy = true
+          apple.deleteOccurrence(o, completion: complete)
+        }
+        Button("취소", role: .cancel) {}
+      } message: {
+        Text("\(o.externalSource)\n“\(o.item.title)” · \(o.start.formatted())\n동기화된 기기에도 반영됩니다. 반복 일정은 선택한 회차만 삭제합니다.")
+      }
   }
 }

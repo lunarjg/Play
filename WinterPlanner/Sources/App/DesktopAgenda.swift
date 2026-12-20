@@ -4,6 +4,7 @@ import SwiftUI
 
 // A separate, non-activating window, independent of WidgetKit and shared containers.
 private struct DesktopAgenda: View {
+  @ObservedObject var apple: AppleCalendar
   @ObservedObject var store: Store
   let select: (String, UUID?) -> Void
   let close: () -> Void
@@ -11,7 +12,7 @@ private struct DesktopAgenda: View {
   var body: some View {
     TimelineView(.everyMinute) { clock in
       let month = PlannerMonth(clock.date)
-      let agenda = WidgetAgenda.make(store.data.entries, on: clock.date)
+      let agenda = WidgetAgenda.make(apple.visible(store.data.entries), on: clock.date)
       VStack(spacing: 9) {
         HStack {
           Button { select("today", nil) } label: {
@@ -94,7 +95,7 @@ private struct DesktopAgenda: View {
       panel.isMovableByWindowBackground = true
       panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
       panel.contentView = NSHostingView(rootView: DesktopAgenda(
-        store: store,
+        apple: apple, store: store,
         select: { [weak self] in self?.showDestination($0, itemID: $1) },
         close: { [weak self] in self?.toggleAgenda() }))
       if let screen = window.screen ?? NSScreen.main {
@@ -135,7 +136,7 @@ private struct DesktopMonth: View {
     TimelineView(.everyMinute) { clock in
       let date = focus ?? clock.date
       let month = PlannerMonth(date)
-      let grid = WidgetMonth.make(store.data.entries, around: date, forPanel: true, external: apple.events).first
+      let grid = WidgetMonth.make(apple.visible(store.data.entries), around: date, forPanel: true, external: apple.events).first
       let weeks = (month.cells.lastIndex(where: { $0 > 0 }) ?? 41) / 7 + 1
       let current = Dates.local.isDate(date, equalTo: clock.date, toGranularity: .month)
       let today = current ? Dates.local.component(.day, from: clock.date) : 0

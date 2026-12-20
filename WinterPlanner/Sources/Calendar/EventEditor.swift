@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct EventEditor: View {
+  @EnvironmentObject var apple: AppleCalendar
   @EnvironmentObject var store: Store
   @LocalState var e: Entry
   let original: Entry?
@@ -107,7 +108,16 @@ struct EventEditor: View {
       if !error.isEmpty { Text(error).foregroundStyle(.red).padding(.horizontal) }
       Divider()
       HStack {
-        if exists { Button("Delete", role: .destructive) { deleting = true } }
+        if let original {
+          if original.start != nil {
+            let hidden = apple.hiddenLocal.contains(original.id)
+            Button(hidden ? "다시 표시" : (original.frequency == .none ? "숨기기" : "반복 전체 숨기기")) {
+              apple.setLocalHidden(original.id, !hidden)
+              finish()
+            }.disabled(e != original).help("이 Mac의 달력에서만 숨깁니다. 변경 사항을 먼저 저장하세요.")
+          }
+          Button("삭제…", role: .destructive) { deleting = true }
+        }
         Spacer()
         Button("Cancel") { finish() }.keyboardShortcut(.cancelAction)
         Button("Save") {
@@ -129,6 +139,7 @@ struct EventEditor: View {
       .confirmationDialog("Delete this event and its entire series?", isPresented: $deleting) {
         Button("Delete event", role: .destructive) {
           if let original, store.delete(original) {
+            apple.setLocalHidden(original.id, false)
             finish()
           } else {
             error = store.message ?? "Delete failed"

@@ -21,11 +21,36 @@ import EventKit
     var rejected = false
     adapter.rename(occurrence,title:"Edited",notes:""){rejected = $0 != nil}
     try check(rejected,"External edit rejected without opt-in")
+    rejected = false
+    adapter.deleteOccurrence(occurrence) { rejected = $0 != nil }
+    try check(rejected, "External deletion rejected without opt-in")
+    var next = occurrence
+    next.externalID = "synthetic-next"
+    var other = occurrence
+    other.externalID = "other-calendar"
+    adapter.showForChecks([occurrence, next, other])
+    adapter.hide(occurrence)
+    try check(adapter.events.map(\.externalID) == [next.externalID, other.externalID],
+      "Hiding one occurrence preserves another date and another source with the same title")
+    let relaunched = AppleCalendar(defaults: defaults)
+    relaunched.showForChecks([occurrence, next])
+    try check(relaunched.events.count == 1 && relaunched.events.first?.externalID == next.externalID,
+      "Hidden occurrence stays hidden on relaunch and reload")
+    relaunched.restore("synthetic")
+    try check(relaunched.events.count == 2, "Restore without modifying the source")
+    adapter.setLocalHidden(sample.id, true)
+    let local = AppleCalendar(defaults: defaults)
+    try check(local.visible([sample]).isEmpty && local.hidden.isEmpty, "Local visibility persists independently")
+    local.setLocalHidden(sample.id, false)
+    try check(local.visible([sample]) == [sample], "Local event restored intact")
     adapter.toggle("synthetic")
     try check(defaults.stringArray(forKey:"appleCalendarIDs") == ["synthetic"],"Calendar source selection persists independently")
     defaults.set(true,forKey:"appleWrite")
+    try check(!defaults.bool(forKey: "externalDelete"), "Legacy title editing does not grant deletion")
+    defaults.set(true, forKey: "externalDelete")
     adapter.disconnect()
+    try check(!defaults.bool(forKey: "externalDelete"), "Disconnect revokes deletion")
     try check(adapter.selected.isEmpty && !defaults.bool(forKey:"appleWrite") && !adapter.connected,"Disconnect clears selected sources and write opt-in")
-    print("Passed 5 calendar gate checks. No permission request or EventKit write performed.")
+    print("Passed 13 calendar checks. No permission request or EventKit write performed.")
   }
 }

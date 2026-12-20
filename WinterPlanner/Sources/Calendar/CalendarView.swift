@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct CalendarView: View {
+  @EnvironmentObject var apple: AppleCalendar
   @EnvironmentObject var store: Store
   @EnvironmentObject var nav: Navigation
   @AppStorage("textSize") var size = 13.0
@@ -12,7 +13,7 @@ struct CalendarView: View {
     let first = weeks[0]
     let last = Dates.add(7, to: weeks.last!)
     let items =
-      store.data.entries.flatMap { Layout.occurrences($0, from: first, to: last) } + external
+      apple.visible(store.data.entries).flatMap { Layout.occurrences($0, from: first, to: last) } + external
     VStack(spacing: 0) {
       HStack {
         VStack(alignment: .leading, spacing: 3) {

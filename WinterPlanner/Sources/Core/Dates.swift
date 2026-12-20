@@ -37,6 +37,7 @@ enum Dates {
 }
 struct Occurrence: Identifiable {
   var item: Entry, start: Date, end: Date, externalID: String? = nil
+  var externalModified: Date? = nil, externalWritable = false, externalSource = ""
   var id: String {
     (externalID ?? item.id.uuidString) + String(start.timeIntervalSinceReferenceDate)
   }
