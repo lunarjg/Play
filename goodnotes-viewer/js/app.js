@@ -4165,7 +4165,7 @@ function openPro(why = '') {
       <p class="muted small">${t('proFree')}</p>
       <div class="pro-actions"></div>
       <p class="sr-only" role="status" data-pro-status></p>
-      ${proSold() ? `<p class="muted small">${t('proPlayNote')}</p>` : ''}
+      ${proSold() ? `<p class="muted small">${t('proPlayNote')}${proRedeemable() ? ` ${t('proRedeemNote')}` : ''}</p>` : ''}
     </div>`;
   const page = modalPage({ title: t('proTitle'), body, onClose: () => { if (proPage === page) proPage = null; if (!isPro()) proWaitFile = null; } });
   proPage = page;
@@ -4181,6 +4181,7 @@ function drawProActions() {
   if (!box) return;
   const st = proState();
   const hadFocus = box.contains(document.activeElement); // (kept in the page when redrawn)
+  const focused = hadFocus && document.activeElement.dataset ? document.activeElement.dataset.pro : ''; // (the same button, if still there)
   // Payment pending began or ended while the page is open: said once (the page's own status line).
   if (!!st.pending !== !!proPage.pending) {
     proPage.pending = st.pending;
@@ -4204,7 +4205,7 @@ function drawProActions() {
     if (redeem) redeem.onclick = () => { if (!navigator.onLine) { toast(t('noInternet')); return; } redeemPro(); };
   }
   if (hadFocus) {
-    const to = $('[data-pro=restore]', box) || $('[data-pro=buy]', box);
+    const to = (focused && $(`[data-pro="${focused}"]`, box)) || $('[data-pro=restore]', box) || $('[data-pro=buy]', box);
     if (to) to.focus({ preventScroll: true }); else { box.tabIndex = -1; box.focus({ preventScroll: true }); }
   }
 }

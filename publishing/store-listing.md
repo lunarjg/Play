@@ -409,10 +409,10 @@ El acceso a la nube es de solo lectura: la app nunca modifica ni borra tus archi
 Added a "Redeem a promo code" button to the Note Viewer Pro screen, so you can enter a code in Google Play right away.
 </en-US>
 <ja-JP>
-ノートビューア Pro の画面に「プロモーションコードを使う」ボタンを追加しました。受け取ったコードを Google Play ですぐに入力できます。
+ノートビューア Pro の画面に「プロモーションコードを利用」ボタンを追加しました。受け取ったコードを Google Play ですぐに入力できます。
 </ja-JP>
 <zh-CN>
-在笔记查看器 Pro 页面添加了“兑换优惠码”按钮，可直接在 Google Play 中输入收到的代码。
+在笔记查看器 Pro 页面添加了“兑换代码”按钮，可直接在 Google Play 中输入收到的代码。
 </zh-CN>
 <es-ES>
 Se añadió el botón «Canjear un código promocional» en la pantalla de Visor de notas Pro para introducir un código en Google Play al instante.

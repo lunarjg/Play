@@ -38,8 +38,11 @@ export function buyPro() {
 export const proRedeemable = () => SELLS && typeof N.redeemPro === 'function';
 
 /** Open Google Play's "redeem a code" screen; back in the app, Google Play is asked again. */
+let redeemAt = 0;
 export function redeemPro() {
-  if (proRedeemable()) N.redeemPro();
+  if (!proRedeemable() || Date.now() - redeemAt < 1500) return; // (a double tap opens it once)
+  redeemAt = Date.now();
+  N.redeemPro();
 }
 
 /** Ask Google Play again (restore a purchase made on another phone or before reinstalling). */

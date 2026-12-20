@@ -1012,12 +1012,15 @@ public class MainActivity extends ComponentActivity {
                 Uri u = Uri.parse("https://play.google.com/redeem");
                 try {
                     startActivity(new Intent(Intent.ACTION_VIEW, u).setPackage("com.android.vending"));
-                } catch (Exception e) {
+                } catch (ActivityNotFoundException e) {
                     try {
-                        startActivity(new Intent(Intent.ACTION_VIEW, u)); // (no Play Store app: the web page)
+                        // (no Play Store app: the web page, in a browser)
+                        startActivity(new Intent(Intent.ACTION_VIEW, u).addCategory(Intent.CATEGORY_BROWSABLE));
                     } catch (Exception ignored) {
                         // nothing can open it
                     }
+                } catch (Exception ignored) {
+                    // (not allowed to open it: nothing to do)
                 }
             });
         }
