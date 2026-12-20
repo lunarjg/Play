@@ -47,7 +47,6 @@ import androidx.core.content.FileProvider;
 import androidx.lifecycle.Lifecycle;
 import android.os.SystemClock;
 import android.view.MotionEvent;
-import android.view.KeyEvent;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
@@ -120,8 +119,11 @@ public class MainActivity extends ComponentActivity {
     private volatile Billing billing;
     /** When the user last lifted a finger on the screen (Bridge.redeemPro only answers a real tap). */
     private volatile long lastTapAt = -1;
-    /** When Google Play's redeem screen was last opened (Bridge.redeemPro: at most once in 2 s). */
+    /** When Bridge.redeemPro last answered, and when Google Play's redeem screen was last opened. */
     private long redeemAt = -100_000;
+    private long redeemOpenedAt = -100_000;
+    /** The "open Google Play?" question while it shows (only one at a time). */
+    private android.app.AlertDialog redeemAsk;
 
     @Override
     public boolean dispatchTouchEvent(MotionEvent ev) {
@@ -129,18 +131,6 @@ public class MainActivity extends ComponentActivity {
         return super.dispatchTouchEvent(ev);
     }
 
-    @Override
-    public boolean dispatchKeyEvent(KeyEvent ev) {
-        // (a keyboard's Enter or a remote's centre key presses buttons too)
-        // (a keyboard's Enter or a remote's centre key presses buttons too; Enter may press on
-        // its way down, so both count, but not a held key repeating)
-        int k = ev.getKeyCode();
-        if (ev.getRepeatCount() == 0 && (k == KeyEvent.KEYCODE_ENTER || k == KeyEvent.KEYCODE_DPAD_CENTER
-                || k == KeyEvent.KEYCODE_NUMPAD_ENTER || k == KeyEvent.KEYCODE_SPACE)) {
-            lastTapAt = SystemClock.uptimeMillis();
-        }
-        return super.dispatchKeyEvent(ev);
-    }
 
     /** A share sheet made while the app was in the background, opened in onResume (Bridge.endShare). */
     private Intent pendingChooser;
@@ -1018,6 +1008,9 @@ public class MainActivity extends ComponentActivity {
     /** Google Play's redeem screen (or its web page); the page is told if neither opens. */
     private void openRedeem() {
         if (isFinishing() || isDestroyed()) return;
+        long now = SystemClock.uptimeMillis();
+        if (!getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.RESUMED) || now - redeemOpenedAt < 2000) return;
+        redeemOpenedAt = now;
         Uri u = Uri.parse("https://play.google.com/redeem");
         boolean opened = false;
         try {
@@ -1060,23 +1053,25 @@ public class MainActivity extends ComponentActivity {
         public void redeemPro() {
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) return;
-                // Straight to Google Play only for a tap (or key press) on the app's screen just now,
-                // used once; otherwise (TalkBack, a slow press, or a script in the page) the app asks
-                // first in a dialog of its own. Either way the app is on screen, and at most once in 2 s.
+                // Straight to Google Play only for a finger lifted on the app's screen just now (used
+                // once); otherwise (a key, TalkBack, a slow press, or a script in the page) the app
+                // asks first in a dialog of its own, one at a time. The app is on screen, and at most
+                // once in 2 s.
                 long now = SystemClock.uptimeMillis();
                 if (!getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.RESUMED)) return;
-                if (now - redeemAt < 2000) return;
+                if (redeemAsk != null || now - redeemAt < 2000) return;
                 redeemAt = now;
                 boolean tapped = lastTapAt >= 0 && now - lastTapAt <= 3000;
                 lastTapAt = -1;
                 if (tapped) {
                     openRedeem();
                 } else {
-                    new android.app.AlertDialog.Builder(MainActivity.this)
+                    redeemAsk = new android.app.AlertDialog.Builder(MainActivity.this)
                             .setTitle(R.string.redeem_confirm_title)
                             .setMessage(R.string.redeem_confirm_msg)
                             .setPositiveButton(R.string.redeem_confirm_ok, (d, w) -> openRedeem())
                             .setNegativeButton(android.R.string.cancel, null)
+                            .setOnDismissListener((d) -> redeemAsk = null)
                             .show();
                 }
             });
