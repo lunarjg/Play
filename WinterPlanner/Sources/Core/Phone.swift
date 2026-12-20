@@ -5,9 +5,11 @@ struct PhoneHistory: Codable, Equatable {
   var revision: Int? = 0
   // An empty message means the edit was accepted. Receipts and data commit together.
   var receipts: [String: String] = [:]
+  // Saved locally only. A restored archive may predate acknowledged phone edits.
+  var recent: [PhoneOperation]?
 }
 
-struct PhoneOperation: Codable {
+struct PhoneOperation: Codable, Equatable {
   let id: UUID
   let action: String
   var item: UUID?
@@ -56,11 +58,55 @@ enum PhoneLink {
       do {
         try apply(op, to: &a, catalog: catalog)
         history.receipts[op.id.uuidString] = ""
+        if history.recent == nil { history.recent = [] }
+        history.recent?.append(op)
       } catch {
         history.receipts[op.id.uuidString] = String(error.localizedDescription.prefix(500))
       }
     }
+    if let recent = history.recent, recent.count > 1000 {
+      history.recent = Array(recent.suffix(1000))
+    }
     a.phone = history
+  }
+
+  // Never acknowledge a successful change unless its effect was part of the backup
+  // or could be replayed in its original order. Failed attempts do not touch disk.
+  static func reconcile(_ live: Archive, into restored: inout Archive) throws {
+    guard let old = live.phone, let saved = restored.phone, saved.pair == old.pair else { return }
+    var missing = Set<String>()
+    for (id, reason) in old.receipts {
+      if let prior = saved.receipts[id] {
+        guard prior == reason else { throw PlannerError("모바일 처리 이력이 충돌합니다. 다른 백업을 선택하세요.") }
+      } else if reason.isEmpty {
+        missing.insert(id)
+      } else {
+        restored.phone?.receipts[id] = reason
+      }
+    }
+    let edits = (old.recent ?? []).filter { missing.contains($0.id.uuidString) }
+    guard edits.count == missing.count else {
+      throw PlannerError("이 백업에는 복구할 수 없는 모바일 변경이 있습니다. 최신 백업을 선택하세요. 기존 데이터는 유지됩니다.")
+    }
+    guard !edits.isEmpty else { return }
+    guard !saved.receipts.contains(where: { $0.value.isEmpty && old.receipts[$0.key] == nil }) else {
+      throw PlannerError("백업과 현재 기기의 모바일 변경 이력이 갈라져 복원을 중단했습니다.")
+    }
+    for edit in edits {
+      if edit.action == "chapter" {
+        guard let current = live.projects.first(where: { $0.id == edit.project }),
+              let prior = restored.projects.first(where: { $0.id == edit.project }),
+              prior.book == current.book, prior.chapters == current.chapters,
+              prior.baseline == current.baseline, prior.target == current.target,
+              prior.tracksChapters == current.tracksChapters else {
+          throw PlannerError("교재나 학습 범위가 달라 진도를 복구할 수 없습니다. 다른 백업을 선택하세요.")
+        }
+      }
+      try merge(PhoneQueue(pair: old.pair, operations: [edit]), into: &restored)
+    }
+    guard missing.allSatisfy({ restored.phone?.receipts[$0] == "" }) else {
+      throw PlannerError("모바일 변경과 충돌해 복원을 중단했습니다. 기존 데이터는 유지됩니다.")
+    }
   }
 
   private static func apply(_ op: PhoneOperation, to a: inout Archive, catalog: Catalog?) throws {

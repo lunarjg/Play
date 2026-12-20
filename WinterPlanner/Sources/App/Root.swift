@@ -151,10 +151,13 @@ struct PlannerEditor: View {
     case .newEvent(let entry): EventEditor(e: entry, original: nil, finish: close)
     case .event(let entry): EventEditor(e: entry, original: entry, finish: close)
     case .day(let date): DayList(date: date, external: apple.events, open: open, close: close)
-    case .goal(let goal): GoalEditor(dismiss: close, goal: goal)
-    case .project(let project): ProjectEditor(dismiss: close, p: project)
+    case .goal(let goal): GoalEditor(dismiss: close, goal: goal, original: goal)
+    case .newGoal(let draft): GoalEditor(dismiss: close, goal: draft, original: nil)
+    case .project(let project): ProjectEditor(dismiss: close, p: project, original: project)
+    case .newProject(let draft): ProjectEditor(dismiss: close, p: draft, original: nil)
     case .external(let occurrence): AppleDetails(o: occurrence, dismiss: close)
-    case .log(let log): LogEditor(dismiss: close, log: log)
+    case .log(let log): LogEditor(dismiss: close, log: log, original: log)
+    case .newLog(let draft): LogEditor(dismiss: close, log: draft, original: nil)
     }
   }
 }

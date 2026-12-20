@@ -63,6 +63,9 @@ enum Files {
       try require(Category(rawValue: k) != nil && hex(v), "Invalid category color.")
     }
     if let phone = a.phone {
+      let recent = phone.recent ?? []
+      try require(recent.count <= 1000 && Set(recent.map(\.id)).count == recent.count
+        && recent.allSatisfy { phone.receipts[$0.id.uuidString] == "" }, "Invalid mobile recovery history.")
       try require((0...1_000_000_000_000).contains(phone.revision ?? 0) && phone.receipts.count <= 40000 && phone.receipts.allSatisfy { UUID(uuidString: $0.key) != nil && $0.value.count <= 500 }, "Invalid mobile receipts.")
     }
     var expansionBudget = 0
@@ -228,14 +231,38 @@ final class Store: ObservableObject {
   }
   func restore(_ url: URL) throws {
     var recovered = try Files.decode(Files.read(url))
-    if let old = data.phone, recovered.phone?.pair == old.pair {
-      recovered.phone?.receipts.merge(old.receipts) { _, current in current }
-    }
+    try PhoneLink.reconcile(data, into: &recovered)
     try commit(recovered)
   }
   func export(_ url: URL) throws {
     guard !blocked else { throw PlannerError("Recover the store first.") }
     try Files.encode(data).write(to: url, options: .atomic)
+  }
+  func saveProject(_ draft: Project, replacing original: Project?) -> Bool {
+    change { archive in
+      let index = archive.projects.firstIndex { $0.id == draft.id }
+      if let original, let index, original.id == draft.id {
+        let current = archive.projects[index]
+        var merged = draft
+        if current != original {
+          // Combine independent chapter toggles only if the book and range still match.
+          var baseline = original
+          baseline.done = current.done
+          guard baseline == current, draft.book == original.book, draft.chapters == original.chapters,
+                draft.tracksChapters == original.tracksChapters, draft.kind == original.kind,
+                draft.baseline == original.baseline, draft.target == original.target else {
+            throw PlannerError("프로젝트가 변경되었습니다. 초안을 복사한 후 다시 열어 주세요.")
+          }
+          merged.done = current.done.union(draft.done.subtracting(original.done))
+            .subtracting(original.done.subtracting(draft.done))
+        }
+        archive.projects[index] = merged
+      } else if original == nil && index == nil {
+        archive.projects.append(draft)
+      } else {
+        throw PlannerError("프로젝트가 삭제되었거나 이미 존재합니다. 다시 열어 주세요.")
+      }
+    }
   }
   func save(_ item: Entry, replacing original: Entry? = nil) -> Bool {
     change { a in

@@ -34,12 +34,15 @@ enum Page: String, CaseIterable {
   case stats = "Statistics"
 }
 enum Sheet: Identifiable {
+  case newGoal(Goal)
   case goal(Goal)
   case newEvent(Entry)
   case event(Entry)
   case day(Date)
+  case newProject(Project)
   case project(Project)
   case external(Occurrence)
+  case newLog(WorkLog)
   case log(WorkLog)
 
   var detailDate: Date? {
@@ -56,12 +59,15 @@ enum Sheet: Identifiable {
 
   var id: String {
     switch self {
+    case .newGoal(let draft): return "newGoal" + draft.id.uuidString
     case .goal(let g): return "goal" + g.id.uuidString
     case .newEvent(let e): return "new" + e.id.uuidString
     case .event(let e): return "event" + e.id.uuidString
+    case .newProject(let draft): return "newProject" + draft.id.uuidString
     case .project(let p): return "project" + p.id.uuidString
     case .day(let d): return "day" + String(d.timeIntervalSinceReferenceDate)
     case .external(let o): return o.id
+    case .newLog(let draft): return "newLog" + draft.id.uuidString
     case .log(let log): return "log" + log.id.uuidString
     }
   }

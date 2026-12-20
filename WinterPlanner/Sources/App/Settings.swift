@@ -113,7 +113,7 @@ struct SettingsView: View {
       if !info.isEmpty { Text(info).font(.callout).padding(8) }
     }.frame(width: 520, height: 520)
       .confirmationDialog(
-        "Replace all planner data with this backup?",
+        "백업으로 교체할까요? 같은 기기의 백업에 빠진 모바일 변경은 가능한 경우 다시 적용됩니다.",
         isPresented: Binding(get: { restoreURL != nil }, set: { if !$0 { restoreURL = nil } })
       ) {
         Button("Restore backup", role: .destructive) {

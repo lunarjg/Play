@@ -169,6 +169,17 @@ struct PlannerRelease: Decodable {
     }
     return store
   }
+  func cancelPrepared() {
+    guard prepared, !busy else { return }
+    // Keep both the JSON backup and build log available for recovery.
+    prepared = false
+    if let staged = job?.appendingPathComponent("Winter Planner.app"),
+       FileManager.default.fileExists(atPath: staged.path) {
+      do { try FileManager.default.trashItem(at: staged, resultingItemURL: nil) }
+      catch { message = "설치를 취소했습니다. 빌드 폴더에 앱과 백업이 남아 있습니다."; return }
+    }
+    message = "설치를 취소했습니다. 백업과 빌드 기록은 유지됩니다."
+  }
   func install() {
     guard let release, available, !busy else { return }
     busy = true
@@ -218,6 +229,7 @@ struct UpdateSettings: View {
       HStack {
         if updater.busy { ProgressView().controlSize(.small) }
         Button("업데이트 확인") { updater.check() }.disabled(updater.prepared)
+        if updater.prepared { Button("설치 취소") { updater.cancelPrepared() } }
         if updater.available {
           Button(updater.prepared ? "설치 계속" : "지금 업데이트") { confirm = true }
             .buttonStyle(.borderedProminent)

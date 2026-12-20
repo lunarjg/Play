@@ -15,7 +15,7 @@ struct ProjectsView: View {
         addButton("Project") {
           var p = Project()
           p.kind = kind
-          nav.present(.project(p))
+          nav.present(.newProject(p))
         }
       }.padding([.horizontal, .top], 20)
       let projects = store.data.projects.filter { $0.kind == kind }
@@ -71,6 +71,7 @@ struct ProjectEditor: View {
   @EnvironmentObject var store: Store
   let dismiss: () -> Void
   @LocalState var p: Project
+  let original: Project?
   @LocalState var error = ""
   @LocalState private var finding = false
   @LocalState private var unlinking = false
@@ -145,13 +146,7 @@ struct ProjectEditor: View {
         Spacer()
         Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
         Button("Save") {
-          let ok = store.change { a in
-            if let i = a.projects.firstIndex(where: { $0.id == p.id }) {
-              a.projects[i] = p
-            } else {
-              a.projects.append(p)
-            }
-          }
+          let ok = store.saveProject(p, replacing: original)
           if ok {
             dismiss()
           } else {

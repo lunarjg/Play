@@ -401,6 +401,39 @@ import Foundation
     let edits = PhoneQueue(pair: pair, operations: [add, complete, timedLog])
     try PhoneLink.merge(edits, into: &phoneData)
     try check(phoneData.entries.last?.status == .completed && phoneData.entries.last?.start == nil, "Phone creates and completes an undated Korean plan")
+    do {
+      let sync = Store(folder: tmp.appendingPathComponent("sync-restore"))
+      var project = Project()
+      project.title = "Sync"
+      project.chapters = 3
+      project.target = 3
+      try check(sync.saveProject(project, replacing: nil) && sync.change { $0.phone = PhoneHistory() }, "Create sync test project")
+      let baseURL = sync.folder.appendingPathComponent("baseline.json")
+      try sync.export(baseURL)
+      let chapter = PhoneOperation(id: UUID(), action: "chapter", project: project.id, chapter: 1, marked: true)
+      let queue = PhoneQueue(pair: sync.data.phone!.pair, operations: [add, chapter, complete])
+      try check(sync.change { try PhoneLink.merge(queue, into: &$0) }, "Receive phone chapter and task")
+      var draft = project
+      draft.notes = "Mac"
+      draft.done = [2]
+      try check(sync.saveProject(draft, replacing: project) && sync.data.projects[0].done == [1, 2], "Merge independent chapter edits")
+      try check(!sync.saveProject(project, replacing: project), "Reject stale project metadata")
+      var divergent = try Files.decode(Files.read(baseURL))
+      divergent.phone?.receipts[UUID().uuidString] = ""
+      try check(rejects { try PhoneLink.reconcile(sync.data, into: &divergent) }, "Reject divergent phone histories")
+      var wrongBook = try Files.decode(Files.read(baseURL))
+      wrongBook.projects[0].target = 2
+      try check(rejects { try PhoneLink.reconcile(sync.data, into: &wrongBook) }, "Reject mismatched chapter range")
+      let restarted = Store(folder: sync.folder)
+      try restarted.restore(baseURL)
+      try check(restarted.data.entries.first?.status == .completed && restarted.data.projects[0].done == [1],
+        "Restore replays acknowledged mobile edits in order")
+      try check(restarted.change { try PhoneLink.merge(queue, into: &$0) } && restarted.data.entries.count == 1, "No duplicates after restore")
+      try check(restarted.change { $0.phone?.recent = nil }, "Simulate legacy history")
+      let safe = restarted.data
+      try check(rejects { try restarted.restore(baseURL) } && Store(folder: restarted.folder).data == safe,
+        "Stop destructive restore if a legacy receipt has no replay data")
+    }
     let once = phoneData
     phoneData = try Files.decode(Files.encode(phoneData))
     try PhoneLink.merge(edits, into: &phoneData)

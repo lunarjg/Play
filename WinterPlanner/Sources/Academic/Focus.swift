@@ -11,7 +11,7 @@ struct FocusView: View {
         sectionTitle("Focus")
         Spacer()
         addButton("Time record") {
-          nav.present(.log(WorkLog(seconds: 1800, projectID: project, entryID: entry)))
+          nav.present(.newLog(WorkLog(seconds: 1800, projectID: project, entryID: entry)))
         }
       }
       if let t = store.data.clock {
@@ -76,6 +76,7 @@ struct LogEditor: View {
   @EnvironmentObject var store: Store
   let dismiss: () -> Void
   @LocalState var log: WorkLog
+  let original: WorkLog?
   @LocalState private var warning = ""
   var body: some View {
     VStack(alignment: .leading) {
@@ -102,6 +103,9 @@ struct LogEditor: View {
         Button("Cancel") { dismiss() }
         Button("Save") {
           let ok = store.change { a in
+            guard a.logs.first(where: { $0.id == log.id }) == original else {
+              throw PlannerError("기록이 변경되었거나 삭제되었습니다. 다시 열어 주세요.")
+            }
             if let i = a.logs.firstIndex(where: { $0.id == log.id }) {
               a.logs[i] = log
             } else {

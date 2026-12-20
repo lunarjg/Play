@@ -9,7 +9,7 @@ struct GoalsView: View {
         HStack {
           sectionTitle("Goals")
           Spacer()
-          addButton("Goal") { nav.present(.goal(Goal())) }
+          addButton("Goal") { nav.present(.newGoal(Goal())) }
         }
         if (store.data.goals ?? []).isEmpty {
           ContentUnavailableView(
@@ -74,6 +74,7 @@ struct GoalEditor: View {
   @EnvironmentObject var store: Store
   let dismiss: () -> Void
   @LocalState var goal: Goal
+  let original: Goal?
   @LocalState private var added: [Entry] = []
   @LocalState private var draft = ""
   @LocalState private var error = ""
@@ -139,6 +140,9 @@ struct GoalEditor: View {
         Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
         Button("Save") {
           let ok = store.change { a in
+            guard a.goals?.first(where: { $0.id == goal.id }) == original else {
+              throw PlannerError("목표가 변경되었거나 삭제되었습니다. 다시 열어 주세요.")
+            }
             if goal.metric == .checklist {
               guard !goal.steps.isEmpty else {
                 throw PlannerError("Add or select a checklist item.")
@@ -174,7 +178,12 @@ struct GoalEditor: View {
         "Delete this goal? Linked events and time records will be kept.", isPresented: $deleting
       ) {
         Button("Delete goal", role: .destructive) {
-          if store.change({ $0.goals?.removeAll { $0.id == goal.id } }) { dismiss() }
+          if store.change({ archive in
+            guard let original, archive.goals?.contains(original) == true else {
+              throw PlannerError("변경된 목표를 삭제할 수 없습니다. 다시 열어 주세요.")
+            }
+            archive.goals?.removeAll { $0.id == original.id }
+          }) { dismiss() } else { error = store.message ?? "Delete failed" }
         }
       }
   }

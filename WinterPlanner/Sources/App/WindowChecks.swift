@@ -274,7 +274,7 @@ import Darwin
       check(details === desktopEditor && pinnedCalendars(), "Second click preserves Apple details")
       desktopEditor?.close()
       check(pinnedCalendars(), "Closing Apple details preserves both pins")
-      for destination in [Sheet.goal(Goal()), .project(Project()), .log(WorkLog(seconds: 1800))] {
+      for destination in [Sheet.newGoal(Goal()), .newProject(Project()), .newLog(WorkLog(seconds: 1800))] {
         nav.present(destination)
         check(pinnedCalendars() && desktopEditor?.isVisible == true && desktopEditor?.level == .normal,
           "Separate editor while pinned: " + (desktopEditor?.title ?? "missing"))

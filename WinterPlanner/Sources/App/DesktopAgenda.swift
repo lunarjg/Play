@@ -343,9 +343,9 @@ private struct DesktopMonth: View {
     case .event, .newEvent: editor.title = "Winter Planner · 일정 편집"
     case .day: editor.title = "Winter Planner · 날짜별 일정"
     case .external: editor.title = "Winter Planner · Apple Calendar"
-    case .goal: editor.title = "Winter Planner · Goal"
-    case .project: editor.title = "Winter Planner · Project"
-    case .log: editor.title = "Winter Planner · Time record"
+    case .goal, .newGoal: editor.title = "Winter Planner · Goal"
+    case .project, .newProject: editor.title = "Winter Planner · Project"
+    case .log, .newLog: editor.title = "Winter Planner · Time record"
     }
     let content = PlannerEditor(destination: destination, close: close, open: { [weak self] next in
       // Only the day list can replace itself. Other clicks must preserve a draft.
