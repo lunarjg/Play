@@ -1,5 +1,6 @@
 import AppKit
 import ApplicationServices
+import EventKit
 import Darwin
 
 @MainActor extension DesktopApp {
@@ -156,6 +157,22 @@ import Darwin
     }
     for (result, title) in prior { check(result, title) }
     check(window.windowNumber > 0 && window.isVisible, "AppKit window ordered on screen")
+    let emptyReminder = AppleReminders.Draft(row: nil, copy: nil)
+    var newReminder = emptyReminder
+    newReminder.date = Date.distantPast
+    reminders.setWrites(true)
+    check(!reminders.allowWrites && !newReminder.changedDeadline(from: emptyReminder),
+      "Disconnected reminders block writes and ignore hidden dates")
+    var allDayTask = Entry()
+    allDayTask.zone = "Pacific/Kiritimati"
+    allDayTask.allDay = true
+    let abroad = Dates.calendar(TimeZone(identifier: allDayTask.zone)!)
+    allDayTask.start = abroad.date(from: DateComponents(year: 2028, month: 2, day: 29))
+    newReminder = AppleReminders.Draft(row: nil, copy: allDayTask)
+    newReminder.frequency = .weekly
+    check(newReminder.deadline?.day == 29 && newReminder.deadline?.hour == nil
+      && newReminder.rule == .weekly && newReminder.changedDeadline(from: emptyReminder),
+      "Copy preserves the civil day and maps weekly reminder recurrence")
     check(status.button != nil, "Menu bar item created")
     toggleAgenda()
     check(agendaPanel?.isVisible == true && agendaPanel?.hidesOnDeactivate == false,

@@ -4,6 +4,14 @@ Winter Planner는 Math Atlas와 별개로 개발합니다. Mac 앱의 시작 화
 
 Apple Silicon Mac에서 사용하는 오프라인 학업·연구 플래너. 월간 달력, 계획 목록, 학습·연구 프로젝트, 목표, 집중 타이머와 통계를 한 창에서 관리합니다. macOS 배포 대상은 14.0 이상입니다.
 
+## 1.8.0 Apple 미리 알림
+
+Settings → Integrations → Connect Apple Reminders로 연결합니다. 편집하려면 Allow editing Apple Reminders until quit를 켜세요. 앱을 종료하거나 연결을 끊으면 쓰기 권한이 꺼집니다.
+
+Plans → Reminders에서 Apple 목록을 골라 제목과 기한, 시간, 매일·매주·매월·매년 반복을 지정해 추가합니다. Edit로 제목과 완료 상태를 바꿉니다. 반복 또는 알림이 있는 항목의 기한 변경과 완료된 반복 항목 다시 열기는 Apple 미리 알림에서 처리합니다. 외부 수정이 감지되면 다시 열어야 합니다.
+
+Copy to Apple은 미완료 상태인 비반복 로컬 할 일의 제목과 시작일을 한 번 복사합니다. 두 항목은 이후 독립적이며 복사 기록은 이 Mac에 남습니다.
+
 ## 1.7.0 큰 월간 달력
 
 설정 → General에서 큰 달력의 고정 방식, 클릭 통과, 배경 불투명도, 위치와 크기 잠금, 제목 막대 숨기기를 조절합니다. 기본값은 메인 창과 함께입니다. 큰 달력의 핀을 직접 누르면 독립 모드로 전환됩니다. 잠금 중에는 크기 메뉴를 사용할 수 없습니다.
@@ -62,7 +70,7 @@ WinterPlanner.xcodeproj를 열고 프로젝트의 TARGETS → Signing & Capabili
 소형은 달력, 중형은 달력과 오늘 일정·미완료 할 일을 각각 최대 2개 표시합니다. 중형은 기한이 지난 할 일과 날짜 없는 할 일도 포함합니다. 대형·특대형에는 날짜가 지정된 일정과 할 일만 표시하며 완료·취소 항목은 제외합니다.
 
 1. **Plans → Reminders → + Reminder**에서 할 일을 만듭니다. **Schedule on calendar**로 날짜를 지정합니다. 알림을 받으려면 항목의 Reminder와 **Settings → Integrations → Deliver event reminders**를 설정합니다. 반복 할 일 완료는 전체 시리즈에 적용됩니다.
-2. **Settings → Integrations**에서 Apple Calendar와 Apple Reminders를 따로 연결합니다. 선택한 달력의 일정은 Calendar에, 모든 목록의 미완료 미리 알림은 Plans → Reminders에 표시됩니다. 미리 알림은 읽기 전용이며 연결을 해제하면 앱에서 사라집니다.
+2. **Settings → Integrations**에서 Apple Calendar와 Apple Reminders를 따로 연결합니다. 선택한 달력의 일정은 Calendar에, 모든 목록의 미완료 미리 알림은 Plans → Reminders에 표시됩니다. 미리 알림은 기본적으로 읽기 전용이며 연결을 해제하면 앱에서 사라집니다.
 
 기존 오늘·내일 공유 파일과 별도로 이번 달과 다음 달의 날짜별 항목 수, 일부 제목과 할 일 여부를 App Group에 저장합니다. 메모와 Apple에서 직접 읽은 항목은 제외합니다. 앱을 오래 닫아 둔 경우 다시 열어 갱신하세요. 갱신 시점은 macOS가 결정합니다.
 

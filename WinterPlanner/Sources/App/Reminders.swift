@@ -47,23 +47,52 @@ struct ReminderList: View {
                   }
                 }.contentShape(Rectangle())
               }.buttonStyle(.plain)
+              if reminders.allowWrites && item.status != .completed && item.frequency == .none {
+                Button(reminders.copied(item) ? "Copied" : "Copy to Apple…") {
+                  reminders.edit(store: store, copy: item)
+                }.disabled(reminders.copied(item)).buttonStyle(.borderless)
+              }
             }
           }
         }
         if reminders.connected {
-          Section("Apple Reminders · Read only") {
-            if reminders.items.isEmpty { Text("No open reminders.").foregroundStyle(.secondary) }
+          Section("Apple Reminders") {
+            HStack {
+              if reminders.allowWrites {
+                Button("New Apple Reminder…") { reminders.edit(store: store) }
+              } else {
+                Text("Read only · Enable editing in Settings").font(.caption)
+              }
+              Spacer()
+              Button("Refresh") { reminders.refresh() }
+            }.buttonStyle(.borderless)
+            if reminders.loading {
+              ProgressView().controlSize(.small)
+            } else if !reminders.message.isEmpty {
+              Text(reminders.message)
+            } else if reminders.items.isEmpty {
+              Text("No reminders to show.").foregroundStyle(.secondary)
+            }
             ForEach(reminders.items) { item in
               HStack {
-                Text(item.title)
+                Text(item.title).strikethrough(item.completed)
+                if item.recurring { Image(systemName: "repeat") }
                 Spacer()
                 Text(item.list).foregroundStyle(.secondary)
-                if let date = item.due { Text(date, style: .date) }
+                if let date = item.due {
+                  Text(date.formatted(date: .abbreviated,
+                                      time: item.deadline?.hour == nil ? .omitted : .shortened))
+                }
+                if reminders.allowWrites && item.writable {
+                  Button("Edit…") { reminders.edit(store: store, row: item) }.buttonStyle(.borderless)
+                }
               }
             }
           }
         }
       }
-    }.onAppear { reminders.refresh() }
+    }.onAppear { reminders.showCompleted(showCompleted) }
+      .onChange(of: showCompleted) { _, value in reminders.showCompleted(value) }
+      .onDisappear { if showCompleted { reminders.showCompleted(false) } }
   }
 }
