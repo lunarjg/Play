@@ -48,7 +48,6 @@ import androidx.lifecycle.Lifecycle;
 import android.os.SystemClock;
 import android.view.MotionEvent;
 import android.view.KeyEvent;
-import android.view.accessibility.AccessibilityManager;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
@@ -133,18 +132,14 @@ public class MainActivity extends ComponentActivity {
     @Override
     public boolean dispatchKeyEvent(KeyEvent ev) {
         // (a keyboard's Enter or a remote's centre key presses buttons too)
+        // (a keyboard's Enter or a remote's centre key presses buttons too; Enter may press on
+        // its way down, so both count, but not a held key repeating)
         int k = ev.getKeyCode();
-        if (ev.getAction() == KeyEvent.ACTION_UP && (k == KeyEvent.KEYCODE_ENTER || k == KeyEvent.KEYCODE_DPAD_CENTER
+        if (ev.getRepeatCount() == 0 && (k == KeyEvent.KEYCODE_ENTER || k == KeyEvent.KEYCODE_DPAD_CENTER
                 || k == KeyEvent.KEYCODE_NUMPAD_ENTER || k == KeyEvent.KEYCODE_SPACE)) {
             lastTapAt = SystemClock.uptimeMillis();
         }
         return super.dispatchKeyEvent(ev);
-    }
-
-    /** TalkBack (or the like) presses buttons without touches reaching the app. */
-    private boolean touchExploring() {
-        AccessibilityManager am = getSystemService(AccessibilityManager.class);
-        return am != null && am.isEnabled() && am.isTouchExplorationEnabled();
     }
 
     /** A share sheet made while the app was in the background, opened in onResume (Bridge.endShare). */
@@ -467,6 +462,7 @@ public class MainActivity extends ComponentActivity {
 
     @Override
     protected void onPause() {
+        lastTapAt = -1; // (a tap before leaving doesn't count for later)
         onScreen = false;
         super.onPause();
     }
@@ -1019,6 +1015,29 @@ public class MainActivity extends ComponentActivity {
         return o;
     }
 
+    /** Google Play's redeem screen (or its web page); the page is told if neither opens. */
+    private void openRedeem() {
+        if (isFinishing() || isDestroyed()) return;
+        Uri u = Uri.parse("https://play.google.com/redeem");
+        boolean opened = false;
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, u).setPackage("com.android.vending"));
+            opened = true;
+        } catch (ActivityNotFoundException e) {
+            try {
+                // (no Play Store app: the web page, in a browser)
+                startActivity(new Intent(Intent.ACTION_VIEW, u).addCategory(Intent.CATEGORY_BROWSABLE));
+                opened = true;
+            } catch (Exception ignored) {
+                // nothing can open it: said below
+            }
+        } catch (Exception ignored) {
+            // not allowed to open it: said below
+        }
+        // (the page says how to redeem a code in the Play Store app instead)
+        if (!opened && web != null) web.evaluateJavascript("window.__gnvRedeemFailed && window.__gnvRedeemFailed()", null);
+    }
+
     private class Bridge {
         /** Note Viewer Pro as last known: {"owned","pending","price"}. */
         @JavascriptInterface
@@ -1041,31 +1060,25 @@ public class MainActivity extends ComponentActivity {
         public void redeemPro() {
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) return;
-                // Only for a tap on the app's screen just now, while it is on screen, and once in a
-                // while: a script in the page can't keep pushing the user out to Google Play.
+                // Straight to Google Play only for a tap (or key press) on the app's screen just now,
+                // used once; otherwise (TalkBack, a slow press, or a script in the page) the app asks
+                // first in a dialog of its own. Either way the app is on screen, and at most once in 2 s.
                 long now = SystemClock.uptimeMillis();
                 if (!getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.RESUMED)) return;
                 if (now - redeemAt < 2000) return;
-                if (!touchExploring() && (lastTapAt < 0 || now - lastTapAt > 3000)) return;
                 redeemAt = now;
-                Uri u = Uri.parse("https://play.google.com/redeem");
-                boolean opened = false;
-                try {
-                    startActivity(new Intent(Intent.ACTION_VIEW, u).setPackage("com.android.vending"));
-                    opened = true;
-                } catch (ActivityNotFoundException e) {
-                    try {
-                        // (no Play Store app: the web page, in a browser)
-                        startActivity(new Intent(Intent.ACTION_VIEW, u).addCategory(Intent.CATEGORY_BROWSABLE));
-                        opened = true;
-                    } catch (Exception ignored) {
-                        // nothing can open it: said below
-                    }
-                } catch (Exception ignored) {
-                    // not allowed to open it: said below
+                boolean tapped = lastTapAt >= 0 && now - lastTapAt <= 3000;
+                lastTapAt = -1;
+                if (tapped) {
+                    openRedeem();
+                } else {
+                    new android.app.AlertDialog.Builder(MainActivity.this)
+                            .setTitle(R.string.redeem_confirm_title)
+                            .setMessage(R.string.redeem_confirm_msg)
+                            .setPositiveButton(R.string.redeem_confirm_ok, (d, w) -> openRedeem())
+                            .setNegativeButton(android.R.string.cancel, null)
+                            .show();
                 }
-                // (the page says how to redeem a code in the Play Store app instead)
-                if (!opened && web != null) web.evaluateJavascript("window.__gnvRedeemFailed && window.__gnvRedeemFailed()", null);
             });
         }
 

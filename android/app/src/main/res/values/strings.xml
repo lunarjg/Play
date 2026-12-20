@@ -7,4 +7,7 @@
     <string name="dav_confirm_title">Connect to this WebDAV server?</string>
     <string name="dav_confirm_msg">The app will sign in to %1$s as %2$s and read your notes there (read only).</string>
     <string name="dav_confirm_ok">Connect</string>
+    <string name="redeem_confirm_title">Enter a promo code in Google Play?</string>
+    <string name="redeem_confirm_msg">Google Play\'s code screen opens. Pro turns on when you come back.</string>
+    <string name="redeem_confirm_ok">Open Google Play</string>
 </resources>

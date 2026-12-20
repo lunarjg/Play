@@ -7,4 +7,7 @@
     <string name="dav_confirm_title">この WebDAV サーバーに接続しますか？</string>
     <string name="dav_confirm_msg">%1$s に %2$s としてサインインし、ノートを読み取ります（読み取り専用）。</string>
     <string name="dav_confirm_ok">接続</string>
+    <string name="redeem_confirm_title">Google Play でコードを入力しますか？</string>
+    <string name="redeem_confirm_msg">Google Play のコード入力画面が開きます。戻ると Pro が有効になります。</string>
+    <string name="redeem_confirm_ok">Google Play を開く</string>
 </resources>
