@@ -5,6 +5,7 @@ import UniformTypeIdentifiers
 struct SettingsView: View {
   @EnvironmentObject var store: Store
   @EnvironmentObject var nav: Navigation
+  @ObservedObject var updater: SoftwareUpdate
   let closeWindow: () -> Void
   @AppStorage("opacity") var opacity = 0.98
   @AppStorage("textSize") var font = 13.0
@@ -18,7 +19,7 @@ struct SettingsView: View {
   @AppStorage("pass") var pass = false
   @LocalState private var restoreURL: URL?
   @LocalState private var info = ""
-  @LocalState private var tab = 0
+  private var tab: Int { updater.settingsTab }
   @LocalState private var login = SMAppService.mainApp.status == .enabled
   var body: some View {
     VStack {
@@ -27,11 +28,12 @@ struct SettingsView: View {
         Spacer()
         Button("Done", action: closeWindow).keyboardShortcut(.cancelAction)
       }.padding()
-      Picker("Section", selection: $tab) {
+      Picker("Section", selection: $updater.settingsTab) {
         Text("General").tag(0)
         Text("Data").tag(1)
         Text("Integrations").tag(2)
         Text("Android").tag(3)
+        Text(updater.available ? "업데이트 ↑" : "업데이트").tag(4)
       }.pickerStyle(.segmented).labelsHidden().padding(.horizontal)
       Form {
         if tab == 0 {
@@ -81,6 +83,8 @@ struct SettingsView: View {
           Button("Export JSON backup…", action: export)
           Button("Import JSON…", action: chooseImport)
           Button("Restore previous save…") { restoreURL = store.backup }
+        } else if tab == 4 {
+          UpdateSettings(updater: updater)
         } else if tab == 3 {
           MobileSettings()
         } else {

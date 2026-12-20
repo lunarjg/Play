@@ -21,12 +21,12 @@ def configurations(key, settings):
 sources = sorted(str(p) for p in Path("Sources").rglob("*.swift"))
 test_files = sorted(str(p) for p in Path("Tests").glob("*.swift"))
 files = {}
-bundled = ["Resources/Planner.icns","Resources/catalog.json"]
+bundled = ["Resources/Planner.icns","Resources/catalog.json","Resources/PlannerUpdate.py"]
 widget_sources = sorted(str(p) for p in Path("Widget").glob("*.swift"))
 widget_files = widget_sources + ["Widget/Info.plist", "Widget/Widget.entitlements"]
 probe_files = sorted(str(p) for p in Path("Probe").iterdir() if p.suffix in (".swift",".plist",".entitlements"))
 for path in probe_files+sources+test_files+widget_files+["Resources/Info.plist","Resources/Planner.entitlements"]+bundled:
-    typ = "sourcecode.swift" if path.endswith(".swift") else ("image.icns" if path.endswith(".icns") else ("text.json" if path.endswith(".json") else "text.plist.xml"))
+    typ = "text.script.python" if path.endswith(".py") else "sourcecode.swift" if path.endswith(".swift") else ("image.icns" if path.endswith(".icns") else ("text.json" if path.endswith(".json") else "text.plist.xml"))
     if Path(path).exists():
         files[path] = obj(path,"PBXFileReference",lastKnownFileType=typ,path=path,sourceTree="<group>")
 

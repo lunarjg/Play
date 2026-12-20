@@ -1,8 +1,23 @@
-# Winter Planner 2.0.1
+# Winter Planner 2.1.0
 
 Winter Planner는 Math Atlas와 별개로 개발합니다. Mac 앱의 시작 화면은 달력이며, 교재 카탈로그는 이 저장소에서 독립적으로 관리합니다.
 
 Apple Silicon Mac에서 사용하는 오프라인 학업·연구 플래너. 월간 달력, 계획 목록, 학습·연구 프로젝트, 목표, 집중 타이머와 통계를 한 창에서 관리합니다. macOS 배포 대상은 14.0 이상입니다.
+
+## 2.1.0 앱에서 업데이트하기
+
+2.0.1 이하 사용자는 이번 한 번 기존 방법으로 Build Winter Planner.command를 실행하고 **/Applications/Winter Planner.app**을 대치합니다. Apple Silicon Mac, 전체 Xcode와 기존 Apple Development 인증서를 계속 사용합니다. Xcode 창은 닫아도 됩니다.
+
+1. 메뉴 막대의 달력 → **소프트웨어 업데이트** 또는 **Settings → 업데이트**를 엽니다. Homebrew로 설치한 GitHub CLI가 로그인되어 있다면 **업데이트 확인**을 먼저 누릅니다.
+2. 접근 설정이 필요하면 **GitHub에서 읽기 토큰 만들기**를 누르고 Fine-grained personal access token의 Resource owner에서 lunarjg, Only select repositories에서 Play를 선택합니다. Repository permissions에서 Contents를 Read-only로 지정합니다. Metadata 읽기 외에 다른 권한은 필요 없습니다. 만료일을 선택해 발급하고 앱의 입력란에 붙여넣어 **키체인에 저장 후 확인**을 누릅니다. 토큰은 채팅이나 로그에 남기지 마세요.
+3. 첫 연결 뒤 앱을 실행한 동안 하루 한 번 확인하며 설정에서 끌 수 있습니다. 새 버전은 메뉴 막대에 ↑로 표시됩니다. GitHub 변경 내용과 커밋을 확인한 다음, 편집창을 저장하고 닫고 **지금 업데이트 → 백업 후 설치**를 누릅니다. 신뢰하는 커밋만 설치하세요. 사용자의 Mac에서 해당 커밋의 빌드 스크립트를 실행합니다.
+4. 백업, 다운로드, Xcode 빌드, 서명 확인 후 다시 백업하고 앱을 교체합니다. 중간에 편집창이나 동기화가 열리면 작업을 마치고 **설치 계속**을 누릅니다. 설치된 Team과 새 앱·위젯의 Team이 일치해야 합니다. macOS에서 앱 관리나 키체인 접근을 요청할 수 있습니다.
+
+### 실패한 업데이트 복구
+
+- **업데이트 폴더 열기**에서 작업별로 before-build.json과 before-install.json, build.log를 확인할 수 있습니다. 위치는 ~/Library/Application Support/WinterPlanner/Updates 입니다. 로컬 일정 JSON 백업에는 외부 원본이나 별도 앱 설정은 포함되지 않습니다. 백업에는 개인 데이터가 있으므로 공유에 주의하세요.
+- 빌드나 서명 실패 시 기존 앱을 유지합니다. 폴더 쓰기 권한이 부족하면 생성된 앱을 Finder에서 직접 대치하세요. 설치 후 새 앱이 시작 확인 전에 종료되면 기존 앱으로 자동 복귀를 시도합니다. 실행 중일 가능성이 있으면 강제 교체하지 않고 failure.txt에 이전 앱 위치를 남깁니다. 데이터는 자동으로 되돌리지 않습니다.
+- 토큰이 만료되면 새 토큰을 저장합니다. **토큰 삭제**는 키체인에서 앱 전용 항목을 제거하고 자동 확인을 끕니다. GitHub 웹사이트에서 발급한 토큰을 폐기할 수 있습니다. GitHub CLI 로그인은 별도입니다.
 
 ## 2.0.1 일정 숨기기와 원본 삭제
 
@@ -57,7 +72,7 @@ Desktop Mode에서는 Apple Calendar 일정 상세, 날짜별 목록, 계획과 
 
 기본 크기 1080 × 720인 별도 앱 창입니다. 가장자리를 드래그해 크기를 조절하면 날짜당 최대 8개 제목과 나머지 건수가 보입니다. 날짜를 눌러 전체 목록을 열고, 화살표로 이전 달과 다음 달을 확인하세요. 앱이 실행되는 동안 사용하며 창 크기와 위치는 저장됩니다. 기존 미니 플래너는 ⌘J로 열립니다.
 
-## 업데이트
+## 수동 업데이트
 
 기존 사용자는 **Build Winter Planner.command**를 실행하세요. 현재 프로젝트의 Release Team, 기존 설치본, 사용 가능한 Apple Development 인증서 순으로 Team을 확인합니다. 후보가 여러 개면 기존 앱과 같은 팀 번호를 고르세요. Team을 찾지 못하면 이 버전의 프로젝트에서 두 타깃의 Signing & Capabilities → All → Team을 지정하세요. 빌드 후 기존 앱을 ⌘Q로 종료하고 Finder에서 새 앱을 응용 프로그램에 복사해 대치합니다. 터미널로 돌아와 Enter를 눌러 설치본을 실행하세요. Xcode 빌드 폴더에서만 실행하면 구버전 위젯이 선택될 수 있습니다.
 

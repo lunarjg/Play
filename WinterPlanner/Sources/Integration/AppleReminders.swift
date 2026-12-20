@@ -48,6 +48,7 @@ import SwiftUI
   private var includeCompleted = false
   private var observer: NSObjectProtocol?
   private var editor: NSWindow?
+  var editing: Bool { editor?.isVisible == true }
 
   func start() {
     connected = UserDefaults.standard.bool(forKey: "remindersEnabled")

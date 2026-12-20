@@ -72,6 +72,7 @@ import SwiftUI
 
 @MainActor final class DesktopApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
   let mobile = MobileSharing()
+  let updater = SoftwareUpdate()
   let nav = Navigation()
   let apple = AppleCalendar()
   let reminders = AppleReminders()
@@ -171,7 +172,7 @@ import SwiftUI
       NSApp.terminate(nil)
       return
     }
-    lockFD = open(folder.appendingPathComponent("instance.lock").path, O_CREAT | O_RDWR, 0o600)
+    lockFD = open(folder.appendingPathComponent("instance.lock").path, O_CREAT | O_RDWR | O_CLOEXEC, 0o600)
     guard lockFD >= 0, flock(lockFD, LOCK_EX | LOCK_NB) == 0 else {
       if !probe {
         for other in NSRunningApplication.runningApplications(
@@ -257,6 +258,7 @@ import SwiftUI
     NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification).receive(
       on: RunLoop.main
     ).sink { [weak self] _ in self?.applyMode() }.store(in: &observers)
+    if !probe { updater.start(self) }
     if probe {
       DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.runCheck() }
     } else if !UserDefaults.standard.bool(forKey: "welcomed") && !store.blocked {
@@ -361,6 +363,7 @@ import SwiftUI
     item("Interactive Mode", #selector(interactive))
     menu.addItem(.separator())
     item("Quick add…", #selector(quick))
+    item(updater.available ? "새 버전 설치…" : "소프트웨어 업데이트…", #selector(showUpdates))
     item("Settings…", #selector(settings))
     if store.data.clock != nil {
       item(store.data.clock?.started == nil ? "Resume focus" : "Pause focus", #selector(pause))
@@ -413,6 +416,10 @@ import SwiftUI
     if !isPinned { revealPlanner() }
     nav.new(Date())
   }
+  @objc func showUpdates() {
+    updater.settingsTab = 4
+    settings()
+  }
   @objc func settings() {
     // A sheet would lift the calendar out of its desktop layer. Keep all
     // settings actions on a separate, clickable window even in pass-through mode.
@@ -423,7 +430,7 @@ import SwiftUI
       panel.isReleasedWhenClosed = false
       panel.collectionBehavior = [.moveToActiveSpace, .managed]
       panel.contentView = NSHostingView(rootView:
-        SettingsView(closeWindow: { [weak panel] in panel?.close() })
+        SettingsView(updater: updater, closeWindow: { [weak panel] in panel?.close() })
           .environmentObject(store).environmentObject(nav).environmentObject(apple)
           .environmentObject(reminders).environmentObject(alerts).environmentObject(mobile))
       panel.center()

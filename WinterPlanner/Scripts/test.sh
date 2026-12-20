@@ -9,6 +9,7 @@ if [[ "${GITHUB_ACTIONS:-}" == "true" ]]; then export PLANNER_MOBILE_FIXTURE="$t
 
 # Exercise both ends of the exchange with the same Swift fixture on the Mac runner.
 if [[ "${GITHUB_ACTIONS:-}" == "true" ]]; then
+  python3 -B Scripts/test-update.py
   bash Scripts/test-mobile-service.sh
   node Scripts/test-mobile.mjs "$PLANNER_MOBILE_FIXTURE"
   python3 Scripts/package-mobile.py "$temp/Android.zip"

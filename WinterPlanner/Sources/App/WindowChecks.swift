@@ -173,6 +173,8 @@ import Darwin
     check(newReminder.deadline?.day == 29 && newReminder.deadline?.hour == nil
       && newReminder.rule == .weekly && newReminder.changedDeadline(from: emptyReminder),
       "Copy preserves the civil day and maps weekly reminder recurrence")
+    check(Bundle.main.url(forResource: "PlannerUpdate", withExtension: "py") != nil,
+      "Software update helper embedded in the application")
     check(status.button != nil, "Menu bar item created")
     toggleAgenda()
     check(agendaPanel?.isVisible == true && agendaPanel?.hidesOnDeactivate == false,

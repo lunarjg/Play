@@ -29,7 +29,7 @@ with zipfile.ZipFile(io.BytesIO(git("-C", git("rev-parse", "--show-toplevel").de
     archive = args.output / (folder + "-Mac.zip")
     files = {"Build Winter Planner.command", "Scripts/build.sh", "Scripts/signing-team.py",
              "WinterPlanner.xcodeproj/project.pbxproj", "Sources/App/Application.swift",
-             "Widget/WinterPlannerWidget.swift"}
+             "Widget/WinterPlannerWidget.swift", "Resources/PlannerUpdate.py"}
     if not files.issubset(source.namelist()):
         raise ValueError("Missing build inputs")
     with zipfile.ZipFile(archive, "x", compression=zipfile.ZIP_DEFLATED) as out:
