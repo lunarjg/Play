@@ -63,6 +63,13 @@ import Foundation
     monthSpan.start = d(2027, 12, 30)
     monthSpan.end = d(2028, 1, 2)
     monthSpan.isTask = true
+    let appleSpan = Occurrence(item: monthSpan, start: monthSpan.start!, end: monthSpan.end!, externalID: "apple")
+    let desktopPages = WidgetMonth.make([], around: appleSpan.start, in: c, forPanel: true,
+      external: [appleSpan, appleSpan])
+    try check(desktopPages[0].days[31]?.count == 1 && desktopPages[1].days[2]?.count == 1,
+      "Desktop Apple rows deduplicate and cross year boundaries")
+    try check(WidgetMonth.make([], around: appleSpan.start, in: c, external: [appleSpan])
+      .allSatisfy { $0.days.isEmpty }, "Keep Apple rows out of widget snapshots")
     let turn = WidgetMonth.make([monthSpan], around: d(2027, 12, 31), in: c)
     try check(turn[0].days[30]?.items.first?.task == true && turn[1].year == 2028
       && turn[1].days[2]?.count == 1 && turn[1].days[3] == nil, "Multi-day task across year boundary")

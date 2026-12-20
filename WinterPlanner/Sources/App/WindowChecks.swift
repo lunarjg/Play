@@ -278,6 +278,21 @@ import Darwin
         "Day list opens above the pinned monthly calendar")
       desktopEditor?.close()
       interactive()
+      UserDefaults.standard.set("pinned", forKey: "monthMode")
+      UserDefaults.standard.set(true, forKey: "monthLocked")
+      UserDefaults.standard.set(true, forKey: "monthBorderless")
+      UserDefaults.standard.set(true, forKey: "pass")
+      applyMode()
+      check(window.level == .normal && monthPanel?.level == PlannerWindow.pinnedLevel
+        && monthPanel?.isMovable == false && monthPanel?.styleMask.contains(.resizable) == false,
+        "Large calendar can lock and pin independently")
+      check(monthPanel?.canBecomeKey == true && monthPanel?.styleMask.contains(.titled) == false
+        && monthPanel?.ignoresMouseEvents == false, "Borderless calendar retains independent input")
+      UserDefaults.standard.set(false, forKey: "pass")
+      UserDefaults.standard.removeObject(forKey: "monthBorderless")
+      UserDefaults.standard.removeObject(forKey: "monthLocked")
+      UserDefaults.standard.removeObject(forKey: "monthMode")
+      applyMode()
       check(!isPinned && window.level == .normal && monthPanel?.level == .normal,
         "Explicit Interactive Mode unpins both calendars")
       nav.present(.details(external))

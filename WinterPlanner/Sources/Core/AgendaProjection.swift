@@ -29,16 +29,24 @@ extension WidgetAgenda {
 
 extension WidgetMonth {
   static func make(_ entries: [Entry], around now: Date, in calendar: Calendar = Dates.local,
-    forPanel: Bool = false
+    forPanel: Bool = false, external: [Occurrence] = []
   ) -> [Self] {
     let limit = forPanel ? 8 : 3
     guard let first = calendar.dateInterval(of: .month, for: now),
       let second = calendar.dateInterval(of: .month, for: first.end) else { return [] }
     // Expand each series once across both months. A multi-day event occupies every covered date.
     var days: [Date: Day] = [:]
-    let occurrences = entries.filter { $0.status != .cancelled && $0.status != .completed }
+    var occurrences = entries.filter { $0.status != .cancelled && $0.status != .completed }
       .flatMap { Layout.occurrences($0, from: first.start, to: second.end, in: calendar) }
-      .sorted {
+    // EventKit titles stay in memory and must never enter the shared widget file.
+    if forPanel {
+      var seen = Set<String>()
+      for event in external where event.item.status != .cancelled && event.item.status != .completed {
+        guard let key = event.externalID, seen.insert(key).inserted else { continue }
+        occurrences.append(event)
+      }
+    }
+    occurrences.sort {
         if $0.item.allDay != $1.item.allDay { return $0.item.allDay }
         if $0.start != $1.start { return $0.start < $1.start }
         return $0.item.title < $1.item.title

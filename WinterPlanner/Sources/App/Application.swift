@@ -86,6 +86,14 @@ import SwiftUI
   var temporary: URL?
   var agendaPanel: NSPanel?
   var monthPanel: NSPanel?
+  var monthDate = Date()
+  var monthPinned: Bool {
+    switch UserDefaults.standard.string(forKey: "monthMode") {
+    case "pinned": return true
+    case "normal": return false
+    default: return isPinned
+    }
+  }
   var desktopEditor: NSWindow?
   var editorClose: AnyCancellable?
   var settingsWindow: NSWindow?
@@ -113,7 +121,7 @@ import SwiftUI
   }
 
   func showCalendarDay(_ date: Date) {
-    if isPinned {
+    if isPinned || monthPinned {
       showDesktopEditor(.day(date))
       return
     }
@@ -305,13 +313,32 @@ import SwiftUI
     window.ignoresMouseEvents = desktop && pass
     window.subtitle = desktop ? (pass ? "클릭 통과 중 · 메뉴 막대에서 클릭 허용" : "바탕화면 고정 · 클릭 가능") : ""
     window.hasShadow = !desktop
-    monthPanel?.level = desktop ? PlannerWindow.pinnedLevel : .normal
-    monthPanel?.ignoresMouseEvents = desktop && pass
-    monthPanel?.subtitle = desktop ? (pass ? "클릭 통과 중" : "바탕화면 고정 · 클릭 가능") : ""
+    guard let panel = monthPanel else { return }
+    let pin = override ?? monthPinned
+    let locked = UserDefaults.standard.bool(forKey: "monthLocked")
+    let borderless = UserDefaults.standard.bool(forKey: "monthBorderless")
+    var mask: NSWindow.StyleMask = borderless ? [.borderless] : [.titled, .closable]
+    if !locked { mask.insert(.resizable) }
+    if panel.styleMask != mask {
+      let frame = panel.frame
+      panel.styleMask = mask
+      panel.setFrame(frame, display: true)
+    }
+    panel.isMovableByWindowBackground = borderless && !locked
+    panel.isMovable = !locked
+    panel.hasShadow = !pin && !borderless
+    panel.level = pin ? PlannerWindow.pinnedLevel : .normal
+    let monthPass = UserDefaults.standard.string(forKey: "monthMode") == "pinned"
+      ? UserDefaults.standard.bool(forKey: "monthPass") : pass
+    panel.ignoresMouseEvents = pin && monthPass
+    if !borderless {
+      panel.subtitle = pin ? (monthPass ? "클릭 통과 중" : "바탕화면 고정 · 클릭 가능") : ""
+    }
   }
 
   @objc func enableCalendarClicks() {
     UserDefaults.standard.set(false, forKey: "pass")
+    UserDefaults.standard.set(false, forKey: "monthPass")
     applyMode()
   }
 
@@ -325,7 +352,7 @@ import SwiftUI
     item(agendaPanel?.isVisible == true ? "미니 플래너 숨기기" : "바탕화면 미니 플래너", #selector(toggleAgenda))
     item("큰 월간 달력 열기", #selector(showMonthPanel))
     item("Desktop Mode", #selector(desktop))
-    if isPinned && UserDefaults.standard.bool(forKey: "pass") {
+    if window.ignoresMouseEvents || monthPanel?.ignoresMouseEvents == true {
       item("바탕화면 클릭 허용", #selector(enableCalendarClicks))
     }
     item("Interactive Mode", #selector(interactive))
@@ -371,6 +398,7 @@ import SwiftUI
   }
   func applicationDidBecomeActive(_ notification: Notification) {
     if !probe { reminders.refresh() }
+    if let panel = monthPanel, NSApp.currentEvent?.window === panel { return }
     if isPinned || settingsWindow?.isKeyWindow == true || monthPanel?.isKeyWindow == true
       || desktopEditor?.isKeyWindow == true { return }
     // Command-Tab and activation from another process need not send a Dock reopen.

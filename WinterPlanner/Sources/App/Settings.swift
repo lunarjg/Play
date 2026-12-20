@@ -10,6 +10,11 @@ struct SettingsView: View {
   @AppStorage("textSize") var font = 13.0
   @AppStorage("maxRows") var rows = 4
   @AppStorage("desktop") var desktop = false
+  @AppStorage("monthMode") var monthMode = "follow"
+  @AppStorage("monthPass") var monthPass = false
+  @AppStorage("monthLocked") var monthLocked = false
+  @AppStorage("monthBorderless") var monthBorderless = false
+  @AppStorage("monthOpacity") var monthOpacity = 1.0
   @AppStorage("pass") var pass = false
   @LocalState private var restoreURL: URL?
   @LocalState private var info = ""
@@ -32,7 +37,16 @@ struct SettingsView: View {
         if tab == 0 {
           Toggle("Desktop mode", isOn: $desktop)
           Toggle("Click through in desktop mode", isOn: $pass)
-          Text("메인 창과 큰 달력을 바탕화면에 고정합니다. 클릭 통과를 끄면 날짜와 일정을 클릭할 수 있습니다.").font(.caption)
+          Text("고정한 달력에서 날짜와 일정을 클릭하려면 클릭 통과를 끄세요.").font(.caption)
+          Picker("큰 월간 달력", selection: $monthMode) {
+            Text("메인 창과 함께").tag("follow")
+            Text("바탕화면 고정").tag("pinned")
+            Text("일반 창").tag("normal")
+          }
+          if monthMode == "pinned" { Toggle("큰 달력 클릭 통과", isOn: $monthPass) }
+          Toggle("큰 달력 위치와 크기 잠금", isOn: $monthLocked)
+          Toggle("큰 달력 제목 막대 숨기기", isOn: $monthBorderless)
+          Slider(value: $monthOpacity, in: 0.35...1) { Text("큰 달력 배경 불투명도") }
           Slider(value: $opacity, in: 0.35...1) { Text("Background opacity") }
           Slider(value: $font, in: 12...19, step: 1) { Text("Calendar type · \(Int(font)) pt") }
           Stepper("Rows per day · \(rows)", value: $rows, in: 1...12)

@@ -108,14 +108,26 @@ private struct DesktopAgenda: View {
   }
 }
 
+private final class MonthPanel: NSPanel {
+  override var canBecomeKey: Bool { true }
+}
+
 // The panel can use the whole screen even when the widget gallery stops at Large.
 private struct DesktopMonth: View {
   @ObservedObject var store: Store
+  @ObservedObject var apple: AppleCalendar
+  let show: (Date) -> Void
+  let close: () -> Void
   let select: (Date) -> Void
   let fillScreen: () -> Void
   let standardSize: () -> Void
-  @AppStorage("desktop") private var pinned = false
-  @AppStorage("pass") private var clickThrough = false
+  @AppStorage("desktop") private var desktop = false
+  @AppStorage("monthMode") private var mode = "follow"
+  @AppStorage("monthOpacity") private var opacity = 1.0
+  @AppStorage("monthLocked") private var locked = false
+  @AppStorage("monthBorderless") private var borderless = false
+  private var pinned: Bool { mode == "pinned" || (mode == "follow" && desktop) }
+  @AppStorage("monthPass") private var clickThrough = false
   @LocalState private var focus: Date? = nil
   private let weekdays = ["일", "월", "화", "수", "목", "금", "토"]
 
@@ -123,7 +135,7 @@ private struct DesktopMonth: View {
     TimelineView(.everyMinute) { clock in
       let date = focus ?? clock.date
       let month = PlannerMonth(date)
-      let grid = WidgetMonth.make(store.data.entries, around: date, forPanel: true).first
+      let grid = WidgetMonth.make(store.data.entries, around: date, forPanel: true, external: apple.events).first
       let weeks = (month.cells.lastIndex(where: { $0 > 0 }) ?? 41) / 7 + 1
       let current = Dates.local.isDate(date, equalTo: clock.date, toGranularity: .month)
       let today = current ? Dates.local.component(.day, from: clock.date) : 0
@@ -134,14 +146,22 @@ private struct DesktopMonth: View {
           Spacer()
           Button {
             if !pinned { clickThrough = false }
-            pinned.toggle()
+            mode = pinned ? "normal" : "pinned"
           } label: {
             Image(systemName: pinned ? "pin.fill" : "pin")
           }
           .accessibilityLabel(pinned ? "바탕화면 고정 해제" : "바탕화면에 고정하고 클릭 허용")
           .help(pinned ? "바탕화면 고정 해제" : "바탕화면에 고정하고 클릭 허용")
-          Button("화면 채우기", action: fillScreen).buttonStyle(.borderedProminent).tint(Ink.green)
-          Button("기본 크기", action: standardSize)
+          if borderless {
+            Button(action: close) { Image(systemName: "xmark.circle") }.help("큰 달력 닫기")
+          }
+          Button { locked.toggle() } label: {
+            Image(systemName: locked ? "lock.fill" : "lock.open")
+          }.help("위치와 크기 잠금")
+          Menu("크기") {
+            Button("화면 채우기", action: fillScreen)
+            Button("기본 크기", action: standardSize)
+          }.fixedSize().disabled(locked)
           Label("일정", systemImage: "circle.fill").foregroundStyle(Ink.green)
           Label("할 일", systemImage: "square").foregroundStyle(.orange)
           Divider().frame(height: 16)
@@ -156,7 +176,10 @@ private struct DesktopMonth: View {
           }
         }
         calendarGrid(month: month, grid: grid, weeks: weeks, today: today)
-      }.padding(16).background(Ink.paper)
+      }.padding(16).background(Ink.paper.opacity(opacity))
+        .onChange(of: Dates.local.dateInterval(of: .month, for: date)?.start, initial: true) { _, _ in
+          show(date)
+        }
     }
   }
 
@@ -245,7 +268,7 @@ private struct DesktopMonth: View {
 
   @objc func showMonthPanel() {
     if monthPanel == nil {
-      let panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 1080, height: 720),
+      let panel = MonthPanel(contentRect: NSRect(x: 0, y: 0, width: 1080, height: 720),
         styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
       panel.title = "Winter Planner · 월간 달력"
       panel.hidesOnDeactivate = false
@@ -253,7 +276,15 @@ private struct DesktopMonth: View {
       panel.isReleasedWhenClosed = false
       panel.level = .normal
       panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
-      let view = CalendarHostingView(rootView: DesktopMonth(store: store,
+      panel.isOpaque = false
+      panel.backgroundColor = .clear
+      let view = CalendarHostingView(rootView: DesktopMonth(store: store, apple: apple,
+        show: { [weak self] date in
+          guard let self else { return }
+          self.monthDate = date
+          if self.monthPanel?.isVisible == true { self.apple.showMonth(date) }
+        },
+        close: { [weak panel] in panel?.close() },
         select: { [weak self] date in self?.showCalendarDay(date) },
         fillScreen: { [weak self] in self?.sizeMonthPanel(fill: true) },
         standardSize: { [weak self] in self?.sizeMonthPanel(fill: false) }))
@@ -271,6 +302,7 @@ private struct DesktopMonth: View {
       }
       NotificationCenter.default.publisher(for: NSWindow.willCloseNotification, object: panel)
         .sink { [weak self] _ in
+          self?.apple.showMonth(nil)
           if self?.probe == false { UserDefaults.standard.set(false, forKey: "showDesktopMonth") }
         }.store(in: &observers)
       monthPanel = panel
@@ -283,6 +315,7 @@ private struct DesktopMonth: View {
     }
     if !NSApp.isActive { NSApp.activate() }
     panel.makeKeyAndOrderFront(nil)
+    apple.showMonth(monthDate)
     if !probe { UserDefaults.standard.set(true, forKey: "showDesktopMonth") }
   }
 }
