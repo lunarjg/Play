@@ -22,7 +22,7 @@ import { $, $$, esc, scrollBehavior, toast, hideToast, actionSheet, dialog, form
 import { t, LANGS, applyLang, currentLang, joinList, listSep } from './i18n.js';
 import { ocrSupported, ocrOn, loadOcr, indexDoc, doneCount, findAll } from './ocr.js';
 import { base64Of, inkIntoWholePdf, imagesPdf, shareFile, safeFileName } from './export.js';
-import { isPro, proSold, proState, onProChange, buyPro, restorePro, proError } from './pro.js';
+import { isPro, proSold, proState, onProChange, buyPro, restorePro, proRedeemable, redeemPro, proError } from './pro.js';
 import { baseName, formatOf, converted, sniff, cfbFormat, DOCX_TYPE, CONVERT_VERSION, driveFormat, zipFormat, formatTag } from './formats.js';
 
 settings.ghRepos = github.cleanRepos(settings.ghRepos);
@@ -4195,10 +4195,13 @@ function drawProActions() {
     box.innerHTML = `
       ${st.pending ? `<p class="pro-owned">${icon('info')}<span>${t('proPending')}</span></p>` : `
       <button class="primary-btn pro-buy" data-pro="buy">${st.price ? t('proBuyPrice', { price: esc(st.price) }) : t('proBuy')}</button>`}
-      <button class="textbtn" data-pro="restore">${t('proRestore')}</button>`;
+      <button class="textbtn" data-pro="restore">${t('proRestore')}</button>
+      ${proRedeemable() ? `<button class="textbtn" data-pro="redeem">${t('proRedeem')}</button>` : ''}`;
     const buy = $('[data-pro=buy]', box);
     if (buy) buy.onclick = () => { if (!navigator.onLine) { toast(t('noInternet')); return; } buyPro(); };
     $('[data-pro=restore]', box).onclick = () => { if (!navigator.onLine) { toast(t('noInternet')); return; } toast(t('proChecking')); restorePro(); };
+    const redeem = $('[data-pro=redeem]', box);
+    if (redeem) redeem.onclick = () => { if (!navigator.onLine) { toast(t('noInternet')); return; } redeemPro(); };
   }
   if (hadFocus) {
     const to = $('[data-pro=restore]', box) || $('[data-pro=buy]', box);

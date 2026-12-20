@@ -248,6 +248,7 @@ const M = {
   proPendingOver: ["결제 대기가 끝났어요. 다시 구매할 수 있어요.", "The pending payment ended. You can buy again.", "支払い待ちが終了しました。もう一度購入できます。", "待付款已结束，可以重新购买。", "El pago pendiente terminó. Puedes volver a comprar."],
   proBuyPrice: ["{price}에 구매", "Buy for {price}", "{price}で購入", "以 {price} 购买", "Comprar por {price}"],
   proBuy: ["구매하기", "Buy", "購入する", "购买", "Comprar"],
+  proRedeem: ['프로모션 코드 사용', 'Redeem a promo code', 'プロモーションコードを使う', '兑换优惠码', 'Canjear un código promocional'],
   proRestore: ["구매 복원", "Restore purchase", "購入を復元", "恢复购买", "Restaurar compra"],
   proChecking: ["Google Play에서 확인하는 중…", "Checking with Google Play…", "Google Play で確認しています…", "正在通过 Google Play 确认…", "Comprobando con Google Play…"],
   proBought: ["Pro가 켜졌어요. 감사합니다!", "Pro is on. Thank you!", "Pro が有効になりました。ありがとうございます！", "Pro 已开通，谢谢支持！", "Pro está activado. ¡Gracias!"],

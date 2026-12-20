@@ -43,7 +43,7 @@
     The app opens with a 'Sample notes' folder that shows every viewing feature without signing in.
     To test Drive sync: Settings → Connect → choose the Google account above → pick the 'GoodNotes' folder.
     Pro 기능 시험: GitHub, 다른 클라우드, 노트 폴더 추가, Word·한글 문서는 인앱 구매 '노트 뷰어 Pro' 기능입니다. 아래 프로모션 코드 중 아직 쓰지 않은 하나를 Play 스토어 → 프로필 → 결제 및 정기 결제 → 코드 사용에 넣고 앱으로 돌아오면 무료로 켜집니다(코드마다 한 번만 쓸 수 있어 여러 개를 드립니다): <코드1> <코드2> <코드3> <코드4> <코드5>
-    Pro features: GitHub, other clouds, more folders and Word/Hangul files are 'Note Viewer Pro' (in-app purchase). Redeem one unused promo code below in the Play Store (Profile → Payments & subscriptions → Redeem code), then return to the app. Each code works once, so there are several: <code1> <code2> <code3> <code4> <code5>
+    Pro features: GitHub, other clouds, more folders and Word/Hangul files are 'Note Viewer Pro' (in-app purchase). Redeem one unused promo code below: in the app, Settings → Note Viewer Pro → 'Redeem a promo code' (opens Google Play's redeem screen), or in the Play Store (Profile → Payments & subscriptions → Redeem code), then return to the app. Each code works once, so there are several: <code1> <code2> <code3> <code4> <code5>
     GitHub(로그인 없음, Pro): 설정 → GitHub → 'GitHub 저장소 추가' → github.com/lunarjg/noteviewer-samples 붙여 넣기.
     GitHub (no sign-in): Settings → GitHub → 'Add a GitHub repository' → paste github.com/lunarjg/noteviewer-samples.
     ```

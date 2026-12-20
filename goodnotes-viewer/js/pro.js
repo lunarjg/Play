@@ -34,6 +34,14 @@ export function buyPro() {
   if (SELLS) N.buyPro();
 }
 
+/** Google Play's "redeem a code" screen can be opened (an app new enough to do it). */
+export const proRedeemable = () => SELLS && typeof N.redeemPro === 'function';
+
+/** Open Google Play's "redeem a code" screen; back in the app, Google Play is asked again. */
+export function redeemPro() {
+  if (proRedeemable()) N.redeemPro();
+}
+
 /** Ask Google Play again (restore a purchase made on another phone or before reinstalling). */
 export function restorePro() {
   if (SELLS && N.refreshPro) N.refreshPro();

@@ -1001,6 +1001,27 @@ public class MainActivity extends ComponentActivity {
             runOnUiThread(() -> { if (billing != null && !isFinishing() && !isDestroyed()) billing.buy(MainActivity.this); });
         }
 
+        /**
+         * Google Play's own "redeem a code" screen (a promo code for Pro is entered there, never in
+         * this app). Coming back, onResume asks Google Play again, so a redeemed code turns Pro on.
+         */
+        @JavascriptInterface
+        public void redeemPro() {
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                Uri u = Uri.parse("https://play.google.com/redeem");
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, u).setPackage("com.android.vending"));
+                } catch (Exception e) {
+                    try {
+                        startActivity(new Intent(Intent.ACTION_VIEW, u)); // (no Play Store app: the web page)
+                    } catch (Exception ignored) {
+                        // nothing can open it
+                    }
+                }
+            });
+        }
+
         /** Ask Google Play again what is owned ("restore purchase"); the answer arrives via window.__gnvPro. */
         @JavascriptInterface
         public void refreshPro() {

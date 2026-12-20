@@ -400,6 +400,25 @@ El acceso a la nube es de solo lectura: la app nunca modifica ni borra tus archi
 ## 출시 노트 (이번 버전의 새로운 기능)
 **1.0.0 (첫 정식 출시)** 에는 아래 첫 블록을 씁니다. 그 아래 0.x 블록들은 정식 출시 전 개발 버전의 기록이라 Play에 올리지 않습니다(예전 문서·커밋의 1.x.y = 지금의 0.x.y). 1.0.0 이후 업데이트부터 그 버전의 블록을 새로 씁니다.
 
+1.1.2 업데이트:
+```
+<ko-KR>
+노트 뷰어 Pro 화면에 '프로모션 코드 사용' 버튼을 넣었습니다. 받은 코드를 Google Play에서 바로 입력할 수 있습니다.
+</ko-KR>
+<en-US>
+Added a "Redeem a promo code" button to the Note Viewer Pro screen, so you can enter a code in Google Play right away.
+</en-US>
+<ja-JP>
+ノートビューア Pro の画面に「プロモーションコードを使う」ボタンを追加しました。受け取ったコードを Google Play ですぐに入力できます。
+</ja-JP>
+<zh-CN>
+在笔记查看器 Pro 页面添加了“兑换优惠码”按钮，可直接在 Google Play 中输入收到的代码。
+</zh-CN>
+<es-ES>
+Se añadió el botón «Canjear un código promocional» en la pantalla de Visor de notas Pro para introducir un código en Google Play al instante.
+</es-ES>
+```
+
 1.1.1 업데이트:
 ```
 <ko-KR>
