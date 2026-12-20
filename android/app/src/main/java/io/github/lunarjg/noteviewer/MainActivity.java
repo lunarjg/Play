@@ -996,7 +996,7 @@ public class MainActivity extends ComponentActivity {
         return o;
     }
 
-    /** Google Play's redeem screen (or its web page); the page is told if neither opens. */
+    /** Google Play's redeem screen in the Play Store app; the page is told if it can't open. */
     private void openRedeem() {
         if (isFinishing() || isDestroyed()) return;
         long now = SystemClock.uptimeMillis();
@@ -1005,18 +1005,12 @@ public class MainActivity extends ComponentActivity {
         Uri u = Uri.parse("https://play.google.com/redeem");
         boolean opened = false;
         try {
+            // Only the Play Store app itself (no other app or page could be trusted with a code;
+            // without the Play Store, Pro can't be bought on this phone anyway).
             startActivity(new Intent(Intent.ACTION_VIEW, u).setPackage("com.android.vending"));
             opened = true;
-        } catch (ActivityNotFoundException e) {
-            try {
-                // (no Play Store app: the web page, in a browser)
-                startActivity(new Intent(Intent.ACTION_VIEW, u).addCategory(Intent.CATEGORY_BROWSABLE));
-                opened = true;
-            } catch (Exception ignored) {
-                // nothing can open it: said below
-            }
         } catch (Exception ignored) {
-            // not allowed to open it: said below
+            // not there, or not allowed: said below
         }
         // (the page says how to redeem a code in the Play Store app instead)
         if (!opened && web != null) web.evaluateJavascript("window.__gnvRedeemFailed && window.__gnvRedeemFailed()", null);
