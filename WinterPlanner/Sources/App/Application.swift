@@ -134,7 +134,9 @@ import SwiftUI
     if window.isMiniaturized { window.deminiaturize(nil) }
     if desktop {
       window.orderFrontRegardless()
-      if !window.ignoresMouseEvents { (window.attachedSheet ?? window).makeKey() }
+      // makeKey() can reactivate an inactive app even for a nonactivating panel.
+      // In that case let the user's click request keyboard focus instead.
+      if NSApp.isActive && !window.ignoresMouseEvents { (window.attachedSheet ?? window).makeKey() }
     } else {
       window.makeKeyAndOrderFront(nil)
     }

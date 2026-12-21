@@ -189,6 +189,7 @@ import SwiftUI
       let inactive = !NSApp.isActive
       settings()
       await pause(0.3)
+      print("INFO Desktop settings inactive before=\(inactive) after=\(!NSApp.isActive) visible=\(settingsWindow?.isVisible == true)")
       results.append((settingsWindow?.isVisible == true && (!inactive || !NSApp.isActive),
         "Desktop settings preserve inactive application state when available"))
       settingsWindow?.close()
