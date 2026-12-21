@@ -9,7 +9,11 @@ permissions:
   contents: read
 jobs:
   pinned-calendars:
-    runs-on: macos-15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-26]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 12
     defaults:
       run:
@@ -20,6 +24,11 @@ jobs:
           persist-credentials: false
       - name: Build the app and widget without developer credentials
         run: |
+          xcodebuild -version
+          if [[ "${{ matrix.os }}" == "macos-26" ]]; then
+            sdk="$(xcrun --sdk macosx --show-sdk-version)"
+            [[ "${sdk%%.*}" -ge 26 ]]
+          fi
           xcodebuild -quiet -project WinterPlanner.xcodeproj -scheme WinterPlanner \
             -configuration Release -destination 'platform=macOS,arch=arm64' \
             -derivedDataPath "$RUNNER_TEMP/DerivedData" CODE_SIGNING_ALLOWED=NO build
