@@ -37,7 +37,7 @@ private struct PlannerProvider: TimelineProvider {
         16: .init(count: 2, items: [.init(title: "세미나", task: false), .init(title: "자료 정리", task: true)]),
         24: .init(count: 1, items: [.init(title: "발표", task: false)])
       ])
-      completion(PlannerEntry(date: now, page: sample, preview: true))
+      completion(PlannerEntry(date: now, page: sample, preview: true, accent: PlannerAccent.read(PlannerAccent.file)))
       widgetLog.notice("WP_PREVIEW_RETURNED")
     } else {
       let now = Date()

@@ -263,6 +263,7 @@ import SwiftUI
     if !probe { window.setFrameAutosaveName("WinterPlanner.Main") }
     if !probe {
       alerts.install()
+      WidgetSharing.publishAccent(PlannerAccent(UserDefaults.standard.string(forKey: PlannerAccent.key)))
       WidgetSharing.refreshAfterUpgrade()
       let entries = store.$data.map(\.entries).removeDuplicates()
       entries.combineLatest(apple.$hiddenLocal.removeDuplicates()).sink { rows, hidden in
@@ -516,6 +517,7 @@ import SwiftUI
     return false
   }
   func applicationWillTerminate(_ notification: Notification) {
+    if !probe { WidgetSharing.flushAccent() }
     if lockFD >= 0 { close(lockFD) }
     if let temporary { try? FileManager.default.removeItem(at: temporary) }
   }

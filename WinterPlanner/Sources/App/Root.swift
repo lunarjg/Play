@@ -6,7 +6,6 @@ struct Root: View {
   @EnvironmentObject var store: Store
   @EnvironmentObject var nav: Navigation
   @Environment(\.accessibilityReduceTransparency) private var opaque
-  @AppStorage(PlannerAccent.key) private var themeHex = PlannerAccent.original
   @AppStorage("opacity") var opacity = 0.98
   var motion = PlannerMotion()
   @LocalState private var tray = false
@@ -62,11 +61,6 @@ struct Root: View {
       }
     }.frame(minWidth: 810, minHeight: 490)
       .background(Ink.paper.opacity(opaque ? 1 : opacity), in: Ink.panelShape)
-      .task(id: themeHex) {
-        guard !CommandLine.arguments.contains("--window-check") else { return }
-        do { try await Task.sleep(for: .milliseconds(500)) } catch { return }
-        WidgetSharing.publishAccent(PlannerAccent(themeHex))
-      }
       .overlay {
         DragPreview(lift: nav.lift).allowsHitTesting(false).accessibilityHidden(true)
       }

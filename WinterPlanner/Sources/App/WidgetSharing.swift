@@ -24,11 +24,26 @@ enum WidgetSharing {
     UserDefaults.standard.set(build, forKey: "widgetRefreshBuild")
   }
 
-  static func publishAccent(_ accent: PlannerAccent) {
+  @MainActor private static var pendingAccent: Task<Void, Never>?
+
+  @MainActor static func flushAccent() {
+    guard let pending = pendingAccent else { return }
+    pending.cancel()
+    pendingAccent = nil
+    WidgetCenter.shared.reloadTimelines(ofKind: "WinterPlannerCalendar")
+  }
+
+  @MainActor static func publishAccent(_ accent: PlannerAccent) {
     guard let url = PlannerAccent.file, PlannerAccent.read(url) != accent else { return }
     do {
       try Data(accent.hex.utf8).write(to: url, options: .atomic)
-      WidgetCenter.shared.reloadTimelines(ofKind: "WinterPlannerCalendar")
+      pendingAccent?.cancel()
+      pendingAccent = Task {
+        do { try await Task.sleep(for: .milliseconds(500)) } catch { return }
+        guard !Task.isCancelled else { return }
+        pendingAccent = nil
+        WidgetCenter.shared.reloadTimelines(ofKind: "WinterPlannerCalendar")
+      }
     } catch {
       Logger(subsystem: "io.github.lunarjg.WinterPlanner.Widget", category: "Lifecycle")
         .error("WP_ACCENT_WRITE_FAILED")

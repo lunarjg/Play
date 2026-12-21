@@ -153,6 +153,12 @@ private struct AccentSettings: View {
   @AppStorage(PlannerAccent.key) private var selection = PlannerAccent.original
   @Environment(\.colorScheme) private var scheme
   @Environment(\.plannerAccent) private var accent
+  private func choose(_ hex: String) {
+    let theme = PlannerAccent(hex)
+    selection = theme.hex
+    WidgetSharing.publishAccent(theme)
+  }
+
   private let presets = [
     ("포레스트", PlannerAccent.original), ("블루", "007AFF"), ("인디고", "5856D6"),
     ("퍼플", "AF52DE"), ("로즈", "FF2D55"), ("오렌지", "FF9500"),
@@ -164,7 +170,7 @@ private struct AccentSettings: View {
       HStack(spacing: 9) {
         ForEach(presets, id: \.1) { name, hex in
           let selected = selection == hex
-          Button { selection = hex } label: {
+          Button { choose(hex) } label: {
             Circle().fill(PlannerAccent(hex).display(scheme)).frame(width: 24, height: 24)
               .overlay {
                 if selected {
@@ -181,9 +187,9 @@ private struct AccentSettings: View {
       }
       HStack {
         ColorPicker("직접 선택", selection: Binding(
-          get: { Color(hex: selection) }, set: { selection = rgb($0) }), supportsOpacity: false)
+          get: { Color(hex: selection) }, set: { choose(rgb($0)) }), supportsOpacity: false)
         Spacer()
-        Button("기본색으로 복원") { selection = PlannerAccent.original }
+        Button("기본색으로 복원") { choose(PlannerAccent.original) }
           .disabled(selection == PlannerAccent.original)
       }
       Text("라이트·다크 모드에 맞춰 밝기를 조절합니다. 일정별 색상은 유지됩니다.")
