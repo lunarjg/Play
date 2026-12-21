@@ -4,31 +4,12 @@ struct Root: View {
   @EnvironmentObject var apple: AppleCalendar
   @EnvironmentObject var store: Store
   @EnvironmentObject var nav: Navigation
+  @Environment(\.accessibilityReduceTransparency) private var opaque
   @AppStorage("opacity") var opacity = 0.98
   @LocalState private var tray = false
   var body: some View {
     VStack(spacing: 0) {
-      HStack(spacing: 10) {
-        Image(systemName: "calendar").foregroundStyle(Ink.green).font(.title3.weight(.semibold))
-        Text("Winter Planner").font(.system(size: 17, weight: .semibold, design: .serif))
-        Divider().frame(height: 18).padding(.horizontal, 4)
-        ForEach(Page.allCases, id: \.self) { p in
-          Button(p.rawValue) { nav.page = p }
-            .buttonStyle(.plain).font(
-              .system(size: 13, weight: nav.page == p ? .semibold : .regular)
-            )
-            .padding(.horizontal, 6).padding(.vertical, 5)
-            .background(
-              nav.page == p ? Ink.green.opacity(0.12) : .clear,
-              in: RoundedRectangle(cornerRadius: 5))
-        }
-        Spacer()
-        addButton("New event") { nav.new(nav.date) }
-        Button(action: nav.openSettings) {
-          Image(systemName: "gearshape")
-        }.buttonStyle(.plain).accessibilityLabel("Settings")
-      }.padding(.horizontal, 18).padding(.vertical, 9)
-      Divider()
+      PlannerToolbar()
       switch nav.page {
       case .calendar:
         CalendarView(external: apple.events)
@@ -41,9 +22,6 @@ struct Root: View {
       Divider()
       HStack {
         if store.data.winterLoaded { WinterProgress() }
-        Button { nav.present(.library(false)) } label: {
-          Label("검색", systemImage: "magnifyingglass")
-        }.help("일정 검색 (⌘F)")
         Button { nav.present(.library(true)) } label: {
           Label("휴지통", systemImage: "trash")
         }
@@ -55,7 +33,7 @@ struct Root: View {
           Button {
             tray.toggle()
           } label: {
-            Label("Plan shelf", systemImage: "tray")
+            Label("미정 계획", systemImage: "tray")
           }.buttonStyle(.plain)
         }
       }.font(.caption).foregroundStyle(.secondary).padding(.horizontal, 16).frame(height: 29)
@@ -76,7 +54,7 @@ struct Root: View {
           }.padding(8)
         }.frame(height: 45)
       }
-    }.frame(minWidth: 810, minHeight: 490).background(Ink.paper.opacity(opacity)).tint(Ink.green)
+    }.frame(minWidth: 810, minHeight: 490).background(Ink.paper.opacity(opaque ? 1 : opacity)).tint(Ink.green)
       .coordinateSpace(name: "planner")
       .onChange(of: nav.date, initial: true) { _, v in apple.show(v, weekly: nav.weekly) }
       .onChange(of: nav.weekly) { _, v in apple.show(nav.date, weekly: v) }

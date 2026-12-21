@@ -53,7 +53,7 @@ private struct DesktopAgenda: View {
           }.frame(maxWidth: .infinity, alignment: .leading)
         }
       }.buttonStyle(.plain).padding(14).frame(width: 390, height: 210)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18))
+        .plannerGlass(radius: 18)
     }
   }
 
@@ -125,6 +125,7 @@ private struct DesktopMonth: View {
   let standardSize: () -> Void
   @AppStorage("desktop") private var desktop = false
   @AppStorage("monthMode") private var mode = "follow"
+  @Environment(\.accessibilityReduceTransparency) private var opaque
   @AppStorage("monthOpacity") private var opacity = 1.0
   @AppStorage("monthLocked") private var locked = false
   @AppStorage("monthBorderless") private var borderless = false
@@ -171,9 +172,11 @@ private struct DesktopMonth: View {
           Label("일정", systemImage: "circle.fill").foregroundStyle(Ink.green)
           Label("할 일", systemImage: "square").foregroundStyle(.orange)
           Divider().frame(height: 16)
-          Button { step(-1, from: date) } label: { Image(systemName: "chevron.left") }.help("이전 달")
-          Button("오늘") { focus = nil }
-          Button { step(1, from: date) } label: { Image(systemName: "chevron.right") }.help("다음 달")
+          HStack(spacing: 10) {
+            Button { step(-1, from: date) } label: { Image(systemName: "chevron.left") }.help("이전 달")
+            Button("오늘") { focus = nil }
+            Button { step(1, from: date) } label: { Image(systemName: "chevron.right") }.help("다음 달")
+          }.buttonStyle(.plain).padding(.horizontal, 10).padding(.vertical, 6).plannerGlass()
         }.font(.callout)
         HStack(spacing: 0) {
           ForEach(weekdays.indices, id: \.self) { column in
@@ -182,7 +185,7 @@ private struct DesktopMonth: View {
           }
         }
         calendarGrid(month: month, grid: grid, weeks: weeks, today: today)
-      }.padding(16).background(Ink.paper.opacity(opacity))
+      }.padding(16).background(Ink.paper.opacity(opaque ? 1 : opacity))
         .onChange(of: Dates.local.dateInterval(of: .month, for: date)?.start, initial: true) { _, _ in
           show(date)
         }

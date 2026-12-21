@@ -113,12 +113,10 @@ func menu<T: Choice & Hashable>(_ name: String, _ value: Binding<T>) -> some Vie
   Picker(name, selection: value) { ForEach(Array(T.allCases)) { v in Text(v.rawValue).tag(v) } }
 }
 func addButton(_ title: String, _ action: @escaping () -> Void) -> some View {
-  Button(action: action) { Label(title, systemImage: "plus").padding(.horizontal, 4) }.buttonStyle(
-    .borderedProminent
-  ).tint(Ink.green)
+  Button(action: action) { Label(title, systemImage: "plus").padding(.horizontal, 4) }.plannerPrimary()
 }
 func sectionTitle(_ title: String) -> some View {
-  Text(title).font(.system(size: 31, weight: .medium, design: .serif))
+  Text(title).font(.system(size: 27, weight: .bold)).tracking(-0.5)
 }
 func duration(_ seconds: Double) -> String {
   let minutes = max(0, Int(seconds) / 60)

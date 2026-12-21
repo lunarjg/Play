@@ -73,8 +73,8 @@ struct FocusView: View {
           .font(.system(size: 42, weight: .medium, design: .rounded)).monospacedDigit().fixedSize()
       }
       Button(clock.started == nil ? "계속" : "일시정지") { store.pauseResume() }
-      Button("종료 및 저장") { store.stop() }.buttonStyle(.borderedProminent).tint(Ink.green)
-    }.padding(18).background(Ink.green.opacity(0.09), in: RoundedRectangle(cornerRadius: 14))
+      Button("종료 및 저장") { store.stop() }.plannerPrimary()
+    }.padding(18).plannerGlass(radius: 20)
   }
 
   private func shelf(_ totals: [UUID: Double]) -> some View {
@@ -132,7 +132,7 @@ struct FocusView: View {
       } else {
         Button { store.start(project: p.id, entry: nil) } label: {
           Label("공부 시작", systemImage: "play.fill")
-        }.buttonStyle(.borderedProminent).tint(Ink.green).disabled(store.data.clock != nil)
+        }.plannerPrimary().disabled(store.data.clock != nil)
           .help(store.data.clock == nil ? title : "진행 중인 집중을 먼저 종료하세요.")
       }
     }.padding(14).background(.background, in: RoundedRectangle(cornerRadius: 12))

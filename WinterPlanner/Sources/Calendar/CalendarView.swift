@@ -28,26 +28,26 @@ struct CalendarView: View {
         Spacer()
         Button(action: nav.openMonth) {
           Label("큰 달력", systemImage: "arrow.up.left.and.arrow.down.right")
-        }.buttonStyle(.borderedProminent).tint(Ink.green)
+        }.buttonStyle(.bordered)
           .help("크기 조절이 가능한 월간 달력 열기 (⌘⇧J)")
         Picker("달력 보기", selection: $nav.calendarMode) {
           Text("월간").tag(0)
           Text("주간").tag(1)
           Text("시간표").tag(2)
         }.pickerStyle(.segmented).labelsHidden().frame(width: 184)
-        ControlGroup {
+        HStack(spacing: 12) {
           Button {
             shift(-1)
           } label: {
             Image(systemName: "chevron.left")
           }.accessibilityLabel("Previous")
-          Button("Today") { nav.date = Date() }
+          Button("오늘") { nav.date = Date() }
           Button {
             shift(1)
           } label: {
             Image(systemName: "chevron.right")
           }.accessibilityLabel("Next")
-        }.padding(.leading, 8)
+        }.buttonStyle(.plain).padding(.horizontal, 13).padding(.vertical, 8).plannerGlass()
       }.padding(.horizontal, 22).padding(.vertical, 10)
       if nav.calendarMode == 2 {
         WeekTimetable(first: first, items: items)
