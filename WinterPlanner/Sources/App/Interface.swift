@@ -82,12 +82,15 @@ enum Sheet: Identifiable {
 }
 final class Navigation: ObservableObject {
   var presentPinned: (Sheet) -> Bool = { _ in false }
+  private(set) var presentationCount = 0
   func present(_ destination: Sheet) {
+    presentationCount &+= 1
     if !presentPinned(destination) { sheet = destination }
   }
   var undoEntry: () -> Void = {}
   var openSettings: () -> Void = {}
   var openMonth: () -> Void = {}
+  var bars: [CalendarBar] = []
   var weekFrames: [Date: CGRect] = [:]
   var viewport = CGRect.zero
   @Published var dragDay: Date?

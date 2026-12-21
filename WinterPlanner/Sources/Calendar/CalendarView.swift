@@ -77,6 +77,8 @@ struct CalendarView: View {
               }
             }
           }.scrollBounceBehavior(.basedOnSize)
+            .onPreferenceChange(BarFrames.self) { nav.bars = $0 }
+            .onDisappear { nav.bars = [] }
             .onPreferenceChange(WeekFrames.self) { nav.weekFrames = $0 }
             .onChange(of: g.frame(in: .named("planner")), initial: true) { _, rect in
               nav.viewport = rect
@@ -173,6 +175,12 @@ struct WeekRow: View {
           }
         }.contextMenu {
           EventActions(item: e, occurrence: o, open: nav.present)
+        }.background {
+          GeometryReader { geometry in
+            Color.clear.preference(key: BarFrames.self, value: [
+              CalendarBar(rect: geometry.frame(in: .named("planner")), event: o)
+            ])
+          }
         }.offset(x: cw * Double(s.column) + 2, y: 27 + stride * Double(s.lane))
       }
     }.frame(width: width, height: height, alignment: .topLeading)

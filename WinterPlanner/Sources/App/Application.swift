@@ -37,9 +37,43 @@ import SwiftUI
 
   // SwiftUI's scroll document view refuses the first mouse, so AppKit would spend
   // a click on a pinned calendar only on activation. Deliver that click instead.
+  weak var navigation: Navigation?
+  private var pressedBar: CalendarBar?
+  private var priorPresentation: Int?
+
+  private func barForClick(_ event: NSEvent) -> CalendarBar? {
+    guard level == Self.pinnedLevel, !ignoresMouseEvents, attachedSheet == nil,
+      !event.modifierFlags.contains(.control), let root = contentView else { return nil }
+    var point = root.convert(event.locationInWindow, from: nil)
+    if !root.isFlipped { point.y = root.bounds.height - point.y }
+    return navigation?.bar(at: point)
+  }
+
   private weak var firstMouseView: NSView?
 
   override func sendEvent(_ event: NSEvent) {
+    if #available(macOS 26.0, *), level == Self.pinnedLevel {
+      // Let AppKit dispatch gestures normally. A mouse-up on the same bar
+      // can repair a swallowed first click, but never a drag or a control-click.
+      switch event.type {
+      case .leftMouseDown:
+        priorPresentation = navigation?.presentationCount
+        pressedBar = barForClick(event)
+      case .leftMouseDragged:
+        pressedBar = nil
+      case .leftMouseUp:
+        let pressed = pressedBar
+        pressedBar = nil
+        super.sendEvent(event)
+        if let pressed, priorPresentation == navigation?.presentationCount, pressed == barForClick(event) {
+          navigation?.present(.details(pressed.event))
+        }
+        return
+      default: break
+      }
+      super.sendEvent(event)
+      return
+    }
     switch event.type {
     case .leftMouseDown:
       firstMouseView = nil
@@ -201,6 +235,7 @@ import SwiftUI
     nav.undoEntry = { [weak self] in self?.undoEntry() }
     nav.openSettings = { [weak self] in self?.settings() }
     nav.openMonth = { [weak self] in self?.showMonthPanel() }
+    planner.navigation = nav
     planner.onMonthShortcut = nav.openMonth
     planner.undoCalendar = { [weak self] in
       guard let self, self.nav.sheet == nil, self.desktopEditor?.isVisible != true else { return false }

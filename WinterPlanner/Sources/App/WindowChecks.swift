@@ -113,6 +113,7 @@ import Darwin
     await pause(0.8)
     print("INFO Before clicks: " + windowState())
     if let point = appleBarPoint(externalID) {
+      print("INFO Bar frames", nav.bars.map(\.rect), "viewport", nav.viewport)
       print("INFO Apple Calendar bar at window point \(point)")
       var hit = window.contentView?.hitTest(point)
       var chain: [String] = []
