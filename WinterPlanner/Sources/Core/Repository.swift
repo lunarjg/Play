@@ -84,6 +84,12 @@ enum Files {
       try require(
         dateOK(e.start) && dateOK(e.end) && dateOK(e.repeatUntil),
         "Date is outside the supported range.")
+      if let days = e.excludedDays {
+        let calendar = Dates.calendar(TimeZone(identifier: e.zone)!)
+        try require(e.frequency != .none && days.count <= 10000 &&
+          days.allSatisfy { dateOK($0) && calendar.startOfDay(for: $0) == $0 },
+          "반복 제외 날짜를 확인하세요.")
+      }
       if e.status == .unscheduled
         || ([Status.completed, .cancelled].contains(e.status) && e.start == nil)
       {
@@ -181,10 +187,11 @@ enum Files {
 final class Store: ObservableObject {
   private enum EventChange {
     case saved(Entry, Entry?)
+    case detached(Entry, Entry, Entry)
     case deleted(DeletedEntry)
     var item: Entry {
       switch self {
-      case .saved(let item, _): return item
+      case .saved(let item, _), .detached(let item, _, _): return item
       case .deleted(let record): return record.item
       }
     }
@@ -302,6 +309,29 @@ final class Store: ObservableObject {
     return ok
   }
 
+  func changeOccurrence(_ o: Occurrence, to replacement: Entry?) -> Bool {
+    guard o.externalID == nil, let start = o.seriesStart, o.item.frequency != .none,
+      let zone = TimeZone(identifier: o.item.zone) else {
+      message = "반복 일정을 다시 열어 주세요."
+      return false
+    }
+    var series = o.item
+    let day = Dates.calendar(zone).startOfDay(for: start)
+    if series.excludedDays == nil { series.excludedDays = [] }
+    series.excludedDays?.insert(day)
+    guard let replacement else { return save(series, replacing: o.item) }
+    let ok = change { a in
+      guard let i = a.entries.firstIndex(of: o.item), replacement.frequency == .none,
+        !a.entries.contains(where: { $0.id == replacement.id }) else {
+        throw PlannerError("일정이 변경되었습니다. 다시 열어 주세요.")
+      }
+      a.entries[i] = series
+      a.entries.append(replacement)
+    }
+    if ok { record(.detached(series, o.item, replacement)) }
+    return ok
+  }
+
   private static func moveToTrash(_ item: Entry, in a: inout Archive) throws -> DeletedEntry {
     guard let index = a.entries.firstIndex(of: item) else {
       throw PlannerError("일정이 변경되었거나 이미 삭제되었습니다. 다시 열어 주세요.")
@@ -365,6 +395,14 @@ final class Store: ObservableObject {
 
   @discardableResult func undoEvent() -> Bool {
     guard let action = undoStack.last else { return false }
+    if case .detached(let series, _, let single) = action,
+      !data.entries.contains(series) || !data.entries.contains(single)
+        || data.logs.contains(where: { $0.entryID == single.id })
+        || data.goals?.contains(where: { $0.steps.contains(single.id) }) == true {
+      undoStack.removeLast()
+      message = "변경되거나 연결된 회차는 실행 취소에서 제외했습니다."
+      return false
+    }
     if case .saved(let current, _) = action, !data.entries.contains(current) {
       undoStack.removeAll { $0.item.id == current.id }
       message = "다른 곳에서 변경된 일정은 실행 취소에서 제외했습니다."
@@ -378,6 +416,12 @@ final class Store: ObservableObject {
         }
         if let before { a.entries[index] = before }
         else { _ = try Self.moveToTrash(current, in: &a) }
+      case .detached(let series, let before, let single):
+        guard let i = a.entries.firstIndex(of: series), a.clock?.entryID != single.id else {
+          throw PlannerError("회차와 연결된 집중 타이머를 확인하세요.")
+        }
+        a.entries[i] = before
+        a.entries.removeAll { $0 == single }
       case .deleted(let row): try Self.recover(row, in: &a)
       }
     }

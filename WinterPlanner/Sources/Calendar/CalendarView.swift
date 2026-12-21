@@ -161,12 +161,12 @@ struct WeekRow: View {
         .help(e.title + " · " + e.status.rawValue)
         Group {
           if o.externalID == nil {
-            bar.modifier(MoveEntry(entry: e))
+            bar.modifier(MoveEntry(entry: e, occurrence: o))
           } else {
             bar
           }
         }.contextMenu {
-          EventActions(item: e, external: o.externalID == nil ? nil : o, open: nav.present)
+          EventActions(item: e, occurrence: o, open: nav.present)
         }.offset(x: cw * Double(s.column) + 2, y: 27 + stride * Double(s.lane))
       }
     }.frame(width: width, height: height, alignment: .topLeading)

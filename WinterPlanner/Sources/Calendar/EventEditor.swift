@@ -6,6 +6,9 @@ struct EventEditor: View {
   @LocalState var e: Entry
   let original: Entry?
   let finish: () -> Void
+  var occurrence: Occurrence? = nil
+  var openSeries: (() -> Void)? = nil
+  @LocalState private var restoreDay: Date?
   @LocalState private var deleting = false
   @LocalState private var error = ""
   var exists: Bool { original != nil }
@@ -22,8 +25,19 @@ struct EventEditor: View {
   }
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
-      sectionTitle(e.isTask == true ? "Reminder" : (exists ? "Event details" : "New event")).padding(20)
+      if let openSeries {
+        HStack {
+          sectionTitle("이번 회차만")
+          Spacer()
+          Button("반복 전체 편집…", action: openSeries)
+        }.padding(20)
+      } else {
+        sectionTitle(e.isTask == true ? "Reminder" : (exists ? "Event details" : "New event")).padding(20)
+      }
       Form {
+        if occurrence != nil {
+          Text("저장하면 이번 회차가 독립 일정으로 분리됩니다. 전체 편집으로 전환하면 저장하지 않은 변경은 사라집니다.")
+        }
         TextField("Title", text: $e.title)
         Toggle("Track as a reminder", isOn: Binding(
           get: { e.isTask == true }, set: { e.isTask = $0 ? true : nil }))
@@ -64,7 +78,7 @@ struct EventEditor: View {
             "End", selection: dateBinding(\.end),
             displayedComponents: e.allDay ? [.date] : [.date, .hourAndMinute])
           if !e.allDay { LabeledContent("Time zone", value: e.zone) }
-          menu("Repeat", $e.frequency)
+          if occurrence == nil { menu("Repeat", $e.frequency) }
           if e.frequency != .none {
             Toggle(
               "End repeat on a date",
@@ -74,7 +88,22 @@ struct EventEditor: View {
               DatePicker(
                 "Repeat until", selection: dateBinding(\.repeatUntil), displayedComponents: .date)
             }
-            Text("Edits, completion and moves apply to the entire series.").font(.caption)
+            if let days = e.excludedDays, !days.isEmpty {
+              Picker("제외된 날짜 복원", selection: $restoreDay) {
+                Text("날짜 선택").tag(nil as Date?)
+                ForEach(days.sorted(), id: \.self) { day in
+                  Text(day, style: .date).tag(Optional(day))
+                }
+              }
+              if let restoreDay {
+                Button("선택한 날짜 복원") {
+                  e.excludedDays?.remove(restoreDay)
+                  self.restoreDay = nil
+                }
+              }
+              Text("제외 날짜는 반복 규칙을 바꿔도 유지됩니다. 복원해도 분리한 일정은 남습니다.")
+            }
+            Text("이 화면의 수정은 반복 전체에 적용됩니다.").font(.caption)
               .foregroundStyle(.secondary)
           }
           Picker("Reminder", selection: $e.reminder) {
@@ -108,6 +137,9 @@ struct EventEditor: View {
       if !error.isEmpty { Text(error).foregroundStyle(.red).padding(.horizontal) }
       Divider()
       HStack {
+        if occurrence != nil {
+          Button("이번 회차 삭제…", role: .destructive) { deleting = true }
+        }
         if let original {
           if original.start != nil {
             let hidden = apple.hiddenLocal.contains(original.id)
@@ -121,12 +153,14 @@ struct EventEditor: View {
         Spacer()
         Button("Cancel") { finish() }.keyboardShortcut(.cancelAction)
         Button("Save") {
-          if e.frequency == .none { e.repeatUntil = nil }
+          if e.frequency == .none { e.repeatUntil = nil; e.excludedDays = nil }
           if e.allDay {
             e.start = e.start.map(c.startOfDay)
             e.end = e.end.map(c.startOfDay)
           }
-          if store.save(e, replacing: original) {
+          let saved = occurrence.map { store.changeOccurrence($0, to: e) }
+            ?? store.save(e, replacing: original)
+          if saved {
             finish()
           } else {
             error = store.message ?? "Save failed"
@@ -136,9 +170,12 @@ struct EventEditor: View {
           e.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
       }.padding()
     }.frame(width: 520, height: 600)
-      .confirmationDialog("이 일정과 반복 전체를 휴지통으로 옮길까요?", isPresented: $deleting) {
-        Button("휴지통으로 이동", role: .destructive) {
-          if let original, store.delete(original) {
+      .confirmationDialog(occurrence == nil ? "이 일정과 반복 전체를 휴지통으로 옮길까요?" :
+        "이번 회차만 제외할까요? 반복 전체 편집에서 복원할 수 있습니다.", isPresented: $deleting, titleVisibility: .visible) {
+        Button(occurrence == nil ? "휴지통으로 이동" : "이번 회차 삭제", role: .destructive) {
+          if let occurrence, store.changeOccurrence(occurrence, to: nil) {
+            finish()
+          } else if let original, store.delete(original) {
             apple.setLocalHidden(original.id, false)
             finish()
           } else {

@@ -38,6 +38,7 @@ enum Sheet: Identifiable {
   case goal(Goal)
   case newEvent(Entry)
   case event(Entry)
+  case occurrence(Occurrence)
   case library(Bool)
   case day(Date)
   case newProject(Project)
@@ -55,7 +56,8 @@ enum Sheet: Identifiable {
   }
 
   static func details(_ occurrence: Occurrence) -> Sheet {
-    occurrence.externalID == nil ? .event(occurrence.item) : .external(occurrence)
+    if occurrence.externalID != nil { return .external(occurrence) }
+    return occurrence.seriesStart == nil ? .event(occurrence.item) : .occurrence(occurrence)
   }
 
   var id: String {
@@ -63,6 +65,7 @@ enum Sheet: Identifiable {
     case .newGoal(let draft): return "newGoal" + draft.id.uuidString
     case .goal(let g): return "goal" + g.id.uuidString
     case .newEvent(let e): return "new" + e.id.uuidString
+    case .occurrence(let o): return "occurrence" + o.id
     case .event(let e): return "event" + e.id.uuidString
     case .newProject(let draft): return "newProject" + draft.id.uuidString
     case .project(let p): return "project" + p.id.uuidString

@@ -66,6 +66,7 @@ struct Entry: Codable, Identifiable, Equatable {
       beforeCompletion = nil
     }
   }
+  var excludedDays: Set<Date>? // Midnight in the series time zone.
   var frequency = Frequency.none, repeatUntil: Date?, reminder: Int?, projectID: UUID?,
     estimate = 0.0
 }
@@ -107,6 +108,7 @@ extension Entry {
   func duplicate() -> Entry {
     var copy = self
     copy.id = UUID()
+    copy.excludedDays = nil
     copy.title = String(title.prefix(494)) + " (복사)"
     if status == .completed || status == .cancelled {
       copy.status = start == nil ? .unscheduled : .confirmed

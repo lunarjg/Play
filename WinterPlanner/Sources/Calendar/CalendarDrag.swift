@@ -23,6 +23,7 @@ struct MoveEntry: ViewModifier {
   @EnvironmentObject var nav: Navigation
   @EnvironmentObject var store: Store
   let entry: Entry
+  var occurrence: Occurrence? = nil
 
   func body(content: Content) -> some View {
     content.highPriorityGesture(
@@ -37,6 +38,13 @@ struct MoveEntry: ViewModifier {
             var latest = store.data.entries.first(where: { $0.id == entry.id })
           else { return }
           let source = nav.day(at: value.startLocation)
+          if let occurrence, occurrence.seriesStart != nil {
+            guard let source, source != destination else { return }
+            var single = occurrence.detached()
+            Layout.move(&single, from: source, to: destination)
+            _ = store.changeOccurrence(occurrence, to: single)
+            return
+          }
           Layout.move(&latest, from: source, to: destination)
           _ = store.save(latest, replacing: entry)
         }

@@ -160,6 +160,9 @@ struct PlannerEditor: View {
   var body: some View {
     switch destination {
     case .newEvent(let entry): EventEditor(e: entry, original: nil, finish: close)
+    case .occurrence(let o):
+      EventEditor(e: o.detached(), original: nil, finish: close, occurrence: o,
+        openSeries: { open(.event(o.item)) })
     case .event(let entry): EventEditor(e: entry, original: entry, finish: close)
     case .library(let trash): EventLibrary(trash: trash, open: open, close: close)
     case .day(let date): DayList(date: date, external: apple.events, open: open, close: close)
@@ -202,7 +205,7 @@ struct DayList: View {
           }
         }.buttonStyle(.plain)
           .contextMenu {
-            EventActions(item: o.item, external: o.externalID == nil ? nil : o, open: open)
+            EventActions(item: o.item, occurrence: o, open: open)
           }
       }
       HStack {

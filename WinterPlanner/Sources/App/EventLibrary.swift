@@ -6,11 +6,11 @@ struct EventActions: View {
   @EnvironmentObject var store: Store
   @EnvironmentObject var apple: AppleCalendar
   let item: Entry
-  var external: Occurrence? = nil
+  var occurrence: Occurrence? = nil
   let open: (Sheet) -> Void
 
   var body: some View {
-    if let external {
+    if let external = occurrence, external.externalID != nil {
       Button("원본 보기 및 편집…") { open(.external(external)) }
       Button("제목과 시간을 내 일정으로 복제…") {
         var draft = item.duplicate()
@@ -23,7 +23,10 @@ struct EventActions: View {
         Button("원본 삭제 확인…", role: .destructive) { open(.external(external)) }
       }
     } else {
-      Button("편집…") { open(.event(item)) }
+      if let occurrence, occurrence.seriesStart != nil {
+        Button("이번 회차 편집 또는 삭제…") { open(.details(occurrence)) }
+      }
+      Button(item.frequency == .none ? "편집…" : "반복 전체 편집…") { open(.event(item)) }
       Button("복제…") { open(.newEvent(item.duplicate())) }
       if item.start != nil {
         let hidden = apple.hiddenLocal.contains(item.id)
@@ -121,10 +124,10 @@ struct EventLibrary: View {
           }
         }.contentShape(Rectangle())
       }.buttonStyle(.plain)
-      Menu { EventActions(item: item, external: external, open: open) } label: {
+      Menu { EventActions(item: item, occurrence: external, open: open) } label: {
         Image(systemName: "ellipsis.circle")
       }.menuStyle(.borderlessButton).fixedSize().accessibilityLabel("일정 작업")
-    }.padding(.vertical, 4).contextMenu { EventActions(item: item, external: external, open: open) }
+    }.padding(.vertical, 4).contextMenu { EventActions(item: item, occurrence: external, open: open) }
   }
 
   private var deletedList: some View {
@@ -165,7 +168,7 @@ struct MonthActions: View {
     let external = apple.events.filter { $0.start < end && $0.lastDay(in: Dates.local) >= date }
     ForEach((local + external).sorted { $0.start < $1.start }) { event in
       Menu {
-        EventActions(item: event.item, external: event.externalID == nil ? nil : event, open: open)
+        EventActions(item: event.item, occurrence: event, open: open)
       } label: {
         Text(event.item.title + (event.externalID == nil ? "" : " · " + event.externalSource))
       }

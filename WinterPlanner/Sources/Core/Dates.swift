@@ -37,6 +37,22 @@ enum Dates {
 }
 struct Occurrence: Identifiable {
   var item: Entry, start: Date, end: Date, externalID: String? = nil
+  var seriesStart: Date?
+  func detached() -> Entry {
+    var copy = item
+    copy.id = UUID()
+    copy.frequency = .none
+    copy.repeatUntil = nil
+    copy.excludedDays = nil
+    copy.start = seriesStart ?? start
+    if item.allDay, let a = item.start, let b = item.end {
+      let c = Dates.calendar(TimeZone(identifier: item.zone) ?? .current)
+      copy.end = Dates.add(Dates.days(a, b, in: c), to: copy.start!, in: c)
+    } else {
+      copy.end = end
+    }
+    return copy
+  }
   var externalModified: Date? = nil, externalWritable = false, externalSource = ""
   var id: String {
     (externalID ?? item.id.uuidString) + String(start.timeIntervalSinceReferenceDate)
@@ -87,8 +103,12 @@ enum Layout {
           e.allDay
           ? Dates.add(span, to: displayed, in: view)
           : displayed.addingTimeInterval(finish.timeIntervalSince(anchor))
-        let o = Occurrence(item: e, start: displayed, end: end)
-        if o.lastDay(in: view) >= view.startOfDay(for: lower) { result.append(o) }
+        let o = Occurrence(item: e, start: displayed, end: end,
+          seriesStart: e.frequency == .none ? nil : start)
+        if o.lastDay(in: view) >= view.startOfDay(for: lower),
+          e.excludedDays?.contains(c.startOfDay(for: start)) != true {
+          result.append(o)
+        }
       }
       if e.frequency == .none { break }
       i += 1
