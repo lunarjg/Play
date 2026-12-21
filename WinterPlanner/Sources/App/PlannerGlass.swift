@@ -47,6 +47,7 @@ extension View {
 extension Page {
   var tab: (title: String, icon: String) {
     switch self {
+    case .today: return ("오늘", "sun.max")
     case .calendar: return ("달력", "calendar")
     case .plans: return ("계획", "checklist")
     case .goals: return ("목표", "target")
@@ -70,7 +71,7 @@ struct PlannerToolbar: View {
         tabs(labels: false)
       }
       Spacer(minLength: 0)
-      Button { nav.new(nav.date) } label: {
+      Button { nav.new(nav.page == .today ? Date() : nav.date) } label: {
         Label("새 일정", systemImage: "plus").fontWeight(.semibold)
       }.controlSize(.large).plannerPrimary().fixedSize()
       HStack(spacing: 0) {

@@ -97,6 +97,10 @@ import Darwin
     showMonthPanel()
     applyMode()
     window.orderFrontRegardless()
+    nav.page = .today
+    await pause(0.5)
+    results.append((pinnedForClickCheck() && nav.date == oldDate && nav.sheet == nil,
+      "Today dashboard keeps both pins and the browsed date"))
     nav.page = .calendar
     nav.calendarMode = 0
     nav.date = day

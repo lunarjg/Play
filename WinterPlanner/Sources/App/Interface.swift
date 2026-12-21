@@ -27,6 +27,7 @@ enum Ink {
 }
 enum Page: String, CaseIterable {
   case calendar = "Calendar"
+  case today = "Today"
   case plans = "Plans"
   case goals = "Goals"
   case projects = "Projects"

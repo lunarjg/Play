@@ -13,6 +13,7 @@ struct Root: View {
       switch nav.page {
       case .calendar:
         CalendarView(external: apple.events)
+      case .today: TodayView()
       case .plans: PlanList()
       case .goals: GoalsView()
       case .projects: ProjectsView()
@@ -56,8 +57,15 @@ struct Root: View {
       }
     }.frame(minWidth: 810, minHeight: 490).background(Ink.paper.opacity(opaque ? 1 : opacity)).tint(Ink.green)
       .coordinateSpace(name: "planner")
-      .onChange(of: nav.date, initial: true) { _, v in apple.show(v, weekly: nav.weekly) }
-      .onChange(of: nav.weekly) { _, v in apple.show(nav.date, weekly: v) }
+      .onChange(of: nav.page, initial: true) { _, page in
+        if page != .today { apple.show(nav.date, weekly: nav.weekly) }
+      }
+      .onChange(of: nav.date) { _, v in
+        if nav.page != .today { apple.show(v, weekly: nav.weekly) }
+      }
+      .onChange(of: nav.weekly) { _, v in
+        if nav.page != .today { apple.show(nav.date, weekly: v) }
+      }
       .sheet(item: nav.sheetBinding) { sheet in
         PlannerEditor(destination: sheet, close: nav.dismissSheet, open: nav.present)
       }.alert(
