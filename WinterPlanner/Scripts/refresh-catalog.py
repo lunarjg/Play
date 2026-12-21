@@ -83,9 +83,11 @@ def main():
     source = Path(sys.argv[1]) if len(sys.argv) > 1 else RESOURCE
     raw = source.read_text(encoding="utf-8")
     c = json.loads(raw)
-    c.pop("xpRule", None)
+    for key in ("xpRule", "quests", "unlocks"):
+        c.pop(key, None)
     for book in c["books"]:
         book.pop("totalXP", None)
+        book.pop("cover", None)
         for stage in book["stages"]:
             stage.pop("xp", None)
     validate(c)
