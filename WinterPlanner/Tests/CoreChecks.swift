@@ -338,6 +338,10 @@ import Foundation
       try check(span.resizing(.start, in:c)?.start == b.end && span.resizing(.end, in:c)?.end == d(2027,3,17)
         && CalendarShift(events[1], from:day, to:d(2027,3,16), in:c)?.resizing(.start, in:c) == nil, "Allow one-day span, reject crossed edges")
       let repo = Store(folder: tmp.appendingPathComponent("batches"))
+      let seoul = Dates.calendar(TimeZone(identifier:"Asia/Seoul")!)
+      let foreign = Layout.occurrences(b, from:Dates.day(2027,3,13,in:seoul), to:Dates.day(2027,3,16,in:seoul), in:seoul)
+      try check(Occurrence.translated(foreign, days:0, minutes:0, copy:true, in:seoul)?.first?.start == b.start,
+        "Same-day all-day copy preserves the original zone")
       let copies = Occurrence.translated(events, days:1, minutes:15, copy:true, in:c)!
       let moved = Occurrence.translated(events, days:1, minutes:15, copy:false, in:c)!
       try check(repo.batch([], to:[a,b]) && repo.batch([], to:copies) && repo.data.entries.count == 4

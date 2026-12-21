@@ -27,16 +27,21 @@ final class CalendarLift: ObservableObject {
     let entry: Entry
     var rect: CGRect
     var start: Date?
+    var resizing = false
+    var copying = false
     var settling = false
     var opacity = 1.0
   }
   @Published var card: Card?
 
-  func follow(_ value: DragGesture.Value, entry: Entry, bounds: CGRect, start: Date?) {
+  func follow(_ value: DragGesture.Value, entry: Entry, bounds: CGRect, start: Date?,
+    resizing: Bool = false, copying: Bool = false) {
     var current = card ?? Card(entry: entry, rect: bounds)
     if current.settling || current.entry.id != entry.id { current = Card(entry: entry, rect: bounds) }
     current.rect = bounds.offsetBy(dx: value.translation.width, dy: value.translation.height)
     current.start = start
+    current.resizing = resizing
+    current.copying = copying
     card = current
   }
 
@@ -79,7 +84,11 @@ struct DragPreview: View {
       let height = max(24, card.rect.height)
       HStack(spacing: 5) {
         Capsule().fill(color).frame(width: 4)
-        if !e.allDay, let start = card.start {
+        if card.copying { Image(systemName: "plus.circle.fill") }
+        if card.resizing, let endpoint = card.start {
+          Text(endpoint.formatted(date: .numeric, time: e.allDay ? .omitted : .shortened))
+            .font(.caption.monospacedDigit()).fixedSize()
+        } else if !e.allDay, let start = card.start {
           Text(start, style: .time).font(.caption.monospacedDigit()).fixedSize()
         }
         Text(e.title).font(.callout.weight(.semibold)).lineLimit(height > 55 ? 2 : 1)
@@ -149,8 +158,16 @@ struct MoveEntry: ViewModifier {
           .onChanged { value in
             let day = nav.day(at: value.location)
             if nav.dragDay != day { nav.dragDay = day }
-            nav.lift.follow(value, entry: entry, bounds: bounds,
-              start: shift(value)?.start ?? occurrence?.start)
+            let move = shift(value)
+            let copying = occurrence != nil && NSEvent.modifierFlags.contains(.option)
+            if !copying, let occurrence, let edge = edge(value, occurrence) {
+              let resized = move?.resizing(edge)
+              let endpoint = edge == .start ? resized?.start ?? occurrence.start : resized?.end ?? occurrence.end
+              nav.lift.follow(value, entry: entry, bounds: bounds, start: endpoint, resizing: true)
+            } else {
+              nav.lift.follow(value, entry: entry, bounds: bounds,
+                start: move?.start ?? occurrence?.start, copying: copying)
+            }
           }
           .onEnded { value in
             var target: UUID?

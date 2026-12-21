@@ -341,6 +341,12 @@ import SwiftUI
       sample.end = selected
       sample.title = "Pinned edit"
       check(store.save(sample), "Create pinned test entry")
+      let source = Occurrence(item: sample, start: selected, end: selected)
+      nav.selectEvent(source)
+      let copiedID = nav.applyGroup(nav.selection, days: 1, minutes: 0, copy: true, store: store)
+      check(copiedID != nil && nav.selection.isEmpty && store.data.entries.contains(sample)
+        && store.data.entries.contains { $0.id == copiedID && $0.start == Dates.add(1, to: selected) }
+        && store.undoEvent() && pinnedCalendars(), "Copy selection and undo while pinned")
       nav.present(.event(sample))
       check(desktopEditor?.isVisible == true && nav.sheet == nil && isPinned,
         "Existing event opens without leaving Desktop Mode")
