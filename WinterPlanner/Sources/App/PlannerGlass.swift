@@ -144,7 +144,7 @@ struct PlannerMotion: DynamicProperty {
 
 // Animate the incoming content only. Keeping a single live page prevents old
 // calendars publishing stale hit targets or restarting a timer/scroll view.
-enum ArrivalStyle { case horizontal, vertical, fade }
+enum ArrivalStyle { case horizontal, vertical, fade, immediate }
 
 private struct PageArrival<Value: Comparable>: ViewModifier {
   let value: Value
@@ -156,7 +156,7 @@ private struct PageArrival<Value: Comparable>: ViewModifier {
   func body(content: Content) -> some View {
     let horizontalShift: CGFloat = style == .horizontal ? direction * 14 : 0
     let verticalShift: CGFloat = style == .vertical ? 7 : 0
-    let enabled = motion.enabled
+    let enabled = motion.enabled && style != .immediate
     return content.keyframeAnimator(initialValue: CGFloat.zero, trigger: sequence) { view, amount in
       let phase = enabled ? amount : 0
       view.opacity(1 - Double(phase) * 0.38)
@@ -165,7 +165,7 @@ private struct PageArrival<Value: Comparable>: ViewModifier {
       LinearKeyframe(CGFloat(1), duration: 0.012)
       CubicKeyframe(CGFloat.zero, duration: 0.20)
     }.onChange(of: value) { old, new in
-      guard motion.enabled else { return }
+      guard enabled else { return }
       direction = new > old ? 1 : -1
       sequence &+= 1
     }

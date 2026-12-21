@@ -23,7 +23,7 @@ struct Root: View {
         case .focus: FocusView()
         case .stats: StatisticsView()
         }
-      }.plannerArrival(Page.allCases.firstIndex(of: nav.page) ?? 0, style: nav.page == .calendar ? .fade : .horizontal)
+      }.plannerArrival(Page.allCases.firstIndex(of: nav.page) ?? 0, style: nav.page == .calendar ? .immediate : .horizontal)
       Divider()
       HStack {
         PeriodFooter()
