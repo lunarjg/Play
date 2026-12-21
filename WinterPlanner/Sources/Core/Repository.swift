@@ -193,10 +193,19 @@ final class Store: ObservableObject {
     case saved(Entry, Entry?)
     case detached(Entry, Entry, Entry)
     case deleted(DeletedEntry)
+    case batch([Entry], [Entry], [DeletedEntry])
+    func touches(_ id: UUID) -> Bool {
+      switch self {
+      case .batch(let before, let after, _): return (before + after).contains { $0.id == id }
+      case .detached(_, _, let single) where single.id == id: return true
+      default: return item.id == id
+      }
+    }
     var item: Entry {
       switch self {
       case .saved(let item, _), .detached(let item, _, _): return item
       case .deleted(let record): return record.item
+      case .batch(let before, let after, _): return before.first ?? after[0]
       }
     }
   }
@@ -380,7 +389,7 @@ final class Store: ObservableObject {
   @discardableResult func recover(_ row: DeletedEntry) -> Bool {
     let ok = change { try Self.recover(row, in: &$0) }
     if ok {
-      undoStack.removeAll { $0.item.id == row.id }
+      undoStack.removeAll { $0.touches(row.id) }
       record(.saved(row.item, nil))
     }
     return ok
@@ -393,12 +402,46 @@ final class Store: ObservableObject {
       // Do not re-create a purged item from an old phone operation on backup restore.
       a.phone?.recent?.removeAll { $0.id == row.id || $0.item == row.id }
     }
-    if ok { undoStack.removeAll { $0.item.id == row.id } }
+    if ok { undoStack.removeAll { $0.touches(row.id) } }
     return ok
+  }
+
+  // Only one-off local events participate. Each gesture is a single archive write.
+  @discardableResult func batch(_ before: [Entry], to after: [Entry]) -> Bool {
+    guard !before.isEmpty || !after.isEmpty,
+      (before + after).allSatisfy({ $0.frequency == .none }),
+      before.isEmpty || after.isEmpty || before.map(\.id) == after.map(\.id),
+      Set(before.map(\.id)).count == before.count else { return false }
+    var rows = [DeletedEntry]()
+    let ok = change { archive in
+      if before.isEmpty { archive.entries.append(contentsOf: after) }
+      else if after.isEmpty {
+        for item in before { rows.append(try Self.moveToTrash(item, in: &archive)) }
+      } else {
+        try Self.replaceGroup(before, with: after, in: &archive)
+      }
+    }
+    if ok { record(.batch(before, after, rows)) }
+    return ok
+  }
+
+  private static func replaceGroup(_ before: [Entry], with after: [Entry], in archive: inout Archive) throws {
+    for (item, updated) in zip(before, after) {
+      guard let i = archive.entries.firstIndex(of: item) else {
+        throw PlannerError("선택한 일정이 변경되었습니다. 다시 선택해 주세요.")
+      }
+      archive.entries[i] = updated
+    }
   }
 
   @discardableResult func undoEvent() -> Bool {
     guard let action = undoStack.last else { return false }
+    if case .batch(_, let after, let rows) = action,
+      !after.allSatisfy({ data.entries.contains($0) }) || !rows.allSatisfy({ data.trash?.contains($0) == true }) {
+      undoStack.removeLast()
+      message = "변경된 일정이 포함되어 묶음 실행 취소를 건너뛰었습니다."
+      return false
+    }
     if case .detached(let series, _, let single) = action,
       !data.entries.contains(series) || !data.entries.contains(single)
         || data.logs.contains(where: { $0.entryID == single.id })
@@ -408,7 +451,7 @@ final class Store: ObservableObject {
       return false
     }
     if case .saved(let current, _) = action, !data.entries.contains(current) {
-      undoStack.removeAll { $0.item.id == current.id }
+      undoStack.removeAll { $0.touches(current.id) }
       message = "다른 곳에서 변경된 일정은 실행 취소에서 제외했습니다."
       return false
     }
@@ -427,6 +470,14 @@ final class Store: ObservableObject {
         a.entries[i] = before
         a.entries.removeAll { $0 == single }
       case .deleted(let row): try Self.recover(row, in: &a)
+      case .batch(let before, let after, let rows):
+        if before.isEmpty {
+          for item in after { _ = try Self.moveToTrash(item, in: &a) }
+        } else if after.isEmpty {
+          for row in rows { try Self.recover(row, in: &a) }
+        } else {
+          try Self.replaceGroup(after, with: before, in: &a)
+        }
       }
     }
     if ok { undoStack.removeLast() }

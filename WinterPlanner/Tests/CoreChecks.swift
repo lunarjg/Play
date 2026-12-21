@@ -323,6 +323,37 @@ import Foundation
       try check(restored == period && restored.title == "봄" && restored.count == 3
         && restored.progress(d(2027,3,14), in: c).label == "2일 남음", "Period persistence and DST")
     }
+    do {
+      let day = d(2027,3,13)
+      var a = Layout.rangeDraft(day: day, from: 555, to: 645, in: c)!
+      a.title = "Timed"
+      let b = Entry(title: "Span", start: day, end: Dates.add(2, to: day, in: c), zone: c.timeZone.identifier)
+      let events = [a,b].map { Layout.occurrences($0, from: day, to: d(2027,3,17), in:c)[0] }
+      try check(Layout.rangeDraft(day: d(2027,3,14), from: 120, to: 180, in:c) == nil
+        && Layout.rangeDraft(day: day, from: 1425, to: 1440, in:c)?.end == d(2027,3,14), "Time selection respects gap and midnight")
+      let later = CalendarShift(events[0], from:day, to:day, minutes:30, in:c)!
+      try check(later.resizing(.start, in:c)?.end == a.end && later.resizing(.end, in:c)?.start == a.start
+        && later.resizing(.end, in:c)?.end == a.end?.addingTimeInterval(1800), "Resize timed edges independently")
+      let span = CalendarShift(events[1], from:day, to:d(2027,3,15), in:c)!
+      try check(span.resizing(.start, in:c)?.start == b.end && span.resizing(.end, in:c)?.end == d(2027,3,17)
+        && CalendarShift(events[1], from:day, to:d(2027,3,16), in:c)?.resizing(.start, in:c) == nil, "Allow one-day span, reject crossed edges")
+      let repo = Store(folder: tmp.appendingPathComponent("batches"))
+      let copies = Occurrence.translated(events, days:1, minutes:15, copy:true, in:c)!
+      let moved = Occurrence.translated(events, days:1, minutes:15, copy:false, in:c)!
+      try check(repo.batch([], to:[a,b]) && repo.batch([], to:copies) && repo.data.entries.count == 4
+        && repo.undoEvent() && repo.data.entries == [a,b], "Duplicate group and undo")
+      try check(repo.batch([a,b], to:moved) && moved[0].id == a.id && moved[1].start == d(2027,3,14)
+        && repo.undoEvent() && repo.data.entries == [a,b], "Move mixed group and undo")
+      var stale = b
+      stale.title = "Changed"
+      try check(!repo.batch([a,stale], to:[]) && repo.data.entries == [a,b]
+        && repo.batch([a,b], to:[]) && repo.data.entries.isEmpty && repo.undoEvent()
+        && repo.data.entries == [a,b], "Group trash rejects partial changes and restores together")
+      a.frequency = .daily
+      let second = Layout.occurrences(a, from:d(2027,3,14), to:d(2027,3,15), in:c)[0]
+      let single = Occurrence.translated([second], days:0, minutes:0, copy:true, in:c)![0]
+      try check(single.frequency == .none && single.start == second.start && single.id != a.id, "Copy only selected occurrence")
+    }
     let concurrentStore = Store(folder: tmp.appendingPathComponent("concurrentStore"))
     let editBase = a.entries[0]
     try check(concurrentStore.change { $0 = a }, "Seed concurrent edit check")

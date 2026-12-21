@@ -61,8 +61,10 @@ extension Layout {
 // Display-space dates. All-day end dates stay inclusive until the EventKit boundary.
 struct CalendarShift {
   let event: Occurrence
-  let start: Date
-  let end: Date
+  let days: Int
+  let minutes: Int
+  private(set) var start: Date
+  private(set) var end: Date
 
   init?(_ event: Occurrence, from source: Date, to target: Date,
     minutes: Int = 0, in c: Calendar = Dates.local
@@ -70,6 +72,8 @@ struct CalendarShift {
     let days = Dates.days(source, target, in: c)
     guard days != 0 || minutes != 0 else { return nil }
     self.event = event
+    self.days = days
+    self.minutes = minutes
     if event.item.allDay {
       guard minutes == 0 else { return nil }
       start = Dates.add(days, to: event.start, in: c)
@@ -85,6 +89,25 @@ struct CalendarShift {
       start = date
       end = date.addingTimeInterval(event.end.timeIntervalSince(event.start))
     }
+  }
+
+  enum Edge { case start, end }
+  func resizing(_ edge: Edge, in c: Calendar = Dates.local) -> CalendarShift? {
+    guard event.externalID == nil else { return nil }
+    let a = edge == .start ? start : event.start
+    var b = event.end
+    if edge == .end {
+      var endpoint = event
+      endpoint.start = event.end
+      guard let shift = CalendarShift(endpoint, from: event.start,
+        to: Dates.add(days, to: event.start, in: c), minutes: minutes, in: c) else { return nil }
+      b = shift.start
+    }
+    guard event.item.allDay ? b >= a : b > a else { return nil }
+    var result = self
+    result.start = a
+    result.end = b
+    return result
   }
 
   func localItem(in c: Calendar = Dates.local) -> Entry {
@@ -112,5 +135,53 @@ struct CalendarShift {
     let saved = event.seriesStart != nil ? store.changeOccurrence(event, to: item)
       : store.save(item, replacing: event.item)
     return saved ? item.id : nil
+  }
+}
+
+extension Layout {
+  static func rangeDraft(day: Date, from a: Int, to b: Int, in c: Calendar = Dates.local) -> Entry? {
+    func instant(_ minute: Int) -> Date? {
+      if minute == 1440 { return Dates.add(1, to: c.startOfDay(for: day), in: c) }
+      var parts = c.dateComponents([.year, .month, .day], from: day)
+      parts.hour = minute / 60
+      parts.minute = minute % 60
+      guard let date = c.date(from: parts), c.component(.hour, from: date) == parts.hour,
+        c.component(.minute, from: date) == parts.minute else { return nil }
+      return date
+    }
+    guard a >= 0, a < b, b <= 1440, let start = instant(a), let end = instant(b),
+      end > start else { return nil }
+    return Entry(start: start, end: end, allDay: false, zone: c.timeZone.identifier)
+  }
+}
+
+extension Occurrence {
+  var selectable: Bool { externalID == nil && item.frequency == .none }
+
+  static func translated(_ events: [Occurrence], days: Int, minutes: Int, copy: Bool,
+    in c: Calendar = Dates.local) -> [Entry]? {
+    var result = [Entry]()
+    for event in events {
+      let offset = event.item.allDay ? 0 : minutes
+      var entry: Entry
+      if days == 0 && offset == 0 {
+        guard copy || event.selectable else { return nil }
+        entry = event.detached()
+        if !copy { entry = event.item }
+        if event.externalID != nil {
+          entry.notes = ""
+          entry.zone = c.timeZone.identifier
+          entry.start = event.start
+          entry.end = event.end
+        }
+      } else {
+        guard let move = CalendarShift(event, from: event.start,
+          to: Dates.add(days, to: event.start, in: c), minutes: offset, in: c) else { return nil }
+        entry = move.localItem(in: c)
+      }
+      guard copy || event.selectable else { return nil }
+      result.append(copy ? entry.duplicate() : entry)
+    }
+    return result
   }
 }
