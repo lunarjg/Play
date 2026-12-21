@@ -50,6 +50,37 @@ import SwiftUI
     return nil
   }
 
+  private func runDragCheck(day: Date) async -> Bool {
+    var item = Entry(title: "Drag test", start: day, end: day)
+    item.allDay = true
+    guard store.save(item), let view = window.contentView else { return false }
+    await pause(0.6)
+    guard let rect = nav.bars.first(where: { $0.event.item.id == item.id })?.rect,
+      let week = nav.weekFrames[Dates.week(day)] else { return false }
+    let step = week.width / 7
+    var followed = false
+    for i in 0...6 {
+      let type: NSEvent.EventType = i == 0 ? .leftMouseDown : (i == 6 ? .leftMouseUp : .leftMouseDragged)
+      let y = view.isFlipped ? rect.midY : view.bounds.height - rect.midY
+      let x = rect.midX + step * min(1, CGFloat(i) / 5)
+      let point = view.convert(NSPoint(x: x, y: y), to: nil)
+      guard let event = NSEvent.mouseEvent(with: type, location: point, modifierFlags: [],
+        timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+        context: nil, eventNumber: 0, clickCount: 1, pressure: i == 6 ? 0 : 1) else { return false }
+      NSApp.sendEvent(event)
+      await pause(0.08)
+      if i == 5, let card = nav.lift.card {
+        followed = card.entry.id == item.id && abs(card.rect.midX - x) < 3
+      }
+    }
+    await pause(0.5)
+    let moved = store.data.entries.first { $0.id == item.id }?.start == Dates.add(1, to: day)
+    print("INFO Drag followed=\(followed) moved=\(moved) cleared=\(nav.lift.card == nil)")
+    let restored = moved && store.undoEvent() && store.data.entries.contains(item)
+    if restored { _ = store.undoEvent() }
+    return followed && restored && nav.lift.card == nil && pinnedForClickCheck()
+  }
+
   private func sendClick(_ point: NSPoint) async {
     for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
       if let event = NSEvent.mouseEvent(
@@ -142,8 +173,9 @@ import SwiftUI
       results.append((false, "Locate the Apple Calendar bar"))
     }
     desktopEditor?.close()
-    monthPanel?.close()
     apple.showForChecks([])
+    results.append((await runDragCheck(day: day), "Pinned drag preview follows the pointer, moves and undoes"))
+    monthPanel?.close()
     nav.date = oldDate
     UserDefaults.standard.set(oldDesktop, forKey: "desktop")
     UserDefaults.standard.set(oldPass, forKey: "pass")

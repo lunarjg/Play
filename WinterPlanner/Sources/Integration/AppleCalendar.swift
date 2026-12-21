@@ -100,6 +100,7 @@ final class AppleCalendar: ObservableObject {
     defaults.set(false, forKey: "appleEnabled")
     defaults.set(false, forKey: "appleWrite")
     defaults.set(false, forKey: "externalDelete")
+    defaults.set(false, forKey: "externalMove")
     selected.removeAll()
     defaults.removeObject(forKey: "appleCalendarIDs")
     message = ""
@@ -192,13 +193,26 @@ final class AppleCalendar: ObservableObject {
       completion("Enable Apple event editing and check the title and notes.")
       return
     }
-    mutate(o, edit: (title, notes), completion: completion)
+    mutate(o, edit: .rename(title, notes), completion: completion)
   }
   func deleteOccurrence(_ o: Occurrence, completion: @escaping (String?) -> Void) {
-    mutate(o, edit: nil, completion: completion)
+    mutate(o, edit: .delete, completion: completion)
   }
-  private func mutate(_ o: Occurrence, edit: (String, String)?, completion: @escaping (String?) -> Void) {
-    let permission = edit == nil ? "externalDelete" : "appleWrite"
+  func move(_ shift: CalendarShift, completion: @escaping (String?) -> Void) {
+    mutate(shift.event, edit: .move(shift), completion: completion)
+  }
+  private enum Change {
+    case rename(String, String)
+    case move(CalendarShift)
+    case delete
+  }
+  private func mutate(_ o: Occurrence, edit: Change, completion: @escaping (String?) -> Void) {
+    let permission: String
+    switch edit {
+    case .rename: permission = "appleWrite"
+    case .move: permission = "externalMove"
+    case .delete: permission = "externalDelete"
+    }
     guard connected, defaults.bool(forKey: permission), o.externalWritable,
       let key = o.externalID, events.contains(where: {
         $0.externalID == key && $0.start == o.start && $0.end == o.end && $0.externalWritable
@@ -224,11 +238,18 @@ final class AppleCalendar: ObservableObject {
         }
         let e = snapshot.event
         do {
-          if let (title, notes) = edit {
+          switch edit {
+          case .move(let shift):
+            let dates = shift.externalDates(in: Dates.calendar(e.timeZone ?? .current))
+            guard dates.1 > dates.0 else { throw PlannerError("일정 시간을 확인하세요.") }
+            e.startDate = dates.0
+            e.endDate = dates.1
+            try self.kit.save(e, span: .thisEvent, commit: true)
+          case .rename(let title, let notes):
             e.title = title
             e.notes = notes
             try self.kit.save(e, span: .thisEvent, commit: true)
-          } else {
+          case .delete:
             try self.kit.remove(e, span: .thisEvent, commit: true)
           }
         } catch {
@@ -245,6 +266,7 @@ final class AppleCalendar: ObservableObject {
 }
 extension Int { fileprivate var clampedByte: Int { Swift.min(255, Swift.max(0, self)) } }
 struct AppleSettings: View {
+  @AppStorage("externalMove") var allowMove = false
   @EnvironmentObject var store: Store
   @EnvironmentObject var apple: AppleCalendar
   @AppStorage("externalDelete") var allowDelete = false
@@ -258,6 +280,7 @@ struct AppleSettings: View {
             isOn: Binding(get: { apple.selected.contains(s.id) }, set: { _ in apple.toggle(s.id) }))
         }
         Toggle("외부 일정 제목 및 메모 편집 허용", isOn: $write)
+        Toggle("외부 일정 원본 이동 허용", isOn: $allowMove)
         Toggle("외부 일정 원본 삭제 허용", isOn: $allowDelete)
         Button("Disconnect calendars") { apple.disconnect() }
       } else {
@@ -357,5 +380,49 @@ struct AppleDetails: View {
       } message: {
         Text("\(o.externalSource)\n“\(o.item.title)” · \(o.start.formatted())\n동기화된 기기에도 반영됩니다. 반복 일정은 선택한 회차만 삭제합니다.")
       }
+  }
+}
+
+struct ExternalMoveEditor: View {
+  @EnvironmentObject private var apple: AppleCalendar
+  @AppStorage("externalMove") private var allowed = false
+  @LocalState private var busy = false
+  @LocalState private var problem = ""
+  let move: CalendarShift
+  let close: () -> Void
+  let open: (Sheet) -> Void
+
+  private func range(_ start: Date, _ end: Date) -> String {
+    let style: Date.FormatStyle.TimeStyle = move.event.item.allDay ? .omitted : .shortened
+    return start.formatted(date: .abbreviated, time: style) + " – " + end.formatted(date: .abbreviated, time: style)
+  }
+
+  var body: some View {
+    let event = move.event
+    let editable = allowed && apple.connected && event.externalWritable
+    VStack(alignment: .leading, spacing: 14) {
+      Label(event.externalSource, systemImage: "calendar").foregroundStyle(.secondary)
+      Text(event.item.title).font(.title2.bold()).lineLimit(2)
+      LabeledContent("기존", value: range(event.start, event.end))
+      LabeledContent("이동 후", value: range(move.start, move.end))
+      Text(editable ? "원본을 이동하면 연결된 기기에도 반영됩니다. 반복 일정은 이번 회차만 이동합니다. Planner에서 실행 취소할 수 없습니다."
+        : (event.externalWritable ? "설정 → Integrations에서 외부 일정 원본 이동을 허용할 수 있습니다." : "이 캘린더는 읽기 전용입니다."))
+      Text("사본을 선택하면 원본은 유지되고 제목과 시간만 내 일정 초안에 복사됩니다.").font(.caption)
+      if !problem.isEmpty { Text(problem).foregroundStyle(.red) }
+      HStack {
+        Button("취소", action: close).keyboardShortcut(.cancelAction)
+        Spacer()
+        Button("사본 만들기…") { open(.newEvent(move.localItem())) }
+        if editable {
+          Button("원본 이동") {
+            busy = true
+            apple.move(move) { error in
+              busy = false
+              if let error { problem = error } else { close() }
+            }
+          }.plannerPrimary()
+        }
+      }
+    }.padding(22).frame(width: 480).fixedSize(horizontal: false, vertical: true).disabled(busy)
   }
 }

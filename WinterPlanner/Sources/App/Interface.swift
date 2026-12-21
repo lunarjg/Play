@@ -46,12 +46,14 @@ enum Sheet: Identifiable {
   case newProject(Project)
   case project(Project)
   case external(Occurrence)
+  case externalMove(CalendarShift)
   case newLog(WorkLog)
   case log(WorkLog)
 
   var detailDate: Date? {
     switch self {
     case .day(let date): return date
+    case .externalMove(let move): return move.event.start
     case .external(let event): return event.start
     default: return nil
     }
@@ -74,6 +76,7 @@ enum Sheet: Identifiable {
     case .project(let p): return "project" + p.id.uuidString
     case .library(let trash): return trash ? "trash" : "search"
     case .day(let d): return "day" + String(d.timeIntervalSinceReferenceDate)
+    case .externalMove(let move): return "move" + move.event.id
     case .external(let o): return o.id
     case .newLog(let draft): return "newLog" + draft.id.uuidString
     case .log(let log): return "log" + log.id.uuidString
@@ -90,6 +93,7 @@ final class Navigation: ObservableObject {
   var undoEntry: () -> Void = {}
   var openSettings: () -> Void = {}
   var openMonth: () -> Void = {}
+  let lift = CalendarLift()
   var bars: [CalendarBar] = []
   var weekFrames: [Date: CGRect] = [:]
   var viewport = CGRect.zero

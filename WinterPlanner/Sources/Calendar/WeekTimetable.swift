@@ -5,6 +5,7 @@ struct WeekTimetable: View {
   @EnvironmentObject var store: Store
   let first: Date
   let items: [Occurrence]
+  @LocalState private var viewport = CGRect.zero
   private let hourHeight: CGFloat = 72
   private let weekdays = ["월", "화", "수", "목", "금", "토", "일"]
 
@@ -34,9 +35,17 @@ struct WeekTimetable: View {
                 column(Dates.add(i, to: first), width: width)
               }
             }
+          }.background {
+            GeometryReader { proxy in
+              Color.clear.onChange(of: proxy.frame(in: .named("planner")), initial: true) { _, rect in
+                viewport = rect
+              }
+            }
           }.onAppear { reader.scrollTo(8, anchor: .top) }
         }
       }
+      .onPreferenceChange(BarFrames.self) { nav.bars = $0 }
+      .onDisappear { nav.bars = [] }
     }
   }
 
@@ -51,7 +60,7 @@ struct WeekTimetable: View {
       }.buttonStyle(.plain).help("하루 일정 모두 보기")
       HStack(spacing: 2) {
         if let event = events.first {
-          tile(event, width: max(1, width - (events.count > 1 ? 34 : 6)), height: 22, timed: false)
+          tile(event, day: day, columnWidth: width, width: max(1, width - (events.count > 1 ? 34 : 6)), height: 22, timed: false)
           if events.count > 1 {
             Button("+\(events.count - 1)") { nav.present(.day(day)) }.buttonStyle(.plain).font(.caption)
           }
@@ -80,7 +89,7 @@ struct WeekTimetable: View {
       }
       ForEach(Layout.timed(items, day: day)) { block in
         let lane = width / CGFloat(block.width)
-        tile(block.event, width: max(1, lane - 2),
+        tile(block.event, day: day, columnWidth: width, width: max(1, lane - 2),
           height: CGFloat(block.bottom - block.top) * hourHeight / 60 - 1, timed: true)
           .offset(x: CGFloat(block.lane) * lane + 1, y: CGFloat(block.top) * hourHeight / 60)
       }
@@ -89,12 +98,12 @@ struct WeekTimetable: View {
       .overlay(alignment: .leading) { Divider() }
   }
 
-  private func tile(_ o: Occurrence, width: CGFloat, height: CGFloat, timed: Bool) -> some View {
+  private func tile(_ o: Occurrence, day: Date, columnWidth: CGFloat, width: CGFloat, height: CGFloat, timed: Bool) -> some View {
     let e = o.item
     let color = Color(hex: e.color ?? store.data.palette?[e.category.rawValue] ?? e.category.hex)
     let time = o.start.formatted(date: .omitted, time: .shortened) + " – "
       + o.end.formatted(date: .omitted, time: .shortened)
-    return Button { nav.present(.details(o)) } label: {
+    let label = Group {
       VStack(alignment: .leading, spacing: 2) {
         Text(e.title).font(.callout.weight(.medium)).lineLimit(height > 60 ? 2 : 1)
           .strikethrough(e.status == .completed || e.status == .cancelled)
@@ -105,7 +114,30 @@ struct WeekTimetable: View {
         .frame(width: width, height: height, alignment: .topLeading).clipped()
         .background(color.opacity(0.16)).overlay(alignment: .leading) { color.frame(width: 3) }
         .clipShape(RoundedRectangle(cornerRadius: 4)).contentShape(Rectangle())
-    }.buttonStyle(.plain).help(timed ? e.title + " · " + time : e.title)
+    }
+    return label.onTapGesture { nav.present(.details(o)) }
+      .accessibilityAddTraits(.isButton)
+      .accessibilityAction { nav.present(.details(o)) }
+      .modifier(MoveEntry(entry: e, occurrence: o, timetable: { value in
+        let point = value.location
+        let column = (point.x - viewport.minX - 54) / columnWidth
+        guard column >= 0, column < 7 else { return nil }
+        if timed {
+          guard viewport.contains(point) else { return nil }
+        } else {
+          guard point.y < viewport.minY, point.y >= viewport.minY - 63 else { return nil }
+        }
+        let minutes = timed ? Int((value.translation.height / hourHeight * 4).rounded()) * 15 : 0
+        return CalendarShift(o, from: day, to: Dates.add(Int(column), to: first), minutes: minutes)
+      }))
+      .background {
+        GeometryReader { proxy in
+          Color.clear.preference(key: BarFrames.self, value: [
+            CalendarBar(rect: proxy.frame(in: .named("planner")), event: o)
+          ])
+        }
+      }
+      .help(timed ? e.title + " · " + time : e.title)
       .contextMenu { EventActions(item: e, occurrence: o, open: nav.present) }
   }
 }

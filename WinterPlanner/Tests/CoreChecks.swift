@@ -259,6 +259,40 @@ import Foundation
       recurring.status = .cancelled
       try check(LocalTodayTask.make([recurring], on:day, in:c).isEmpty, "Ignore cancelled tasks")
     }
+    do {
+      let day = d(2027,3,13)
+      let next = d(2027,3,14)
+      var entry = Layout.hourlyDraft(day:day, hour:9, in:c)!
+      entry.title = "Move"
+      entry.notes = "private"
+      let repo = Store(folder:tmp.appendingPathComponent("drag"))
+      let original = Layout.occurrences(entry, from:day, to:next, in:c)[0]
+      let shift = CalendarShift(original, from:day, to:next, minutes:45, in:c)!
+      try check(c.component(.hour, from:shift.start) == 9 && c.component(.minute, from:shift.start) == 45
+        && shift.end.timeIntervalSince(shift.start) == 3600, "Move in quarter hours across DST without changing duration")
+      try check(repo.save(entry) && shift.saveLocal(repo, in:c) == entry.id
+        && shift.saveLocal(repo, in:c) == nil && repo.undoEvent() && repo.data.entries == [entry],
+        "Drag rejects stale edits and undoes in one step")
+      try check(CalendarShift(original, from:day, to:day, in:c) == nil
+        && CalendarShift(original, from:day, to:next, minutes:-420, in:c) == nil,
+        "No move on same slot or nonexistent DST time")
+      entry.frequency = .daily
+      try check(repo.save(entry, replacing:original.item), "Prepare drag series")
+      let second = Layout.occurrences(entry, from:next, to:d(2027,3,15), in:c)[0]
+      let later = CalendarShift(second, from:next, to:next, minutes:15, in:c)!
+      try check(later.saveLocal(repo, in:c) != nil && repo.data.entries.count == 2
+        && repo.undoEvent() && repo.data.entries == [entry], "Drag detaches only selected occurrence")
+      var external = Occurrence(item:Entry(title:"External", notes:"private"), start:day, end:next, externalID:"id")
+      external.item.start = day
+      external.item.end = next
+      let copy = CalendarShift(external, from:day, to:next, in:c)!
+      let zone = Dates.calendar(TimeZone(identifier:"Asia/Seoul")!)
+      let dates = copy.externalDates(in:zone, view:c)
+      try check(dates.0 == Dates.day(2027,3,14,in:zone) && dates.1 == Dates.day(2027,3,16,in:zone),
+        "Apple all-day moves keep civil dates and exclusive end")
+      try check(copy.saveLocal(repo, in:c) == nil && copy.localItem(in:c).notes.isEmpty
+        && copy.localItem(in:c).id != external.item.id, "External drag requires explicit choice and omits notes from copy")
+    }
     let concurrentStore = Store(folder: tmp.appendingPathComponent("concurrentStore"))
     let editBase = a.entries[0]
     try check(concurrentStore.change { $0 = a }, "Seed concurrent edit check")

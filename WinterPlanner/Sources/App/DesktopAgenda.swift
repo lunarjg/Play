@@ -359,7 +359,7 @@ private struct DesktopMonth: View {
     case .textbook: editor.title = "Winter Planner · 책 추가"
     case .library: editor.title = "Winter Planner · 일정 검색 및 휴지통"
     case .day: editor.title = "Winter Planner · 날짜별 일정"
-    case .external: editor.title = "Winter Planner · Apple Calendar"
+    case .external, .externalMove: editor.title = "Winter Planner · Apple Calendar"
     case .goal, .newGoal: editor.title = "Winter Planner · Goal"
     case .project, .newProject: editor.title = "Winter Planner · Project"
     case .log, .newLog: editor.title = "Winter Planner · Time record"

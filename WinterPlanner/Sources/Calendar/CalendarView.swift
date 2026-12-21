@@ -167,13 +167,7 @@ struct WeekRow: View {
           nav.present(.details(o))
         }
         .help(e.title + " · " + e.status.rawValue)
-        Group {
-          if o.externalID == nil {
-            bar.modifier(MoveEntry(entry: e, occurrence: o))
-          } else {
-            bar
-          }
-        }.contextMenu {
+        bar.modifier(MoveEntry(entry: e, occurrence: o)).contextMenu {
           EventActions(item: e, occurrence: o, open: nav.present)
         }.background {
           GeometryReader { geometry in

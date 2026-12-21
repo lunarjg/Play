@@ -57,3 +57,60 @@ extension Layout {
       zone: c.timeZone.identifier)
   }
 }
+
+// Display-space dates. All-day end dates stay inclusive until the EventKit boundary.
+struct CalendarShift {
+  let event: Occurrence
+  let start: Date
+  let end: Date
+
+  init?(_ event: Occurrence, from source: Date, to target: Date,
+    minutes: Int = 0, in c: Calendar = Dates.local
+  ) {
+    let days = Dates.days(source, target, in: c)
+    guard days != 0 || minutes != 0 else { return nil }
+    self.event = event
+    if event.item.allDay {
+      guard minutes == 0 else { return nil }
+      start = Dates.add(days, to: event.start, in: c)
+      end = Dates.add(days, to: event.end, in: c)
+    } else {
+      // Do arithmetic in civil time so a horizontal drag preserves the displayed
+      // start hour across DST. Reject nonexistent wall times instead of normalizing.
+      let utc = Dates.calendar(TimeZone(secondsFromGMT: 0)!)
+      let fields: Set<Calendar.Component> = [.year, .month, .day, .hour, .minute, .second]
+      guard let wall = utc.date(from: c.dateComponents(fields, from: event.start)) else { return nil }
+      let wanted = utc.dateComponents(fields, from: wall.addingTimeInterval(Double(days * 1440 + minutes) * 60))
+      guard let date = c.date(from: wanted), c.dateComponents(fields, from: date) == wanted else { return nil }
+      start = date
+      end = date.addingTimeInterval(event.end.timeIntervalSince(event.start))
+    }
+  }
+
+  func localItem(in c: Calendar = Dates.local) -> Entry {
+    var item = event.seriesStart == nil ? event.item : event.detached()
+    if event.externalID != nil {
+      item.id = UUID()
+      item.zone = c.timeZone.identifier
+      item.notes = ""
+    }
+    let zone = Dates.calendar(TimeZone(identifier: item.zone) ?? c.timeZone)
+    item.start = item.allDay ? Dates.civil(start, from: c, to: zone) : start
+    item.end = item.allDay ? Dates.civil(end, from: c, to: zone) : end
+    return item
+  }
+
+  func externalDates(in zone: Calendar, view: Calendar = Dates.local) -> (Date, Date) {
+    if !event.item.allDay { return (start, end) }
+    return (Dates.civil(start, from: view, to: zone),
+      Dates.add(1, to: Dates.civil(end, from: view, to: zone), in: zone))
+  }
+
+  func saveLocal(_ store: Store, in c: Calendar = Dates.local) -> UUID? {
+    guard event.externalID == nil else { return nil }
+    let item = localItem(in: c)
+    let saved = event.seriesStart != nil ? store.changeOccurrence(event, to: item)
+      : store.save(item, replacing: event.item)
+    return saved ? item.id : nil
+  }
+}

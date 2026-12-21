@@ -58,7 +58,12 @@ struct Root: View {
     }.frame(minWidth: 810, minHeight: 490)
       .background(Ink.paper.opacity(opaque ? 1 : opacity), in: Ink.panelShape)
       .tint(Ink.green)
+      .overlay {
+        DragPreview(lift: nav.lift).allowsHitTesting(false).accessibilityHidden(true)
+      }
       .coordinateSpace(name: "planner")
+      .onChange(of: nav.page) { _, _ in nav.lift.card = nil; nav.dragDay = nil }
+      .onChange(of: nav.calendarMode) { _, _ in nav.lift.card = nil; nav.dragDay = nil }
       .onChange(of: nav.page, initial: true) { _, page in
         if page != .today { apple.show(nav.date, weekly: nav.weekly) }
       }
@@ -172,6 +177,7 @@ struct PlannerEditor: View {
     case .newGoal(let draft): GoalEditor(dismiss: close, goal: draft, original: nil)
     case .project(let project): ProjectEditor(dismiss: close, p: project, original: project)
     case .newProject(let draft): ProjectEditor(dismiss: close, p: draft, original: nil)
+    case .externalMove(let move): ExternalMoveEditor(move: move, close: close, open: open)
     case .external(let occurrence): AppleDetails(o: occurrence, dismiss: close)
     case .log(let log): LogEditor(dismiss: close, log: log, original: log)
     case .newLog(let draft): LogEditor(dismiss: close, log: draft, original: nil)

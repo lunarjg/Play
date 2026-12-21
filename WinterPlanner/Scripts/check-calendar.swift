@@ -47,10 +47,16 @@ import EventKit
     try check(defaults.stringArray(forKey:"appleCalendarIDs") == ["synthetic"],"Calendar source selection persists independently")
     defaults.set(true,forKey:"appleWrite")
     try check(!defaults.bool(forKey: "externalDelete"), "Legacy title editing does not grant deletion")
+    rejected = false
+    let move = CalendarShift(next, from: next.start, to: Dates.add(1, to:next.start))!
+    adapter.move(move) { rejected = $0 != nil }
+    try check(rejected && !defaults.bool(forKey: "externalMove"), "Legacy title editing does not grant moves")
+    defaults.set(true, forKey: "externalMove")
     defaults.set(true, forKey: "externalDelete")
     adapter.disconnect()
     try check(!defaults.bool(forKey: "externalDelete"), "Disconnect revokes deletion")
     try check(adapter.selected.isEmpty && !defaults.bool(forKey:"appleWrite") && !adapter.connected,"Disconnect clears selected sources and write opt-in")
-    print("Passed 13 calendar checks. No permission request or EventKit write performed.")
+    try check(!defaults.bool(forKey: "externalMove"), "Disconnect revokes move permission")
+    print("Passed 15 calendar checks. No permission request or EventKit write performed.")
   }
 }
