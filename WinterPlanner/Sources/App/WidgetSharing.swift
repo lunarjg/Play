@@ -24,6 +24,17 @@ enum WidgetSharing {
     UserDefaults.standard.set(build, forKey: "widgetRefreshBuild")
   }
 
+  static func publishAccent(_ accent: PlannerAccent) {
+    guard let url = PlannerAccent.file, PlannerAccent.read(url) != accent else { return }
+    do {
+      try Data(accent.hex.utf8).write(to: url, options: .atomic)
+      WidgetCenter.shared.reloadTimelines(ofKind: "WinterPlannerCalendar")
+    } catch {
+      Logger(subsystem: "io.github.lunarjg.WinterPlanner.Widget", category: "Lifecycle")
+        .error("WP_ACCENT_WRITE_FAILED")
+    }
+  }
+
   static func publish(_ entries: [Entry]) {
     let log = Logger(subsystem: "io.github.lunarjg.WinterPlanner.Widget", category: "Lifecycle")
     guard let url = WidgetAgenda.file, let calendarURL = WidgetMonth.file else {

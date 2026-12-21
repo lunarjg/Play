@@ -293,6 +293,20 @@ import Foundation
       try check(copy.saveLocal(repo, in:c) == nil && copy.localItem(in:c).notes.isEmpty
         && copy.localItem(in:c).id != external.item.id, "External drag requires explicit choice and omits notes from copy")
     }
+    do {
+      let accentURL = tmp.appendingPathComponent("accent")
+      try check(PlannerAccent.read(accentURL).hex == PlannerAccent.original, "Missing theme uses original colour")
+      try Data("a03Bff".utf8).write(to: accentURL)
+      try check(PlannerAccent.read(accentURL).hex == "A03BFF", "Widget and app share only RGB hex")
+      try Data("ff0000x".utf8).write(to: accentURL)
+      try check(PlannerAccent.read(accentURL).hex == PlannerAccent.original
+        && PlannerAccent("-fffff").hex == PlannerAccent.original, "Malformed colour falls back safely")
+      for hex in ["000000","FFFFFF","FFCC00","0943F0","FFAABB",PlannerAccent.original] {
+        let accent = PlannerAccent(hex)
+        try check(accent.color(dark:false).luminance <= 0.135 && accent.color(dark:true).luminance >= 0.40,
+          "Accent contrast on light and dark surfaces " + hex)
+      }
+    }
     let concurrentStore = Store(folder: tmp.appendingPathComponent("concurrentStore"))
     let editBase = a.entries[0]
     try check(concurrentStore.change { $0 = a }, "Seed concurrent edit check")

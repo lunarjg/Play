@@ -10,6 +10,7 @@ private struct PlannerEntry: TimelineEntry {
   var agenda: WidgetAgenda? = nil
   var page: WidgetMonth? = nil
   var preview = false
+  var accent = PlannerAccent(nil)
 }
 
 private struct PlannerProvider: TimelineProvider {
@@ -17,7 +18,7 @@ private struct PlannerProvider: TimelineProvider {
     let month = PlannerMonth(date)
     let agenda = days.first { Calendar.current.isDate($0.day, inSameDayAs: date) }
     let page = pages.first { $0.year == month.year && $0.month == month.month }
-    return PlannerEntry(date: date, agenda: agenda, page: page)
+    return PlannerEntry(date: date, agenda: agenda, page: page, accent: PlannerAccent.read(PlannerAccent.file))
   }
 
   func placeholder(in context: Context) -> PlannerEntry {
@@ -70,7 +71,13 @@ private struct PlannerCalendar: View {
   let page: WidgetMonth?
   let preview: Bool
   private let weekdays = ["일", "월", "화", "수", "목", "금", "토"]
-  private let accent = Color(red: 0.12, green: 0.46, blue: 0.39)
+  let theme: PlannerAccent
+  @Environment(\.colorScheme) private var scheme
+  private var accent: Color {
+    let rgb = theme.color(dark: scheme == .dark)
+    return Color(red: rgb.red, green: rgb.green, blue: rgb.blue)
+  }
+  private var onAccent: Color { scheme == .dark ? .black : .white }
 
   private func section(_ title: String, _ host: String, _ rows: [WidgetAgenda.Row]) -> some View {
     VStack(alignment: .leading, spacing: 3) {
@@ -120,7 +127,7 @@ private struct PlannerCalendar: View {
             let day = month.cells[row * 7 + column]
             Text(day == 0 ? "" : String(day))
               .font(.system(size: 10, weight: .medium, design: .rounded))
-              .foregroundStyle(day == month.today ? Color.white : Color.primary)
+              .foregroundStyle(day == month.today ? onAccent : Color.primary)
               .frame(maxWidth: .infinity, maxHeight: .infinity)
               .background { if day == month.today { Circle().fill(accent) } }
           }
@@ -156,7 +163,7 @@ private struct PlannerCalendar: View {
       HStack(spacing: 0) {
         Text(String(number))
           .font(.system(size: wide ? 12 : 10, weight: .semibold, design: .rounded))
-          .foregroundStyle(today ? Color.white : dateColor)
+          .foregroundStyle(today ? onAccent : dateColor)
           .frame(width: wide ? 20 : 16, height: 14)
           .background { if today { Capsule().fill(accent) } }
         Spacer(minLength: 0)
@@ -269,7 +276,7 @@ struct PlannerCalendarWidget: Widget {
   init() { widgetLog.notice("WP_WIDGET_INIT") }
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: "WinterPlannerCalendar", provider: PlannerProvider()) { entry in
-      PlannerCalendar(month: PlannerMonth(entry.date), agenda: entry.agenda, page: entry.page, preview: entry.preview)
+      PlannerCalendar(month: PlannerMonth(entry.date), agenda: entry.agenda, page: entry.page, preview: entry.preview, theme: entry.accent)
     }
     .configurationDisplayName("Winter Planner")
     .description("대형과 특대형에서 날짜별 일정과 할 일을 보고 날짜를 눌러 전체 목록을 여세요.")

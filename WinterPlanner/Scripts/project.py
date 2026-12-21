@@ -70,7 +70,7 @@ for probe in (False, True):
     extension = obj(widget+"product", "PBXFileReference", explicitFileType="wrapper.app-extension",
                     includeInIndex="0", path=widget+".appex", sourceTree="BUILT_PRODUCTS_DIR")
     products.append(extension)
-    paths = ["Probe/Widget.swift"] if probe else widget_sources + ["Sources/Core/WidgetAgenda.swift", "Sources/Core/PlannerMonth.swift"]
+    paths = ["Probe/Widget.swift"] if probe else widget_sources + ["Sources/Core/PlannerAccent.swift", "Sources/Core/WidgetAgenda.swift", "Sources/Core/PlannerMonth.swift"]
     builds = [obj(widget+p, "PBXBuildFile", fileRef=files[p]) for p in paths]
     phase = obj(widget+"sources", "PBXSourcesBuildPhase", buildActionMask="2147483647",
                 files=builds, runOnlyForDeploymentPostprocessing="0")
