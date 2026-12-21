@@ -203,10 +203,10 @@ struct LogEditor: View {
         Button("Cancel") { dismiss() }
         Button("Save") {
           let ok = store.change { a in
+            var log = self.log
             guard a.logs.first(where: { $0.id == log.id }) == original else {
               throw PlannerError("기록이 변경되었거나 삭제되었습니다. 다시 열어 주세요.")
             }
-            var log = self.log
             if original == nil || original?.projectID != log.projectID {
               log.studyBook = a.projects.first { $0.id == log.projectID && $0.kind == .study }?.book.map(StudyBook.init)
             }
