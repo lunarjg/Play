@@ -63,7 +63,7 @@ struct ProjectsView: View {
             "No projects yet", systemImage: "books.vertical",
             description: Text("Create a project to connect goals, events and study time."))
         }
-      }.plannerArrival(kind == .study ? 0 : 1, horizontal: true)
+      }.plannerArrival(kind == .study ? 0 : 1, style: .horizontal)
     }
   }
 }

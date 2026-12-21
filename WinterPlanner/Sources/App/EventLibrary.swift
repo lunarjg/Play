@@ -69,7 +69,7 @@ struct EventLibrary: View {
       }
       VStack(spacing: 0) {
         if trash { deletedList } else { searchList }
-      }.plannerArrival(trash ? 1 : 0, horizontal: true)
+      }.plannerArrival(trash ? 1 : 0, style: .horizontal)
       Text(trash ? "이 앱에서 삭제한 일정만 보관합니다. 영구 삭제는 실행 취소할 수 없습니다."
                  : "내 일정은 숨긴 항목과 할 일까지 검색합니다. 외부 일정은 현재 불러온 기간만 검색합니다.")
         .font(.caption).foregroundStyle(.secondary)

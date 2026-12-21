@@ -22,7 +22,7 @@ struct Root: View {
         case .focus: FocusView()
         case .stats: StatisticsView()
         }
-      }.plannerArrival(Page.allCases.firstIndex(of: nav.page) ?? 0, horizontal: true)
+      }.plannerArrival(Page.allCases.firstIndex(of: nav.page) ?? 0, style: nav.page == .calendar ? .fade : .horizontal)
       Divider()
       HStack {
         if store.data.winterLoaded { WinterProgress() }
@@ -115,7 +115,7 @@ struct PlanList: View {
         } else {
           unscheduled
         }
-      }.plannerArrival(nav.showReminders ? 1 : 0, horizontal: true)
+      }.plannerArrival(nav.showReminders ? 1 : 0, style: .horizontal)
     }
   }
   private var unscheduled: some View {

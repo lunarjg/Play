@@ -24,7 +24,7 @@ struct CalendarView: View {
               ? first.formatted(.dateTime.month(.abbreviated).day()) + " – "
                 + Dates.add(6, to: first).formatted(.dateTime.month(.abbreviated).day())
               : nav.date.formatted(.dateTime.month(.wide)))
-            .plannerArrival(first, horizontal: true)
+            .plannerArrival(first, style: .horizontal)
         }
         Spacer()
         Button(action: nav.openMonth) {
@@ -88,8 +88,8 @@ struct CalendarView: View {
           }
         }
       }
-      .plannerArrival(first, horizontal: true)
-      .plannerArrival(nav.calendarMode)
+      .plannerArrival(first, style: .fade)
+      .plannerArrival(nav.calendarMode, style: .fade)
     }
     .environment(\.calendar, c)
   }

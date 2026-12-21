@@ -143,9 +143,11 @@ struct PlannerMotion: DynamicProperty {
 
 // Animate the incoming content only. Keeping a single live page prevents old
 // calendars publishing stale hit targets or restarting a timer/scroll view.
+enum ArrivalStyle { case horizontal, vertical, fade }
+
 private struct PageArrival<Value: Comparable>: ViewModifier {
   let value: Value
-  let horizontal: Bool
+  let style: ArrivalStyle
   var motion = PlannerMotion()
   @LocalState private var direction: CGFloat = 1
   @LocalState private var sequence = 0
@@ -154,7 +156,8 @@ private struct PageArrival<Value: Comparable>: ViewModifier {
     content.keyframeAnimator(initialValue: CGFloat.zero, trigger: sequence) { view, amount in
       let phase = motion.enabled ? amount : 0
       view.opacity(1 - Double(phase) * 0.38)
-        .offset(x: horizontal ? direction * phase * 14 : 0, y: horizontal ? 0 : phase * 7)
+        .offset(x: style == .horizontal ? direction * phase * 14 : 0,
+          y: style == .vertical ? phase * 7 : 0)
     } keyframes: { _ in
       LinearKeyframe(CGFloat(1), duration: 0.012)
       CubicKeyframe(CGFloat.zero, duration: 0.20)
@@ -192,8 +195,8 @@ private struct CardHover: ViewModifier {
 }
 
 extension View {
-  func plannerArrival<Value: Comparable>(_ value: Value, horizontal: Bool = false) -> some View {
-    modifier(PageArrival(value: value, horizontal: horizontal))
+  func plannerArrival<Value: Comparable>(_ value: Value, style: ArrivalStyle = .vertical) -> some View {
+    modifier(PageArrival(value: value, style: style))
   }
 
   func rollingNumber(_ value: Double) -> some View { modifier(RollingNumber(value: value)) }
