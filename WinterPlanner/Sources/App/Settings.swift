@@ -7,6 +7,8 @@ struct SettingsView: View {
   @EnvironmentObject var nav: Navigation
   @ObservedObject var updater: SoftwareUpdate
   let closeWindow: () -> Void
+  @AppStorage("plannerMotion") private var motion = true
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @AppStorage("opacity") var opacity = 0.98
   @AppStorage("textSize") var font = 13.0
   @AppStorage("maxRows") var rows = 4
@@ -37,6 +39,8 @@ struct SettingsView: View {
       }.pickerStyle(.segmented).labelsHidden().padding(.horizontal)
       Form {
         if tab == 0 {
+          Toggle("애니메이션 효과", isOn: $motion)
+          if reduceMotion { Text("macOS 동작 줄이기가 켜져 있어 애니메이션을 생략합니다.").font(.caption) }
           Toggle("Desktop mode", isOn: $desktop)
           Toggle("Click through in desktop mode", isOn: $pass)
           Text("고정한 달력에서 날짜와 일정을 클릭하려면 클릭 통과를 끄세요.").font(.caption)

@@ -144,8 +144,8 @@ private struct DesktopMonth: View {
       let today = current ? Dates.local.component(.day, from: clock.date) : 0
       VStack(spacing: 8) {
         HStack(spacing: 12) {
-          Text("\(month.month)월").font(.system(size: 26, weight: .bold, design: .rounded))
-          Text(String(month.year)).font(.title3).foregroundStyle(.secondary)
+          Text("\(month.month)월").rollingNumber(Double(month.year * 12 + month.month)).font(.system(size: 26, weight: .bold, design: .rounded))
+          Text(String(month.year)).rollingNumber(Double(month.year)).font(.title3).foregroundStyle(.secondary)
           Spacer()
           Button {
             if !pinned { clickThrough = false }
@@ -185,6 +185,7 @@ private struct DesktopMonth: View {
           }
         }
         calendarGrid(month: month, grid: grid, weeks: weeks, today: today)
+          .plannerArrival(month.year * 12 + month.month, horizontal: true)
       }.padding(16)
         .background(Ink.paper.opacity(opaque ? 1 : opacity), in: Ink.panelShape)
         .onChange(of: Dates.local.dateInterval(of: .month, for: date)?.start, initial: true) { _, _ in

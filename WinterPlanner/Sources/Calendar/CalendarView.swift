@@ -17,13 +17,14 @@ struct CalendarView: View {
     VStack(spacing: 0) {
       HStack {
         VStack(alignment: .leading, spacing: 3) {
-          Text(nav.date.formatted(.dateTime.year())).font(.subheadline.weight(.semibold))
+          Text(nav.date.formatted(.dateTime.year())).rollingNumber(Double(c.component(.year, from: nav.date))).font(.subheadline.weight(.semibold))
             .foregroundStyle(Ink.green)
           sectionTitle(
             nav.weekly
               ? first.formatted(.dateTime.month(.abbreviated).day()) + " – "
                 + Dates.add(6, to: first).formatted(.dateTime.month(.abbreviated).day())
               : nav.date.formatted(.dateTime.month(.wide)))
+            .plannerArrival(first, horizontal: true)
         }
         Spacer()
         Button(action: nav.openMonth) {
@@ -49,42 +50,46 @@ struct CalendarView: View {
           }.accessibilityLabel("Next")
         }.buttonStyle(.plain).padding(.horizontal, 13).padding(.vertical, 8).plannerGlass()
       }.padding(.horizontal, 22).padding(.vertical, 10)
-      if nav.calendarMode == 2 {
-        WeekTimetable(first: first, items: items)
-          .onAppear { nav.weekFrames = [:] }
-      } else {
-        HStack(spacing: 0) {
-          ForEach(["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"], id: \.self) { name in
-            Text(name).font(.system(size: 10, weight: .semibold)).tracking(1.2).foregroundStyle(
-              .secondary
-            ).padding(.leading, 9).frame(maxWidth: .infinity, alignment: .leading)
-          }
-        }.padding(.vertical, 7)
-        GeometryReader { g in
-          let h = max(g.size.height / Double(weeks.count), 30 + 3 * (size + 9))
-          ScrollView(.vertical) {
-            VStack(spacing: 0) {
-              ForEach(weeks, id: \.self) { w in
-                WeekRow(
-                  week: w, spans: Layout.lanes(items, week: w), width: g.size.width, height: h,
-                  font: size, limit: maxRows
-                )
-                .background(
-                  GeometryReader { geometry in
-                    Color.clear.preference(
-                      key: WeekFrames.self, value: [w: geometry.frame(in: .named("planner"))])
-                  })
+      VStack(spacing: 0) {
+        if nav.calendarMode == 2 {
+          WeekTimetable(first: first, items: items)
+            .onAppear { nav.weekFrames = [:] }
+        } else {
+          HStack(spacing: 0) {
+            ForEach(["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"], id: \.self) { name in
+              Text(name).font(.system(size: 10, weight: .semibold)).tracking(1.2).foregroundStyle(
+                .secondary
+              ).padding(.leading, 9).frame(maxWidth: .infinity, alignment: .leading)
+            }
+          }.padding(.vertical, 7)
+          GeometryReader { g in
+            let h = max(g.size.height / Double(weeks.count), 30 + 3 * (size + 9))
+            ScrollView(.vertical) {
+              VStack(spacing: 0) {
+                ForEach(weeks, id: \.self) { w in
+                  WeekRow(
+                    week: w, spans: Layout.lanes(items, week: w), width: g.size.width, height: h,
+                    font: size, limit: maxRows
+                  )
+                  .background(
+                    GeometryReader { geometry in
+                      Color.clear.preference(
+                        key: WeekFrames.self, value: [w: geometry.frame(in: .named("planner"))])
+                    })
+                }
               }
-            }
-          }.scrollBounceBehavior(.basedOnSize)
-            .onPreferenceChange(BarFrames.self) { nav.bars = $0 }
-            .onDisappear { nav.bars = [] }
-            .onPreferenceChange(WeekFrames.self) { nav.weekFrames = $0 }
-            .onChange(of: g.frame(in: .named("planner")), initial: true) { _, rect in
-              nav.viewport = rect
-            }
+            }.scrollBounceBehavior(.basedOnSize)
+              .onPreferenceChange(BarFrames.self) { nav.bars = $0 }
+              .onDisappear { nav.bars = [] }
+              .onPreferenceChange(WeekFrames.self) { nav.weekFrames = $0 }
+              .onChange(of: g.frame(in: .named("planner")), initial: true) { _, rect in
+                nav.viewport = rect
+              }
+          }
         }
       }
+      .plannerArrival(first, horizontal: true)
+      .plannerArrival(nav.calendarMode)
     }
     .environment(\.calendar, c)
   }

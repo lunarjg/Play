@@ -6,20 +6,23 @@ struct Root: View {
   @EnvironmentObject var nav: Navigation
   @Environment(\.accessibilityReduceTransparency) private var opaque
   @AppStorage("opacity") var opacity = 0.98
+  private var motion = PlannerMotion()
   @LocalState private var tray = false
   var body: some View {
     VStack(spacing: 0) {
       PlannerToolbar()
-      switch nav.page {
-      case .calendar:
-        CalendarView(external: apple.events)
-      case .today: TodayView()
-      case .plans: PlanList()
-      case .goals: GoalsView()
-      case .projects: ProjectsView()
-      case .focus: FocusView()
-      case .stats: StatisticsView()
-      }
+      VStack(spacing: 0) {
+        switch nav.page {
+        case .calendar:
+          CalendarView(external: apple.events)
+        case .today: TodayView()
+        case .plans: PlanList()
+        case .goals: GoalsView()
+        case .projects: ProjectsView()
+        case .focus: FocusView()
+        case .stats: StatisticsView()
+        }
+      }.plannerArrival(Page.allCases.firstIndex(of: nav.page) ?? 0, horizontal: true)
       Divider()
       HStack {
         if store.data.winterLoaded { WinterProgress() }
@@ -32,7 +35,7 @@ struct Root: View {
         Spacer()
         if nav.page == .calendar && nav.calendarMode != 2 {
           Button {
-            tray.toggle()
+            withAnimation(motion.settle) { tray.toggle() }
           } label: {
             Label("미정 계획", systemImage: "tray")
           }.buttonStyle(.plain)
@@ -53,7 +56,7 @@ struct Root: View {
               Text("No unscheduled plans").foregroundStyle(.secondary)
             }
           }.padding(8)
-        }.frame(height: 45)
+        }.frame(height: 45).transition(motion.reveal)
       }
     }.frame(minWidth: 810, minHeight: 490)
       .background(Ink.paper.opacity(opaque ? 1 : opacity), in: Ink.panelShape)
@@ -106,11 +109,13 @@ struct PlanList: View {
         Text("날짜 미정").tag(false)
         Text("미리 알림").tag(true)
       }.labelsHidden().pickerStyle(.segmented).frame(maxWidth: 320).padding(.top, 12)
-      if nav.showReminders {
-        ReminderList()
-      } else {
-        unscheduled
-      }
+      VStack(spacing: 0) {
+        if nav.showReminders {
+          ReminderList()
+        } else {
+          unscheduled
+        }
+      }.plannerArrival(nav.showReminders ? 1 : 0, horizontal: true)
     }
   }
   private var unscheduled: some View {

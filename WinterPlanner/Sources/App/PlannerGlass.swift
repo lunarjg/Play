@@ -66,8 +66,9 @@ extension Page {
 struct PlannerToolbar: View {
   @EnvironmentObject private var nav: Navigation
   @EnvironmentObject private var store: Store
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  private var motion = PlannerMotion()
   @Namespace private var selection
+  @LocalState private var taps: [Page: Int] = [:]
 
   var body: some View {
     HStack(spacing: 12) {
@@ -95,11 +96,13 @@ struct PlannerToolbar: View {
       ForEach(Page.allCases, id: \.self) { page in
         let selected = nav.page == page
         Button {
+          if motion.enabled { taps[page, default: 0] &+= 1 }
           nav.page = page
         } label: {
           HStack(spacing: 5) {
             Image(systemName: page.tab.icon)
               .symbolVariant(selected ? .fill : .none)
+              .symbolEffect(.bounce, value: taps[page] ?? 0)
               .overlay(alignment: .topTrailing) {
                 if page == .focus && store.data.clock != nil {
                   Circle().fill(store.data.clock?.started == nil ? Color.orange : Ink.green)
@@ -120,6 +123,79 @@ struct PlannerToolbar: View {
           .accessibilityAddTraits(selected ? .isSelected : []).help(page.tab.title)
       }
     }.padding(3).fixedSize().plannerGlass()
-      .animation(reduceMotion ? nil : .snappy(duration: 0.24), value: nav.page)
+      .animation(motion.settle, value: nav.page)
   }
+}
+
+// Use the same preference in the main window, detached panels and sheets.
+struct PlannerMotion: DynamicProperty {
+  @Environment(\.accessibilityReduceMotion) private var reduce
+  @AppStorage("plannerMotion") private var requested = true
+
+  static func enabled(requested: Bool, reduce: Bool) -> Bool { requested && !reduce }
+  var enabled: Bool { Self.enabled(requested: requested, reduce: reduce) }
+  var quick: Animation? { enabled ? .easeOut(duration: 0.16) : nil }
+  var settle: Animation? { enabled ? .snappy(duration: 0.26) : nil }
+  var reveal: AnyTransition {
+    enabled ? .opacity.combined(with: .offset(y: 7)) : .identity
+  }
+}
+
+// Animate the incoming content only. Keeping a single live page prevents old
+// calendars publishing stale hit targets or restarting a timer/scroll view.
+private struct PageArrival<Value: Comparable>: ViewModifier {
+  let value: Value
+  let horizontal: Bool
+  private var motion = PlannerMotion()
+  @LocalState private var direction: CGFloat = 1
+  @LocalState private var sequence = 0
+
+  func body(content: Content) -> some View {
+    content.keyframeAnimator(initialValue: CGFloat.zero, trigger: sequence) { view, amount in
+      let phase = motion.enabled ? amount : 0
+      view.opacity(1 - Double(phase) * 0.38)
+        .offset(x: horizontal ? direction * phase * 14 : 0, y: horizontal ? 0 : phase * 7)
+    } keyframes: { _ in
+      LinearKeyframe(CGFloat(1), duration: 0.012)
+      CubicKeyframe(CGFloat.zero, duration: 0.20)
+    }.onChange(of: value) { old, new in
+      guard motion.enabled else { return }
+      direction = new > old ? 1 : -1
+      sequence &+= 1
+    }
+  }
+}
+
+private struct RollingNumber: ViewModifier {
+  let value: Double
+  private var motion = PlannerMotion()
+  func body(content: Content) -> some View {
+    content.contentTransition(motion.enabled ? .numericText(value: value) : .identity)
+      .animation(motion.quick, value: value)
+  }
+}
+
+private struct CardHover: ViewModifier {
+  private var motion = PlannerMotion()
+  @LocalState private var hovered = false
+  func body(content: Content) -> some View {
+    let raised = hovered && motion.enabled
+    content.overlay {
+      RoundedRectangle(cornerRadius: 11).strokeBorder(Ink.green.opacity(raised ? 0.38 : 0))
+        .allowsHitTesting(false)
+    }
+    .shadow(color: .black.opacity(raised ? 0.09 : 0), radius: 4, y: 2)
+    .offset(y: raised ? -2 : 0)
+    .animation(motion.quick, value: raised)
+    .onHover { hovered = $0 }
+  }
+}
+
+extension View {
+  func plannerArrival<Value: Comparable>(_ value: Value, horizontal: Bool = false) -> some View {
+    modifier(PageArrival(value: value, horizontal: horizontal))
+  }
+
+  func rollingNumber(_ value: Double) -> some View { modifier(RollingNumber(value: value)) }
+  func cardHover() -> some View { modifier(CardHover()) }
 }
