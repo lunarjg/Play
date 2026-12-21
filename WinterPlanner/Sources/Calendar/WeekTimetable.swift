@@ -133,7 +133,8 @@ struct WeekTimetable: View {
       .background {
         GeometryReader { proxy in
           Color.clear.preference(key: BarFrames.self, value: [
-            CalendarBar(rect: proxy.frame(in: .named("planner")), event: o)
+            CalendarBar(rect: proxy.frame(in: .named("planner")).intersection(timed ? viewport :
+              CGRect(x: viewport.minX, y: viewport.minY - 63, width: viewport.width, height: 63)), event: o)
           ])
         }
       }

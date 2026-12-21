@@ -7,6 +7,7 @@ struct CalendarSource: Identifiable {
 private struct AppleSnapshot {
   let event: EKEvent, initialModified: Date?
   let start: Date, end: Date, calendarID: String
+  let displayedStart: Date, displayedEnd: Date
 }
 // Every EventKit object is owned by one queue. Only value snapshots reach SwiftUI.
 final class AppleCalendar: ObservableObject {
@@ -171,7 +172,8 @@ final class AppleCalendar: ObservableObject {
             externalModified: raw.lastModifiedDate, externalWritable: raw.calendar.allowsContentModifications,
             externalSource: "\(raw.calendar.source?.title ?? "") · \(raw.calendar.title)"))
           lookup[key] = AppleSnapshot(event: raw, initialModified: raw.lastModifiedDate,
-            start: start, end: end, calendarID: raw.calendar.calendarIdentifier)
+            start: start, end: end, calendarID: raw.calendar.calendarIdentifier,
+            displayedStart: e.start!, displayedEnd: e.end!)
         }
       }
       self.snapshots = lookup
@@ -225,6 +227,7 @@ final class AppleCalendar: ObservableObject {
         guard self.defaults.bool(forKey: "appleEnabled"), self.defaults.bool(forKey: permission),
           EKEventStore.authorizationStatus(for: .event) == .fullAccess,
           let snapshot = self.snapshots[key], snapshot.initialModified == o.externalModified,
+          snapshot.displayedStart == o.start, snapshot.displayedEnd == o.end,
           self.defaults.stringArray(forKey: "appleCalendarIDs")?.contains(snapshot.calendarID) == true,
           snapshot.event.refresh(), Self.identity(snapshot.event) == key,
           snapshot.event.calendar.allowsContentModifications,

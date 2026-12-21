@@ -150,6 +150,12 @@ struct MoveEntry: ViewModifier {
             }
           }
       )
+      .onDisappear {
+        if dragging && nav.lift.card?.entry.id == entry.id && nav.lift.card?.settling == false {
+          nav.dragDay = nil
+          nav.lift.card = nil
+        }
+      }
       .onChange(of: dragging) { _, active in
         if !active && nav.lift.card?.settling == false {
           nav.dragDay = nil
@@ -181,7 +187,7 @@ struct BarFrames: PreferenceKey {
 
 extension Navigation {
   func bar(at point: CGPoint) -> CalendarBar? {
-    guard page == .calendar, calendarMode != 2, viewport.contains(point) else { return nil }
+    guard page == .calendar, calendarMode == 2 || viewport.contains(point) else { return nil }
     return bars.last { $0.rect.contains(point) }
   }
 }
