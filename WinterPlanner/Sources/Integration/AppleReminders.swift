@@ -139,7 +139,7 @@ import SwiftUI
     guard allowWrites else { return }
     let desktop = desktopContext()
     if let editor { PlannerPanel.present(editor, desktop: desktop); return }
-    let window = PlannerPanel.auxiliary(width: 460, height: 420, desktop: desktop, resizable: true)
+    let window = PlannerPanel.auxiliary(width: 460, height: 420, resizable: true)
     window.isReleasedWhenClosed = false
     window.title = "Apple Reminders"
     window.delegate = self

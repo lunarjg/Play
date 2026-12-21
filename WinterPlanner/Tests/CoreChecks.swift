@@ -307,6 +307,22 @@ import Foundation
           "Accent contrast on light and dark surfaces " + hex)
       }
     }
+    do {
+      var period = PlannerPeriod.read(Data(), winterLoaded: true)
+      try check(period.count == 70 && period.progress(d(2026,12,20), in: c).label == "시작 D−1"
+        && period.progress(d(2027,2,28), in: c).label == "오늘까지"
+        && period.progress(d(2027,3,1), in: c).fraction == 1, "Inclusive winter period")
+      try check(!PlannerPeriod.read(Data(), winterLoaded: false).visible, "No sample period on empty planner")
+      period.start = Dates.day(2027,3,13)
+      try check(period.count == 1, "Clamp reversed period to one day")
+      period.end = Dates.day(2027,3,15)
+      period.name = "  봄  "
+      period.visible = false
+      let saved = try JSONEncoder().encode(period)
+      let restored = PlannerPeriod.read(saved, winterLoaded: true)
+      try check(restored == period && restored.title == "봄" && restored.count == 3
+        && restored.progress(d(2027,3,14), in: c).label == "2일 남음", "Period persistence and DST")
+    }
     let concurrentStore = Store(folder: tmp.appendingPathComponent("concurrentStore"))
     let editBase = a.entries[0]
     try check(concurrentStore.change { $0 = a }, "Seed concurrent edit check")

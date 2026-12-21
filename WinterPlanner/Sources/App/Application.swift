@@ -113,24 +113,20 @@ import SwiftUI
 @MainActor final class PlannerPanel: NSPanel {
   override var canBecomeKey: Bool { true }
 
-  static func auxiliary(width: CGFloat, height: CGFloat, desktop: Bool,
+  static func auxiliary(width: CGFloat, height: CGFloat,
     resizable: Bool = false) -> NSWindow {
     var mask: NSWindow.StyleMask = [.titled, .closable]
     if resizable { mask.insert(.resizable) }
     let rect = NSRect(x: 0, y: 0, width: width, height: height)
-    if desktop {
-      let panel = PlannerPanel(contentRect: rect, styleMask: mask.union(.nonactivatingPanel),
-        backing: .buffered, defer: false)
-      panel.hidesOnDeactivate = false
-      panel.becomesKeyOnlyIfNeeded = false
-      panel.isFloatingPanel = false
-      panel.level = .normal
-      panel.collectionBehavior = [.moveToActiveSpace, .stationary, .ignoresCycle]
-      return panel
-    }
-    let window = NSWindow(contentRect: rect, styleMask: mask, backing: .buffered, defer: false)
-    window.collectionBehavior = [.moveToActiveSpace, .managed]
-    return window
+    // A panel may stay open across desktop mode changes.
+    let panel = PlannerPanel(contentRect: rect, styleMask: mask.union(.nonactivatingPanel),
+      backing: .buffered, defer: false)
+    panel.hidesOnDeactivate = false
+    panel.becomesKeyOnlyIfNeeded = false
+    panel.isFloatingPanel = false
+    panel.level = .normal
+    panel.collectionBehavior = [.moveToActiveSpace, .stationary, .ignoresCycle]
+    return panel
   }
 
   static func present(_ window: NSWindow, desktop: Bool) {
@@ -273,6 +269,10 @@ import SwiftUI
     window = planner
     nav.undoEntry = { [weak self] in self?.undoEntry() }
     nav.openSettings = { [weak self] in self?.settings() }
+    nav.openPeriodSettings = { [weak self] in
+      self?.updater.settingsTab = 5
+      self?.settings()
+    }
     nav.openMonth = { [weak self] in self?.showMonthPanel() }
     planner.navigation = nav
     planner.onMonthShortcut = nav.openMonth
@@ -530,10 +530,8 @@ import SwiftUI
     // A sheet would lift the calendar out of its desktop layer. Keep all
     // settings actions on a separate, clickable window even in pass-through mode.
     let desktop = desktopContext
-    if let old = settingsWindow, !old.isVisible,
-      old.styleMask.contains(.nonactivatingPanel) != desktop { settingsWindow = nil }
     if settingsWindow == nil {
-      let panel = PlannerPanel.auxiliary(width: 520, height: 520, desktop: desktop)
+      let panel = PlannerPanel.auxiliary(width: 520, height: 520)
       panel.title = "Winter Planner · Settings"
       panel.isReleasedWhenClosed = false
       panel.contentView = NSHostingView(rootView:

@@ -345,7 +345,7 @@ private struct DesktopMonth: View {
       return
     }
     guard nav.sheet == nil, window.attachedSheet == nil else { return }
-    let editor = PlannerPanel.auxiliary(width: 520, height: 600, desktop: desktopContext)
+    let editor = PlannerPanel.auxiliary(width: 520, height: 600)
     editor.isReleasedWhenClosed = false
     let close: () -> Void = { [weak self, weak editor] in
       editor?.close()

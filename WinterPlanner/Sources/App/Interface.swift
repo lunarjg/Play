@@ -117,6 +117,7 @@ final class Navigation: ObservableObject {
   }
   var undoEntry: () -> Void = {}
   var openSettings: () -> Void = {}
+  var openPeriodSettings: () -> Void = {}
   var openMonth: () -> Void = {}
   let lift = CalendarLift()
   var bars: [CalendarBar] = []

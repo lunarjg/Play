@@ -26,7 +26,7 @@ struct Root: View {
       }.plannerArrival(Page.allCases.firstIndex(of: nav.page) ?? 0, style: nav.page == .calendar ? .fade : .horizontal)
       Divider()
       HStack {
-        if store.data.winterLoaded { WinterProgress() }
+        PeriodFooter()
         Button { nav.present(.library(true)) } label: {
           Label("휴지통", systemImage: "trash")
         }
@@ -86,18 +86,6 @@ struct Root: View {
       } message: {
         Text(store.message ?? "")
       }
-  }
-}
-struct WinterProgress: View {
-  var body: some View {
-    TimelineView(.periodic(from: .now, by: 1800)) { t in
-      let elapsed = min(70, max(0, Dates.days(Winter.date(12, 21), t.date, in: Winter.cal)))
-      HStack {
-        Text("Winter break")
-        ProgressView(value: Double(elapsed), total: 70).progressViewStyle(PlannerProgress()).frame(width: 72)
-        Text("\(70-elapsed)d remaining")
-      }
-    }
   }
 }
 struct PlanList: View {

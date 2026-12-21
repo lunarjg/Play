@@ -186,6 +186,13 @@ import SwiftUI
       desktopEditor?.close()
       NSApp.deactivate()
       await pause(0.6)
+      let inactive = !NSApp.isActive
+      settings()
+      await pause(0.3)
+      results.append((settingsWindow?.isVisible == true && (!inactive || !NSApp.isActive),
+        "Desktop settings preserve inactive application state when available"))
+      settingsWindow?.close()
+      await pause(0.2)
       print("INFO Accessibility trusted: \(AXIsProcessTrusted())")
       await postClick(point)
       print("INFO After a window server click: " + windowState())
@@ -298,7 +305,8 @@ import SwiftUI
         && preferences?.ignoresMouseEvents == false && window.ignoresMouseEvents
         && monthPanel?.ignoresMouseEvents == true && nav.sheet == nil,
         "Gear opens clickable settings without changing desktop click-through")
-      settings()
+      nav.openPeriodSettings()
+      check(updater.settingsTab == 5, "Period footer opens period settings")
       check(settingsWindow === preferences && window.level == PlannerWindow.pinnedLevel
         && monthPanel?.level == PlannerWindow.pinnedLevel && isPinned,
         "Menu and keyboard reuse the gear window without lifting either calendar")

@@ -33,6 +33,7 @@ struct SettingsView: View {
       }.padding()
       Picker("Section", selection: $updater.settingsTab) {
         Text("General").tag(0)
+        Text("기간").tag(5)
         Text("Data").tag(1)
         Text("Integrations").tag(2)
         Text("Android").tag(3)
@@ -69,6 +70,8 @@ struct SettingsView: View {
                   }
                 }), supportsOpacity: false)
           }
+        } else if tab == 5 {
+          PeriodSettings()
         } else if tab == 1 {
           Button(store.data.winterLoaded ? "Winter 2026–27 loaded" : "Load Winter 2026–27 plan") {
             if store.change(Winter.load) {
