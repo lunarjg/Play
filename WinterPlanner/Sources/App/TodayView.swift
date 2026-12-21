@@ -56,9 +56,11 @@ struct TodayView: View {
               nav.showReminders = true
               nav.page = .plans
             } label: {
-              Label("할 일과 미리 알림", systemImage: "checklist")
-              Spacer()
-              Image(systemName: "chevron.right")
+              HStack {
+                Label("할 일과 미리 알림", systemImage: "checklist")
+                Spacer()
+                Image(systemName: "chevron.right")
+              }.contentShape(Rectangle())
             }.buttonStyle(.plain).font(.headline)
             ScrollView {
               LazyVStack(alignment: .leading, spacing: 12) {
