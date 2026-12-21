@@ -82,6 +82,12 @@ struct ProjectEditor: View {
       Form {
         TextField("Title", text: $p.title)
         TextField("Goal", text: $p.goal, axis: .vertical)
+        if p.kind == .study {
+          Stepper("하루 공부 목표 · " + ((p.dailyMinutes ?? 0) == 0 ? "미설정" : "\(p.dailyMinutes ?? 0)분"),
+            value: Binding(get: { p.dailyMinutes ?? 0 }, set: { p.dailyMinutes = $0 == 0 ? nil : $0 }),
+            in: 0...1440, step: 5)
+          Text("예상 총 시간과 최근 14일의 기록으로 통계에서 완독 예상일을 계산합니다.").font(.caption)
+        }
         TextField("Weekly target (hours)", value: $p.weekly, format: .number)
         Toggle(
           "Weekly target starts on a date",

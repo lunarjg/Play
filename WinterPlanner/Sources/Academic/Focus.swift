@@ -13,11 +13,21 @@ struct FocusView: View {
   @LocalState private var project: UUID?
   @LocalState private var entry: UUID?
   @LocalState private var advanced = false
+  @AppStorage("focusIntervalMinutes") private var interval = 0
+  private var focusMinutes: Int? { [25, 50].contains(interval) ? interval : nil }
 
   var body: some View {
     VStack(alignment: .leading, spacing: 14) {
       HStack {
         sectionTitle("Focus")
+        FocusGoal().padding(.leading, 12)
+        if store.data.clock == nil {
+          Picker("집중 방식", selection: $interval) {
+            Text("일반 타이머").tag(0)
+            Text("25분 집중 · 5분 휴식").tag(25)
+            Text("50분 집중 · 10분 휴식").tag(50)
+          }.labelsHidden().frame(width: 166).help("뽀모도로는 집중 후 자동 휴식합니다.")
+        }
         Spacer()
         Button("기록 추가") {
           nav.present(.newLog(WorkLog(seconds: 1800, projectID: project, entryID: entry)))
@@ -41,7 +51,7 @@ struct FocusView: View {
             }
             Button("집중 시작") {
               let id = store.data.entries.first { $0.id == entry }?.projectID ?? project
-              store.start(project: id, entry: entry)
+              store.start(project: id, entry: entry, focusMinutes: focusMinutes)
             }
           }.onChange(of: project) { _, _ in entry = nil }
         }
@@ -63,10 +73,11 @@ struct FocusView: View {
       ?? store.data.projects.first { $0.id == clock.projectID }?.title ?? "자유 집중"
     return HStack(spacing: 18) {
       VStack(alignment: .leading, spacing: 4) {
-        Label(clock.started == nil ? "일시정지" : "집중 중",
-          systemImage: clock.started == nil ? "pause.circle.fill" : "timer")
-          .plannerArrival(clock.started == nil ? 0 : 1)
-          .font(.caption.weight(.semibold)).foregroundStyle(accent)
+        TimelineView(.periodic(from: .now, by: clock.restUntil == nil ? 60 : 1)) { tick in
+          Label(clock.phase(tick.date), systemImage: clock.restUntil != nil ? "cup.and.saucer.fill" :
+            (clock.started == nil ? "pause.circle.fill" : "timer"))
+            .font(.caption.weight(.semibold)).foregroundStyle(accent)
+        }
         Text(title).font(.title3.weight(.semibold)).lineLimit(2).help(title)
         if let item = store.data.entries.first(where: { $0.id == clock.entryID }) {
           Text(item.title).lineLimit(1).foregroundStyle(.secondary)
@@ -74,12 +85,11 @@ struct FocusView: View {
       }
       Spacer()
       TimelineView(.periodic(from: .now, by: 1)) { tick in
-        let elapsed = max(0, clock.started.map { tick.date.timeIntervalSince($0) } ?? 0)
-        let seconds = (clock.elapsed ?? 0) + elapsed
+        let seconds = clock.displaySeconds(tick.date)
         Text(stopwatch(seconds)).rollingNumber(seconds.rounded(.down))
           .font(.system(size: 42, weight: .medium, design: .rounded)).monospacedDigit().fixedSize()
       }
-      Button(clock.started == nil ? "계속" : "일시정지") { store.pauseResume() }
+      Button(clock.restUntil != nil ? "다음 집중 시작" : (clock.started == nil ? "계속" : "일시정지")) { store.pauseResume() }
       Button("종료 및 저장") { store.stop() }.plannerPrimary()
     }.padding(18).plannerGlass(radius: 20)
   }
@@ -87,7 +97,11 @@ struct FocusView: View {
   private func shelf(_ totals: [UUID: Double]) -> some View {
     let books = store.data.projects.filter { $0.kind == .study }
     return VStack(alignment: .leading, spacing: 10) {
-      Text("내 책장").font(.headline)
+      HStack {
+        Text("내 책장").font(.headline)
+        Spacer()
+        Text("책 제목을 눌러 목표 설정").font(.caption).foregroundStyle(.secondary)
+      }
       if books.isEmpty {
         ContentUnavailableView {
           Label("첫 책을 추가해 보세요", systemImage: "books.vertical")
@@ -117,7 +131,9 @@ struct FocusView: View {
         .plannerArrival(active ? 1 : 0).foregroundStyle(accent)
         .frame(width: 38, height: 48).background(accent.opacity(0.10), in: RoundedRectangle(cornerRadius: 7))
       VStack(alignment: .leading, spacing: 5) {
-        Text(title).font(.headline).lineLimit(2).help(title)
+        Button { nav.present(.project(p)) } label: {
+          Text(title).font(.headline).lineLimit(2)
+        }.buttonStyle(.plain).help(title + " · 공부 목표 및 책 정보 편집")
         if p.title != title { Text(p.title).font(.caption).lineLimit(1) }
         if p.tracksChapters != false && p.book != nil {
           Text(p.chapterName(p.currentChapter)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
@@ -125,21 +141,25 @@ struct FocusView: View {
       }
       Spacer(minLength: 0)
       VStack(alignment: .trailing) {
-        Text("오늘 기록").font(.caption).foregroundStyle(.secondary)
-        if active, let start = store.data.clock?.started {
-          TimelineView(.periodic(from: .now, by: 1)) { tick in
-            let since = max(start, Dates.local.startOfDay(for: tick.date))
-            let total = seconds + max(0, tick.date.timeIntervalSince(since))
+        Text((p.dailyMinutes ?? 0) > 0 ? "목표 \(p.dailyMinutes ?? 0)분" : "오늘 기록")
+          .font(.caption).foregroundStyle(.secondary)
+        TimelineView(.periodic(from: .now, by: active ? 1 : 60)) { tick in
+          let day = Dates.local.startOfDay(for: tick.date)
+          let live = active ? store.data.clock?.live(from: day, to: tick.date) : nil
+          let total = seconds + (live ?? 0)
+          VStack(alignment: .trailing, spacing: 4) {
             Text(stopwatch(total)).monospacedDigit().rollingNumber(total.rounded(.down))
+            if let minutes = p.dailyMinutes, minutes > 0 {
+              ProgressView(value: min(1, total / Double(minutes * 60)))
+                .progressViewStyle(PlannerProgress()).frame(width: 88)
+            }
           }
-        } else {
-          Text(stopwatch(seconds)).monospacedDigit()
         }
       }
       if active {
-        Text(store.data.clock?.started == nil ? "일시정지" : "공부 중").foregroundStyle(accent)
+        Text(store.data.clock?.restUntil != nil ? "휴식" : (store.data.clock?.started == nil ? "일시정지" : "공부 중")).foregroundStyle(accent)
       } else {
-        Button { store.start(project: p.id, entry: nil) } label: {
+        Button { store.start(project: p.id, entry: nil, focusMinutes: focusMinutes) } label: {
           Label("공부 시작", systemImage: "play.fill")
         }.plannerPrimary().disabled(store.data.clock != nil)
           .help(store.data.clock == nil ? title : "진행 중인 집중을 먼저 종료하세요.")

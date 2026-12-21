@@ -7,6 +7,7 @@ struct StatisticsView: View {
   @LocalState private var date = Date()
   var body: some View {
     let a = store.data
+    let summary = StudyProgress(a, now: Date())
     let c = Dates.local
     let week = Dates.week(date)
     let weekEnd = Dates.add(7, to: week)
@@ -41,6 +42,7 @@ struct StatisticsView: View {
           }
         }
         weeklyChart(week, logs: inWeek)
+        FocusHeatmap(date: date, summary: summary)
         Text("Project hours · selected week").font(.headline)
         ForEach(a.projects) { p in
           let weekly = p.weeklyFrom.map { $0 >= weekEnd ? 0 : p.weekly } ?? p.weekly
@@ -78,11 +80,15 @@ struct StatisticsView: View {
             Text(duration(groups[k, default: []].map(\.seconds).reduce(0, +)))
           }
         }
-        Text("Textbook progress").font(.headline)
+        Text("교재 진도 · 현재 완독 예상일").font(.headline)
+        Text("예상 총 시간에서 기록 시간을 빼고 최근 14일의 하루 평균으로 계산합니다.").font(.caption).foregroundStyle(.secondary)
         ForEach(a.projects.filter { $0.kind == .study && $0.tracksChapters != false }) { p in
           HStack {
             Text(p.title)
             Spacer()
+            if let forecast = summary.forecast(p) {
+              Text(forecast, format: .dateTime.year().month().day()).foregroundStyle(accent)
+            }
             Text(p.fraction, format: .percent.precision(.fractionLength(0)))
           }
         }
