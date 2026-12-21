@@ -81,6 +81,7 @@ struct Project: Codable, Identifiable, Equatable {
   var progress = "", weeklyGoal = "", questions = "", ideas = "", stage = "Exploring",
     paper = "Not started"
   // Optional catalog link (absent in planners saved before 1.2).
+  var dailyMinutes: Int?
   var book: BookLink?
   var currentChapter: Int {
     (1...max(1, chapters)).first(where: { !done.contains($0) }) ?? chapters
@@ -100,6 +101,8 @@ struct WorkLog: Codable, Identifiable, Equatable {
   var studyBook: StudyBook?
 }
 struct ClockState: Codable, Equatable {
+  var focusMinutes: Int?
+  var restUntil: Date?
   var projectID: UUID?, entryID: UUID?, started: Date?, elapsed: Double?
   var studyBook: StudyBook?
 }

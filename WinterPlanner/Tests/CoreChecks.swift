@@ -502,6 +502,40 @@ import Foundation
     try check(
       rejects { try broken.restore(malformed) } && broken.data == a,
       "Invalid import leaves current data intact")
+    do {
+      let repo = Store(folder: tmp.appendingPathComponent("pomodoro"))
+      let start = d(2027, 3, 13)
+      let time = { (offset: Double) in start.addingTimeInterval(offset) }
+      var project = Project(title: "Study")
+      project.estimate = 2
+      project.dailyMinutes = 60
+      try check(repo.saveProject(project, replacing: nil) && repo.change {
+        $0.clock = ClockState(focusMinutes: 25, projectID: project.id, started: start)
+      }, "Save daily target and timed focus")
+      repo.pauseResume(at: time(600))
+      try check(repo.data.clock?.displaySeconds(time(720)) == 900, "Pause freezes countdown")
+      repo.pauseResume(at: time(800))
+      try check(!repo.beginBreakIfDue(at: time(1699)) && repo.data.clock?.deadline == time(1700)
+        && repo.data.clock?.live(from: start, to: time(6000)) == 900, "Resume with remaining focus only")
+      try check(repo.beginBreakIfDue(at: time(1750)) && repo.data.clock?.displaySeconds(time(1750)) == 250
+        && !repo.beginBreakIfDue(at: time(1800)) && repo.data.logs.map(\.seconds) == [600,900],
+        "Late tick saves once at focus deadline")
+      let restored = Store(folder: repo.folder)
+      try check(restored.data.clock?.phase(time(2500)) == "휴식 완료" && restored.data.clock?.started == nil,
+        "Break survives restart and never auto-logs idle time")
+      restored.pauseResume(at: time(2600))
+      try check(restored.data.clock?.deadline == time(4100) && restored.data.clock?.elapsed == 0,
+        "Next interval starts on request")
+      var data = restored.data
+      Store.flushClock(&data, now:time(9000), in:c)
+      try check(data.logs.map(\.seconds) == [600,900,1500], "Stopping after sleep excludes rest")
+      data.logs = [WorkLog(date:start, seconds:3600, projectID:project.id)]
+      let stats = StudyProgress(data, now:time(7200), in:c)
+      try check(stats.forecast(project) == Dates.add(14,to:start,in:c) && stats.saved[start] == 3600,
+        "Book forecast includes idle days across DST")
+      project.dailyMinutes = 1500
+      try check(!restored.saveProject(project, replacing:restored.data.projects[0]), "Reject impossible daily target")
+    }
     var clock = Archive()
     clock.clock = ClockState(started: d(2027, 3, 14))
     Store.flushClock(&clock, now: d(2027, 3, 15).addingTimeInterval(3600), in: c)

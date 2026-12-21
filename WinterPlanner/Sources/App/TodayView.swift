@@ -87,7 +87,7 @@ struct TodayView: View {
     return VStack(alignment: .leading, spacing: 10) {
       Label("오늘 집중 시간", systemImage: "timer").font(.headline)
       TimelineView(.periodic(from: .now, by: clock?.started == nil ? 60 : 1)) { tick in
-        let live = clock?.started.map { max(0, min(next, tick.date).timeIntervalSince(max(day, $0))) } ?? 0
+        let live = clock?.live(from: day, to: min(next, tick.date)) ?? 0
         Text(stopwatch(saved + live)).font(.system(size: 34, weight: .medium, design: .rounded))
           .monospacedDigit().rollingNumber((saved + live).rounded(.down))
       }

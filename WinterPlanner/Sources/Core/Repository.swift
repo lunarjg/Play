@@ -158,7 +158,7 @@ enum Files {
             }, "Check the linked textbook and its chapters.")
       }
       try require(
-        dateOK(p.due) && dateOK(p.weeklyFrom) && amount(p.estimate) && (0...168).contains(p.weekly)
+        (0...1440).contains(p.dailyMinutes ?? 0) && dateOK(p.due) && dateOK(p.weeklyFrom) && amount(p.estimate) && (0...168).contains(p.weekly)
           && [p.goal, p.notes, p.progress, p.weeklyGoal, p.questions, p.ideas, p.stage, p.paper]
             .allSatisfy { $0.count <= 100000 },
         "Check project hours and notes.")
@@ -173,6 +173,10 @@ enum Files {
           && validBook(l.studyBook) && links(l.projectID, l.entryID), "Invalid time record.")
     }
     if let t = a.clock {
+      try require(t.focusMinutes.map { [25, 50].contains($0) } ?? true,
+        "지원하지 않는 집중 시간입니다.")
+      try require(dateOK(t.restUntil) && (t.restUntil == nil || (t.started == nil && t.focusMinutes != nil)),
+        "휴식 시간을 확인하세요.")
       try require(
         (t.elapsed.map { $0.isFinite && (0...1e12).contains($0) } ?? true) && dateOK(t.started)
           && validBook(t.studyBook) && links(t.projectID, t.entryID), "Invalid running timer.")
@@ -485,6 +489,7 @@ final class Store: ObservableObject {
   }
   static func flushClock(_ a: inout Archive, now: Date, in c: Calendar = Dates.local) {
     guard let clock = a.clock, var cursor = clock.started else { return }
+    let now = clock.cutoff(now)
     a.clock?.elapsed = (clock.elapsed ?? 0) + max(0, now.timeIntervalSince(cursor))
     while cursor < now {
       let next = min(now, Dates.add(1, to: c.startOfDay(for: cursor), in: c))
@@ -496,21 +501,38 @@ final class Store: ObservableObject {
     }
     a.clock?.started = nil
   }
-  func start(project: UUID?, entry: UUID?) {
+  func start(project: UUID?, entry: UUID?, focusMinutes: Int? = nil) {
     change { a in
       guard a.clock == nil else { throw PlannerError("Stop the current session first.") }
       let book = a.projects.first { $0.id == project && $0.kind == .study }?.book
-      a.clock = ClockState(projectID: project, entryID: entry, started: Date(),
+      a.clock = ClockState(focusMinutes: focusMinutes, projectID: project, entryID: entry, started: Date(),
         studyBook: book.map(StudyBook.init))
     }
   }
-  func pauseResume() {
+  @discardableResult func beginBreakIfDue(at now: Date) -> Bool {
+    guard let deadline = data.clock?.deadline, let minutes = data.clock?.focusMinutes,
+      now >= deadline else { return false }
+    return change { a in
+      Self.flushClock(&a, now: deadline)
+      a.clock?.restUntil = deadline.addingTimeInterval(Double(minutes * 12))
+    }
+  }
+
+  func pauseResume(at now: Date = Date()) {
+    guard let clock = data.clock else { return }
+    if let deadline = clock.deadline, now >= deadline {
+      beginBreakIfDue(at: now)
+      return
+    }
     change { a in
-      guard a.clock != nil else { return }
-      if a.clock?.started == nil {
-        a.clock?.started = Date()
+      if clock.restUntil != nil {
+        a.clock?.elapsed = 0
+        a.clock?.restUntil = nil
+        a.clock?.started = now
+      } else if clock.started == nil {
+        a.clock?.started = now
       } else {
-        Self.flushClock(&a, now: Date())
+        Self.flushClock(&a, now: now)
       }
     }
   }

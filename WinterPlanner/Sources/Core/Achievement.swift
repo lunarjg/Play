@@ -22,10 +22,10 @@ struct Goal: Codable, Identifiable, Equatable {
         (projectID == nil || projectID == $0.projectID) && $0.date >= from && $0.date < to
       }.reduce(0) { $0 + $1.seconds }
       var active = 0.0
-      if let clock = archive.clock, let since = clock.started,
+      if let clock = archive.clock,
         projectID == nil || clock.projectID == projectID
       {
-        active = max(0, min(now, to).timeIntervalSince(max(since, from)))
+        active = clock.live(from: from, to: min(now, to))
       }
       return ((logged + active) / 3600, hours)
     }
