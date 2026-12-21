@@ -53,6 +53,9 @@ struct TodayReminders: View {
   @EnvironmentObject private var store: Store
   @EnvironmentObject private var nav: Navigation
   @EnvironmentObject private var reminders: AppleReminders
+  var motion = PlannerMotion()
+  @LocalState private var completedTitle = ""
+  @LocalState private var confirmation = 0
   @LocalState private var pending: AppleReminders.Row?
   let day: Date
 
@@ -94,17 +97,36 @@ struct TodayReminders: View {
             if !group.isEmpty {
               Text("\(bucket.rawValue) · \(group.count)").font(.subheadline.bold())
                 .foregroundStyle(bucket == .overdue ? Color.red : Color.secondary)
-              ForEach(group) { task in taskRow(task) }
+              ForEach(group) { task in
+                taskRow(task).transition(motion.enabled
+                  ? .asymmetric(insertion: .opacity, removal: .opacity.combined(with: .offset(x: 14)))
+                  : .identity)
+              }
             }
           }
         }.padding(.trailing, 6)
+          .animation(motion.quick, value: tasks.count)
       }
-    }.confirmationDialog("Apple 미리 알림 원본을 완료할까요?", isPresented: Binding(
+    }.overlay(alignment: .bottom) {
+      if !completedTitle.isEmpty {
+        Label(completedTitle + " 완료", systemImage: "checkmark.circle.fill")
+          .font(.callout.bold()).foregroundStyle(Ink.green).lineLimit(1)
+          .padding(.horizontal, 14).padding(.vertical, 9).plannerGlass()
+          .allowsHitTesting(false).transition(motion.reveal)
+      }
+    }
+    .task(id: confirmation) {
+      guard confirmation > 0 else { return }
+      do { try await Task.sleep(for: .seconds(1.3)) } catch { return }
+      withAnimation(motion.quick) { completedTitle = "" }
+    }
+    .confirmationDialog("Apple 미리 알림 원본을 완료할까요?", isPresented: Binding(
       get: { pending != nil }, set: { if !$0 { pending = nil } }),
       titleVisibility: .visible, presenting: pending
     ) { row in
       Button(row.recurring ? "이번 회차 완료" : "원본 완료") {
         if let error = reminders.complete(row, store: store) { store.message = error }
+        else { showCompletion(row.title) }
       }
       Button("취소", role: .cancel) {}
     } message: { row in
@@ -112,11 +134,18 @@ struct TodayReminders: View {
     }
   }
 
+  private func showCompletion(_ title: String) {
+    confirmation &+= 1
+    withAnimation(motion.settle) { completedTitle = title }
+  }
+
   private func taskRow(_ task: DashboardTask) -> some View {
     HStack(alignment: .top, spacing: 8) {
       switch task.source {
       case .local(let local):
-        Button { _ = local.complete(in: store) } label: {
+        Button {
+          if local.complete(in: store) { showCompletion(task.title) }
+        } label: {
           Image(systemName: "circle").font(.title3)
         }.accessibilityLabel(task.title + (local.occurrence == nil ? " 완료" : " 이번 회차 완료"))
         Button {

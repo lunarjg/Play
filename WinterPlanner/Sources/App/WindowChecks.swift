@@ -129,6 +129,24 @@ import SwiftUI
     showMonthPanel()
     applyMode()
     window.orderFrontRegardless()
+    let previousLogCount = store.data.logs.count
+    nav.page = .focus
+    await pause(0.3)
+    store.start(project: store.data.projects.first?.id, entry: nil)
+    await pause(0.4)
+    let started = store.data.clock?.started
+    for page in [Page.projects, .goals, .stats, .focus] {
+      nav.page = page
+      await pause(0.3)
+    }
+    results.append((started != nil && store.data.clock?.started == started && pinnedForClickCheck(),
+      "Switching pages preserves a running Focus session and both pins"))
+    store.pauseResume()
+    await pause(0.3)
+    store.stop()
+    await pause(0.3)
+    results.append((store.data.clock == nil && store.data.logs.count > previousLogCount,
+      "Focus pause and finish preserve recorded time during transitions"))
     nav.page = .today
     await pause(0.5)
     results.append((pinnedForClickCheck() && nav.date == oldDate && nav.sheet == nil,
@@ -195,6 +213,11 @@ import SwiftUI
     }
     for (result, title) in prior { check(result, title) }
     check(window.windowNumber > 0 && window.isVisible, "AppKit window ordered on screen")
+    check(PlannerMotion.enabled(requested: true, reduce: false)
+      && !PlannerMotion.enabled(requested: true, reduce: true)
+      && !PlannerMotion.enabled(requested: false, reduce: false)
+      && !PlannerMotion.enabled(requested: false, reduce: true),
+      "Motion requires app opt-in and respects Reduce Motion")
     let surface = Ink.panelShape.path(in: CGRect(x: 0, y: 0, width: 810, height: 490))
     check(!surface.contains(CGPoint(x: 1, y: 1)) && !surface.contains(CGPoint(x: 809, y: 1))
       && surface.contains(CGPoint(x: 405, y: 1)) && surface.contains(CGPoint(x: 1, y: 489))

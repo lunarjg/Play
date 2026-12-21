@@ -66,7 +66,7 @@ extension Page {
 struct PlannerToolbar: View {
   @EnvironmentObject private var nav: Navigation
   @EnvironmentObject private var store: Store
-  private var motion = PlannerMotion()
+  var motion = PlannerMotion()
   @Namespace private var selection
   @LocalState private var taps: [Page: Int] = [:]
 
@@ -146,7 +146,7 @@ struct PlannerMotion: DynamicProperty {
 private struct PageArrival<Value: Comparable>: ViewModifier {
   let value: Value
   let horizontal: Bool
-  private var motion = PlannerMotion()
+  var motion = PlannerMotion()
   @LocalState private var direction: CGFloat = 1
   @LocalState private var sequence = 0
 
@@ -168,7 +168,7 @@ private struct PageArrival<Value: Comparable>: ViewModifier {
 
 private struct RollingNumber: ViewModifier {
   let value: Double
-  private var motion = PlannerMotion()
+  var motion = PlannerMotion()
   func body(content: Content) -> some View {
     content.contentTransition(motion.enabled ? .numericText(value: value) : .identity)
       .animation(motion.quick, value: value)
@@ -176,7 +176,7 @@ private struct RollingNumber: ViewModifier {
 }
 
 private struct CardHover: ViewModifier {
-  private var motion = PlannerMotion()
+  var motion = PlannerMotion()
   @LocalState private var hovered = false
   func body(content: Content) -> some View {
     let raised = hovered && motion.enabled
@@ -198,4 +198,29 @@ extension View {
 
   func rollingNumber(_ value: Double) -> some View { modifier(RollingNumber(value: value)) }
   func cardHover() -> some View { modifier(CardHover()) }
+}
+
+// Retain the native progress semantics while interpolating the fill width.
+struct PlannerProgress: ProgressViewStyle {
+  private struct Fill: View {
+    let fraction: Double
+    var motion = PlannerMotion()
+    @LocalState private var appeared = false
+
+    var body: some View {
+      Capsule().fill(Color.secondary.opacity(0.14))
+        .overlay {
+          Capsule().fill(Ink.green)
+            .scaleEffect(x: appeared || !motion.enabled ? CGFloat(fraction) : 0, y: 1, anchor: .leading)
+        }
+        .frame(height: 6)
+        .animation(motion.enabled ? .smooth(duration: 0.38) : nil, value: appeared)
+        .animation(motion.settle, value: fraction)
+        .onAppear { appeared = true }
+    }
+  }
+
+  func makeBody(configuration: Configuration) -> some View {
+    Fill(fraction: min(1, max(0, configuration.fractionCompleted ?? 0)))
+  }
 }

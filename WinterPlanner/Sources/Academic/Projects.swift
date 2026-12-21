@@ -37,7 +37,7 @@ struct ProjectsView: View {
                 Text(p.title).font(.system(size: 20, weight: .medium, design: .serif))
                 if !p.goal.isEmpty { Text(p.goal).lineLimit(3).foregroundStyle(.secondary) }
                 if kind == .study && p.tracksChapters != false {
-                  ProgressView(value: p.fraction)
+                  ProgressView(value: p.fraction).progressViewStyle(PlannerProgress())
                   if let b = p.book {
                     Text(p.chapterName(p.currentChapter)).font(.caption).lineLimit(1)
                     Text("\(b.author)  ·  goal \(p.baseline + 1)–\(p.target)")
@@ -55,7 +55,7 @@ struct ProjectsView: View {
               }.padding(16).frame(maxWidth: .infinity, alignment: .leading)
                 .background(.background.opacity(0.65), in: RoundedRectangle(cornerRadius: 10))
                 .overlay { RoundedRectangle(cornerRadius: 10).stroke(Ink.rule, lineWidth: 0.6) }
-            }.buttonStyle(.plain)
+            }.buttonStyle(.plain).cardHover()
           }
         }.padding(.horizontal, 20)
         if projects.isEmpty {
@@ -63,7 +63,7 @@ struct ProjectsView: View {
             "No projects yet", systemImage: "books.vertical",
             description: Text("Create a project to connect goals, events and study time."))
         }
-      }
+      }.plannerArrival(kind == .study ? 0 : 1, horizontal: true)
     }
   }
 }

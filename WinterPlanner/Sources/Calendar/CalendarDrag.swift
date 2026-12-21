@@ -69,7 +69,7 @@ final class CalendarLift: ObservableObject {
 struct DragPreview: View {
   @ObservedObject var lift: CalendarLift
   @EnvironmentObject private var store: Store
-  private var motion = PlannerMotion()
+  var motion = PlannerMotion()
   private var reduce: Bool { !motion.enabled }
   var body: some View {
     if let card = lift.card {
@@ -101,7 +101,7 @@ struct DragPreview: View {
 struct MoveEntry: ViewModifier {
   @EnvironmentObject var nav: Navigation
   @EnvironmentObject var store: Store
-  private var motion = PlannerMotion()
+  var motion = PlannerMotion()
   private var reduce: Bool { !motion.enabled }
   @GestureState private var dragging = false
   @LocalState private var bounds = CGRect.zero

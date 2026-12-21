@@ -31,14 +31,14 @@ struct GoalsView: View {
               let p = g.progress(store.data, now: t.date)
               let pct = p.target > 0 ? min(1, p.current / p.target) : 0
               VStack(alignment: .leading) {
-                ProgressView(value: pct)
+                ProgressView(value: pct).progressViewStyle(PlannerProgress())
                 HStack {
                   Text(
                     g.metric == .focus
                       ? "\(p.current.formatted(.number.precision(.fractionLength(1)))) / \(g.hours.formatted()) h"
                       : "\(Int(p.current)) / \(Int(p.target)) items")
                   Spacer()
-                  Text(pct, format: .percent.precision(.fractionLength(0)))
+                  Text(pct, format: .percent.precision(.fractionLength(0))).rollingNumber(pct)
                 }.foregroundStyle(.secondary)
               }
             }

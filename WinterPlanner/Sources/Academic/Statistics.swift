@@ -53,7 +53,7 @@ struct StatisticsView: View {
             AxisMarks(values: .stride(by: .day)) {
               AxisValueLabel(format: .dateTime.weekday(.abbreviated))
             }
-          }.frame(height: 155).padding(8)
+          }.frame(height: 155).padding(8).plannerArrival(week, horizontal: true)
         }
         Text("Project hours · selected week").font(.headline)
         ForEach(a.projects) { p in
@@ -62,7 +62,7 @@ struct StatisticsView: View {
           HStack {
             Text(p.title).frame(width: 220, alignment: .leading)
             if weekly > 0 {
-              ProgressView(value: min(hours, weekly), total: weekly)
+              ProgressView(value: min(hours, weekly), total: weekly).progressViewStyle(PlannerProgress())
               Text(
                 "\(hours,format:.number.precision(.fractionLength(1))) / \(weekly,format:.number) h"
               ).monospacedDigit()
@@ -106,7 +106,7 @@ struct StatisticsView: View {
   func metric(_ title: String, seconds: Double) -> some View {
     VStack(alignment: .leading) {
       Text(title).foregroundStyle(.secondary)
-      Text(duration(seconds)).font(.title2).monospacedDigit()
+      Text(duration(seconds)).font(.title2).monospacedDigit().rollingNumber(seconds)
     }
   }
 }

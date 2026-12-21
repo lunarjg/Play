@@ -6,7 +6,7 @@ struct Root: View {
   @EnvironmentObject var nav: Navigation
   @Environment(\.accessibilityReduceTransparency) private var opaque
   @AppStorage("opacity") var opacity = 0.98
-  private var motion = PlannerMotion()
+  var motion = PlannerMotion()
   @LocalState private var tray = false
   var body: some View {
     VStack(spacing: 0) {
@@ -94,7 +94,7 @@ struct WinterProgress: View {
       let elapsed = min(70, max(0, Dates.days(Winter.date(12, 21), t.date, in: Winter.cal)))
       HStack {
         Text("Winter break")
-        ProgressView(value: Double(elapsed), total: 70).frame(width: 72)
+        ProgressView(value: Double(elapsed), total: 70).progressViewStyle(PlannerProgress()).frame(width: 72)
         Text("\(70-elapsed)d remaining")
       }
     }

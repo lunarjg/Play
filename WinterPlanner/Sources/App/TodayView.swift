@@ -29,7 +29,7 @@ struct TodayView: View {
         }
         HStack(alignment: .top, spacing: 20) {
           VStack(alignment: .leading, spacing: 8) {
-            Text("일정 · \(sorted.count)").font(.headline)
+            Text("일정 · \(sorted.count)").font(.headline).rollingNumber(Double(sorted.count))
             if sorted.isEmpty {
               ContentUnavailableView {
                 Label("오늘 일정이 없습니다", systemImage: "calendar")
@@ -88,7 +88,7 @@ struct TodayView: View {
       TimelineView(.periodic(from: .now, by: clock?.started == nil ? 60 : 1)) { tick in
         let live = clock?.started.map { max(0, min(next, tick.date).timeIntervalSince(max(day, $0))) } ?? 0
         Text(stopwatch(saved + live)).font(.system(size: 34, weight: .medium, design: .rounded))
-          .monospacedDigit()
+          .monospacedDigit().rollingNumber((saved + live).rounded(.down))
       }
       if let book = clock?.studyBook { Text(book.title).lineLimit(2).foregroundStyle(.secondary) }
       Button(clock == nil ? "책장에서 공부 시작" : "Focus 타이머 보기") { nav.page = .focus }

@@ -8,6 +8,7 @@ func stopwatch(_ value: Double) -> String {
 struct FocusView: View {
   @EnvironmentObject var store: Store
   @EnvironmentObject var nav: Navigation
+  var motion = PlannerMotion()
   @LocalState private var project: UUID?
   @LocalState private var entry: UUID?
   @LocalState private var advanced = false
@@ -26,7 +27,7 @@ struct FocusView: View {
         } label: { Label("책 추가", systemImage: "plus") }.fixedSize()
       }
       if let clock = store.data.clock {
-        timer(clock)
+        timer(clock).transition(motion.reveal)
       } else {
         DisclosureGroup("일정·연구·자유 집중", isExpanded: $advanced) {
           HStack {
@@ -52,6 +53,8 @@ struct FocusView: View {
         history.frame(minWidth: 220, idealWidth: 270, maxWidth: 300)
       }
     }.padding(20)
+      .animation(motion.settle, value: store.data.clock != nil)
+      .animation(motion.quick, value: advanced)
   }
 
   private func timer(_ clock: ClockState) -> some View {
@@ -59,7 +62,9 @@ struct FocusView: View {
       ?? store.data.projects.first { $0.id == clock.projectID }?.title ?? "자유 집중"
     return HStack(spacing: 18) {
       VStack(alignment: .leading, spacing: 4) {
-        Label(clock.started == nil ? "일시정지" : "집중 중", systemImage: "timer")
+        Label(clock.started == nil ? "일시정지" : "집중 중",
+          systemImage: clock.started == nil ? "pause.circle.fill" : "timer")
+          .plannerArrival(clock.started == nil ? 0 : 1)
           .font(.caption.weight(.semibold)).foregroundStyle(Ink.green)
         Text(title).font(.title3.weight(.semibold)).lineLimit(2).help(title)
         if let item = store.data.entries.first(where: { $0.id == clock.entryID }) {
@@ -69,7 +74,8 @@ struct FocusView: View {
       Spacer()
       TimelineView(.periodic(from: .now, by: 1)) { tick in
         let elapsed = max(0, clock.started.map { tick.date.timeIntervalSince($0) } ?? 0)
-        Text(stopwatch((clock.elapsed ?? 0) + elapsed))
+        let seconds = (clock.elapsed ?? 0) + elapsed
+        Text(stopwatch(seconds)).rollingNumber(seconds.rounded(.down))
           .font(.system(size: 42, weight: .medium, design: .rounded)).monospacedDigit().fixedSize()
       }
       Button(clock.started == nil ? "계속" : "일시정지") { store.pauseResume() }
@@ -106,7 +112,8 @@ struct FocusView: View {
     let active = store.data.clock?.projectID == p.id && store.data.clock?.studyBook?.id == p.book?.id
     let title = p.book?.title ?? p.title
     return HStack(spacing: 12) {
-      Image(systemName: "book.closed.fill").font(.title2).foregroundStyle(Ink.green)
+      Image(systemName: active ? "book.fill" : "book.closed.fill").font(.title2)
+        .plannerArrival(active ? 1 : 0).foregroundStyle(Ink.green)
         .frame(width: 38, height: 48).background(Ink.green.opacity(0.10), in: RoundedRectangle(cornerRadius: 7))
       VStack(alignment: .leading, spacing: 5) {
         Text(title).font(.headline).lineLimit(2).help(title)
@@ -121,7 +128,8 @@ struct FocusView: View {
         if active, let start = store.data.clock?.started {
           TimelineView(.periodic(from: .now, by: 1)) { tick in
             let since = max(start, Dates.local.startOfDay(for: tick.date))
-            Text(stopwatch(seconds + max(0, tick.date.timeIntervalSince(since)))).monospacedDigit()
+            let total = seconds + max(0, tick.date.timeIntervalSince(since))
+            Text(stopwatch(total)).monospacedDigit().rollingNumber(total.rounded(.down))
           }
         } else {
           Text(stopwatch(seconds)).monospacedDigit()
@@ -137,6 +145,7 @@ struct FocusView: View {
       }
     }.padding(14).background(.background, in: RoundedRectangle(cornerRadius: 12))
       .overlay { RoundedRectangle(cornerRadius: 12).stroke(active ? Ink.green : Ink.rule) }
+      .cardHover()
       .contextMenu { Button("책 정보 편집…") { nav.present(.project(p)) } }
   }
 
