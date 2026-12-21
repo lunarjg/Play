@@ -234,8 +234,16 @@ import Foundation
       try check(TaskBucket.deadline(deadline, in:c) == day, "Date-only Apple task retains its civil day")
       deadline.hour = 1
       try check(TaskBucket.deadline(deadline, in:c)! < day, "Timed Apple task respects its source zone")
+      deadline.timeZone = nil
+      try check(TaskBucket.deadline(deadline, in:c) == day.addingTimeInterval(3600),
+        "Floating Apple time follows local clock even with a foreign calendar")
       var recurring = Entry(title:"Read", start:d(2027,3,1), end:d(2027,3,1),
         zone:zone.identifier, isTask:true, frequency:.daily)
+      var overlapping = recurring
+      overlapping.end = d(2027,3,2)
+      let distinct = LocalTodayTask.make([overlapping], on:day, in:c)
+      try check(distinct.count == 1 && distinct.first?.due == day,
+        "Only the occurrence starting today can be completed from overlapping tasks")
       let backlog = Entry(title:"Yesterday", start:d(2027,3,13), end:d(2027,3,13),
         zone:zone.identifier, isTask:true)
       let someday = Entry(title:"Later", status:.unscheduled, isTask:true)

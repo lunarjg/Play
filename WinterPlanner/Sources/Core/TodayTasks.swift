@@ -17,7 +17,7 @@ enum TaskBucket: String, CaseIterable {
   static func deadline(_ value: DateComponents?, in c: Calendar = Dates.local) -> Date? {
     guard var parts = value else { return nil }
     var calendar = parts.calendar ?? c
-    if parts.hour == nil {
+    if parts.hour == nil || parts.timeZone == nil {
       calendar.timeZone = c.timeZone
       parts.calendar = calendar
       parts.timeZone = c.timeZone
@@ -40,7 +40,7 @@ struct LocalTodayTask: Identifiable {
     for e in entries where e.isTask == true && e.status != .completed && e.status != .cancelled {
       if e.frequency != .none {
         // Never synthesize a backlog for every past day in an open-ended series.
-        for o in Layout.occurrences(e, from: start, to: end, in: c) {
+        for o in Layout.occurrences(e, from: start, to: end, in: c) where o.start >= start {
           result.append(Self(entry: e, occurrence: o, due: o.start, bucket: .today))
         }
       } else {
