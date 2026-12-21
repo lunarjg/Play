@@ -55,7 +55,7 @@ struct AtlasSummary {
   static let areas = [
     AtlasArea(
       key: "foundations", en: "Logic, Sets & Categories", ko: "논리·집합·범주",
-      fields: ["set-theory", "category"], col: 0, row: 0),
+      fields: ["set-theory", "category", "logic", "proofs", "general-math", "history"], col: 0, row: 0),
     AtlasArea(
       key: "algebra", en: "Algebra", ko: "대수학",
       fields: [
@@ -64,16 +64,20 @@ struct AtlasSummary {
       ], col: 1, row: 0),
     AtlasArea(
       key: "representations", en: "Representation Theory", ko: "표현론",
-      fields: ["rep-finite", "rep-general", "rep-compact", "alg-groups"], col: 2, row: 0),
+      fields: ["rep-finite", "rep-general", "rep-compact", "alg-groups", "quantum-alg"], col: 2, row: 0),
     AtlasArea(
       key: "analysis", en: "Analysis", ko: "해석학",
-      fields: ["basic-analysis", "measure", "complex", "scv", "fourier"], col: 0, row: 1),
+      fields: ["basic-analysis", "measure", "complex", "scv", "fourier", "calculus", "functional", "operator-alg", "spectral"], col: 0, row: 1),
     AtlasArea(
       key: "geometry", en: "Geometry & Topology", ko: "기하·위상",
-      fields: ["point-set", "alg-top", "diff-top", "diff-geom", "riemann-surfaces"], col: 1, row: 1),
+      fields: ["point-set", "alg-top", "diff-top", "diff-geom", "riemann-surfaces", "alg-geom", "metric-geom", "symplectic", "geom-top"], col: 1, row: 1),
     AtlasArea(
       key: "numbers", en: "Number Theory", ko: "정수론",
-      fields: ["elem-nt", "alg-nt", "modular"], col: 2, row: 1),
+      fields: ["elem-nt", "alg-nt", "modular", "analytic-nt"], col: 2, row: 1),
+    AtlasArea(key: "applied", en: "Applied Mathematics", ko: "응용수학",
+      fields: ["ode", "classical-ode", "pde", "dynamical", "math-phys", "numerical", "optimization"], col: 1, row: 2),
+    AtlasArea(key: "discrete", en: "Discrete Mathematics & Probability", ko: "이산수학·확률",
+      fields: ["discrete", "combinatorics", "prob-intro", "probability", "statistics", "info-theory"], col: 2, row: 2),
   ]
   static let other = AtlasArea(
     key: "other", en: "Uncharted Fields", ko: "기타 분야", fields: [], col: 0, row: 2)
