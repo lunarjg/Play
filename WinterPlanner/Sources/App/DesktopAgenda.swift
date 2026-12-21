@@ -352,6 +352,7 @@ private struct DesktopMonth: View {
     }
     switch destination {
     case .event, .newEvent, .occurrence: editor.title = "Winter Planner · 일정 편집"
+    case .textbook: editor.title = "Winter Planner · 책 추가"
     case .library: editor.title = "Winter Planner · 일정 검색 및 휴지통"
     case .day: editor.title = "Winter Planner · 날짜별 일정"
     case .external: editor.title = "Winter Planner · Apple Calendar"

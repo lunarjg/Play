@@ -90,12 +90,34 @@ struct Project: Codable, Identifiable, Equatable {
     return Double(done.filter { $0 > baseline && $0 <= target }.count) / Double(target - baseline)
   }
 }
+struct StudyBook: Codable, Equatable {
+  let id: String, title: String
+  init(_ book: BookLink) { id = book.id; title = book.title }
+}
+
 struct WorkLog: Codable, Identifiable, Equatable {
   var id = UUID(), date = Date(), seconds = 0.0, projectID: UUID?, entryID: UUID?
+  var studyBook: StudyBook?
 }
 struct ClockState: Codable, Equatable {
   var projectID: UUID?, entryID: UUID?, started: Date?, elapsed: Double?
+  var studyBook: StudyBook?
 }
+extension Archive {
+  // Log rows from before book tracking are project records. Never reassign a
+  // previous book's tagged sessions to a replacement book on the same project.
+  func studyToday(at now: Date, in c: Calendar = Dates.local) -> [UUID: Double] {
+    let projectsByID = Dictionary(uniqueKeysWithValues: projects.map { ($0.id, $0) })
+    var result = [UUID: Double]()
+    for log in logs where c.isDate(log.date, inSameDayAs: now) {
+      guard let id = log.projectID, let project = projectsByID[id], project.kind == .study,
+        log.studyBook?.id == project.book?.id else { continue }
+      result[id, default: 0] += log.seconds
+    }
+    return result
+  }
+}
+
 struct DeletedEntry: Codable, Identifiable, Equatable {
   var id: UUID { item.id }
   let item: Entry

@@ -51,7 +51,7 @@ struct Root: View {
           Label("실행 취소", systemImage: "arrow.uturn.backward")
         }.disabled(store.undoTitle == nil).help(store.undoTitle ?? "취소할 일정 변경이 없습니다")
         Spacer()
-        if nav.page == .calendar {
+        if nav.page == .calendar && nav.calendarMode != 2 {
           Button {
             tray.toggle()
           } label: {
@@ -59,7 +59,7 @@ struct Root: View {
           }.buttonStyle(.plain)
         }
       }.font(.caption).foregroundStyle(.secondary).padding(.horizontal, 16).frame(height: 29)
-      if tray && nav.page == .calendar {
+      if tray && nav.page == .calendar && nav.calendarMode != 2 {
         ScrollView(.horizontal) {
           HStack {
             ForEach(store.data.entries.filter { $0.status == .unscheduled }) { e in
@@ -152,6 +152,7 @@ struct PlanList: View {
 }
 // Use the same content for normal sheets and independent desktop windows.
 struct PlannerEditor: View {
+  @EnvironmentObject var store: Store
   @EnvironmentObject var apple: AppleCalendar
   let destination: Sheet
   let close: () -> Void
@@ -159,6 +160,19 @@ struct PlannerEditor: View {
 
   var body: some View {
     switch destination {
+    case .textbook:
+      TextbookPicker(catalog: Catalog.bundled, close: close) { choice in
+        do {
+          var draft = Project()
+          try draft.apply(choice, catalog: Catalog.bundled)
+          guard store.saveProject(draft, replacing: nil) else {
+            let message = store.message
+            store.message = nil
+            return message ?? "책을 추가하지 못했습니다."
+          }
+          return nil
+        } catch { return error.localizedDescription }
+      }
     case .newEvent(let entry): EventEditor(e: entry, original: nil, finish: close)
     case .occurrence(let o):
       EventEditor(e: o.detached(), original: nil, finish: close, occurrence: o,

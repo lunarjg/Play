@@ -1,65 +1,165 @@
 import SwiftUI
 
+private func stopwatch(_ value: Double) -> String {
+  let seconds = max(0, Int(value))
+  return String(format: "%02d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60)
+}
+
 struct FocusView: View {
   @EnvironmentObject var store: Store
+  @EnvironmentObject var nav: Navigation
   @LocalState private var project: UUID?
   @LocalState private var entry: UUID?
-  @EnvironmentObject var nav: Navigation
+  @LocalState private var advanced = false
+
   var body: some View {
-    VStack(alignment: .leading, spacing: 16) {
+    VStack(alignment: .leading, spacing: 14) {
       HStack {
         sectionTitle("Focus")
         Spacer()
-        addButton("Time record") {
+        Button("기록 추가") {
           nav.present(.newLog(WorkLog(seconds: 1800, projectID: project, entryID: entry)))
         }
+        Menu {
+          Button("교재 검색…") { nav.present(.textbook) }
+          Button("직접 입력…") { nav.present(.newProject(Project())) }
+        } label: { Label("책 추가", systemImage: "plus") }.fixedSize()
       }
-      if let t = store.data.clock {
-        TimelineView(.periodic(from: .now, by: 1)) { tick in
-          let seconds = Int(
-            (t.elapsed ?? 0) + max(0, t.started.map { tick.date.timeIntervalSince($0) } ?? 0))
-          Text(String(format: "%02d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60))
-            .font(.system(size: 46, weight: .regular, design: .rounded)).monospacedDigit()
-        }
-        Text(
-          store.data.entries.first { $0.id == t.entryID }?.title ?? store.data.projects.first {
-            $0.id == t.projectID
-          }?.title ?? "General focus")
-        HStack {
-          Button(t.started == nil ? "Resume" : "Pause") { store.pauseResume() }
-          Button("Finish session") { store.stop() }
-        }
+      if let clock = store.data.clock {
+        timer(clock)
       } else {
-        HStack {
-          ProjectPicker(selected: $project)
-          Picker("Event", selection: $entry) {
-            Text("None").tag(nil as UUID?)
-            ForEach(store.data.entries.filter { project == nil || $0.projectID == project }) {
-              Text($0.title).tag(Optional($0.id))
-            }
-          }
-          Button("Start focus") {
-            let p = store.data.entries.first { $0.id == entry }?.projectID ?? project
-            store.start(project: p, entry: entry)
-          }.buttonStyle(.borderedProminent)
-        }.onChange(of: project) { _, _ in entry = nil }
-      }
-      Divider()
-      Text("Time records").font(.headline)
-      List(store.data.logs.sorted { $0.date > $1.date }) { l in
-        Button {
-          nav.present(.log(l))
-        } label: {
+        DisclosureGroup("일정·연구·자유 집중", isExpanded: $advanced) {
           HStack {
-            Text(l.date.formatted(date: .abbreviated, time: .shortened))
-            Text(store.data.projects.first { $0.id == l.projectID }?.title ?? "General")
-              .foregroundStyle(.secondary)
-            Spacer()
-            Text(duration(l.seconds)).monospacedDigit()
-          }
-        }.buttonStyle(.plain)
+            ProjectPicker(selected: $project)
+            Picker("일정", selection: $entry) {
+              Text("선택 안 함").tag(nil as UUID?)
+              ForEach(store.data.entries.filter { project == nil || $0.projectID == project }) {
+                Text($0.title).tag(Optional($0.id))
+              }
+            }
+            Button("집중 시작") {
+              let id = store.data.entries.first { $0.id == entry }?.projectID ?? project
+              store.start(project: id, entry: entry)
+            }
+          }.onChange(of: project) { _, _ in entry = nil }
+        }
+      }
+      HStack(alignment: .top, spacing: 18) {
+        TimelineView(.everyMinute) { tick in
+          shelf(store.data.studyToday(at: tick.date))
+        }.frame(maxWidth: .infinity)
+        Divider()
+        history.frame(minWidth: 220, idealWidth: 270, maxWidth: 300)
       }
     }.padding(20)
+  }
+
+  private func timer(_ clock: ClockState) -> some View {
+    let title = clock.studyBook?.title
+      ?? store.data.projects.first { $0.id == clock.projectID }?.title ?? "자유 집중"
+    return HStack(spacing: 18) {
+      VStack(alignment: .leading, spacing: 4) {
+        Label(clock.started == nil ? "일시정지" : "집중 중", systemImage: "timer")
+          .font(.caption.weight(.semibold)).foregroundStyle(Ink.green)
+        Text(title).font(.title3.weight(.semibold)).lineLimit(2).help(title)
+        if let item = store.data.entries.first(where: { $0.id == clock.entryID }) {
+          Text(item.title).lineLimit(1).foregroundStyle(.secondary)
+        }
+      }
+      Spacer()
+      TimelineView(.periodic(from: .now, by: 1)) { tick in
+        let elapsed = max(0, clock.started.map { tick.date.timeIntervalSince($0) } ?? 0)
+        Text(stopwatch((clock.elapsed ?? 0) + elapsed))
+          .font(.system(size: 42, weight: .medium, design: .rounded)).monospacedDigit().fixedSize()
+      }
+      Button(clock.started == nil ? "계속" : "일시정지") { store.pauseResume() }
+      Button("종료 및 저장") { store.stop() }.buttonStyle(.borderedProminent).tint(Ink.green)
+    }.padding(18).background(Ink.green.opacity(0.09), in: RoundedRectangle(cornerRadius: 14))
+  }
+
+  private func shelf(_ totals: [UUID: Double]) -> some View {
+    let books = store.data.projects.filter { $0.kind == .study }
+    return VStack(alignment: .leading, spacing: 10) {
+      Text("내 책장").font(.headline)
+      if books.isEmpty {
+        ContentUnavailableView {
+          Label("첫 책을 추가해 보세요", systemImage: "books.vertical")
+        } description: {
+          Text("교재를 선택하면 책별로 시간을 측정할 수 있어요.")
+        } actions: {
+          Button("교재 검색") { nav.present(.textbook) }
+          Button("직접 입력") { nav.present(.newProject(Project())) }
+        }
+      } else {
+        ScrollView {
+          LazyVStack(spacing: 10) {
+            ForEach(books) { p in
+              bookRow(p, seconds: totals[p.id] ?? 0)
+            }
+          }.padding(2)
+        }
+      }
+    }
+  }
+
+  private func bookRow(_ p: Project, seconds: Double) -> some View {
+    let active = store.data.clock?.projectID == p.id && store.data.clock?.studyBook?.id == p.book?.id
+    let title = p.book?.title ?? p.title
+    return HStack(spacing: 12) {
+      Image(systemName: "book.closed.fill").font(.title2).foregroundStyle(Ink.green)
+        .frame(width: 38, height: 48).background(Ink.green.opacity(0.10), in: RoundedRectangle(cornerRadius: 7))
+      VStack(alignment: .leading, spacing: 5) {
+        Text(title).font(.headline).lineLimit(2).help(title)
+        if p.title != title { Text(p.title).font(.caption).lineLimit(1) }
+        if p.tracksChapters != false && p.book != nil {
+          Text(p.chapterName(p.currentChapter)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+        }
+      }
+      Spacer(minLength: 0)
+      VStack(alignment: .trailing) {
+        Text("오늘 기록").font(.caption).foregroundStyle(.secondary)
+        if active, let start = store.data.clock?.started {
+          TimelineView(.periodic(from: .now, by: 1)) { tick in
+            let since = max(start, Dates.local.startOfDay(for: tick.date))
+            Text(stopwatch(seconds + max(0, tick.date.timeIntervalSince(since)))).monospacedDigit()
+          }
+        } else {
+          Text(stopwatch(seconds)).monospacedDigit()
+        }
+      }
+      if active {
+        Text(store.data.clock?.started == nil ? "일시정지" : "공부 중").foregroundStyle(Ink.green)
+      } else {
+        Button { store.start(project: p.id, entry: nil) } label: {
+          Label("공부 시작", systemImage: "play.fill")
+        }.buttonStyle(.borderedProminent).tint(Ink.green).disabled(store.data.clock != nil)
+          .help(store.data.clock == nil ? title : "진행 중인 집중을 먼저 종료하세요.")
+      }
+    }.padding(14).background(.background, in: RoundedRectangle(cornerRadius: 12))
+      .overlay { RoundedRectangle(cornerRadius: 12).stroke(active ? Ink.green : Ink.rule) }
+      .contextMenu { Button("책 정보 편집…") { nav.present(.project(p)) } }
+  }
+
+  private var history: some View {
+    VStack(alignment: .leading, spacing: 10) {
+      Text("공부 기록").font(.headline)
+      if store.data.logs.isEmpty {
+        Text("공부를 마치면 여기에 기록됩니다.").foregroundStyle(.secondary)
+      }
+      List(store.data.logs.sorted { $0.date > $1.date }) { log in
+        Button { nav.present(.log(log)) } label: {
+          VStack(alignment: .leading, spacing: 4) {
+            Text(log.studyBook?.title ?? store.data.projects.first { $0.id == log.projectID }?.title
+              ?? "자유 집중").lineLimit(1)
+            HStack {
+              Text(log.date.formatted(date: .abbreviated, time: .shortened))
+              Spacer()
+              Text(stopwatch(log.seconds)).monospacedDigit()
+            }.foregroundStyle(.secondary).font(.caption)
+          }.padding(.vertical, 4).contentShape(Rectangle())
+        }.buttonStyle(.plain)
+      }.listStyle(.plain)
+    }
   }
 }
 struct ProjectPicker: View {
@@ -105,6 +205,10 @@ struct LogEditor: View {
           let ok = store.change { a in
             guard a.logs.first(where: { $0.id == log.id }) == original else {
               throw PlannerError("기록이 변경되었거나 삭제되었습니다. 다시 열어 주세요.")
+            }
+            var log = self.log
+            if original == nil || original?.projectID != log.projectID {
+              log.studyBook = a.projects.first { $0.id == log.projectID && $0.kind == .study }?.book.map(StudyBook.init)
             }
             if let i = a.logs.firstIndex(where: { $0.id == log.id }) {
               a.logs[i] = log

@@ -274,7 +274,10 @@ import Darwin
       check(details === desktopEditor && pinnedCalendars(), "Second click preserves Apple details")
       desktopEditor?.close()
       check(pinnedCalendars(), "Closing Apple details preserves both pins")
-      for destination in [Sheet.newGoal(Goal()), .newProject(Project()), .newLog(WorkLog(seconds: 1800))] {
+      var repeated = sample
+      repeated.frequency = .daily
+      let repeatDay = Layout.occurrences(repeated, from: selected, to: Dates.add(1, to: selected))[0]
+      for destination in [Sheet.textbook, .details(repeatDay), .newGoal(Goal()), .newProject(Project()), .newLog(WorkLog(seconds: 1800))] {
         nav.present(destination)
         check(pinnedCalendars() && desktopEditor?.isVisible == true && desktopEditor?.level == .normal,
           "Separate editor while pinned: " + (desktopEditor?.title ?? "missing"))

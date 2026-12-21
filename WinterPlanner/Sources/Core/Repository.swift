@@ -163,15 +163,19 @@ enum Files {
             .allSatisfy { $0.count <= 100000 },
         "Check project hours and notes.")
     }
+    func validBook(_ book: StudyBook?) -> Bool {
+      guard let book else { return true }
+      return !book.id.isEmpty && book.id.count <= 200 && name(book.title)
+    }
     for l in a.logs {
       try require(
         dateOK(l.date) && l.seconds.isFinite && (0...86400 * 366).contains(l.seconds)
-          && links(l.projectID, l.entryID), "Invalid time record.")
+          && validBook(l.studyBook) && links(l.projectID, l.entryID), "Invalid time record.")
     }
     if let t = a.clock {
       try require(
         (t.elapsed.map { $0.isFinite && (0...1e12).contains($0) } ?? true) && dateOK(t.started)
-          && links(t.projectID, t.entryID), "Invalid running timer.")
+          && validBook(t.studyBook) && links(t.projectID, t.entryID), "Invalid running timer.")
     }
   }
   static func encode(_ a: Archive) throws -> Data {
@@ -436,7 +440,7 @@ final class Store: ObservableObject {
       a.logs.append(
         WorkLog(
           date: cursor, seconds: next.timeIntervalSince(cursor), projectID: clock.projectID,
-          entryID: clock.entryID))
+          entryID: clock.entryID, studyBook: clock.studyBook))
       cursor = next
     }
     a.clock?.started = nil
@@ -444,7 +448,9 @@ final class Store: ObservableObject {
   func start(project: UUID?, entry: UUID?) {
     change { a in
       guard a.clock == nil else { throw PlannerError("Stop the current session first.") }
-      a.clock = ClockState(projectID: project, entryID: entry, started: Date())
+      let book = a.projects.first { $0.id == project && $0.kind == .study }?.book
+      a.clock = ClockState(projectID: project, entryID: entry, started: Date(),
+        studyBook: book.map(StudyBook.init))
     }
   }
   func pauseResume() {

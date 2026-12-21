@@ -103,6 +103,11 @@ enum PhoneLink {
         }
       }
       try merge(PhoneQueue(pair: old.pair, operations: [edit]), into: &restored)
+      if edit.action == "focus", restored.phone?.receipts[edit.id.uuidString] == "",
+        let i = restored.logs.firstIndex(where: { $0.id == edit.id }),
+        let original = live.logs.first(where: { $0.id == edit.id }) {
+        restored.logs[i].studyBook = original.studyBook
+      }
     }
     guard missing.allSatisfy({ restored.phone?.receipts[$0] == "" }) else {
       throw PlannerError("모바일 변경과 충돌해 복원을 중단했습니다. 기존 데이터는 유지됩니다.")
@@ -199,7 +204,9 @@ enum PhoneLink {
         op.project.map({ id in a.projects.contains { $0.id == id } }) ?? true,
         a.logs.count < 80000, !a.logs.contains(where: { $0.id == op.id })
       else { throw PlannerError("Check the focus duration and linked project.") }
-      a.logs.append(WorkLog(id: op.id, date: Date(timeIntervalSince1970: time), seconds: sec, projectID: op.project))
+      let book = a.projects.first { $0.id == op.project && $0.kind == .study }?.book
+      a.logs.append(WorkLog(id: op.id, date: Date(timeIntervalSince1970: time), seconds: sec,
+        projectID: op.project, studyBook: book.map(StudyBook.init)))
     default: throw PlannerError("Unknown mobile edit. Update the planner.")
     }
   }

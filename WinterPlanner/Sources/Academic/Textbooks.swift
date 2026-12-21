@@ -20,6 +20,7 @@ extension Project {
 // chapter goal. `onLink` returns an error message, or nil when the choice was accepted.
 struct TextbookPicker: View {
   let catalog: Catalog?
+  let close: (() -> Void)?
   let onLink: (TextbookChoice) -> String?
   @Environment(\.dismiss) var dismiss
   @LocalState private var query = ""
@@ -30,8 +31,9 @@ struct TextbookPicker: View {
   @LocalState private var finished = true
   @LocalState private var error = ""
 
-  init(catalog: Catalog?, current: Project? = nil, onLink: @escaping (TextbookChoice) -> String?) {
+  init(catalog: Catalog?, current: Project? = nil, close: (() -> Void)? = nil, onLink: @escaping (TextbookChoice) -> String?) {
     self.catalog = catalog
+    self.close = close
     self.onLink = onLink
     if let p = current, let b = p.book {
       _selected = LocalState(initialValue: b.id)
@@ -43,7 +45,7 @@ struct TextbookPicker: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 10) {
-      sectionTitle("Find textbook")
+      sectionTitle("교재 검색")
       if let catalog {
         searchBar(catalog)
         HStack(alignment: .top, spacing: 0) {
@@ -59,12 +61,12 @@ struct TextbookPicker: View {
       if !error.isEmpty { Text(error).foregroundStyle(.red) }
       HStack {
         Spacer()
-        Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
-        Button("Link textbook") {
+        Button("취소") { if let close { close() } else { dismiss() } }.keyboardShortcut(.cancelAction)
+        Button(close == nil ? "교재 연결" : "책장에 추가") {
           guard let id = selected, let book = catalog?.book(id) else { return }
           let choice = TextbookChoice(
             book: book, from: from, through: max(from, through), finished: finished && from > 1)
-          if let message = onLink(choice) { error = message } else { dismiss() }
+          if let message = onLink(choice) { error = message } else { if let close { close() } else { dismiss() } }
         }.keyboardShortcut(.defaultAction)
           .disabled(selected.flatMap { catalog?.book($0) }?.hasChapters != true)
       }
@@ -80,9 +82,9 @@ struct TextbookPicker: View {
 
   private func searchBar(_ catalog: Catalog) -> some View {
     HStack {
-      TextField("Search title, author or chapter", text: $query).textFieldStyle(.roundedBorder)
-      Picker("Field", selection: $field) {
-        Text("All fields").tag("")
+      TextField("제목, 저자 또는 장 제목 검색", text: $query).textFieldStyle(.roundedBorder)
+      Picker("분야", selection: $field) {
+        Text("전체 분야").tag("")
         ForEach(catalog.categories.sorted { $0.en < $1.en }) { c in
           Text("\(c.en) · \(c.ko)").tag(c.key)
         }
@@ -149,13 +151,13 @@ struct TextbookPicker: View {
     let count = stages.count
     let start = min(max(1, from), count)
     let end = min(max(start, through), count)
-    Picker("Goal from", selection: $from) {
+    Picker("시작 장", selection: $from) {
       ForEach(1...count, id: \.self) { n in Text(name(stages[n - 1], n)).tag(n) }
     }
-    Picker("Through", selection: $through) {
+    Picker("마지막 장", selection: $through) {
       ForEach(start...count, id: \.self) { n in Text(name(stages[n - 1], n)).tag(n) }
     }
-    Toggle("Chapters before the goal are already finished", isOn: $finished).disabled(start == 1)
+    Toggle("시작 장 이전은 이미 공부했어요", isOn: $finished).disabled(start == 1)
     Text("Goal: \(end - start + 1) chapters").font(.callout).foregroundStyle(Ink.green)
   }
 

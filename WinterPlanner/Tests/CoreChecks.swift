@@ -213,6 +213,8 @@ import Foundation
         Occurrence(item: Entry(allDay:false), start:day.addingTimeInterval(Double(start*60)),
           end:day.addingTimeInterval(Double(end*60)))
       }
+      let fall = Layout.hourlyDraft(day:d(2027,11,7), hour:1, in:c)!
+      try check(c.component(.hour, from:fall.end!) == 2, "Repeated fall hour ends on next wall hour")
       let slots = Layout.timed([segment(-30,30),segment(10,50),segment(30,60),
         segment(60,120),segment(1439,1470),o], day:day, in:c)
       try check(slots.map(\.width) == [2,2,2,1,1] && slots[0].lane == slots[2].lane
@@ -604,6 +606,43 @@ import Foundation
         && linked.chapterName(1) == "0. Preliminaries"
         && linked.book?.chapters[5].title == "Characteristic Classes",
       "Linking a book sets chapters, titles, goal range and cleared history")
+    do {
+      let focus = Store(folder: tmp.appendingPathComponent("book-focus"))
+      try check(focus.saveProject(linked, replacing: nil), "Add textbook to shelf")
+      focus.start(project: linked.id, entry: nil)
+      let session = focus.data.clock
+      focus.start(project: nil, entry: nil)
+      try check(session?.studyBook?.id == topo.id && focus.data.clock == session,
+        "Book timer starts with title and rejects simultaneous focus")
+      let midnight = d(2027,3,15)
+      var snapshot = focus.data
+      snapshot.clock?.started = midnight.addingTimeInterval(-120)
+      Store.flushClock(&snapshot, now:midnight.addingTimeInterval(90), in:c)
+      try check(snapshot.logs.count == 2 && snapshot.logs.allSatisfy { $0.studyBook?.title == topo.title }
+        && snapshot.studyToday(at:midnight, in:c)[linked.id] == 90,
+        "Split book study at midnight and total only today's saved time")
+      snapshot.projects[0].book?.id = "replacement"
+      try check(snapshot.studyToday(at:midnight, in:c)[linked.id] == nil &&
+        (try Files.decode(Files.encode(snapshot))).logs == snapshot.logs,
+        "Relinking keeps old book records out of the new book total")
+      let syncID = UUID()
+      let operation = PhoneOperation(id: UUID(), action: "focus", project: linked.id,
+        seconds: 60, time: midnight.timeIntervalSince1970)
+      var mobile = focus.data
+      mobile.phone = PhoneHistory(pair: syncID)
+      try PhoneLink.merge(PhoneQueue(pair:syncID, operations:[operation]), into:&mobile)
+      try check(mobile.studyToday(at:midnight, in:c)[linked.id] == 60,
+        "Incoming mobile focus uses the linked book")
+      focus.pauseResume()
+      try check(focus.data.clock?.started == nil && focus.data.clock?.studyBook == session?.studyBook,
+        "Pausing retains the selected book")
+      focus.pauseResume()
+      focus.stop()
+      let records = Store(folder:focus.folder).data
+      try check(records.clock == nil && !records.logs.isEmpty &&
+        records.logs.allSatisfy { $0.projectID == linked.id && $0.studyBook?.id == topo.id },
+        "Finish after resume retains textbook and project on disk")
+    }
     var study = Archive()
     var plain = Project()
     plain.title = "Unlinked notes"

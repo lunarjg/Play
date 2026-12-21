@@ -37,6 +37,7 @@ enum Sheet: Identifiable {
   case newGoal(Goal)
   case goal(Goal)
   case newEvent(Entry)
+  case textbook
   case event(Entry)
   case occurrence(Occurrence)
   case library(Bool)
@@ -66,6 +67,7 @@ enum Sheet: Identifiable {
     case .goal(let g): return "goal" + g.id.uuidString
     case .newEvent(let e): return "new" + e.id.uuidString
     case .occurrence(let o): return "occurrence" + o.id
+    case .textbook: return "textbook"
     case .event(let e): return "event" + e.id.uuidString
     case .newProject(let draft): return "newProject" + draft.id.uuidString
     case .project(let p): return "project" + p.id.uuidString
