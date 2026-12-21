@@ -83,3 +83,26 @@ struct FocusHeatmap: View {
       .help(label).accessibilityElement().accessibilityLabel(label)
   }
 }
+
+struct WeeklyPlanView: View {
+  let plan: WeeklyPlan
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 8) {
+      Text("일정 계획과 실제 집중 · 선택 주").font(.headline)
+      if plan.planned > 0 {
+        HStack {
+          Text("예상 \(duration(plan.planned)) · 기록 \(duration(plan.recorded))")
+          Spacer()
+          Text(duration(abs(plan.planned - plan.recorded)) + (plan.recorded > plan.planned ? " 초과" : " 남음"))
+        }.monospacedDigit()
+        ProgressView(value: min(1, plan.recorded / plan.planned)).progressViewStyle(PlannerProgress())
+        Text("이번 주에 시작하는 일정 \(plan.occurrences)건의 예상 시간과 해당 일정에 연결된 주간 기록입니다.")
+          .foregroundStyle(.secondary).font(.caption)
+      } else {
+        Text("일정에 예상 시간을 입력한 뒤 Focus에서 그 일정을 선택해 공부하세요.")
+          .foregroundStyle(.secondary)
+      }
+    }
+  }
+}

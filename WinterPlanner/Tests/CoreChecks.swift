@@ -533,6 +533,14 @@ import Foundation
       let stats = StudyProgress(data, now:time(7200), in:c)
       try check(stats.forecast(project) == Dates.add(14,to:start,in:c) && stats.saved[start] == 3600,
         "Book forecast includes idle days across DST")
+      var event = Entry(title: "Plan", start: start, end: start, zone: c.timeZone.identifier)
+      event.estimate = 1.5
+      event.frequency = .daily
+      data.entries = [event]
+      data.logs.append(WorkLog(date:start, seconds:1800, entryID:event.id))
+      let plan = WeeklyPlan(data, week:start, in:c)
+      try check(plan.occurrences == 2 && plan.planned == 10800 && plan.recorded == 1800,
+        "Weekly comparison counts each occurrence and only linked logs")
       project.dailyMinutes = 1500
       try check(!restored.saveProject(project, replacing:restored.data.projects[0]), "Reject impossible daily target")
     }

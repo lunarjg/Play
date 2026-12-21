@@ -38,10 +38,10 @@ struct StudyProgress {
     today = c.startOfDay(for: now)
     let start = Dates.add(-13, to: today, in: c)
     let projects = Dictionary(uniqueKeysWithValues: archive.projects.map { ($0.id, $0) })
-    for log in archive.logs where log.date <= now {
+    for log in archive.logs {
       let date = c.startOfDay(for: log.date)
       saved[date, default: 0] += log.seconds
-      guard let id = log.projectID, let project = projects[id], project.kind == .study,
+      guard log.date <= now, let id = log.projectID, let project = projects[id], project.kind == .study,
         project.book?.id == log.studyBook?.id else { continue }
       total[id, default: 0] += log.seconds
       if date >= start { recent[id, default: 0] += log.seconds }
@@ -56,5 +56,27 @@ struct StudyProgress {
     let days = ceil(remaining * 14 / seconds)
     guard days > 0 && days <= 3650 else { return nil }
     return Dates.add(Int(days), to: today, in: calendar)
+  }
+}
+
+struct WeeklyPlan {
+  var planned = 0.0
+  var recorded = 0.0
+  var occurrences = 0
+
+  init(_ data: Archive, week: Date, in c: Calendar = Dates.local) {
+    let from = Dates.week(week, in: c)
+    let to = Dates.add(7, to: from, in: c)
+    var ids = Set<UUID>()
+    for entry in data.entries where entry.estimate > 0 && entry.status != .cancelled {
+      let count = Layout.occurrences(entry, from: from, to: to, in: c).filter { $0.start >= from }.count
+      guard count > 0 else { continue }
+      occurrences += count
+      planned += Double(count) * entry.estimate * 3600
+      ids.insert(entry.id)
+    }
+    for log in data.logs where log.date >= from && log.date < to {
+      if let id = log.entryID, ids.contains(id) { recorded += log.seconds }
+    }
   }
 }

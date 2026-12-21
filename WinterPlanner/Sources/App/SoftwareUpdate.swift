@@ -132,7 +132,7 @@ struct PlannerRelease: Decodable {
       automatic = false
       release = nil
       prepared = false
-      app?.status.button?.title = ""
+      app?.refreshFocus(at: Date())
       message = "앱의 토큰을 삭제하고 자동 확인을 껐습니다."
     } catch { message = error.localizedDescription }
   }
@@ -150,10 +150,10 @@ struct PlannerRelease: Decodable {
         release = next
         UserDefaults.standard.set(Date(), forKey: "lastUpdateCheck")
         message = available ? "새 버전이 있습니다." : "현재 최신 버전을 사용 중입니다."
-        app?.status.button?.title = available ? " ↑" : ""
+        app?.refreshFocus(at: Date())
       } catch {
         release = nil
-        app?.status.button?.title = ""
+        app?.refreshFocus(at: Date())
         message = error.localizedDescription
       }
     }

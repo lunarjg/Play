@@ -472,10 +472,11 @@ import SwiftUI
     }.store(in: &observers)
   }
 
-  private func refreshFocus(at now: Date) {
+  func refreshFocus(at now: Date) {
+    let update = updater.available ? " ↑" : ""
     let transitioned = store.beginBreakIfDue(at: now)
     guard let clock = store.data.clock else {
-      status.button?.title = ""
+      status.button?.title = update
       status.button?.toolTip = "Winter Planner"
       lastPhase = nil
       return
@@ -488,7 +489,7 @@ import SwiftUI
     let prefix = clock.restUntil != nil ? "휴식 " : clock.started == nil ? "Ⅱ " : ""
     status.button?.font = .monospacedDigitSystemFont(ofSize: 12, weight: .medium)
     status.button?.imagePosition = .imageLeading
-    status.button?.title = " " + prefix + stopwatch(clock.displaySeconds(now))
+    status.button?.title = " " + prefix + stopwatch(clock.displaySeconds(now)) + update
     status.button?.toolTip = [clock.studyBook?.title, phase].compactMap { $0 }.joined(separator: " · ")
     if phase == "휴식 완료" { focusTick = nil }
   }
@@ -516,7 +517,7 @@ import SwiftUI
     if store.data.clock != nil {
       let label = store.data.clock?.restUntil != nil ? "다음 집중 시작" :
         (store.data.clock?.started == nil ? "계속" : "일시정지")
-      item(label, #selector(pause))
+      item(label, store.data.clock?.restUntil == nil ? #selector(pause) : #selector(nextInterval))
       item("Stop focus", #selector(stop))
     } else {
       item("Start focus", #selector(start))
@@ -603,8 +604,16 @@ import SwiftUI
     }
     if let settingsWindow { PlannerPanel.present(settingsWindow, desktop: desktop) }
   }
-  @objc func start() { store.start(project: nil, entry: nil) }
-  @objc func pause() { store.pauseResume() }
+  @objc func start() {
+    let minutes = UserDefaults.standard.integer(forKey: "focusIntervalMinutes")
+    store.start(project: nil, entry: nil, focusMinutes: [25, 50].contains(minutes) ? minutes : nil)
+  }
+  @objc func pause() {
+    if store.data.clock?.restUntil == nil { store.pauseResume() }
+  }
+  @objc func nextInterval() {
+    if store.data.clock?.restUntil != nil { store.pauseResume() }
+  }
   @objc func stop() { store.stop() }
   @objc func quit() { NSApp.terminate(nil) }
   func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool
