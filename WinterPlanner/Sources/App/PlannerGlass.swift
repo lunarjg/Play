@@ -153,11 +153,13 @@ private struct PageArrival<Value: Comparable>: ViewModifier {
   @LocalState private var sequence = 0
 
   func body(content: Content) -> some View {
-    content.keyframeAnimator(initialValue: CGFloat.zero, trigger: sequence) { view, amount in
-      let phase = motion.enabled ? amount : 0
+    let horizontalShift: CGFloat = style == .horizontal ? direction * 14 : 0
+    let verticalShift: CGFloat = style == .vertical ? 7 : 0
+    let enabled = motion.enabled
+    return content.keyframeAnimator(initialValue: CGFloat.zero, trigger: sequence) { view, amount in
+      let phase = enabled ? amount : 0
       view.opacity(1 - Double(phase) * 0.38)
-        .offset(x: style == .horizontal ? direction * phase * 14 : 0,
-          y: style == .vertical ? phase * 7 : 0)
+        .offset(x: horizontalShift * phase, y: verticalShift * phase)
     } keyframes: { _ in
       LinearKeyframe(CGFloat(1), duration: 0.012)
       CubicKeyframe(CGFloat.zero, duration: 0.20)

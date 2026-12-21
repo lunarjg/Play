@@ -10,7 +10,6 @@ struct StatisticsView: View {
     let week = Dates.week(date)
     let weekEnd = Dates.add(7, to: week)
     let inWeek = a.logs.filter { $0.date >= week && $0.date < weekEnd }
-    let days = (0..<7).map { Dates.add($0, to: week) }
     let month = c.dateInterval(of: .month, for: date)!
     let done = a.entries.filter { $0.status == .completed }.count
     let eligible = a.entries.filter { ![Status.cancelled, .unscheduled].contains($0.status) }.count
@@ -40,21 +39,7 @@ struct StatisticsView: View {
             ).font(.title2)
           }
         }
-        GroupBox("Study time this week") {
-          Chart(days, id: \.self) { day in
-            BarMark(
-              x: .value("Day", day, unit: .day),
-              y: .value(
-                "Hours",
-                inWeek.filter { c.isDate($0.date, inSameDayAs: day) }.map(\.seconds).reduce(0, +)
-                  / 3600)
-            ).foregroundStyle(Ink.green)
-          }.chartXAxis {
-            AxisMarks(values: .stride(by: .day)) {
-              AxisValueLabel(format: .dateTime.weekday(.abbreviated))
-            }
-          }.frame(height: 155).padding(8).plannerArrival(week, horizontal: true)
-        }
+        weeklyChart(week, logs: inWeek)
         Text("Project hours · selected week").font(.headline)
         ForEach(a.projects) { p in
           let weekly = p.weeklyFrom.map { $0 >= weekEnd ? 0 : p.weekly } ?? p.weekly
@@ -101,6 +86,25 @@ struct StatisticsView: View {
           }
         }
       }.padding(22)
+    }
+  }
+  private func weeklyChart(_ week: Date, logs inWeek: [WorkLog]) -> some View {
+    let c = Dates.local
+    let days = (0..<7).map { Dates.add($0, to: week) }
+    return GroupBox("Study time this week") {
+      Chart(days, id: \.self) { day in
+        BarMark(
+          x: .value("Day", day, unit: .day),
+          y: .value(
+            "Hours",
+            inWeek.filter { c.isDate($0.date, inSameDayAs: day) }.map(\.seconds).reduce(0, +)
+              / 3600)
+        ).foregroundStyle(Ink.green)
+      }.chartXAxis {
+        AxisMarks(values: .stride(by: .day)) {
+          AxisValueLabel(format: .dateTime.weekday(.abbreviated))
+        }
+      }.frame(height: 155).padding(8).plannerArrival(week, style: .horizontal)
     }
   }
   func metric(_ title: String, seconds: Double) -> some View {
