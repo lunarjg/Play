@@ -6,7 +6,7 @@ enum Files {
   static func read(_ url: URL) throws -> Data {
     let values = try url.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey])
     guard values.isRegularFile == true, let size = values.fileSize, size <= limit else {
-      throw PlannerError("Choose a JSON file smaller than 12 MB.")
+      throw PlannerError("Choose a regular file up to 12 MB.")
     }
     let f = try FileHandle(forReadingFrom: url)
     defer { try? f.close() }

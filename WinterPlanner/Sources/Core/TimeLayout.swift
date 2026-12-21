@@ -166,8 +166,7 @@ extension Occurrence {
       var entry: Entry
       if days == 0 && offset == 0 {
         guard copy || event.selectable else { return nil }
-        entry = event.detached()
-        if !copy { entry = event.item }
+        entry = event.seriesStart == nil ? event.item : event.detached()
         if event.externalID != nil {
           entry.notes = ""
           entry.zone = c.timeZone.identifier

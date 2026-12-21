@@ -98,6 +98,7 @@ struct SettingsView: View {
           MobileSettings(hostWindow: hostWindow)
         } else {
           AlertSettings()
+          ImportSettings(hostWindow: hostWindow)
           AppleSettings()
           ReminderSettings()
           Toggle(

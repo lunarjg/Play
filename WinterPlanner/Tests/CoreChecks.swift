@@ -354,6 +354,40 @@ import Foundation
       let single = Occurrence.translated([second], days:0, minutes:0, copy:true, in:c)![0]
       try check(single.frequency == .none && single.start == second.start && single.id != a.id, "Copy only selected occurrence")
     }
+    do {
+      let source = """
+      BEGIN:VCALENDAR
+      BEGIN:VEVENT
+      DTSTART;VALUE=DATE:20270313
+      DTEND;VALUE=DATE:20270315
+      SUMMARY:봄
+       방학
+      END:VEVENT
+      BEGIN:VEVENT
+      DTSTART;TZID=Asia/Seoul:20270313T090000
+      DTEND:20270313T010000Z
+      SUMMARY:Study
+      BEGIN:VALARM
+      SUMMARY:Alarm
+      END:VALARM
+      END:VEVENT
+      BEGIN:VEVENT
+      DTSTART;VALUE=DATE:20270313
+      RRULE:FREQ=DAILY
+      END:VEVENT
+      END:VCALENDAR
+      """
+      let load = try CalendarImport(ics: Data(source.replacingOccurrences(of:"\n",with:"\r\n").utf8))
+      try check(load.rows.count == 2 && load.skipped == 1 && load.rows[0].title == "봄방학"
+        && load.rows[0].end == Dates.day(2027,3,14) && load.rows[1].title == "Study"
+        && load.rows[1].end!.timeIntervalSince(load.rows[1].start!) == 3600, "ICS folding, alarm isolation, exclusive dates, TZID and recurrence skip")
+      let event = Occurrence(item: load.rows[0], start: Dates.day(2027,3,13), end: Dates.day(2027,3,14), externalID: "fake")
+      let snapshot = CalendarImport(events: [event], from: Dates.day(2027,3,14), to: Dates.day(2027,3,16))
+      let repo = Store(folder: tmp.appendingPathComponent("import"))
+      try check(snapshot.rows.first?.id != event.item.id && snapshot.unique(excluding: load.rows).isEmpty
+        && repo.batch([], to: load.rows) && load.unique(excluding: repo.data.entries).isEmpty
+        && repo.undoEvent() && repo.data.entries.isEmpty, "Local import is independent, deduplicated and undoable")
+    }
     let concurrentStore = Store(folder: tmp.appendingPathComponent("concurrentStore"))
     let editBase = a.entries[0]
     try check(concurrentStore.change { $0 = a }, "Seed concurrent edit check")
