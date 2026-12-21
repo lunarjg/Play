@@ -108,6 +108,43 @@ import SwiftUI
   override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }
 
+// Create nonactivating panels with the flag already set. Changing that flag
+// later can leave the WindowServer activation policy out of sync with AppKit.
+@MainActor final class PlannerPanel: NSPanel {
+  override var canBecomeKey: Bool { true }
+
+  static func auxiliary(width: CGFloat, height: CGFloat, desktop: Bool,
+    resizable: Bool = false) -> NSWindow {
+    var mask: NSWindow.StyleMask = [.titled, .closable]
+    if resizable { mask.insert(.resizable) }
+    let rect = NSRect(x: 0, y: 0, width: width, height: height)
+    if desktop {
+      let panel = PlannerPanel(contentRect: rect, styleMask: mask.union(.nonactivatingPanel),
+        backing: .buffered, defer: false)
+      panel.hidesOnDeactivate = false
+      panel.becomesKeyOnlyIfNeeded = false
+      panel.isFloatingPanel = false
+      panel.level = .normal
+      panel.collectionBehavior = [.moveToActiveSpace, .stationary, .ignoresCycle]
+      return panel
+    }
+    let window = NSWindow(contentRect: rect, styleMask: mask, backing: .buffered, defer: false)
+    window.collectionBehavior = [.moveToActiveSpace, .managed]
+    return window
+  }
+
+  static func present(_ window: NSWindow, desktop: Bool) {
+    if !desktop && !NSApp.isActive { NSApp.activate() }
+    if window.isMiniaturized { window.deminiaturize(nil) }
+    if desktop {
+      window.orderFrontRegardless()
+      if !window.ignoresMouseEvents { (window.attachedSheet ?? window).makeKey() }
+    } else {
+      window.makeKeyAndOrderFront(nil)
+    }
+  }
+}
+
 @MainActor final class DesktopApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
   let mobile = MobileSharing()
   let updater = SoftwareUpdate()
@@ -136,6 +173,7 @@ import SwiftUI
   var desktopEditor: NSWindow?
   var editorClose: AnyCancellable?
   var settingsWindow: NSWindow?
+  var desktopContext: Bool { isPinned || (monthPinned && monthPanel?.isVisible == true) }
   var isPinned: Bool { UserDefaults.standard.bool(forKey: "desktop") }
   private var pendingWidgetURL: URL?
 
@@ -222,6 +260,7 @@ import SwiftUI
     }
     store = Store(folder: folder)
     mobile.start(store, resume: !probe)
+    reminders.desktopContext = { [weak self] in self?.desktopContext == true }
     if !probe { reminders.start() }
     if probe {
       _ = store.change(Winter.load)
@@ -372,6 +411,7 @@ import SwiftUI
     let locked = UserDefaults.standard.bool(forKey: "monthLocked")
     let borderless = UserDefaults.standard.bool(forKey: "monthBorderless")
     var mask: NSWindow.StyleMask = borderless ? [.borderless] : [.titled, .closable]
+    mask.insert(.nonactivatingPanel)
     if !locked { mask.insert(.resizable) }
     if panel.styleMask != mask {
       let frame = panel.frame
@@ -446,7 +486,7 @@ import SwiftUI
     if window.isMiniaturized { window.deminiaturize(nil) }
     if isPinned {
       window.orderFrontRegardless()
-      if let editor = desktopEditor, editor.isVisible { editor.makeKeyAndOrderFront(nil) }
+      if let editor = desktopEditor, editor.isVisible { PlannerPanel.present(editor, desktop: true) }
       return
     }
     if !NSApp.isActive { NSApp.activate() }
@@ -489,22 +529,22 @@ import SwiftUI
   @objc func settings() {
     // A sheet would lift the calendar out of its desktop layer. Keep all
     // settings actions on a separate, clickable window even in pass-through mode.
+    let desktop = desktopContext
+    if let old = settingsWindow, !old.isVisible,
+      old.styleMask.contains(.nonactivatingPanel) != desktop { settingsWindow = nil }
     if settingsWindow == nil {
-      let panel = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 520, height: 520),
-        styleMask: [.titled, .closable], backing: .buffered, defer: false)
+      let panel = PlannerPanel.auxiliary(width: 520, height: 520, desktop: desktop)
       panel.title = "Winter Planner · Settings"
       panel.isReleasedWhenClosed = false
-      panel.collectionBehavior = [.moveToActiveSpace, .managed]
       panel.contentView = NSHostingView(rootView:
-        SettingsView(updater: updater, closeWindow: { [weak panel] in panel?.close() })
+        SettingsView(updater: updater, hostWindow: { [weak panel] in panel }, closeWindow: { [weak panel] in panel?.close() })
           .environmentObject(store).environmentObject(nav).environmentObject(apple)
           .environmentObject(reminders).environmentObject(alerts).environmentObject(mobile).plannerTheme())
       panel.center()
       if !probe { panel.setFrameAutosaveName("WinterPlanner.Settings") }
       settingsWindow = panel
     }
-    if !NSApp.isActive { NSApp.activate() }
-    settingsWindow?.makeKeyAndOrderFront(nil)
+    if let settingsWindow { PlannerPanel.present(settingsWindow, desktop: desktop) }
   }
   @objc func start() { store.start(project: nil, entry: nil) }
   @objc func pause() { store.pauseResume() }

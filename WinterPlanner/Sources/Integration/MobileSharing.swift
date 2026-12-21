@@ -187,6 +187,7 @@ private enum SharedFiles {
 }
 
 struct MobileSettings: View {
+  let hostWindow: () -> NSWindow?
   @EnvironmentObject var service: MobileSharing
   @EnvironmentObject var store: Store
   @LocalState private var note = ""
@@ -206,7 +207,9 @@ struct MobileSettings: View {
       } else {
         Button("Connect Google Drive folder…") {
           let p = NSOpenPanel(); p.canChooseDirectories = true; p.canChooseFiles = false
-          if p.runModal() == .OK, let u = p.url {
+          guard let host = hostWindow() else { return }
+          p.beginSheetModal(for: host) { response in
+            guard response == .OK, let u = p.url else { return }
             guard [PhoneLink.snapshotName, PhoneLink.queueName].allSatisfy({ FileManager.default.fileExists(atPath: u.appendingPathComponent($0).path) })
             else { note = "Select the folder containing both JSON files created by the script."; return }
             note = ""; service.connect(u)
@@ -216,20 +219,26 @@ struct MobileSettings: View {
       Text(service.status).font(.caption)
       Button("Export mobile snapshot…") {
         let p = NSSavePanel(); p.nameFieldStringValue = PhoneLink.snapshotName
-        guard p.runModal() == .OK, let u = p.url else { return }
-        do { try service.exportSnapshot(to: u); note = "Snapshot exported." }
-        catch { note = error.localizedDescription }
+        guard let host = hostWindow() else { return }
+        p.beginSheetModal(for: host) { response in
+          guard response == .OK, let u = p.url else { return }
+          do { try service.exportSnapshot(to: u); note = "Snapshot exported." }
+          catch { note = error.localizedDescription }
+        }
       }
       Button("Import Android changes…") {
         let p = NSOpenPanel(); p.allowedContentTypes = [.json]
-        guard p.runModal() == .OK, let u = p.url else { return }
-        do {
-          let q = try JSONDecoder().decode(PhoneQueue.self, from: Files.read(u))
-          if store.change({ try PhoneLink.merge(q, into: &$0) }) {
-            let conflicts = q.operations.filter { !(store.data.phone?.receipts[$0.id.uuidString] ?? "").isEmpty }.count
-            note = "Processed changes · " + String(conflicts) + " needing review. Export a fresh snapshot to acknowledge."
-          } else { note = store.message ?? "Import failed." }
-        } catch { note = error.localizedDescription }
+        guard let host = hostWindow() else { return }
+        p.beginSheetModal(for: host) { response in
+          guard response == .OK, let u = p.url else { return }
+          do {
+            let q = try JSONDecoder().decode(PhoneQueue.self, from: Files.read(u))
+            if store.change({ try PhoneLink.merge(q, into: &$0) }) {
+              let conflicts = q.operations.filter { !(store.data.phone?.receipts[$0.id.uuidString] ?? "").isEmpty }.count
+              note = "Processed changes · " + String(conflicts) + " needing review. Export a fresh snapshot to acknowledge."
+            } else { note = store.message ?? "Import failed." }
+          } catch { note = error.localizedDescription }
+        }
       }
       if !note.isEmpty { Text(note).font(.caption) }
     }

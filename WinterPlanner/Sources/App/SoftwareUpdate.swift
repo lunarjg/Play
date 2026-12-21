@@ -164,7 +164,7 @@ struct PlannerRelease: Decodable {
       throw PlannerError("응용 프로그램에 설치된 앱에서 실행하고 데이터 복구 상태를 확인하세요.")
     }
     guard app.nav.sheet == nil, app.window.attachedSheet == nil, app.desktopEditor?.isVisible != true,
-          !app.reminders.editing, !app.mobile.busy, NSApp.modalWindow == nil else {
+          app.settingsWindow?.attachedSheet == nil, !app.reminders.editing, !app.mobile.busy, NSApp.modalWindow == nil else {
       throw PlannerError("편집창을 저장하고 닫은 뒤 동기화가 끝나면 다시 시도하세요.")
     }
     return store

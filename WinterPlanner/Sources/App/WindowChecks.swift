@@ -291,6 +291,9 @@ import SwiftUI
       check(window.isVisible && pinnedCalendars(pass: true), "Show planner preserves both pins")
       nav.openSettings()
       let preferences = settingsWindow
+      check(preferences?.styleMask.contains(.nonactivatingPanel) == true
+        && preferences?.collectionBehavior.contains(.stationary) == true && preferences?.canBecomeKey == true,
+        "Desktop settings accept keyboard input without activating the application")
       check(preferences?.isVisible == true && preferences?.level == .normal
         && preferences?.ignoresMouseEvents == false && window.ignoresMouseEvents
         && monthPanel?.ignoresMouseEvents == true && nav.sheet == nil,
@@ -350,7 +353,9 @@ import SwiftUI
       let repeatDay = Layout.occurrences(repeated, from: selected, to: Dates.add(1, to: selected))[0]
       for destination in [Sheet.textbook, .details(repeatDay), .newGoal(Goal()), .newProject(Project()), .newLog(WorkLog(seconds: 1800))] {
         nav.present(destination)
-        check(pinnedCalendars() && desktopEditor?.isVisible == true && desktopEditor?.level == .normal,
+        check(pinnedCalendars() && desktopEditor?.isVisible == true && desktopEditor?.level == .normal
+          && desktopEditor?.styleMask.contains(.nonactivatingPanel) == true
+          && desktopEditor?.collectionBehavior.contains(.stationary) == true,
           "Separate editor while pinned: " + (desktopEditor?.title ?? "missing"))
         desktopEditor?.close()
       }
@@ -390,6 +395,7 @@ import SwiftUI
         && monthPanel?.isMovable == false && monthPanel?.styleMask.contains(.resizable) == false,
         "Large calendar can lock and pin independently")
       check(monthPanel?.canBecomeKey == true && monthPanel?.styleMask.contains(.titled) == false
+        && monthPanel?.styleMask.contains(.nonactivatingPanel) == true
         && monthPanel?.ignoresMouseEvents == false, "Borderless calendar retains independent input")
       UserDefaults.standard.set(false, forKey: "pass")
       UserDefaults.standard.removeObject(forKey: "monthBorderless")

@@ -6,6 +6,7 @@ struct SettingsView: View {
   @EnvironmentObject var store: Store
   @EnvironmentObject var nav: Navigation
   @ObservedObject var updater: SoftwareUpdate
+  let hostWindow: () -> NSWindow?
   let closeWindow: () -> Void
   @AppStorage("plannerMotion") private var motion = true
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -91,7 +92,7 @@ struct SettingsView: View {
         } else if tab == 4 {
           UpdateSettings(updater: updater)
         } else if tab == 3 {
-          MobileSettings()
+          MobileSettings(hostWindow: hostWindow)
         } else {
           AlertSettings()
           AppleSettings()
@@ -135,7 +136,9 @@ struct SettingsView: View {
     let p = NSSavePanel()
     p.allowedContentTypes = [.json]
     p.nameFieldStringValue = "WinterPlanner-backup.json"
-    if p.runModal() == .OK, let url = p.url {
+    guard let host = hostWindow() else { return }
+    p.beginSheetModal(for: host) { response in
+      guard response == .OK, let url = p.url else { return }
       do {
         try store.export(url)
         info = "Backup exported."
@@ -145,7 +148,10 @@ struct SettingsView: View {
   func chooseImport() {
     let p = NSOpenPanel()
     p.allowedContentTypes = [.json]
-    if p.runModal() == .OK { restoreURL = p.url }
+    guard let host = hostWindow() else { return }
+    p.beginSheetModal(for: host) { response in
+      if response == .OK { restoreURL = p.url }
+    }
   }
 }
 

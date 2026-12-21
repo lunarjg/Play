@@ -55,6 +55,7 @@ import SwiftUI
   private var authorizationRequest = 0
   private var includeCompleted = false
   private var observer: NSObjectProtocol?
+  var desktopContext: () -> Bool = { false }
   private var editor: NSWindow?
   var editing: Bool { editor?.isVisible == true }
 
@@ -136,9 +137,9 @@ import SwiftUI
 
   func edit(store: Store, row: Row? = nil, copy: Entry? = nil) {
     guard allowWrites else { return }
-    if let editor { editor.makeKeyAndOrderFront(nil); return }
-    let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 460, height: 420),
-                          styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
+    let desktop = desktopContext()
+    if let editor { PlannerPanel.present(editor, desktop: desktop); return }
+    let window = PlannerPanel.auxiliary(width: 460, height: 420, desktop: desktop, resizable: true)
     window.isReleasedWhenClosed = false
     window.title = "Apple Reminders"
     window.delegate = self
@@ -148,7 +149,7 @@ import SwiftUI
       close: { [weak window] in window?.close() }).plannerTheme())
     window.contentMinSize = NSSize(width: 460, height: 380)
     window.center()
-    window.makeKeyAndOrderFront(nil)
+    PlannerPanel.present(window, desktop: desktop)
   }
 
   func complete(_ row: Row, store: Store) -> String? {

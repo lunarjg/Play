@@ -111,10 +111,6 @@ private struct DesktopAgenda: View {
   }
 }
 
-private final class MonthPanel: NSPanel {
-  override var canBecomeKey: Bool { true }
-}
-
 // The panel can use the whole screen even when the widget gallery stops at Large.
 private struct DesktopMonth: View {
   @Environment(\.plannerAccent) private var accent
@@ -288,8 +284,8 @@ private struct DesktopMonth: View {
 
   @objc func showMonthPanel() {
     if monthPanel == nil {
-      let panel = MonthPanel(contentRect: NSRect(x: 0, y: 0, width: 1080, height: 720),
-        styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
+      let panel = PlannerPanel(contentRect: NSRect(x: 0, y: 0, width: 1080, height: 720),
+        styleMask: [.titled, .closable, .resizable, .nonactivatingPanel], backing: .buffered, defer: false)
       panel.title = "Winter Planner · 월간 달력"
       panel.hidesOnDeactivate = false
       panel.isFloatingPanel = false
@@ -334,8 +330,7 @@ private struct DesktopMonth: View {
     if !NSScreen.screens.contains(where: { $0.visibleFrame.intersects(panel.frame) }) {
       panel.center()
     }
-    if !NSApp.isActive { NSApp.activate() }
-    panel.makeKeyAndOrderFront(nil)
+    PlannerPanel.present(panel, desktop: isPinned || monthPinned)
     apple.showMonth(monthDate)
     if !probe { UserDefaults.standard.set(true, forKey: "showDesktopMonth") }
   }
@@ -346,15 +341,12 @@ private struct DesktopMonth: View {
 @MainActor extension DesktopApp {
   func showDesktopEditor(_ destination: Sheet) {
     if let existing = desktopEditor, existing.isVisible {
-      if !NSApp.isActive { NSApp.activate() }
-      existing.makeKeyAndOrderFront(nil)
+      PlannerPanel.present(existing, desktop: desktopContext)
       return
     }
     guard nav.sheet == nil, window.attachedSheet == nil else { return }
-    let editor = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 520, height: 600),
-      styleMask: [.titled, .closable], backing: .buffered, defer: false)
+    let editor = PlannerPanel.auxiliary(width: 520, height: 600, desktop: desktopContext)
     editor.isReleasedWhenClosed = false
-    editor.collectionBehavior = [.moveToActiveSpace, .managed]
     let close: () -> Void = { [weak self, weak editor] in
       editor?.close()
       if self?.desktopEditor === editor { self?.desktopEditor = nil }
@@ -387,7 +379,6 @@ private struct DesktopMonth: View {
         self.editorClose = nil
       }
     editor.center()
-    if !NSApp.isActive { NSApp.activate() }
-    editor.makeKeyAndOrderFront(nil)
+    PlannerPanel.present(editor, desktop: desktopContext)
   }
 }
