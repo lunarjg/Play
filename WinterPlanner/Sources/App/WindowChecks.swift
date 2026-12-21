@@ -98,7 +98,7 @@ import Darwin
     applyMode()
     window.orderFrontRegardless()
     nav.page = .calendar
-    nav.weekly = false
+    nav.calendarMode = 0
     nav.date = day
     await pause(0.8)
     var item = Entry()

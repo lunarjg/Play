@@ -30,10 +30,11 @@ struct CalendarView: View {
           Label("큰 달력", systemImage: "arrow.up.left.and.arrow.down.right")
         }.buttonStyle(.borderedProminent).tint(Ink.green)
           .help("크기 조절이 가능한 월간 달력 열기 (⌘⇧J)")
-        Picker("View", selection: $nav.weekly) {
-          Text("Month").tag(false)
-          Text("Week").tag(true)
-        }.pickerStyle(.segmented).labelsHidden().frame(width: 132)
+        Picker("달력 보기", selection: $nav.calendarMode) {
+          Text("월간").tag(0)
+          Text("주간").tag(1)
+          Text("시간표").tag(2)
+        }.pickerStyle(.segmented).labelsHidden().frame(width: 184)
         ControlGroup {
           Button {
             shift(-1)
@@ -48,34 +49,39 @@ struct CalendarView: View {
           }.accessibilityLabel("Next")
         }.padding(.leading, 8)
       }.padding(.horizontal, 22).padding(.vertical, 10)
-      HStack(spacing: 0) {
-        ForEach(["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"], id: \.self) { name in
-          Text(name).font(.system(size: 10, weight: .semibold)).tracking(1.2).foregroundStyle(
-            .secondary
-          ).padding(.leading, 9).frame(maxWidth: .infinity, alignment: .leading)
-        }
-      }.padding(.vertical, 7)
-      GeometryReader { g in
-        let h = max(g.size.height / Double(weeks.count), 30 + 3 * (size + 9))
-        ScrollView(.vertical) {
-          VStack(spacing: 0) {
-            ForEach(weeks, id: \.self) { w in
-              WeekRow(
-                week: w, spans: Layout.lanes(items, week: w), width: g.size.width, height: h,
-                font: size, limit: maxRows
-              )
-              .background(
-                GeometryReader { geometry in
-                  Color.clear.preference(
-                    key: WeekFrames.self, value: [w: geometry.frame(in: .named("planner"))])
-                })
+      if nav.calendarMode == 2 {
+        WeekTimetable(first: first, items: items)
+          .onAppear { nav.weekFrames = [:] }
+      } else {
+        HStack(spacing: 0) {
+          ForEach(["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"], id: \.self) { name in
+            Text(name).font(.system(size: 10, weight: .semibold)).tracking(1.2).foregroundStyle(
+              .secondary
+            ).padding(.leading, 9).frame(maxWidth: .infinity, alignment: .leading)
+          }
+        }.padding(.vertical, 7)
+        GeometryReader { g in
+          let h = max(g.size.height / Double(weeks.count), 30 + 3 * (size + 9))
+          ScrollView(.vertical) {
+            VStack(spacing: 0) {
+              ForEach(weeks, id: \.self) { w in
+                WeekRow(
+                  week: w, spans: Layout.lanes(items, week: w), width: g.size.width, height: h,
+                  font: size, limit: maxRows
+                )
+                .background(
+                  GeometryReader { geometry in
+                    Color.clear.preference(
+                      key: WeekFrames.self, value: [w: geometry.frame(in: .named("planner"))])
+                  })
+              }
             }
-          }
-        }.scrollBounceBehavior(.basedOnSize)
-          .onPreferenceChange(WeekFrames.self) { nav.weekFrames = $0 }
-          .onChange(of: g.frame(in: .named("planner")), initial: true) { _, rect in
-            nav.viewport = rect
-          }
+          }.scrollBounceBehavior(.basedOnSize)
+            .onPreferenceChange(WeekFrames.self) { nav.weekFrames = $0 }
+            .onChange(of: g.frame(in: .named("planner")), initial: true) { _, rect in
+              nav.viewport = rect
+            }
+        }
       }
     }
     .environment(\.calendar, c)
@@ -178,6 +184,7 @@ struct WeekRow: View {
     guard let key = parts.first, let id = UUID(uuidString: String(key)),
       var e = store.data.entries.first(where: { $0.id == id })
     else { return false }
+    guard e.frequency == .none else { return false }
     let origin =
       parts.count == 2
       ? Double(parts[1]).flatMap { abs($0) < 7e9 ? Date(timeIntervalSinceReferenceDate: $0) : nil }

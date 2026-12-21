@@ -9,6 +9,7 @@ struct EventEditor: View {
   var occurrence: Occurrence? = nil
   var openSeries: (() -> Void)? = nil
   @LocalState private var restoreDay: Date?
+  @LocalState private var switching = false
   @LocalState private var deleting = false
   @LocalState private var error = ""
   var exists: Bool { original != nil }
@@ -18,7 +19,8 @@ struct EventEditor: View {
       get: { e[keyPath: path] ?? Date() },
       set: { d in
         if path == \Entry.start, let a = e.start, let b = e.end {
-          e.end = d.addingTimeInterval(b.timeIntervalSince(a))
+          e.end = e.allDay ? Dates.add(Dates.days(a, b, in: c), to: d, in: c)
+            : d.addingTimeInterval(b.timeIntervalSince(a))
         }
         e[keyPath: path] = d
       })
@@ -29,7 +31,11 @@ struct EventEditor: View {
         HStack {
           sectionTitle("이번 회차만")
           Spacer()
-          Button("반복 전체 편집…", action: openSeries)
+          Button("반복 전체 편집…") { switching = true }
+            .confirmationDialog("현재 회차의 변경 사항을 버리고 반복 전체를 편집할까요?",
+              isPresented: $switching, titleVisibility: .visible) {
+              Button("전체 편집으로 전환", action: openSeries)
+            }
         }.padding(20)
       } else {
         sectionTitle(e.isTask == true ? "Reminder" : (exists ? "Event details" : "New event")).padding(20)

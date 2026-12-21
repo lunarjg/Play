@@ -178,6 +178,48 @@ import Foundation
         && a.projects.map(\.weekly).reduce(0, +) == 34, "70 days and 34 proposed weekly hours")
     let tmp = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     defer { try? FileManager.default.removeItem(at: tmp) }
+    do {
+      let repo = Store(folder: tmp.appendingPathComponent("series"))
+      var parent = Entry(title: "Class", start: d(2027,3,13), end: d(2027,3,14),
+        zone: zone.identifier, frequency: .daily)
+      parent.reminder = 30
+      try check(repo.save(parent), "Save recurring series")
+      let k = Dates.calendar(TimeZone(identifier: "Asia/Seoul")!)
+      let occurrences = Layout.occurrences(parent, from: Dates.day(2027,3,13,in:k),
+        to: Dates.day(2027,3,16,in:k), in:k)
+      let o = occurrences[1]
+      var single = o.detached()
+      try check(single.start == d(2027,3,14) && single.end == d(2027,3,15)
+        && single.reminder == 30 && single.frequency == .none, "Civil all-day detachment across DST and zones")
+      single.title = "Lab"
+      try check(repo.changeOccurrence(o, to: single) && repo.data.entries.count == 2,
+        "Detach one occurrence atomically")
+      let saved = Store(folder: repo.folder).data
+      try check(saved.entries == repo.data.entries && Layout.occurrences(saved.entries[0],
+        from: d(2027,3,13), to: d(2027,3,16), in:c).map(\.start) == [d(2027,3,13),d(2027,3,15)],
+        "Skipped days survive restart without shifting neighbors")
+      try check(!repo.changeOccurrence(o, to:nil) && repo.undoEvent() && repo.data.entries == [parent],
+        "Reject stale occurrence and undo split in one step")
+      var timed = Layout.hourlyDraft(day: d(2027,3,13), hour: 9, in:c)!
+      timed.title = "Talk"
+      timed.frequency = .daily
+      try check(repo.save(timed), "Schedule timed recurrence")
+      let talk = Layout.occurrences(timed, from:d(2027,3,14), to:d(2027,3,15), in:c)[0]
+      try check(repo.changeOccurrence(talk, to:nil) &&
+        WidgetAgenda.make(repo.data.entries, on:d(2027,3,14), in:c).events.map(\.title) == ["Class"]
+        && repo.undoEvent(), "Widget respects skipped timed occurrence")
+      let day = d(2027,3,13)
+      func segment(_ start: Int, _ end: Int) -> Occurrence {
+        Occurrence(item: Entry(allDay:false), start:day.addingTimeInterval(Double(start*60)),
+          end:day.addingTimeInterval(Double(end*60)))
+      }
+      let slots = Layout.timed([segment(-30,30),segment(10,50),segment(30,60),
+        segment(60,120),segment(1439,1470),o], day:day, in:c)
+      try check(slots.map(\.width) == [2,2,2,1,1] && slots[0].lane == slots[2].lane
+        && slots[0].top == 0 && slots[4].bottom == 1440, "Clip overnight, reuse lanes and reset independent groups")
+      try check(Layout.hourlyDraft(day:d(2027,3,14), hour:2, in:c) == nil
+        && Layout.timed([talk], day:d(2027,3,14), in:c).first?.top == 540, "Skip nonexistent hour and align DST week")
+    }
     let concurrentStore = Store(folder: tmp.appendingPathComponent("concurrentStore"))
     let editBase = a.entries[0]
     try check(concurrentStore.change { $0 = a }, "Seed concurrent edit check")

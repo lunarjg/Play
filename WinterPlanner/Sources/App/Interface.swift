@@ -91,7 +91,8 @@ final class Navigation: ObservableObject {
   @Published var page = Page.calendar
   @Published var showReminders = false
   @Published var date = Date()
-  @Published var weekly = false
+  @Published var calendarMode = 0
+  var weekly: Bool { calendarMode != 0 }
   @Published private(set) var sheet: Sheet?
   var sheetBinding: Binding<Sheet?> {
     Binding(get: { self.sheet }, set: { self.sheet = $0 })
