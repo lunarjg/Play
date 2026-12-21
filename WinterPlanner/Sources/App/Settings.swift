@@ -39,6 +39,7 @@ struct SettingsView: View {
       }.pickerStyle(.segmented).labelsHidden().padding(.horizontal)
       Form {
         if tab == 0 {
+          AccentSettings()
           Toggle("애니메이션 효과", isOn: $motion)
           if reduceMotion { Text("macOS 동작 줄이기가 켜져 있어 애니메이션을 생략합니다.").font(.caption) }
           Toggle("Desktop mode", isOn: $desktop)
@@ -145,5 +146,48 @@ struct SettingsView: View {
     let p = NSOpenPanel()
     p.allowedContentTypes = [.json]
     if p.runModal() == .OK { restoreURL = p.url }
+  }
+}
+
+private struct AccentSettings: View {
+  @AppStorage(PlannerAccent.key) private var selection = PlannerAccent.original
+  @Environment(\.colorScheme) private var scheme
+  @Environment(\.plannerAccent) private var accent
+  private let presets = [
+    ("포레스트", PlannerAccent.original), ("블루", "007AFF"), ("인디고", "5856D6"),
+    ("퍼플", "AF52DE"), ("로즈", "FF2D55"), ("오렌지", "FF9500"),
+    ("청록", "0097A7"), ("그래파이트", "66666D")
+  ]
+
+  var body: some View {
+    Section("테마 색상") {
+      HStack(spacing: 9) {
+        ForEach(presets, id: \.1) { name, hex in
+          let selected = selection == hex
+          Button { selection = hex } label: {
+            Circle().fill(PlannerAccent(hex).display(scheme)).frame(width: 24, height: 24)
+              .overlay {
+                if selected {
+                  Image(systemName: "checkmark").font(.caption.bold())
+                    .foregroundStyle(scheme == .dark ? Color.black : Color.white)
+                }
+              }
+              .padding(3)
+              .overlay { Circle().strokeBorder(selected ? accent : .clear, lineWidth: 1.5) }
+              .contentShape(Circle())
+          }.buttonStyle(.plain).help(name).accessibilityLabel(name)
+            .accessibilityAddTraits(selected ? .isSelected : [])
+        }
+      }
+      HStack {
+        ColorPicker("직접 선택", selection: Binding(
+          get: { Color(hex: selection) }, set: { selection = rgb($0) }), supportsOpacity: false)
+        Spacer()
+        Button("기본색으로 복원") { selection = PlannerAccent.original }
+          .disabled(selection == PlannerAccent.original)
+      }
+      Text("라이트·다크 모드에 맞춰 밝기를 조절합니다. 일정별 색상은 유지됩니다.")
+        .font(.caption).foregroundStyle(.secondary)
+    }
   }
 }

@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct CalendarView: View {
+  @Environment(\.plannerAccent) private var accent
   @EnvironmentObject var apple: AppleCalendar
   @EnvironmentObject var store: Store
   @EnvironmentObject var nav: Navigation
@@ -18,7 +19,7 @@ struct CalendarView: View {
       HStack {
         VStack(alignment: .leading, spacing: 3) {
           Text(nav.date.formatted(.dateTime.year())).rollingNumber(Double(c.component(.year, from: nav.date))).font(.subheadline.weight(.semibold))
-            .foregroundStyle(Ink.green)
+            .foregroundStyle(accent)
           sectionTitle(
             nav.weekly
               ? first.formatted(.dateTime.month(.abbreviated).day()) + " – "
@@ -100,6 +101,8 @@ struct CalendarView: View {
 }
 
 struct WeekRow: View {
+  @Environment(\.plannerAccent) private var accent
+  @Environment(\.colorScheme) private var scheme
   @EnvironmentObject var store: Store
   @EnvironmentObject var nav: Navigation
   let week: Date, spans: [Span], width: CGFloat, height: CGFloat, font: CGFloat, limit: Int
@@ -122,22 +125,22 @@ struct WeekRow: View {
               ).monospacedDigit()
                 .foregroundStyle(
                   today
-                    ? Color.white
+                    ? (scheme == .dark ? Color.black : Color.white)
                     : (Dates.local.isDate(d, equalTo: nav.date, toGranularity: .month) || nav.weekly
                       ? Color.primary : Color.secondary)
                 )
                 .padding(.horizontal, 5).frame(minHeight: 21).background(
-                  today ? Ink.green : Color.clear, in: Capsule()
+                  today ? accent : Color.clear, in: Capsule()
                 ).padding(.top, 3).padding(.leading, 4)
               Spacer(minLength: 0)
               if remaining > 0 {
                 Button("+\(remaining) more") { nav.present(.day(d)) }.buttonStyle(.plain)
-                  .foregroundStyle(Ink.green).font(.caption.weight(.medium)).padding(.trailing, 5)
+                  .foregroundStyle(accent).font(.caption.weight(.medium)).padding(.trailing, 5)
               }
             }
             Spacer()
           }.frame(width: cw, height: height, alignment: .leading)
-            .background(nav.dragDay == d ? Ink.green.opacity(0.24) : Color.clear)
+            .background(nav.dragDay == d ? accent.opacity(0.24) : Color.clear)
             .background(i >= 5 ? Color.secondary.opacity(0.045) : Color.clear)
             .overlay(alignment: .leading) { Rectangle().fill(Ink.rule).frame(width: 0.5) }
             .contentShape(Rectangle()).onTapGesture { nav.new(d) }

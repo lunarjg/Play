@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct WeekTimetable: View {
+  @Environment(\.plannerAccent) private var accent
   @EnvironmentObject var nav: Navigation
   @EnvironmentObject var store: Store
   let first: Date
@@ -56,7 +57,7 @@ struct WeekTimetable: View {
     return VStack(spacing: 4) {
       Button { nav.present(.day(day)) } label: {
         Text("\(weekday)  \(Dates.local.component(.day, from: day))")
-          .font(.headline).foregroundStyle(Dates.local.isDateInToday(day) ? Ink.green : Color.primary)
+          .font(.headline).foregroundStyle(Dates.local.isDateInToday(day) ? accent : Color.primary)
       }.buttonStyle(.plain).help("하루 일정 모두 보기")
       HStack(spacing: 2) {
         if let event = events.first {
@@ -94,7 +95,7 @@ struct WeekTimetable: View {
           .offset(x: CGFloat(block.lane) * lane + 1, y: CGFloat(block.top) * hourHeight / 60)
       }
     }.frame(width: width, height: hourHeight * 24, alignment: .topLeading)
-      .background(Dates.local.isDateInToday(day) ? Ink.green.opacity(0.045) : .clear)
+      .background(Dates.local.isDateInToday(day) ? accent.opacity(0.045) : .clear)
       .overlay(alignment: .leading) { Divider() }
   }
 

@@ -19,6 +19,7 @@ extension Project {
 // Search the bundled catalog by title, author or chapter title, filter by field, and choose the
 // chapter goal. `onLink` returns an error message, or nil when the choice was accepted.
 struct TextbookPicker: View {
+  @Environment(\.plannerAccent) private var accent
   let catalog: Catalog?
   let close: (() -> Void)?
   let onLink: (TextbookChoice) -> String?
@@ -112,7 +113,7 @@ struct TextbookPicker: View {
         if !query.isEmpty, !m.chapters.isEmpty {
           let stages = m.book.ordered
           Text("Chapter match: " + m.chapters.prefix(2).map { stages[$0 - 1].title }.joined(separator: "; "))
-            .font(.caption2).foregroundStyle(Ink.green).lineLimit(2)
+            .font(.caption2).foregroundStyle(accent).lineLimit(2)
         }
       }.padding(.vertical, 2).opacity(m.book.hasChapters ? 1 : 0.55)
     }.overlay {
@@ -158,7 +159,7 @@ struct TextbookPicker: View {
       ForEach(start...count, id: \.self) { n in Text(name(stages[n - 1], n)).tag(n) }
     }
     Toggle("시작 장 이전은 이미 공부했어요", isOn: $finished).disabled(start == 1)
-    Text("Goal: \(end - start + 1) chapters").font(.callout).foregroundStyle(Ink.green)
+    Text("Goal: \(end - start + 1) chapters").font(.callout).foregroundStyle(accent)
   }
 
   private func chapterList(_ stages: [CatalogStage]) -> some View {

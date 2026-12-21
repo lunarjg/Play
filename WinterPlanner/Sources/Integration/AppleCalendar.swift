@@ -319,6 +319,7 @@ struct AppleSettings: View {
   }
 }
 struct AppleDetails: View {
+  @Environment(\.plannerAccent) private var accent
   @EnvironmentObject var apple: AppleCalendar
   let dismiss: () -> Void
   let o: Occurrence
@@ -343,7 +344,7 @@ struct AppleDetails: View {
   }
   var body: some View {
     VStack(alignment: .leading, spacing: 12) {
-      Label(o.externalSource.isEmpty ? "외부 일정" : o.externalSource, systemImage: "calendar").foregroundStyle(Ink.green)
+      Label(o.externalSource.isEmpty ? "외부 일정" : o.externalSource, systemImage: "calendar").foregroundStyle(accent)
       if editable {
         TextField("Title", text: $title)
         TextField("Notes", text: $notes, axis: .vertical).lineLimit(2...8)

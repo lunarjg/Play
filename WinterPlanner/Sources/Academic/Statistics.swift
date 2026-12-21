@@ -2,6 +2,7 @@ import Charts
 import SwiftUI
 
 struct StatisticsView: View {
+  @Environment(\.plannerAccent) private var accent
   @EnvironmentObject var store: Store
   @LocalState private var date = Date()
   var body: some View {
@@ -99,7 +100,7 @@ struct StatisticsView: View {
             "Hours",
             inWeek.filter { c.isDate($0.date, inSameDayAs: day) }.map(\.seconds).reduce(0, +)
               / 3600)
-        ).foregroundStyle(Ink.green)
+        ).foregroundStyle(accent)
       }.chartXAxis {
         AxisMarks(values: .stride(by: .day)) {
           AxisValueLabel(format: .dateTime.weekday(.abbreviated))

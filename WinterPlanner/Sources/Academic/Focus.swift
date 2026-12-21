@@ -6,6 +6,7 @@ func stopwatch(_ value: Double) -> String {
 }
 
 struct FocusView: View {
+  @Environment(\.plannerAccent) private var accent
   @EnvironmentObject var store: Store
   @EnvironmentObject var nav: Navigation
   var motion = PlannerMotion()
@@ -65,7 +66,7 @@ struct FocusView: View {
         Label(clock.started == nil ? "일시정지" : "집중 중",
           systemImage: clock.started == nil ? "pause.circle.fill" : "timer")
           .plannerArrival(clock.started == nil ? 0 : 1)
-          .font(.caption.weight(.semibold)).foregroundStyle(Ink.green)
+          .font(.caption.weight(.semibold)).foregroundStyle(accent)
         Text(title).font(.title3.weight(.semibold)).lineLimit(2).help(title)
         if let item = store.data.entries.first(where: { $0.id == clock.entryID }) {
           Text(item.title).lineLimit(1).foregroundStyle(.secondary)
@@ -113,8 +114,8 @@ struct FocusView: View {
     let title = p.book?.title ?? p.title
     return HStack(spacing: 12) {
       Image(systemName: active ? "book.fill" : "book.closed.fill").font(.title2)
-        .plannerArrival(active ? 1 : 0).foregroundStyle(Ink.green)
-        .frame(width: 38, height: 48).background(Ink.green.opacity(0.10), in: RoundedRectangle(cornerRadius: 7))
+        .plannerArrival(active ? 1 : 0).foregroundStyle(accent)
+        .frame(width: 38, height: 48).background(accent.opacity(0.10), in: RoundedRectangle(cornerRadius: 7))
       VStack(alignment: .leading, spacing: 5) {
         Text(title).font(.headline).lineLimit(2).help(title)
         if p.title != title { Text(p.title).font(.caption).lineLimit(1) }
@@ -136,7 +137,7 @@ struct FocusView: View {
         }
       }
       if active {
-        Text(store.data.clock?.started == nil ? "일시정지" : "공부 중").foregroundStyle(Ink.green)
+        Text(store.data.clock?.started == nil ? "일시정지" : "공부 중").foregroundStyle(accent)
       } else {
         Button { store.start(project: p.id, entry: nil) } label: {
           Label("공부 시작", systemImage: "play.fill")
@@ -144,7 +145,7 @@ struct FocusView: View {
           .help(store.data.clock == nil ? title : "진행 중인 집중을 먼저 종료하세요.")
       }
     }.padding(14).background(.background, in: RoundedRectangle(cornerRadius: 12))
-      .overlay { RoundedRectangle(cornerRadius: 12).stroke(active ? Ink.green : Ink.rule) }
+      .overlay { RoundedRectangle(cornerRadius: 12).stroke(active ? accent : Ink.rule) }
       .cardHover()
       .contextMenu { Button("책 정보 편집…") { nav.present(.project(p)) } }
   }

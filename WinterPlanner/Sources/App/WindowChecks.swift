@@ -130,6 +130,12 @@ import SwiftUI
     applyMode()
     window.orderFrontRegardless()
     let previousLogCount = store.data.logs.count
+    let previousAccent = UserDefaults.standard.string(forKey: PlannerAccent.key)
+    UserDefaults.standard.set("5856D6", forKey: PlannerAccent.key)
+    await pause(0.3)
+    results.append((pinnedForClickCheck() && UserDefaults.standard.string(forKey: PlannerAccent.key) == "5856D6",
+      "Changing the theme keeps both calendars pinned"))
+    UserDefaults.standard.set(previousAccent, forKey: PlannerAccent.key)
     nav.page = .focus
     await pause(0.3)
     store.start(project: store.data.projects.first?.id, entry: nil)

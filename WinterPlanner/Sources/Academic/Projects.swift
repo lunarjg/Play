@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct ProjectsView: View {
+  @Environment(\.plannerAccent) private var accent
   @EnvironmentObject var store: Store
   @EnvironmentObject var nav: Navigation
   @LocalState var kind = ProjectKind.study
@@ -30,7 +31,7 @@ struct ProjectsView: View {
             } label: {
               VStack(alignment: .leading, spacing: 10) {
                 HStack {
-                  Image(systemName: kind == .study ? "book" : "function").foregroundStyle(Ink.green)
+                  Image(systemName: kind == .study ? "book" : "function").foregroundStyle(accent)
                   Spacer()
                   Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
                 }

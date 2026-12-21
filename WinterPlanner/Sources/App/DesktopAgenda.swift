@@ -4,6 +4,8 @@ import SwiftUI
 
 // A separate, non-activating window, independent of WidgetKit and shared containers.
 private struct DesktopAgenda: View {
+  @Environment(\.plannerAccent) private var accent
+  @Environment(\.colorScheme) private var scheme
   @ObservedObject var apple: AppleCalendar
   @ObservedObject var store: Store
   let select: (String, UUID?) -> Void
@@ -22,7 +24,7 @@ private struct DesktopAgenda: View {
           Text(clock.date, format: .dateTime.month().day().weekday()).font(.caption)
           Button(action: close) { Image(systemName: "xmark.circle.fill") }
             .accessibilityLabel("닫기")
-        }.foregroundStyle(Ink.green)
+        }.foregroundStyle(accent)
         Divider()
         HStack(alignment: .top, spacing: 14) {
           VStack(spacing: 4) {
@@ -36,10 +38,10 @@ private struct DesktopAgenda: View {
                 ForEach(0..<7, id: \.self) { column in
                   let day = month.cells[row * 7 + column]
                   Text(day == 0 ? "" : String(day))
-                    .foregroundStyle(day == month.today ? Color.white : Color.primary)
+                    .foregroundStyle(day == month.today ? (scheme == .dark ? Color.black : Color.white) : Color.primary)
                     .frame(width: 21, height: 17)
                     .background {
-                      if day == month.today { Circle().fill(Color(hex: "246A5A")) }
+                      if day == month.today { Circle().fill(accent) }
                     }
                 }
               }
@@ -60,7 +62,7 @@ private struct DesktopAgenda: View {
   private func group(_ title: String, _ destination: String, _ rows: [WidgetAgenda.Row]) -> some View {
     VStack(alignment: .leading, spacing: 4) {
       Button(title + " ↗") { select(destination, nil) }
-        .font(.caption.bold()).foregroundStyle(Ink.green)
+        .font(.caption.bold()).foregroundStyle(accent)
       if rows.isEmpty { Text("없음").foregroundStyle(.secondary) }
       ForEach(Array(rows.prefix(2))) { row in
         Button { select("item", row.id) } label: {
@@ -97,7 +99,7 @@ private struct DesktopAgenda: View {
       panel.contentView = NSHostingView(rootView: DesktopAgenda(
         apple: apple, store: store,
         select: { [weak self] in self?.showDestination($0, itemID: $1) },
-        close: { [weak self] in self?.toggleAgenda() }))
+        close: { [weak self] in self?.toggleAgenda() }).plannerTheme())
       if let screen = window.screen ?? NSScreen.main {
         panel.setFrameTopLeftPoint(NSPoint(x: screen.visibleFrame.maxX - 410, y: screen.visibleFrame.maxY - 20))
       }
@@ -115,6 +117,8 @@ private final class MonthPanel: NSPanel {
 
 // The panel can use the whole screen even when the widget gallery stops at Large.
 private struct DesktopMonth: View {
+  @Environment(\.plannerAccent) private var accent
+  @Environment(\.colorScheme) private var scheme
   @ObservedObject var store: Store
   @ObservedObject var apple: AppleCalendar
   let show: (Date) -> Void
@@ -169,7 +173,7 @@ private struct DesktopMonth: View {
             Button("화면 채우기", action: fillScreen)
             Button("기본 크기", action: standardSize)
           }.fixedSize().disabled(locked)
-          Label("일정", systemImage: "circle.fill").foregroundStyle(Ink.green)
+          Label("일정", systemImage: "circle.fill").foregroundStyle(accent)
           Label("할 일", systemImage: "square").foregroundStyle(.orange)
           Divider().frame(height: 16)
           HStack(spacing: 10) {
@@ -243,15 +247,15 @@ private struct DesktopMonth: View {
     return VStack(alignment: .leading, spacing: 2) {
       HStack {
         Text(String(day)).font(.system(size: 13, weight: .semibold, design: .rounded))
-          .foregroundStyle(today ? Color.white : weekdayColor(column))
+          .foregroundStyle(today ? (scheme == .dark ? Color.black : Color.white) : weekdayColor(column))
           .frame(width: 27, height: 21)
-          .background { if today { Capsule().fill(Color(hex: "216652")) } }
+          .background { if today { Capsule().fill(accent) } }
         Spacer(minLength: 0)
         if extra > 0 { Text("+\(extra)").font(.caption.bold()).foregroundStyle(.secondary) }
       }
       ForEach(items.indices, id: \.self) { index in
         let item = items[index]
-        let color = item.task ? Color.orange : Ink.green
+        let color = item.task ? Color.orange : accent
         HStack(spacing: 4) {
           Image(systemName: item.task ? "square" : "circle.fill")
             .font(.system(size: 8)).foregroundStyle(color)
@@ -262,7 +266,7 @@ private struct DesktopMonth: View {
       }
       Spacer(minLength: 0)
     }.padding(4).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-      .background(today ? Ink.green.opacity(0.06) : Color.clear)
+      .background(today ? accent.opacity(0.06) : Color.clear)
       .contentShape(Rectangle()).clipped()
   }
 }
@@ -304,7 +308,7 @@ private struct DesktopMonth: View {
         open: { [weak self] destination in self?.showDesktopEditor(destination) },
         select: { [weak self] date in self?.showCalendarDay(date) },
         fillScreen: { [weak self] in self?.sizeMonthPanel(fill: true) },
-        standardSize: { [weak self] in self?.sizeMonthPanel(fill: false) }))
+        standardSize: { [weak self] in self?.sizeMonthPanel(fill: false) }).plannerTheme())
       view.sizingOptions = []
       panel.contentView = view
       panel.contentMinSize = NSSize(width: 630, height: 460)
@@ -370,7 +374,7 @@ private struct DesktopMonth: View {
       close()
       self?.showDesktopEditor(next)
     }).environmentObject(store).environmentObject(apple)
-    let host = NSHostingView(rootView: content)
+    let host = NSHostingView(rootView: content.plannerTheme())
     editor.contentView = host
     editor.setContentSize(host.fittingSize)
     desktopEditor = editor

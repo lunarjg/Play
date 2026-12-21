@@ -145,7 +145,7 @@ import SwiftUI
     editor = window
     window.contentView = NSHostingView(rootView: AppleReminderEditor(
       reminders: self, store: store, row: row, copy: copy, draft: Draft(row: row, copy: copy),
-      close: { [weak window] in window?.close() }))
+      close: { [weak window] in window?.close() }).plannerTheme())
     window.contentMinSize = NSSize(width: 460, height: 380)
     window.center()
     window.makeKeyAndOrderFront(nil)

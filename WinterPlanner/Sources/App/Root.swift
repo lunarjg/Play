@@ -1,10 +1,12 @@
 import SwiftUI
 
 struct Root: View {
+  @Environment(\.plannerAccent) private var accent
   @EnvironmentObject var apple: AppleCalendar
   @EnvironmentObject var store: Store
   @EnvironmentObject var nav: Navigation
   @Environment(\.accessibilityReduceTransparency) private var opaque
+  @AppStorage(PlannerAccent.key) private var themeHex = PlannerAccent.original
   @AppStorage("opacity") var opacity = 0.98
   var motion = PlannerMotion()
   @LocalState private var tray = false
@@ -45,8 +47,8 @@ struct Root: View {
         ScrollView(.horizontal) {
           HStack {
             ForEach(store.data.entries.filter { $0.status == .unscheduled }) { e in
-              Text(e.title).foregroundStyle(Ink.green).padding(.horizontal, 9).padding(.vertical, 4)
-                .background(Ink.green.opacity(0.09), in: RoundedRectangle(cornerRadius: 5))
+              Text(e.title).foregroundStyle(accent).padding(.horizontal, 9).padding(.vertical, 4)
+                .background(accent.opacity(0.09), in: RoundedRectangle(cornerRadius: 5))
                 .contentShape(Rectangle()).onTapGesture { nav.present(.event(e)) }
                 .modifier(MoveEntry(entry: e))
                 .contextMenu { EventActions(item: e, open: nav.present) }
@@ -60,7 +62,11 @@ struct Root: View {
       }
     }.frame(minWidth: 810, minHeight: 490)
       .background(Ink.paper.opacity(opaque ? 1 : opacity), in: Ink.panelShape)
-      .tint(Ink.green)
+      .task(id: themeHex) {
+        guard !CommandLine.arguments.contains("--window-check") else { return }
+        do { try await Task.sleep(for: .milliseconds(500)) } catch { return }
+        WidgetSharing.publishAccent(PlannerAccent(themeHex))
+      }
       .overlay {
         DragPreview(lift: nav.lift).allowsHitTesting(false).accessibilityHidden(true)
       }

@@ -11,13 +11,38 @@ extension Color {
       blue: Double(n & 255) / 255)
   }
 }
+extension PlannerAccent {
+  func display(_ scheme: ColorScheme) -> Color {
+    let rgb = color(dark: scheme == .dark)
+    return Color(red: rgb.red, green: rgb.green, blue: rgb.blue)
+  }
+}
+
+private struct AccentKey: EnvironmentKey {
+  static let defaultValue = PlannerAccent(nil).display(.light)
+}
+
+extension EnvironmentValues {
+  var plannerAccent: Color {
+    get { self[AccentKey.self] }
+    set { self[AccentKey.self] = newValue }
+  }
+}
+
+private struct PlannerTheme: ViewModifier {
+  @AppStorage(PlannerAccent.key) private var selection = PlannerAccent.original
+  @Environment(\.colorScheme) private var scheme
+  func body(content: Content) -> some View {
+    let accent = PlannerAccent(selection).display(scheme)
+    content.environment(\.plannerAccent, accent).tint(accent)
+  }
+}
+
+extension View {
+  func plannerTheme() -> some View { modifier(PlannerTheme()) }
+}
+
 enum Ink {
-  static let green = Color(
-    nsColor: NSColor(name: nil) {
-      $0.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-        ? NSColor(red: 0.54, green: 0.80, blue: 0.68, alpha: 1)
-        : NSColor(red: 0.13, green: 0.38, blue: 0.30, alpha: 1)
-    })
   static let paper = Color(
     nsColor: NSColor(name: nil) {
       $0.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua

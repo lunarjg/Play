@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct TodayView: View {
+  @Environment(\.plannerAccent) private var accent
   @EnvironmentObject private var apple: AppleCalendar
   @EnvironmentObject private var store: Store
   @EnvironmentObject private var nav: Navigation
@@ -72,7 +73,7 @@ struct TodayView: View {
         Capsule().fill(color).frame(width: 4, height: 26)
         Text(item.title).lineLimit(2).strikethrough(item.status == .completed)
         Spacer()
-        if active { Text("진행 중").font(.caption.bold()).foregroundStyle(Ink.green) }
+        if active { Text("진행 중").font(.caption.bold()).foregroundStyle(accent) }
         if o.externalID != nil { Image(systemName: "calendar").foregroundStyle(.secondary) }
         Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
       }.padding(.vertical, 10).contentShape(Rectangle())
@@ -94,6 +95,6 @@ struct TodayView: View {
       Button(clock == nil ? "책장에서 공부 시작" : "Focus 타이머 보기") { nav.page = .focus }
         .plannerPrimary()
     }.frame(maxWidth: .infinity, alignment: .leading).padding(16)
-      .background(Ink.green.opacity(0.08), in: RoundedRectangle(cornerRadius: 18))
+      .background(accent.opacity(0.08), in: RoundedRectangle(cornerRadius: 18))
   }
 }

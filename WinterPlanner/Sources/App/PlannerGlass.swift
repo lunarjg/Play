@@ -39,12 +39,12 @@ extension View {
   @ViewBuilder func plannerPrimary() -> some View {
     #if compiler(>=6.2)
     if #available(macOS 26.0, *) {
-      self.buttonStyle(.glassProminent).tint(Ink.green)
+      self.buttonStyle(.glassProminent)
     } else {
-      self.buttonStyle(.borderedProminent).tint(Ink.green)
+      self.buttonStyle(.borderedProminent)
     }
     #else
-    self.buttonStyle(.borderedProminent).tint(Ink.green)
+    self.buttonStyle(.borderedProminent)
     #endif
   }
 }
@@ -64,6 +64,7 @@ extension Page {
 }
 
 struct PlannerToolbar: View {
+  @Environment(\.plannerAccent) private var accent
   @EnvironmentObject private var nav: Navigation
   @EnvironmentObject private var store: Store
   var motion = PlannerMotion()
@@ -105,17 +106,17 @@ struct PlannerToolbar: View {
               .symbolEffect(.bounce, value: taps[page] ?? 0)
               .overlay(alignment: .topTrailing) {
                 if page == .focus && store.data.clock != nil {
-                  Circle().fill(store.data.clock?.started == nil ? Color.orange : Ink.green)
+                  Circle().fill(store.data.clock?.started == nil ? Color.orange : accent)
                     .frame(width: 7, height: 7).offset(x: 4, y: -3)
                 }
               }
             if labels { Text(page.tab.title) }
           }.font(.system(size: 13, weight: .medium))
-            .foregroundStyle(selected ? Ink.green : Color.primary)
+            .foregroundStyle(selected ? accent : Color.primary)
             .padding(.horizontal, 11).frame(height: 32)
             .background {
               if selected {
-                Capsule().fill(Ink.green.opacity(0.16))
+                Capsule().fill(accent.opacity(0.16))
                   .matchedGeometryEffect(id: labels, in: selection)
               }
             }.contentShape(Capsule())
@@ -181,12 +182,13 @@ private struct RollingNumber: ViewModifier {
 }
 
 private struct CardHover: ViewModifier {
+  @Environment(\.plannerAccent) private var accent
   var motion = PlannerMotion()
   @LocalState private var hovered = false
   func body(content: Content) -> some View {
     let raised = hovered && motion.enabled
     content.overlay {
-      RoundedRectangle(cornerRadius: 11).strokeBorder(Ink.green.opacity(raised ? 0.38 : 0))
+      RoundedRectangle(cornerRadius: 11).strokeBorder(accent.opacity(raised ? 0.38 : 0))
         .allowsHitTesting(false)
     }
     .shadow(color: .black.opacity(raised ? 0.09 : 0), radius: 4, y: 2)
@@ -208,6 +210,7 @@ extension View {
 // Retain the native progress semantics while interpolating the fill width.
 struct PlannerProgress: ProgressViewStyle {
   private struct Fill: View {
+    @Environment(\.plannerAccent) private var accent
     let fraction: Double
     var motion = PlannerMotion()
     @LocalState private var appeared = false
@@ -215,7 +218,7 @@ struct PlannerProgress: ProgressViewStyle {
     var body: some View {
       Capsule().fill(Color.secondary.opacity(0.14))
         .overlay {
-          Capsule().fill(Ink.green)
+          Capsule().fill(accent)
             .scaleEffect(x: appeared || !motion.enabled ? CGFloat(fraction) : 0, y: 1, anchor: .leading)
         }
         .frame(height: 6)

@@ -258,7 +258,7 @@ import SwiftUI
     let originalFrame = window.frame
     window.contentView = CalendarHostingView(
       rootView: Root().environmentObject(store).environmentObject(nav).environmentObject(apple)
-        .environmentObject(reminders).environmentObject(alerts).environmentObject(mobile))
+        .environmentObject(reminders).environmentObject(alerts).environmentObject(mobile).plannerTheme())
     window.setFrame(originalFrame, display: false)
     if !probe { window.setFrameAutosaveName("WinterPlanner.Main") }
     if !probe {
@@ -497,7 +497,7 @@ import SwiftUI
       panel.contentView = NSHostingView(rootView:
         SettingsView(updater: updater, closeWindow: { [weak panel] in panel?.close() })
           .environmentObject(store).environmentObject(nav).environmentObject(apple)
-          .environmentObject(reminders).environmentObject(alerts).environmentObject(mobile))
+          .environmentObject(reminders).environmentObject(alerts).environmentObject(mobile).plannerTheme())
       panel.center()
       if !probe { panel.setFrameAutosaveName("WinterPlanner.Settings") }
       settingsWindow = panel

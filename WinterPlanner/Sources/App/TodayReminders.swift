@@ -49,6 +49,7 @@ private struct DashboardTask: Identifiable {
 }
 
 struct TodayReminders: View {
+  @Environment(\.plannerAccent) private var accent
   @EnvironmentObject private var apple: AppleCalendar
   @EnvironmentObject private var store: Store
   @EnvironmentObject private var nav: Navigation
@@ -110,7 +111,7 @@ struct TodayReminders: View {
     }.overlay(alignment: .bottom) {
       if !completedTitle.isEmpty {
         Label(completedTitle + " 완료", systemImage: "checkmark.circle.fill")
-          .font(.callout.bold()).foregroundStyle(Ink.green).lineLimit(1)
+          .font(.callout.bold()).foregroundStyle(accent).lineLimit(1)
           .padding(.horizontal, 14).padding(.vertical, 9).plannerGlass()
           .allowsHitTesting(false).transition(motion.reveal)
       }

@@ -43,6 +43,7 @@ struct EventActions: View {
 }
 
 struct EventLibrary: View {
+  @Environment(\.plannerAccent) private var accent
   @EnvironmentObject var store: Store
   @EnvironmentObject var apple: AppleCalendar
   @LocalState var trash: Bool
@@ -112,7 +113,7 @@ struct EventLibrary: View {
       } label: {
         HStack {
           Image(systemName: external != nil ? "calendar" : item.isTask == true ? "checklist" : "circle.fill")
-            .foregroundStyle(Ink.green)
+            .foregroundStyle(accent)
           VStack(alignment: .leading) {
             Text(item.title).lineLimit(1)
             if let external { Text(external.externalSource).font(.caption).foregroundStyle(.secondary) }
