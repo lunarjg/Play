@@ -222,6 +222,35 @@ import Foundation
       try check(Layout.hourlyDraft(day:d(2027,3,14), hour:2, in:c) == nil
         && Layout.timed([talk], day:d(2027,3,14), in:c).first?.top == 540, "Skip nonexistent hour and align DST week")
     }
+    do {
+      let day = d(2027,3,14)
+      let next = d(2027,3,15)
+      try check(TaskBucket.classify(day.addingTimeInterval(-1), on:day, in:c) == .overdue
+        && TaskBucket.classify(next.addingTimeInterval(-1), on:day, in:c) == .today
+        && TaskBucket.classify(next, on:day, in:c) == nil
+        && TaskBucket.classify(nil, on:day, in:c) == .undated, "Task boundaries on a 23-hour day")
+      let seoul = Dates.calendar(TimeZone(identifier: "Asia/Seoul")!)
+      var deadline = DateComponents(calendar: seoul, timeZone: seoul.timeZone, year:2027, month:3, day:14)
+      try check(TaskBucket.deadline(deadline, in:c) == day, "Date-only Apple task retains its civil day")
+      deadline.hour = 1
+      try check(TaskBucket.deadline(deadline, in:c)! < day, "Timed Apple task respects its source zone")
+      var recurring = Entry(title:"Read", start:d(2027,3,1), end:d(2027,3,1),
+        zone:zone.identifier, isTask:true, frequency:.daily)
+      let backlog = Entry(title:"Yesterday", start:d(2027,3,13), end:d(2027,3,13),
+        zone:zone.identifier, isTask:true)
+      let someday = Entry(title:"Later", status:.unscheduled, isTask:true)
+      let rows = LocalTodayTask.make([recurring,backlog,someday,Entry(title:"Event")], on:day, in:c)
+      try check(rows.map(\.bucket) == [.today,.overdue,.undated], "Separate local tasks from events and recurring backlog")
+      let tasks = Store(folder:tmp.appendingPathComponent("today-tasks"))
+      try check(tasks.save(recurring) && rows[0].complete(in:tasks)
+        && LocalTodayTask.make(tasks.data.entries, on:day, in:c).isEmpty
+        && LocalTodayTask.make(tasks.data.entries, on:next, in:c).count == 1,
+        "Complete only today's instance and keep the next one")
+      try check(!rows[0].complete(in:tasks) && tasks.undoEvent() && tasks.data.entries == [recurring],
+        "Reject duplicate completion and undo the detached task")
+      recurring.status = .cancelled
+      try check(LocalTodayTask.make([recurring], on:day, in:c).isEmpty, "Ignore cancelled tasks")
+    }
     let concurrentStore = Store(folder: tmp.appendingPathComponent("concurrentStore"))
     let editBase = a.entries[0]
     try check(concurrentStore.change { $0 = a }, "Seed concurrent edit check")

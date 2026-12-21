@@ -14,7 +14,7 @@ import SwiftUI
     let hasAlarms: Bool
     let writable: Bool
     let modified: Date?
-    var due: Date? { deadline.flatMap { ($0.calendar ?? Calendar.current).date(from: $0) } }
+    var due: Date? { TaskBucket.deadline(deadline) }
 
     init?(_ reminder: EKReminder) {
       guard let calendar = reminder.calendar else { return nil }
@@ -36,7 +36,15 @@ import SwiftUI
     let title: String
   }
 
-  @Published private(set) var items: [Row] = []
+  @Published private var fetched: [Row] = []
+  @Published private(set) var allLists: [Destination] = []
+  @Published private(set) var hiddenLists = Set(UserDefaults.standard.stringArray(
+    forKey: "hiddenReminderLists") ?? [])
+  var items: [Row] { fetched.filter { !hiddenLists.contains($0.listID) } }
+  func setVisible(_ id: String, _ visible: Bool) {
+    if visible { hiddenLists.remove(id) } else { hiddenLists.insert(id) }
+    UserDefaults.standard.set(hiddenLists.sorted(), forKey: "hiddenReminderLists")
+  }
   @Published private(set) var connected = false
   @Published private(set) var message = ""
   @Published private(set) var lists: [Destination] = []
@@ -98,14 +106,18 @@ import SwiftUI
       if connected { message = "Allow Reminders in System Settings." }
       connected = false
       setWrites(false)
-      items = []
+      fetched = []
+      allLists = []
       lists = []
       loading = false
       return
     }
-    lists = kit.calendars(for: .reminder).filter(\.allowsContentModifications).map {
+    let calendars = kit.calendars(for: .reminder)
+    allLists = calendars.map {
       Destination(id: $0.calendarIdentifier, title: "\($0.title) · \($0.source?.title ?? "")")
     }
+    let writable = Set(calendars.filter(\.allowsContentModifications).map(\.calendarIdentifier))
+    lists = allLists.filter { writable.contains($0.id) }
     loading = true
     let predicate = includeCompleted ? kit.predicateForReminders(in: nil)
       : kit.predicateForIncompleteReminders(withDueDateStarting: nil, ending: nil, calendars: nil)
@@ -116,7 +128,7 @@ import SwiftUI
       DispatchQueue.main.async {
         guard let self, token == self.generation else { return }
         self.loading = false
-        self.items = rows
+        self.fetched = rows
         self.message = result == nil ? "Could not load reminders." : ""
       }
     }
@@ -137,6 +149,15 @@ import SwiftUI
     window.contentMinSize = NSSize(width: 460, height: 380)
     window.center()
     window.makeKeyAndOrderFront(nil)
+  }
+
+  func complete(_ row: Row, store: Store) -> String? {
+    guard !editing, !loading, !row.completed, items.contains(row) else {
+      return "미리 알림을 새로 고친 뒤 다시 시도하세요."
+    }
+    var draft = Draft(row: row, copy: nil)
+    draft.completed = true
+    return save(draft, row: row, copy: nil, store: store)
   }
 
   func windowWillClose(_ notification: Notification) { editor = nil }
@@ -326,11 +347,16 @@ struct ReminderSettings: View {
       if reminders.connected {
         Toggle("Allow editing Apple Reminders until quit",
                isOn: Binding(get: { reminders.allowWrites }, set: reminders.setWrites))
+        ForEach(reminders.allLists) { list in
+          Toggle(list.title, isOn: Binding(
+            get: { !reminders.hiddenLists.contains(list.id) },
+            set: { reminders.setVisible(list.id, $0) }))
+        }
         Button("Disconnect Apple Reminders") { reminders.disconnect() }
       } else {
         Button("Connect Apple Reminders…") { reminders.connect() }
       }
-      Text("View all lists in Plans → Reminders. Saving edits changes Apple Reminders.").font(.caption)
+      Text("선택한 목록은 오늘과 계획에 표시됩니다. 표시 설정은 이 Mac에만 적용됩니다. 편집을 저장하면 Apple 원본이 변경됩니다.").font(.caption)
       if !reminders.message.isEmpty { Text(reminders.message).font(.caption) }
     }
   }
