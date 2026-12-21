@@ -98,8 +98,8 @@ struct PlanList: View {
   var body: some View {
     VStack(spacing: 0) {
       Picker("Plans", selection: $nav.showReminders) {
-        Text("Unscheduled").tag(false)
-        Text("Reminders").tag(true)
+        Text("날짜 미정").tag(false)
+        Text("미리 알림").tag(true)
       }.labelsHidden().pickerStyle(.segmented).frame(maxWidth: 320).padding(.top, 12)
       if nav.showReminders {
         ReminderList()

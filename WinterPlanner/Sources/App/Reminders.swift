@@ -15,10 +15,10 @@ struct ReminderList: View {
   var body: some View {
     VStack {
       HStack {
-        sectionTitle("Reminders")
+        sectionTitle("미리 알림")
         Spacer()
-        Toggle("Show completed", isOn: $showCompleted)
-        addButton("Reminder") {
+        Toggle("완료 항목 표시", isOn: $showCompleted)
+        addButton("할 일") {
           var task = Entry()
           task.isTask = true
           task.status = .unscheduled
@@ -60,12 +60,12 @@ struct ReminderList: View {
           Section("Apple Reminders") {
             HStack {
               if reminders.allowWrites {
-                Button("New Apple Reminder…") { reminders.edit(store: store) }
+                Button("Apple 미리 알림 추가…") { reminders.edit(store: store) }
               } else {
-                Text("Read only · Enable editing in Settings").font(.caption)
+                Text("읽기 전용 · 설정에서 편집을 허용할 수 있습니다").font(.caption)
               }
               Spacer()
-              Button("Refresh") { reminders.refresh() }
+              Button("새로 고침") { reminders.refresh() }
             }.buttonStyle(.borderless)
             if reminders.loading {
               ProgressView().controlSize(.small)
@@ -85,7 +85,7 @@ struct ReminderList: View {
                                       time: item.deadline?.hour == nil ? .omitted : .shortened))
                 }
                 if reminders.allowWrites && item.writable {
-                  Button("Edit…") { reminders.edit(store: store, row: item) }.buttonStyle(.borderless)
+                  Button("편집…") { reminders.edit(store: store, row: item) }.buttonStyle(.borderless)
                 }
               }
             }

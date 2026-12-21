@@ -9,7 +9,7 @@ struct TodayView: View {
     TimelineView(.everyMinute) { tick in
       let day = Dates.local.startOfDay(for: tick.date)
       let next = Dates.add(1, to: day)
-      let events = apple.visible(store.data.entries).flatMap {
+      let events = apple.visible(store.data.entries).filter { $0.isTask != true }.flatMap {
         Layout.occurrences($0, from: day, to: next)
       } + apple.events.filter { $0.start < next && $0.lastDay(in: Dates.local) >= day }
       let sorted = events.filter { $0.item.status != .cancelled }.sorted {
@@ -52,30 +52,7 @@ struct TodayView: View {
           Divider()
           VStack(alignment: .leading, spacing: 16) {
             focus(day: day, next: next)
-            Button {
-              nav.showReminders = true
-              nav.page = .plans
-            } label: {
-              HStack {
-                Label("할 일과 미리 알림", systemImage: "checklist")
-                Spacer()
-                Image(systemName: "chevron.right")
-              }.contentShape(Rectangle())
-            }.buttonStyle(.plain).font(.headline)
-            ScrollView {
-              LazyVStack(alignment: .leading, spacing: 12) {
-                Text("날짜 미정").font(.subheadline).foregroundStyle(.secondary)
-                let tasks = apple.visible(store.data.entries).filter {
-                  $0.isTask == true && $0.status == .unscheduled
-                }
-                if tasks.isEmpty { Text("미정인 할 일이 없습니다.").foregroundStyle(.secondary) }
-                ForEach(tasks) { task in
-                  Button { nav.present(.event(task)) } label: {
-                    Label(task.title, systemImage: "circle").lineLimit(2)
-                  }.buttonStyle(.plain)
-                }
-              }
-            }
+            TodayReminders(day: day)
           }.frame(width: 260)
         }
       }.padding(.horizontal, 24).padding(.vertical, 14)
