@@ -348,6 +348,7 @@ import SwiftUI
       systemSymbolName: "calendar", accessibilityDescription: "Winter Planner")
     status.menu = NSMenu()
     status.menu?.delegate = self
+    watchFocus()
     applyMode()
     if pendingWidgetURL != nil {
       openWidgetLink()
@@ -456,6 +457,42 @@ import SwiftUI
     applyMode()
   }
 
+  private var focusTick: AnyCancellable?
+  private var lastPhase: String?
+
+  private func watchFocus() {
+    store.$data.map(\.clock).removeDuplicates().receive(on: RunLoop.main).sink { [weak self] _ in
+      guard let self else { return }
+      self.focusTick = nil
+      self.refreshFocus(at: Date())
+      guard let clock = self.store.data.clock,
+        clock.started != nil || (clock.restUntil ?? .distantPast) > Date() else { return }
+      self.focusTick = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
+        .sink { [weak self] now in self?.refreshFocus(at: now) }
+    }.store(in: &observers)
+  }
+
+  private func refreshFocus(at now: Date) {
+    let transitioned = store.beginBreakIfDue(at: now)
+    guard let clock = store.data.clock else {
+      status.button?.title = ""
+      status.button?.toolTip = "Winter Planner"
+      lastPhase = nil
+      return
+    }
+    let phase = clock.phase(now)
+    if !probe && (transitioned || (lastPhase == "휴식 중" && phase == "휴식 완료")) {
+      NSSound.beep()
+    }
+    lastPhase = phase
+    let prefix = clock.restUntil != nil ? "휴식 " : clock.started == nil ? "Ⅱ " : ""
+    status.button?.font = .monospacedDigitSystemFont(ofSize: 12, weight: .medium)
+    status.button?.imagePosition = .imageLeading
+    status.button?.title = " " + prefix + stopwatch(clock.displaySeconds(now))
+    status.button?.toolTip = [clock.studyBook?.title, phase].compactMap { $0 }.joined(separator: " · ")
+    if phase == "휴식 완료" { focusTick = nil }
+  }
+
   func menuNeedsUpdate(_ menu: NSMenu) {
     menu.removeAllItems()
     func item(_ name: String, _ action: Selector) {
@@ -477,7 +514,9 @@ import SwiftUI
     item(updater.available ? "새 버전 설치…" : "소프트웨어 업데이트…", #selector(showUpdates))
     item("Settings…", #selector(settings))
     if store.data.clock != nil {
-      item(store.data.clock?.started == nil ? "Resume focus" : "Pause focus", #selector(pause))
+      let label = store.data.clock?.restUntil != nil ? "다음 집중 시작" :
+        (store.data.clock?.started == nil ? "계속" : "일시정지")
+      item(label, #selector(pause))
       item("Stop focus", #selector(stop))
     } else {
       item("Start focus", #selector(start))
@@ -575,6 +614,7 @@ import SwiftUI
     return false
   }
   func applicationWillTerminate(_ notification: Notification) {
+    focusTick = nil
     if !probe { WidgetSharing.flushAccent() }
     if lockFD >= 0 { close(lockFD) }
     if let temporary { try? FileManager.default.removeItem(at: temporary) }

@@ -140,6 +140,7 @@ import SwiftUI
     await pause(0.3)
     store.start(project: store.data.projects.first?.id, entry: nil)
     await pause(0.4)
+    results.append((status.button?.title.contains(":") == true, "Running Focus is visible in menu bar"))
     let started = store.data.clock?.started
     for page in [Page.projects, .goals, .stats, .focus] {
       nav.page = page
@@ -151,6 +152,7 @@ import SwiftUI
     await pause(0.3)
     store.stop()
     await pause(0.3)
+    results.append((status.button?.title == "", "Stopping Focus clears the menu timer"))
     results.append((store.data.clock == nil && store.data.logs.count > previousLogCount,
       "Focus pause and finish preserve recorded time during transitions"))
     nav.page = .today
