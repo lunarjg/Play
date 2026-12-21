@@ -95,7 +95,34 @@ struct WorkLog: Codable, Identifiable, Equatable {
 struct ClockState: Codable, Equatable {
   var projectID: UUID?, entryID: UUID?, started: Date?, elapsed: Double?
 }
+struct DeletedEntry: Codable, Identifiable, Equatable {
+  var id: UUID { item.id }
+  let item: Entry
+  let deleted: Date
+  let goalIDs: Set<UUID>
+  let logIDs: Set<UUID>
+}
+
+extension Entry {
+  func duplicate() -> Entry {
+    var copy = self
+    copy.id = UUID()
+    copy.title = String(title.prefix(494)) + " (복사)"
+    if status == .completed || status == .cancelled {
+      copy.status = start == nil ? .unscheduled : .confirmed
+    }
+    copy.beforeCompletion = nil
+    return copy
+  }
+
+  func matches(_ query: String) -> Bool {
+    let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
+    return term.isEmpty || title.localizedStandardContains(term) || notes.localizedStandardContains(term)
+  }
+}
+
 struct Archive: Codable, Equatable {
+  var trash: [DeletedEntry]?
   var phone: PhoneHistory?
   var goals: [Goal]? = []
   var version = 3, entries: [Entry] = [], projects: [Project] = [], logs: [WorkLog] = []

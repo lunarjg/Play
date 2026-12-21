@@ -41,6 +41,15 @@ struct Root: View {
       Divider()
       HStack {
         if store.data.winterLoaded { WinterProgress() }
+        Button { nav.present(.library(false)) } label: {
+          Label("검색", systemImage: "magnifyingglass")
+        }.help("일정 검색 (⌘F)")
+        Button { nav.present(.library(true)) } label: {
+          Label("휴지통", systemImage: "trash")
+        }
+        Button(action: nav.undoEntry) {
+          Label("실행 취소", systemImage: "arrow.uturn.backward")
+        }.disabled(store.undoTitle == nil).help(store.undoTitle ?? "취소할 일정 변경이 없습니다")
         Spacer()
         if nav.page == .calendar {
           Button {
@@ -58,6 +67,7 @@ struct Root: View {
                 .background(Ink.green.opacity(0.09), in: RoundedRectangle(cornerRadius: 5))
                 .contentShape(Rectangle()).onTapGesture { nav.present(.event(e)) }
                 .modifier(MoveEntry(entry: e))
+                .contextMenu { EventActions(item: e, open: nav.present) }
                 .accessibilityAddTraits(.isButton)
             }
             if !store.data.entries.contains(where: { $0.status == .unscheduled }) {
@@ -127,6 +137,7 @@ struct PlanList: View {
               Text(e.notes).foregroundStyle(.secondary)
             }
           }.buttonStyle(.plain).draggable(e.id.uuidString)
+            .contextMenu { EventActions(item: e, open: nav.present) }
         }
       }.overlay {
         if !store.data.entries.contains(where: { $0.status == .unscheduled }) {
@@ -150,6 +161,7 @@ struct PlannerEditor: View {
     switch destination {
     case .newEvent(let entry): EventEditor(e: entry, original: nil, finish: close)
     case .event(let entry): EventEditor(e: entry, original: entry, finish: close)
+    case .library(let trash): EventLibrary(trash: trash, open: open, close: close)
     case .day(let date): DayList(date: date, external: apple.events, open: open, close: close)
     case .goal(let goal): GoalEditor(dismiss: close, goal: goal, original: goal)
     case .newGoal(let draft): GoalEditor(dismiss: close, goal: draft, original: nil)
@@ -189,6 +201,9 @@ struct DayList: View {
             Text(o.item.title)
           }
         }.buttonStyle(.plain)
+          .contextMenu {
+            EventActions(item: o.item, external: o.externalID == nil ? nil : o, open: open)
+          }
       }
       HStack {
         addButton("일정 추가") {

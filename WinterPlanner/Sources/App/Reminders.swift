@@ -47,6 +47,7 @@ struct ReminderList: View {
                   }
                 }.contentShape(Rectangle())
               }.buttonStyle(.plain)
+              .contextMenu { EventActions(item: item, open: nav.present) }
               if reminders.allowWrites && item.status != .completed && item.frequency == .none {
                 Button(reminders.copied(item) ? "Copied" : "Copy to Apple…") {
                   reminders.edit(store: store, copy: item)

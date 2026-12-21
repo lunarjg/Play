@@ -119,6 +119,7 @@ private struct DesktopMonth: View {
   @ObservedObject var apple: AppleCalendar
   let show: (Date) -> Void
   let close: () -> Void
+  let open: (Sheet) -> Void
   let select: (Date) -> Void
   let fillScreen: () -> Void
   let standardSize: () -> Void
@@ -156,6 +157,10 @@ private struct DesktopMonth: View {
           if borderless {
             Button(action: close) { Image(systemName: "xmark.circle") }.help("큰 달력 닫기")
           }
+          Menu {
+            Button("일정 검색…") { open(.library(false)) }
+            Button("휴지통…") { open(.library(true)) }
+          } label: { Image(systemName: "magnifyingglass") }.fixedSize().help("검색 및 휴지통")
           Button { locked.toggle() } label: {
             Image(systemName: locked ? "lock.fill" : "lock.open")
           }.help("위치와 크기 잠금")
@@ -196,9 +201,14 @@ private struct DesktopMonth: View {
               let number = month.cells[week * 7 + column]
               Group {
                 if number > 0 {
-                  Button { select(Dates.day(month.year, month.month, number)) } label: {
+                  let date = Dates.day(month.year, month.month, number)
+                  Button { select(date) } label: {
                     cell(number, column, number == today, grid?.days[number], limit)
                   }.buttonStyle(.plain)
+                    .contextMenu {
+                      MonthActions(date: date, open: open)
+                        .environmentObject(store).environmentObject(apple)
+                    }
                 } else {
                   Color.secondary.opacity(0.04)
                 }
@@ -286,6 +296,7 @@ private struct DesktopMonth: View {
           if self.monthPanel?.isVisible == true { self.apple.showMonth(date) }
         },
         close: { [weak panel] in panel?.close() },
+        open: { [weak self] destination in self?.showDesktopEditor(destination) },
         select: { [weak self] date in self?.showCalendarDay(date) },
         fillScreen: { [weak self] in self?.sizeMonthPanel(fill: true) },
         standardSize: { [weak self] in self?.sizeMonthPanel(fill: false) }))
@@ -341,6 +352,7 @@ private struct DesktopMonth: View {
     }
     switch destination {
     case .event, .newEvent: editor.title = "Winter Planner · 일정 편집"
+    case .library: editor.title = "Winter Planner · 일정 검색 및 휴지통"
     case .day: editor.title = "Winter Planner · 날짜별 일정"
     case .external: editor.title = "Winter Planner · Apple Calendar"
     case .goal, .newGoal: editor.title = "Winter Planner · Goal"
@@ -348,7 +360,7 @@ private struct DesktopMonth: View {
     case .log, .newLog: editor.title = "Winter Planner · Time record"
     }
     let content = PlannerEditor(destination: destination, close: close, open: { [weak self] next in
-      // Only the day list can replace itself. Other clicks must preserve a draft.
+      // Day and search lists can replace themselves. Other clicks must preserve a draft.
       close()
       self?.showDesktopEditor(next)
     }).environmentObject(store).environmentObject(apple)

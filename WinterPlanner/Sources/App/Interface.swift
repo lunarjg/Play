@@ -38,6 +38,7 @@ enum Sheet: Identifiable {
   case goal(Goal)
   case newEvent(Entry)
   case event(Entry)
+  case library(Bool)
   case day(Date)
   case newProject(Project)
   case project(Project)
@@ -65,6 +66,7 @@ enum Sheet: Identifiable {
     case .event(let e): return "event" + e.id.uuidString
     case .newProject(let draft): return "newProject" + draft.id.uuidString
     case .project(let p): return "project" + p.id.uuidString
+    case .library(let trash): return trash ? "trash" : "search"
     case .day(let d): return "day" + String(d.timeIntervalSinceReferenceDate)
     case .external(let o): return o.id
     case .newLog(let draft): return "newLog" + draft.id.uuidString
@@ -77,6 +79,7 @@ final class Navigation: ObservableObject {
   func present(_ destination: Sheet) {
     if !presentPinned(destination) { sheet = destination }
   }
+  var undoEntry: () -> Void = {}
   var openSettings: () -> Void = {}
   var openMonth: () -> Void = {}
   var weekFrames: [Date: CGRect] = [:]

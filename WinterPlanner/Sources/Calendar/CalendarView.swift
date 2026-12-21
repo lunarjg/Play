@@ -128,6 +128,10 @@ struct WeekRow: View {
             .background(i >= 5 ? Color.secondary.opacity(0.045) : Color.clear)
             .overlay(alignment: .leading) { Rectangle().fill(Ink.rule).frame(width: 0.5) }
             .contentShape(Rectangle()).onTapGesture { nav.new(d) }
+            .contextMenu {
+              Button("새 일정…") { nav.new(d) }
+              Button("일정 목록…") { nav.present(.day(d)) }
+            }
             .dropDestination(for: String.self) { payload, _ in drop(payload.first, at: d) }
         }
       }
@@ -161,6 +165,8 @@ struct WeekRow: View {
           } else {
             bar
           }
+        }.contextMenu {
+          EventActions(item: e, external: o.externalID == nil ? nil : o, open: nav.present)
         }.offset(x: cw * Double(s.column) + 2, y: 27 + stride * Double(s.lane))
       }
     }.frame(width: width, height: height, alignment: .topLeading)

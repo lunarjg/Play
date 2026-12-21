@@ -17,11 +17,15 @@ import SwiftUI
   // Above Finder's icon layer, below ordinary application windows.
   static let pinnedLevel = NSWindow.Level(rawValue: NSWindow.Level.normal.rawValue - 1)
 
+  var undoCalendar: (() -> Bool)?
   var onMonthShortcut: (() -> Void)?
 
   override func performKeyEquivalent(with event: NSEvent) -> Bool {
     // Also accept the physical J key when an input method changes the character.
     let flags = event.modifierFlags.intersection([.command, .shift, .option, .control])
+    if event.type == .keyDown, flags == [.command], event.keyCode == 6,
+      !(firstResponder is NSTextView), attachedSheet == nil, !event.isARepeat,
+      undoCalendar?() == true { return true }
     if event.type == .keyDown, flags == [.command, .shift],
       event.keyCode == 38 || event.charactersIgnoringModifiers?.lowercased() == "j",
       let action = onMonthShortcut, attachedSheet == nil {
@@ -194,9 +198,14 @@ import SwiftUI
       styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false
     )
     window = planner
+    nav.undoEntry = { [weak self] in self?.undoEntry() }
     nav.openSettings = { [weak self] in self?.settings() }
     nav.openMonth = { [weak self] in self?.showMonthPanel() }
     planner.onMonthShortcut = nav.openMonth
+    planner.undoCalendar = { [weak self] in
+      guard let self, self.nav.sheet == nil, self.desktopEditor?.isVisible != true else { return false }
+      return self.store.undoEvent()
+    }
     nav.$sheet.sink { [weak self] sheet in
       self?.apple.showDetail(sheet?.detailDate)
     }.store(in: &observers)
@@ -305,6 +314,10 @@ import SwiftUI
       ("Undo", "undo:", "z"), ("Cut", "cut:", "x"), ("Copy", "copy:", "c"),
       ("Paste", "paste:", "v"), ("Select All", "selectAll:", "a"),
     ] { edit.addItem(withTitle: name, action: Selector(sel), keyEquivalent: key) }
+    edit.addItem(.separator())
+    edit.addItem(withTitle: "일정 검색…", action: #selector(searchEvents), keyEquivalent: "f").target = self
+    edit.addItem(withTitle: "휴지통…", action: #selector(showTrash), keyEquivalent: "").target = self
+    edit.addItem(withTitle: "일정 변경 실행 취소", action: #selector(undoEntry), keyEquivalent: "").target = self
     NSApp.mainMenu = main
   }
   func applyMode(_ override: Bool? = nil) {
@@ -362,6 +375,8 @@ import SwiftUI
     }
     item("Interactive Mode", #selector(interactive))
     menu.addItem(.separator())
+    item("일정 검색…", #selector(searchEvents))
+    item("휴지통…", #selector(showTrash))
     item("Quick add…", #selector(quick))
     item(updater.available ? "새 버전 설치…" : "소프트웨어 업데이트…", #selector(showUpdates))
     item("Settings…", #selector(settings))
@@ -415,6 +430,21 @@ import SwiftUI
   @objc func quick() {
     if !isPinned { revealPlanner() }
     nav.new(Date())
+  }
+  @objc func searchEvents() { openLibrary(false) }
+  @objc func showTrash() { openLibrary(true) }
+  @objc func undoEntry() {
+    guard nav.sheet == nil, desktopEditor?.isVisible != true, store.undoTitle != nil else { NSSound.beep(); return }
+    store.undoEvent()
+  }
+  private func openLibrary(_ trash: Bool) {
+    if isPinned || monthPanel?.isKeyWindow == true || desktopEditor?.isVisible == true {
+      showDesktopEditor(.library(trash))
+    } else {
+      revealPlanner()
+      guard nav.sheet == nil, window.attachedSheet == nil else { return }
+      nav.present(.library(trash))
+    }
   }
   @objc func showUpdates() {
     updater.settingsTab = 4

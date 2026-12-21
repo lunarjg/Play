@@ -189,6 +189,49 @@ import Foundation
     try check(concurrentStore.save(a.entries[1], replacing: a.entries[1]), "Allow unrelated edits")
     try check(concurrentStore.delete(editedEntry) && !concurrentStore.save(editBase, replacing: editedEntry)
       && !Store(folder: concurrentStore.folder).data.entries.contains(editedEntry), "No resurrection after delete")
+    do {
+      let library = Store(folder: tmp.appendingPathComponent("library"))
+      var entry = Entry()
+      entry.title = "아침 수업"
+      entry.notes = "Atlas Seminar"
+      entry.start = widgetDay
+      entry.end = widgetDay
+      let duplicate = entry.duplicate()
+      try check(entry.matches("아침") && entry.matches("atlas") && !entry.matches("missing")
+        && duplicate.id != entry.id && duplicate.notes == entry.notes, "Search notes and duplicate with fresh ID")
+      try check(library.save(entry), "Create local entry")
+      var revised = entry
+      revised.title += " 수정"
+      try check(library.save(revised, replacing: entry) && library.undoEvent() &&
+        library.data.entries == [entry], "Undo edit without rolling back other data")
+      var goal = Goal()
+      goal.title = "Goal"
+      goal.metric = .checklist
+      goal.steps = [entry.id]
+      try check(library.change { a in
+        a.goals = [goal]
+        a.logs = [WorkLog(seconds: 60, entryID: entry.id)]
+      }, "Link entry for trash test")
+      try check(library.delete(entry) && library.data.logs.first?.entryID == nil &&
+        library.data.entries.isEmpty, "Trash removes active event")
+      try check(library.undoEvent() && library.data.entries == [entry], "Undo deletion")
+      try check(library.change { $0.clock = ClockState(entryID: entry.id) } &&
+        !library.delete(entry) && library.data.clock?.entryID == entry.id, "Keep active timer linked")
+      try check(library.change { $0.clock = nil } && library.delete(entry), "Trash after timer ends")
+      let reopened = Store(folder: library.folder)
+      let deleted = reopened.data.trash!.first!
+      try check(reopened.recover(deleted) && reopened.data.goals == [goal] &&
+        reopened.data.logs.first?.entryID == entry.id, "Restore trash and references after restart")
+      try check(reopened.undoEvent() && reopened.data.entries.isEmpty, "Undo recovery")
+      try check(reopened.purge(reopened.data.trash!.first!) && reopened.data.trash?.isEmpty == true &&
+        !reopened.recover(deleted), "Purged entries cannot be restored from stale views")
+      try check(Store(folder: library.folder).data.entries.isEmpty, "Purge persists on disk")
+      let separate = Store(folder: tmp.appendingPathComponent("undo"))
+      try check(separate.save(entry) && separate.save(duplicate) && separate.change { $0.entries[1].title = "Phone" } &&
+        !separate.undoEvent() && separate.data.entries[1].title == "Phone", "Stale undo does not erase phone edits")
+      try check(separate.undoEvent() && separate.data.entries.count == 1 &&
+        separate.data.entries.first?.title == "Phone", "Conflict leaves unrelated undo available")
+    }
     let s = Store(folder: tmp)
     try check(s.change { $0 = a }, "Commit seed to isolated store")
     try check(Store(folder: tmp).data == a, "Atomic JSON round trip")
@@ -429,6 +472,9 @@ import Foundation
       try check(restarted.data.entries.first?.status == .completed && restarted.data.projects[0].done == [1],
         "Restore replays acknowledged mobile edits in order")
       try check(restarted.change { try PhoneLink.merge(queue, into: &$0) } && restarted.data.entries.count == 1, "No duplicates after restore")
+      try check(restarted.delete(restarted.data.entries[0]) && restarted.purge(restarted.data.trash![0]) &&
+        rejects { try restarted.restore(baseURL) } && restarted.data.entries.isEmpty,
+        "Restoring an older backup cannot resurrect purged phone additions through replay")
       try check(restarted.change { $0.phone?.recent = nil }, "Simulate legacy history")
       let safe = restarted.data
       try check(rejects { try restarted.restore(baseURL) } && Store(folder: restarted.folder).data == safe,

@@ -68,8 +68,13 @@ enum Files {
         && recent.allSatisfy { phone.receipts[$0.id.uuidString] == "" }, "Invalid mobile recovery history.")
       try require((0...1_000_000_000_000).contains(phone.revision ?? 0) && phone.receipts.count <= 40000 && phone.receipts.allSatisfy { UUID(uuidString: $0.key) != nil && $0.value.count <= 500 }, "Invalid mobile receipts.")
     }
+    let trash = a.trash ?? []
+    let removed = Set(trash.map(\.id))
+    try require(removed.isDisjoint(with: entries) && removed.count == trash.count &&
+      trash.allSatisfy { dateOK($0.deleted) && $0.goalIDs.count <= 1500 && $0.logIDs.count <= 80000 },
+      "휴지통 데이터가 올바르지 않습니다.")
     var expansionBudget = 0
-    for e in a.entries {
+    for e in a.entries + trash.map(\.item) {
       try require(
         name(e.title) && e.notes.count <= 100000 && amount(e.estimate),
         "Enter an event title (up to 500 characters) and a valid estimate.")
@@ -100,7 +105,9 @@ enum Files {
         case .yearly: spacing = 365
         case .none: spacing = .infinity
         }
-        expansionBudget += 1 + Int((42 + t.timeIntervalSince(s) / 86400) / spacing)
+        if !removed.contains(e.id) {
+          expansionBudget += 1 + Int((42 + t.timeIntervalSince(s) / 86400) / spacing)
+        }
         try require(
           expansionBudget <= 30000,
           "Too many overlapping recurrences for a monthly calendar. Shorten long series or split the archive."
@@ -172,6 +179,21 @@ enum Files {
 }
 
 final class Store: ObservableObject {
+  private enum EventChange {
+    case saved(Entry, Entry?)
+    case deleted(DeletedEntry)
+    var item: Entry {
+      switch self {
+      case .saved(let item, _): return item
+      case .deleted(let record): return record.item
+      }
+    }
+  }
+  @Published private var undoStack: [EventChange] = []
+  var undoTitle: String? { undoStack.last?.item.title }
+  private func record(_ action: EventChange) {
+    undoStack = Array(undoStack.suffix(19)) + [action]
+  }
   @Published private(set) var data = Archive()
   @Published var message: String?
   private(set) var blocked = false
@@ -233,6 +255,7 @@ final class Store: ObservableObject {
     var recovered = try Files.decode(Files.read(url))
     try PhoneLink.reconcile(data, into: &recovered)
     try commit(recovered)
+    undoStack.removeAll()
   }
   func export(_ url: URL) throws {
     guard !blocked else { throw PlannerError("Recover the store first.") }
@@ -265,7 +288,7 @@ final class Store: ObservableObject {
     }
   }
   func save(_ item: Entry, replacing original: Entry? = nil) -> Bool {
-    change { a in
+    let ok = change { a in
       guard a.entries.first(where: { $0.id == item.id }) == original else {
         throw PlannerError("This entry changed or was deleted. Copy your edits and reopen it.")
       }
@@ -275,18 +298,91 @@ final class Store: ObservableObject {
         a.entries.append(item)
       }
     }
+    if ok && item != original { record(.saved(item, original)) }
+    return ok
   }
-  @discardableResult func delete(_ original: Entry) -> Bool {
-    change { a in
-      let id = original.id
-      guard a.entries.contains(original) else {
-        throw PlannerError("This entry changed or was deleted. Reopen it before deleting.")
-      }
-      a.entries.removeAll { $0.id == id }
-      for i in (a.goals ?? []).indices { a.goals?[i].steps.remove(id) }
-      for i in a.logs.indices where a.logs[i].entryID == id { a.logs[i].entryID = nil }
-      if a.clock?.entryID == id { a.clock?.entryID = nil }
+
+  private static func moveToTrash(_ item: Entry, in a: inout Archive) throws -> DeletedEntry {
+    guard let index = a.entries.firstIndex(of: item) else {
+      throw PlannerError("일정이 변경되었거나 이미 삭제되었습니다. 다시 열어 주세요.")
     }
+    let id = item.id
+    guard a.clock?.entryID != id else {
+      throw PlannerError("연결된 집중 타이머를 종료한 뒤 휴지통으로 옮겨 주세요.")
+    }
+    let removed = DeletedEntry(item: item, deleted: Date(),
+      goalIDs: Set((a.goals ?? []).filter { $0.steps.contains(id) }.map(\.id)),
+      logIDs: Set(a.logs.filter { $0.entryID == id }.map(\.id)))
+    a.entries.remove(at: index)
+    for i in (a.goals ?? []).indices { a.goals?[i].steps.remove(id) }
+    for i in a.logs.indices where a.logs[i].entryID == id { a.logs[i].entryID = nil }
+    if a.trash == nil { a.trash = [] }
+    a.trash?.append(removed)
+    return removed
+  }
+
+  private static func recover(_ row: DeletedEntry, in a: inout Archive) throws {
+    guard let index = a.trash?.firstIndex(of: row), !a.entries.contains(where: { $0.id == row.id })
+    else { throw PlannerError("휴지통이 변경되었습니다. 목록을 다시 확인하세요.") }
+    a.trash?.remove(at: index)
+    a.entries.append(row.item)
+    for i in (a.goals ?? []).indices {
+      guard let goal = a.goals?[i], goal.metric == .checklist,
+            goal.steps.count < 500, row.goalIDs.contains(goal.id) else { continue }
+      a.goals?[i].steps.insert(row.id)
+    }
+    for i in a.logs.indices where row.logIDs.contains(a.logs[i].id) && a.logs[i].entryID == nil {
+      a.logs[i].entryID = row.id
+    }
+  }
+
+  @discardableResult func delete(_ original: Entry) -> Bool {
+    var row: DeletedEntry?
+    let ok = change { row = try Self.moveToTrash(original, in: &$0) }
+    if ok, let row { record(.deleted(row)) }
+    return ok
+  }
+
+  @discardableResult func recover(_ row: DeletedEntry) -> Bool {
+    let ok = change { try Self.recover(row, in: &$0) }
+    if ok {
+      undoStack.removeAll { $0.item.id == row.id }
+      record(.saved(row.item, nil))
+    }
+    return ok
+  }
+
+  @discardableResult func purge(_ row: DeletedEntry) -> Bool {
+    let ok = change { a in
+      guard let i = a.trash?.firstIndex(of: row) else { throw PlannerError("이미 삭제된 항목입니다.") }
+      a.trash?.remove(at: i)
+      // Do not re-create a purged item from an old phone operation on backup restore.
+      a.phone?.recent?.removeAll { $0.id == row.id || $0.item == row.id }
+    }
+    if ok { undoStack.removeAll { $0.item.id == row.id } }
+    return ok
+  }
+
+  @discardableResult func undoEvent() -> Bool {
+    guard let action = undoStack.last else { return false }
+    if case .saved(let current, _) = action, !data.entries.contains(current) {
+      undoStack.removeAll { $0.item.id == current.id }
+      message = "다른 곳에서 변경된 일정은 실행 취소에서 제외했습니다."
+      return false
+    }
+    let ok = change { a in
+      switch action {
+      case .saved(let current, let before):
+        guard let index = a.entries.firstIndex(of: current) else {
+          throw PlannerError("이후 일정이 변경되어 실행 취소할 수 없습니다.")
+        }
+        if let before { a.entries[index] = before }
+        else { _ = try Self.moveToTrash(current, in: &a) }
+      case .deleted(let row): try Self.recover(row, in: &a)
+      }
+    }
+    if ok { undoStack.removeLast() }
+    return ok
   }
   static func flushClock(_ a: inout Archive, now: Date, in c: Calendar = Dates.local) {
     guard let clock = a.clock, var cursor = clock.started else { return }

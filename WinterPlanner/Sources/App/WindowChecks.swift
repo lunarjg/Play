@@ -291,6 +291,16 @@ import Darwin
       showDestination("item", itemID: sample.id)
       check(pinnedCalendars() && desktopEditor?.isVisible == true, "Item link stays pinned")
       desktopEditor?.close()
+      searchEvents()
+      check(pinnedCalendars() && desktopEditor?.isVisible == true, "Search keeps calendars pinned")
+      desktopEditor?.close()
+      store.delete(sample)
+      showTrash()
+      check(pinnedCalendars() && desktopEditor?.isVisible == true
+        && store.data.trash?.contains(where: { $0.id == sample.id }) == true, "Trash opens over pinned calendars")
+      desktopEditor?.close()
+      undoEntry()
+      check(store.data.entries.contains(sample), "Undo restores deleted event on pinned calendar")
       store.delete(sample)
       showCalendarDay(selected)
       check(desktopEditor?.isVisible == true && monthPanel?.level == PlannerWindow.pinnedLevel,

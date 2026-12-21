@@ -136,8 +136,8 @@ struct EventEditor: View {
           e.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
       }.padding()
     }.frame(width: 520, height: 600)
-      .confirmationDialog("Delete this event and its entire series?", isPresented: $deleting) {
-        Button("Delete event", role: .destructive) {
+      .confirmationDialog("이 일정과 반복 전체를 휴지통으로 옮길까요?", isPresented: $deleting) {
+        Button("휴지통으로 이동", role: .destructive) {
           if let original, store.delete(original) {
             apple.setLocalHidden(original.id, false)
             finish()
