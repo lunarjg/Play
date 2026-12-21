@@ -55,7 +55,9 @@ struct Root: View {
           }.padding(8)
         }.frame(height: 45)
       }
-    }.frame(minWidth: 810, minHeight: 490).background(Ink.paper.opacity(opaque ? 1 : opacity)).tint(Ink.green)
+    }.frame(minWidth: 810, minHeight: 490)
+      .background(Ink.paper.opacity(opaque ? 1 : opacity), in: Ink.panelShape)
+      .tint(Ink.green)
       .coordinateSpace(name: "planner")
       .onChange(of: nav.page, initial: true) { _, page in
         if page != .today { apple.show(nav.date, weekly: nav.weekly) }

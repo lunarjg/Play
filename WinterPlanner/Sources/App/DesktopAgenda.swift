@@ -185,7 +185,8 @@ private struct DesktopMonth: View {
           }
         }
         calendarGrid(month: month, grid: grid, weeks: weeks, today: today)
-      }.padding(16).background(Ink.paper.opacity(opaque ? 1 : opacity))
+      }.padding(16)
+        .background(Ink.paper.opacity(opaque ? 1 : opacity), in: Ink.panelShape)
         .onChange(of: Dates.local.dateInterval(of: .month, for: date)?.start, initial: true) { _, _ in
           show(date)
         }

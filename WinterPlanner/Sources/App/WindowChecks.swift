@@ -2,6 +2,7 @@ import AppKit
 import ApplicationServices
 import EventKit
 import Darwin
+import SwiftUI
 
 @MainActor extension DesktopApp {
   func runCheck() {
@@ -162,6 +163,10 @@ import Darwin
     }
     for (result, title) in prior { check(result, title) }
     check(window.windowNumber > 0 && window.isVisible, "AppKit window ordered on screen")
+    let surface = Ink.panelShape.path(in: CGRect(x: 0, y: 0, width: 810, height: 490))
+    check(!surface.contains(CGPoint(x: 1, y: 1)) && !surface.contains(CGPoint(x: 809, y: 1))
+      && surface.contains(CGPoint(x: 405, y: 1)) && surface.contains(CGPoint(x: 1, y: 489))
+      && surface.contains(CGPoint(x: 809, y: 489)), "Planner background rounds only the two top corners")
     let emptyReminder = AppleReminders.Draft(row: nil, copy: nil)
     var newReminder = emptyReminder
     newReminder.date = Date.distantPast

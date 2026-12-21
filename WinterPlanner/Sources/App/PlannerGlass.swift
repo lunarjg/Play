@@ -1,5 +1,10 @@
 import SwiftUI
 
+extension Ink {
+  static let panelShape = UnevenRoundedRectangle(
+    topLeadingRadius: 22, topTrailingRadius: 22, style: .continuous)
+}
+
 // Keep controls on a separate material layer. Calendar text and event colours
 // remain on the user's chosen background.
 private struct PlannerGlass: ViewModifier {
