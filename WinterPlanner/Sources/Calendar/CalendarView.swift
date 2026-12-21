@@ -105,9 +105,13 @@ struct CalendarView: View {
       .plannerArrival(nav.calendarMode, style: .fade)
     }
     .environment(\.calendar, c)
-    .onChange(of: first) { nav.selection = [] }
+    .onChange(of: first) { nav.selection = []; nav.hoverDay = nil }
     .onChange(of: nav.calendarMode) { nav.selection = []; nav.hoverDay = nil }
-    .onChange(of: items.map(\.id)) { nav.selection = nav.selection.filter { row in items.contains { $0.id == row.id } } }
+    .onChange(of: items.map(\.item)) {
+      if !nav.selection.isEmpty {
+        nav.selection = nav.selection.filter { row in items.contains { $0.item == row.item } }
+      }
+    }
     .onDisappear { nav.selection = []; nav.hoverDay = nil }
   }
   func shift(_ n: Int) {

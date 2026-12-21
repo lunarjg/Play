@@ -90,7 +90,7 @@ struct WeekTimetable: View {
   private func slot(_ value: DragGesture.Value, day: Date) -> Slot {
     let a = min(95, max(0, Int(value.startLocation.y * 4 / hourHeight)))
     let b = min(96, max(0, Int((value.location.y * 4 / hourHeight).rounded())))
-    return Slot(day: day, start: min(a, b) * 15, end: max(a + 1, b) * 15)
+    return Slot(day: day, start: min(a, b) * 15, end: max(min(a, b) + 1, max(a, b)) * 15)
   }
 
   private func rangeGesture(_ day: Date) -> some Gesture {

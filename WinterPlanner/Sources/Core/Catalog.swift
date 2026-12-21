@@ -88,6 +88,11 @@ struct Catalog: Codable, Equatable {
   // chapter title. Matching ignores case, accents and full-width forms; Hangul works as typed.
   func search(_ query: String, category: String? = nil) -> [Match] {
     let terms = query.split(whereSeparator: \.isWhitespace).map { Self.fold(String($0)) }
+    if terms.isEmpty {
+      let filtered = books.filter { category == nil || $0.categories.contains(category!) }
+      return (filtered.filter(\.hasChapters) + filtered.filter { !$0.hasChapters })
+        .map { Match(book: $0, chapters: []) }
+    }
     var hits: [(rank: Int, match: Match)] = []
     for b in books where category == nil || b.categories.contains(category!) {
       let head = Self.fold(b.title)
