@@ -107,6 +107,8 @@ struct MoveEntry: ViewModifier {
   @LocalState private var bounds = CGRect.zero
   let entry: Entry
   var occurrence: Occurrence? = nil
+  var timed = false
+  var tileDay: Date? = nil
   var timetable: ((DragGesture.Value) -> CalendarShift?)? = nil
 
   private func shift(_ value: DragGesture.Value) -> CalendarShift? {
@@ -116,8 +118,25 @@ struct MoveEntry: ViewModifier {
     return CalendarShift(occurrence, from: source, to: destination)
   }
 
+  private func edge(_ value: DragGesture.Value, _ event: Occurrence) -> CalendarShift.Edge? {
+    guard event.externalID == nil, nav.group(for: event).count == 1 else { return nil }
+    let point = value.startLocation
+    let day = tileDay ?? nav.day(at: point)
+    guard let day else { return nil }
+    let inset = min(7, (timed ? bounds.height : bounds.width) / 4)
+    if Dates.local.isDate(day, inSameDayAs: event.start),
+       timed ? point.y <= bounds.minY + inset : point.x <= bounds.minX + inset { return .start }
+    if Dates.local.isDate(day, inSameDayAs: event.lastDay(in: Dates.local)),
+       timed ? point.y >= bounds.maxY - inset : point.x >= bounds.maxX - inset { return .end }
+    return nil
+  }
+
   func body(content: Content) -> some View {
-    content.opacity(dragging ? 0.28 : 1)
+    content.overlay {
+      if let occurrence, nav.selection.contains(where: { $0.id == occurrence.id }) {
+        RoundedRectangle(cornerRadius: 4).strokeBorder(Color.accentColor, lineWidth: 2).allowsHitTesting(false)
+      }
+    }.opacity(dragging ? 0.28 : 1)
       .background {
         GeometryReader { geometry in
           let frame = geometry.frame(in: .named("planner"))
@@ -140,7 +159,13 @@ struct MoveEntry: ViewModifier {
               nav.lift.finish(nav: nav, target: target, origin: bounds, reduce: reduce)
             }
             if let move = shift(value) {
-              if move.event.externalID != nil {
+              let group = nav.group(for: move.event)
+              let copy = NSEvent.modifierFlags.contains(.option)
+              if copy || group.count > 1 {
+                target = nav.applyGroup(group, days: move.days, minutes: move.minutes, copy: copy, store: store)
+              } else if let edge = edge(value, move.event) {
+                target = move.resizing(edge)?.saveLocal(store)
+              } else if move.event.externalID != nil {
                 nav.present(.externalMove(move))
               } else {
                 target = move.saveLocal(store)
@@ -191,5 +216,82 @@ extension Navigation {
   func bar(at point: CGPoint) -> CalendarBar? {
     guard page == .calendar, calendarMode == 2 || viewport.contains(point) else { return nil }
     return bars.last { $0.rect.contains(point) }
+  }
+}
+
+extension Navigation {
+  func group(for event: Occurrence) -> [Occurrence] {
+    selection.contains { $0.id == event.id } ? selection : [event]
+  }
+
+  func selectEvent(_ event: Occurrence) {
+    guard event.selectable else { return }
+    if let index = selection.firstIndex(where: { $0.id == event.id }) {
+      selection.remove(at: index)
+    } else {
+      selection.append(event)
+    }
+  }
+
+  @MainActor func tapEvent(_ event: Occurrence) {
+    if NSEvent.modifierFlags.contains(.command) && event.selectable {
+      selectEvent(event)
+    } else {
+      present(.details(event))
+    }
+  }
+
+  @MainActor func copyEvents(_ events: [Occurrence]) {
+    guard !events.isEmpty else { return }
+    // Keep personal data in memory. The pasteboard holds only a private marker.
+    let board = NSPasteboard.general
+    board.clearContents()
+    guard board.setString(UUID().uuidString, forType: .init("io.github.lunarjg.planner-events")) else { return }
+    copied = events
+    copyRevision = board.changeCount
+  }
+
+  @MainActor var canPasteEvents: Bool {
+    !copied.isEmpty && copyRevision == NSPasteboard.general.changeCount
+  }
+
+  @MainActor func pasteEvents(_ day: Date, store: Store) {
+    guard canPasteEvents, let first = copied.map(\.start).min() else { return }
+    _ = applyGroup(copied, days: Dates.days(first, day), minutes: 0, copy: true, store: store)
+  }
+
+  func applyGroup(_ group: [Occurrence], days: Int, minutes: Int, copy: Bool, store: Store) -> UUID? {
+    guard let rows = Occurrence.translated(group, days: days, minutes: minutes, copy: copy) else {
+      store.message = "이 시간으로 옮길 수 없습니다. 날짜와 시간을 확인하세요."
+      return nil
+    }
+    guard store.batch(copy ? [] : group.map(\.item), to: rows) else { return nil }
+    selection = []
+    return rows.first?.id
+  }
+}
+
+extension Occurrence {
+  var preview: String {
+    let format: Date.FormatStyle.TimeStyle = item.allDay ? .omitted : .shortened
+    let a = start.formatted(date: .abbreviated, time: format)
+    let b = end.formatted(date: .abbreviated, time: format)
+    let note = externalID == nil ? String(item.notes.prefix(180)) : externalSource
+    return [item.title, a == b ? a : a + " – " + b, note,
+      selectable ? "⌘클릭으로 선택 · ⌥드래그로 복제" : ""].filter { !$0.isEmpty }.joined(separator: "\n")
+  }
+}
+
+struct CalendarCommands: View {
+  @EnvironmentObject var nav: Navigation
+  let event: Occurrence
+  var body: some View {
+    Button("일정 복사") { nav.copyEvents(nav.group(for: event)) }
+    if event.selectable {
+      Button(nav.selection.contains { $0.id == event.id } ? "선택 해제" : "선택에 추가") {
+        nav.selectEvent(event)
+      }
+    }
+    Divider()
   }
 }

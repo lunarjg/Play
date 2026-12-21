@@ -119,6 +119,10 @@ final class Navigation: ObservableObject {
   var openSettings: () -> Void = {}
   var openPeriodSettings: () -> Void = {}
   var openMonth: () -> Void = {}
+  @Published var selection: [Occurrence] = []
+  var copied: [Occurrence] = []
+  @Published var copyRevision = -1
+  var hoverDay: Date?
   let lift = CalendarLift()
   var bars: [CalendarBar] = []
   var weekFrames: [Date: CGRect] = [:]

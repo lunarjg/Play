@@ -7,6 +7,12 @@ struct WeekTimetable: View {
   let first: Date
   let items: [Occurrence]
   @LocalState private var viewport = CGRect.zero
+  @GestureState private var range: Slot?
+  private struct Slot {
+    let day: Date
+    let start: Int
+    let end: Int
+  }
   private let hourHeight: CGFloat = 72
   private let weekdays = ["월", "화", "수", "목", "금", "토", "일"]
 
@@ -72,6 +78,30 @@ struct WeekTimetable: View {
         }
       }
     }.frame(width: width, height: 62).clipped()
+      .onHover { if $0 { nav.hoverDay = day } else if nav.hoverDay == day { nav.hoverDay = nil } }
+      .contextMenu { dayCommands(day) }
+  }
+
+  @ViewBuilder private func dayCommands(_ day: Date) -> some View {
+    Button("새 일정…") { nav.new(day) }
+    Button("여기에 붙여넣기") { nav.pasteEvents(day, store: store) }.disabled(!nav.canPasteEvents)
+  }
+
+  private func slot(_ value: DragGesture.Value, day: Date) -> Slot {
+    let a = min(95, max(0, Int(value.startLocation.y * 4 / hourHeight)))
+    let b = min(96, max(0, Int((value.location.y * 4 / hourHeight).rounded())))
+    return Slot(day: day, start: min(a, b) * 15, end: max(a + 1, b) * 15)
+  }
+
+  private func rangeGesture(_ day: Date) -> some Gesture {
+    DragGesture(minimumDistance: 5)
+      .updating($range) { value, current, _ in current = slot(value, day: day) }
+      .onEnded { value in
+        let span = slot(value, day: day)
+        if let draft = Layout.rangeDraft(day: day, from: span.start, to: span.end) {
+          nav.present(.newEvent(draft))
+        } else { store.message = "이 날짜에 존재하지 않는 시각입니다." }
+      }
   }
 
   private func column(_ day: Date, width: CGFloat) -> some View {
@@ -87,6 +117,17 @@ struct WeekTimetable: View {
               .overlay(alignment: .top) { Divider() }
           }.buttonStyle(.plain).disabled(draft == nil).accessibilityLabel("\(hour)시 일정 추가")
         }
+      }.highPriorityGesture(rangeGesture(day))
+        .contextMenu { dayCommands(day) }
+      if let range, range.day == day {
+        RoundedRectangle(cornerRadius: 5).fill(accent.opacity(0.22))
+          .overlay { RoundedRectangle(cornerRadius: 5).stroke(accent) }
+          .frame(width: width, height: CGFloat(range.end - range.start) * hourHeight / 60)
+          .overlay(alignment: .top) {
+            Text(String(format: "%02d:%02d–%02d:%02d", range.start / 60, range.start % 60,
+              range.end / 60, range.end % 60)).font(.caption.monospacedDigit()).minimumScaleFactor(0.6)
+          }
+          .offset(y: CGFloat(range.start) * hourHeight / 60).allowsHitTesting(false)
       }
       ForEach(Layout.timed(items, day: day)) { block in
         let lane = width / CGFloat(block.width)
@@ -95,6 +136,7 @@ struct WeekTimetable: View {
           .offset(x: CGFloat(block.lane) * lane + 1, y: CGFloat(block.top) * hourHeight / 60)
       }
     }.frame(width: width, height: hourHeight * 24, alignment: .topLeading)
+      .onHover { if $0 { nav.hoverDay = day } else if nav.hoverDay == day { nav.hoverDay = nil } }
       .background(Dates.local.isDateInToday(day) ? accent.opacity(0.045) : .clear)
       .overlay(alignment: .leading) { Divider() }
   }
@@ -116,10 +158,10 @@ struct WeekTimetable: View {
         .background(color.opacity(0.16)).overlay(alignment: .leading) { color.frame(width: 3) }
         .clipShape(RoundedRectangle(cornerRadius: 4)).contentShape(Rectangle())
     }
-    return label.onTapGesture { nav.present(.details(o)) }
+    return label.onTapGesture { nav.tapEvent(o) }
       .accessibilityAddTraits(.isButton)
       .accessibilityAction { nav.present(.details(o)) }
-      .modifier(MoveEntry(entry: e, occurrence: o, timetable: { value in
+      .modifier(MoveEntry(entry: e, occurrence: o, timed: timed, tileDay: day, timetable: { value in
         let point = value.location
         let column = (point.x - viewport.minX - 54) / columnWidth
         guard column >= 0, column < 7 else { return nil }
@@ -139,7 +181,7 @@ struct WeekTimetable: View {
           ])
         }
       }
-      .help(timed ? e.title + " · " + time : e.title)
-      .contextMenu { EventActions(item: e, occurrence: o, open: nav.present) }
+      .help(o.preview)
+      .contextMenu { CalendarCommands(event: o); EventActions(item: e, occurrence: o, open: nav.present) }
   }
 }

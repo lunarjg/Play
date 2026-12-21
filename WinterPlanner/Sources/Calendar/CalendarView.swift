@@ -51,6 +51,18 @@ struct CalendarView: View {
           }.accessibilityLabel("Next")
         }.buttonStyle(.plain).padding(.horizontal, 13).padding(.vertical, 8).plannerGlass()
       }.padding(.horizontal, 22).padding(.vertical, 10)
+      if !nav.selection.isEmpty {
+        HStack {
+          Text("\(nav.selection.count)개 선택").font(.callout.bold())
+          Text("선택한 일정을 드래그해 함께 이동").foregroundStyle(.secondary)
+          Spacer()
+          Button("복사") { nav.copyEvents(nav.selection) }
+          Button("휴지통으로 이동", role: .destructive) {
+            if store.batch(nav.selection.map(\.item), to: []) { nav.selection = [] }
+          }
+          Button("선택 해제") { nav.selection = [] }
+        }.padding(.horizontal, 22).padding(.bottom, 6)
+      }
       VStack(spacing: 0) {
         if nav.calendarMode == 2 {
           WeekTimetable(first: first, items: items)
@@ -93,6 +105,10 @@ struct CalendarView: View {
       .plannerArrival(nav.calendarMode, style: .fade)
     }
     .environment(\.calendar, c)
+    .onChange(of: first) { nav.selection = [] }
+    .onChange(of: nav.calendarMode) { nav.selection = []; nav.hoverDay = nil }
+    .onChange(of: items.map(\.id)) { nav.selection = nav.selection.filter { row in items.contains { $0.id == row.id } } }
+    .onDisappear { nav.selection = []; nav.hoverDay = nil }
   }
   func shift(_ n: Int) {
     nav.date = Dates.local.date(
@@ -146,6 +162,7 @@ struct WeekRow: View {
             .contentShape(Rectangle()).onTapGesture { nav.new(d) }
             .contextMenu {
               Button("새 일정…") { nav.new(d) }
+              Button("여기에 붙여넣기") { nav.pasteEvents(d, store: store) }.disabled(!nav.canPasteEvents)
               Button("일정 목록…") { nav.present(.day(d)) }
             }
             .dropDestination(for: String.self) { payload, _ in drop(payload.first, at: d) }
@@ -172,10 +189,11 @@ struct WeekRow: View {
         )
         .background(color.opacity(0.17), in: RoundedRectangle(cornerRadius: 4))
         .contentShape(Rectangle()).onTapGesture {
-          nav.present(.details(o))
+          nav.tapEvent(o)
         }
-        .help(e.title + " · " + e.status.rawValue)
+        .help(o.preview)
         bar.modifier(MoveEntry(entry: e, occurrence: o)).contextMenu {
+          CalendarCommands(event: o)
           EventActions(item: e, occurrence: o, open: nav.present)
         }.background {
           GeometryReader { geometry in

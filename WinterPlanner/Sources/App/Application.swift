@@ -17,12 +17,29 @@ import SwiftUI
   // Above Finder's icon layer, below ordinary application windows.
   static let pinnedLevel = NSWindow.Level(rawValue: NSWindow.Level.normal.rawValue - 1)
 
+  weak var calendarStore: Store?
   var undoCalendar: (() -> Bool)?
   var onMonthShortcut: (() -> Void)?
 
   override func performKeyEquivalent(with event: NSEvent) -> Bool {
     // Also accept the physical J key when an input method changes the character.
     let flags = event.modifierFlags.intersection([.command, .shift, .option, .control])
+    if event.type == .keyDown, flags == [.command], !event.isARepeat,
+      !(firstResponder is NSTextView), attachedSheet == nil, isKeyWindow,
+      let nav = navigation, nav.page == .calendar, nav.sheet == nil,
+      let store = calendarStore, let root = contentView {
+      var point = root.convert(mouseLocationOutsideOfEventStream, from: nil)
+      if !root.isFlipped { point.y = root.bounds.height - point.y }
+      if event.keyCode == 8 {
+        if !nav.selection.isEmpty { nav.copyEvents(nav.selection); return true }
+        if let bar = nav.bar(at: point) { nav.copyEvents([bar.event]); return true }
+      }
+      if event.keyCode == 9, nav.canPasteEvents,
+        let day = nav.calendarMode == 2 ? nav.hoverDay : nav.day(at: point) {
+        nav.pasteEvents(day, store: store)
+        return true
+      }
+    }
     if event.type == .keyDown, flags == [.command], event.keyCode == 6,
       !(firstResponder is NSTextView), attachedSheet == nil, !event.isARepeat,
       undoCalendar?() == true { return true }
@@ -43,7 +60,7 @@ import SwiftUI
 
   private func barForClick(_ event: NSEvent) -> CalendarBar? {
     guard level == Self.pinnedLevel, !ignoresMouseEvents, attachedSheet == nil,
-      !event.modifierFlags.contains(.control), let root = contentView else { return nil }
+      event.modifierFlags.intersection([.control, .command]).isEmpty, let root = contentView else { return nil }
     var point = root.convert(event.locationInWindow, from: nil)
     if !root.isFlipped { point.y = root.bounds.height - point.y }
     return navigation?.bar(at: point)
@@ -277,6 +294,7 @@ import SwiftUI
     }
     nav.openMonth = { [weak self] in self?.showMonthPanel() }
     planner.navigation = nav
+    planner.calendarStore = store
     planner.onMonthShortcut = nav.openMonth
     planner.undoCalendar = { [weak self] in
       guard let self, self.nav.sheet == nil, self.desktopEditor?.isVisible != true else { return false }
