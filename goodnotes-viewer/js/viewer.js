@@ -91,18 +91,23 @@ export class Viewer {
     this.showLoading(t('loading'));
   }
 
-  async open(meta, blob, { page } = {}) {
+  async open(meta, blob, { page, owner = null } = {}) {
     let spot = null;
+    let whole = false; // (the whole note after its first pages)
     if (!this.meta || this.meta.id !== meta.id) this.prepare(meta);
     else {
       // The whole note after its first pages: the same pages, so the screen stays as it was (a still
       // of it) until the page read there is drawn again, at the same spot of it.
       if (this.meta.partial && !meta.partial && this.doc && this.pages.length) {
-        spot = this.readingSpot();
-        // (asked for the page read there: the exact spot of it; another page asked for: that one)
-        if (!page || page - 1 === this.current || page - 1 === spot.i) page = spot.i + 1;
-        else spot = null;
-        if (spot) this.showStill();
+        whole = true;
+        // Scrolling down the pages: the exact spot of the page read there (when that is the page
+        // asked for). Page by page (single, two side by side): the page asked for, as it is.
+        if (!this.single && !this.spreadOn()) {
+          spot = this.readingSpot();
+          if (!page || page - 1 === this.current || page - 1 === spot.i) page = spot.i + 1;
+          else spot = null;
+        }
+        this.showStill();
       }
       if (this.doc) this.dropDocument(); // same note, newer version (or the whole after its first pages): free the old one first
       // (the first pages' preview → the whole note, or the other way: its bar and controls follow)
@@ -112,6 +117,7 @@ export class Viewer {
       }
     }
     this.meta = meta;
+    this.owner = owner; // (who opened it: see openDoc)
     const gen = ++this.gen;
     if (!this.still) this.showLoading(t('preparingPages'));
     const doc = await this.openLocked(meta, blob, gen).finally(() => { if (gen !== this.gen) this.clearStill(); });
@@ -166,7 +172,7 @@ export class Viewer {
       this.scroller.scrollTop = this.pages[start].top + spot.frac * this.pages[start].height;
     }
     if (this.still) this.stillFor = start;
-    if (spot) toast(t('partialDone', { total: doc.numPages }));
+    if (whole) toast(t('partialDone', { total: doc.numPages }));
     this.current = -1;
     this.update();
     this.updateScrub();
@@ -351,6 +357,7 @@ export class Viewer {
   close() {
     if (this.closePasswordDialog) { const c = this.closePasswordDialog; this.closePasswordDialog = null; c(); }
     this.clearStill();
+    this.owner = null;
     this.setInking(false);
     this.root.classList.remove('previewing', 'partial');
     if (this.previewBar) this.previewBar.hidden = true;

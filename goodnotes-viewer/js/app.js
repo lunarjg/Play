@@ -3618,13 +3618,13 @@ async function openDoc(id, page) {
   f.path = folderPath(f.parent).join(' › ');
   addTab(id);
   if (viewer.meta && viewer.meta.id === id) {
-    const part = viewer.meta.partial;
-    if (page && part && page > part.done) part.want = page; // (not converted yet: opened there after)
-    else if (page) viewer.goToPage(page - 1);
+    if (page) goToOpenPage(page);
     return;
   }
   viewer.prepare(f);
-  let mine = viewer.meta; // what this call put on screen: it goes on only while that is still there
+  // This call's hold on the screen: it goes on only while nothing else has opened or closed a note
+  // there (a reopen of the same note, a newer version, another note).
+  const mine = (viewer.owner = {});
   let partialOpen = null; // (its first pages being opened, while it converts)
   try {
     const needDownload = remote(f) && !cache.isFresh(f);
@@ -3640,15 +3640,14 @@ async function openDoc(id, page) {
     // replaces it on the same page.
     let converting = 0; // (how far the conversion itself is: the bar's percentage starts there)
     const onPartial = (part, info) => {
-      if (partialOpen || viewer.meta !== mine || viewer.doc) return;
+      if (partialOpen || viewer.owner !== mine || viewer.doc) return;
       const want = page || docState(id).lastPage || 1;
       if (want > info.done) return; // (the page to open isn't there yet: wait for the whole)
       const meta = { ...f, preview: true, partial: { ...info, p: converting } };
-      partialOpen = viewer.open(meta, part, { page: want }).catch((e) => console.warn('partial', e));
-      mine = meta;
+      partialOpen = viewer.open(meta, part, { page: want, owner: mine }).catch((e) => console.warn('partial', e));
     };
     const progress = (p, stage) => {
-      if (viewer.meta !== mine) return;
+      if (viewer.owner !== mine) return;
       if (stage === 'convert') converting = Math.max(0, (p - 0.3) / 0.7); // (the download is the first 30 %)
       if (viewer.meta.partial) viewer.partialProgress(converting);
       else viewer.showLoading(stage === 'convert' ? t('converting') : from, p);
@@ -3656,12 +3655,12 @@ async function openDoc(id, page) {
     const blob = await getPdf(f, progress, ctrl.signal, onPartial);
     if (openConversion === ctrl) openConversion = null;
     if (partialOpen) await partialOpen;
-    if (viewer.meta !== mine) return;
+    if (viewer.owner !== mine) return;
     // (from the preview of the first pages: on the page read there, or one asked for meanwhile)
     const part = viewer.meta.partial;
     const at = part && part.want ? part.want : part && viewer.doc && viewer.current >= 0 ? viewer.current + 1 : page;
     // An older offline copy: reading position, handwriting and chapters belong to that version.
-    await viewer.open(blob.staleVersion ? { ...f, modifiedTime: blob.staleVersion } : f, blob, { page: at });
+    await viewer.open(blob.staleVersion ? { ...f, modifiedTime: blob.staleVersion } : f, blob, { page: at, owner: mine });
     if (needDownload) refreshCells(id);
     if (blob.restricted && kv.get('restrictedNoted', '') !== id) {
       // (each time another distribution document is opened: why export and search don't work)
@@ -3674,8 +3673,9 @@ async function openDoc(id, page) {
   } catch (e) {
     console.error(e);
     if (partialOpen) await partialOpen.catch(() => {});
-    if (viewer.meta !== mine) return;
+    if (viewer.owner !== mine) return;
     viewer.endPartial(); // (its first pages, if shown: the error takes their place)
+    viewer.clearStill();
     // stopped because another note was opened in between, and this one opened again: once more
     if (e && e.name === 'AbortError') { if (seq === openSeq) { viewer.meta = null; openDoc(id, page); } return; }
     const loading = $('.vloading', viewer.root);
@@ -3705,6 +3705,14 @@ async function openDoc(id, page) {
 }
 
 let openConversion = null;
+
+/** A page of the note on screen; while only its first pages are converted, a later one is opened once all are. */
+function goToOpenPage(page) {
+  const part = viewer.meta && viewer.meta.partial;
+  if (part && page > part.done) { part.want = page; return; }
+  if (part) part.want = 0; // (a newer request, there already)
+  viewer.goToPage(page - 1);
+}
 
 /** A PDF whose password wasn't given: a screen to enter it, in place of the note. */
 function showLockedNote(f, e, page) {
@@ -4103,7 +4111,7 @@ window.__gnvOpenNote = () => {
   if (!req || typeof req.id !== 'string') return;
   if (!findFile(req.id)) { toast(t('noteNotFound')); return; }
   const page = Math.max(1, parseInt(req.page, 10) || 1);
-  if (viewer.isOpen && viewer.meta && viewer.meta.id === req.id) viewer.goToPage(page - 1);
+  if (viewer.isOpen && viewer.meta && viewer.meta.id === req.id) goToOpenPage(page);
   else openFromApp(req.id, page);
 };
 
