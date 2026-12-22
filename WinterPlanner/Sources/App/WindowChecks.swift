@@ -115,6 +115,32 @@ import SwiftUI
   }
 
   // Clicks an Apple Calendar bar in the pinned main calendar with real mouse events.
+  private func checkSettingsTabs() async -> Bool {
+    guard let panel = settingsWindow, let root = panel.contentView else { return false }
+    func tabs(in view: NSView) -> NSSegmentedControl? {
+      if let control = view as? NSSegmentedControl, control.segmentCount == 6 { return control }
+      for child in view.subviews { if let match = tabs(in: child) { return match } }
+      return nil
+    }
+    let initial = updater.settingsTab
+    let originalSize = panel.frame.size
+    defer { updater.simulateReleaseForChecks(false); updater.settingsTab = initial }
+    for available in [false, true] {
+      updater.simulateReleaseForChecks(available)
+      for (index, section) in SettingsTabs.sections.enumerated() {
+        updater.settingsTab = section.0
+        await pause(0.08)
+        root.layoutSubtreeIfNeeded()
+        guard let control = tabs(in: root), control.selectedSegment == index else { return false }
+        let frame = control.convert(control.bounds, to: root)
+        print("INFO Settings tab=\(section.0) available=\(available) frame=\(frame) width=\(root.bounds.width)")
+        guard panel.frame.size == originalSize, frame.minX >= 12, frame.maxX <= root.bounds.width - 12,
+          frame.width >= 460, control.segmentDistribution == .fillEqually else { return false }
+      }
+    }
+    return true
+  }
+
   private func runClickCheck() async -> [(Bool, String)] {
     guard Bundle.main.bundleIdentifier?.contains(".verification") == true else { return [] }
     var results: [(Bool, String)] = []
@@ -194,6 +220,7 @@ import SwiftUI
       print("INFO Desktop settings inactive before=\(inactive) after=\(!NSApp.isActive) visible=\(settingsWindow?.isVisible == true)")
       results.append((settingsWindow?.isVisible == true && (!inactive || !NSApp.isActive),
         "Desktop settings preserve inactive application state when available"))
+      results.append((await checkSettingsTabs(), "Six Settings tabs stay inside the window with and without an update"))
       settingsWindow?.close()
       await pause(0.2)
       print("INFO Accessibility trusted: \(AXIsProcessTrusted())")

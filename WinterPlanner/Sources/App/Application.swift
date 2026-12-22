@@ -594,12 +594,15 @@ import SwiftUI
       let panel = PlannerPanel.auxiliary(width: 520, height: 520)
       panel.title = "Winter Planner · Settings"
       panel.isReleasedWhenClosed = false
-      panel.contentView = NSHostingView(rootView:
+      let settingsHost = NSHostingView(rootView:
         SettingsView(updater: updater, hostWindow: { [weak panel] in panel }, closeWindow: { [weak panel] in panel?.close() })
           .environmentObject(store).environmentObject(nav).environmentObject(apple)
           .environmentObject(reminders).environmentObject(alerts).environmentObject(mobile).plannerTheme())
+      settingsHost.sizingOptions = []
+      panel.contentView = settingsHost
       panel.center()
       if !probe { panel.setFrameAutosaveName("WinterPlanner.Settings") }
+      panel.setContentSize(NSSize(width: 520, height: 520))
       settingsWindow = panel
     }
     if let settingsWindow { PlannerPanel.present(settingsWindow, desktop: desktop) }

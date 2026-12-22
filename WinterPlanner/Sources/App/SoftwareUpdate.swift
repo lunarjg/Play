@@ -99,6 +99,12 @@ struct PlannerRelease: Decodable {
     return release.build > build && release.version.compare(current, options: .numeric) != .orderedAscending
   }
 
+  func simulateReleaseForChecks(_ enabled: Bool) {
+    guard Bundle.main.bundleIdentifier?.contains(".verification") == true else { return }
+    release = enabled ? PlannerRelease(version: "99.0", build: build + 1,
+      sha: String(repeating: "a", count: 40), notes: String(repeating: "긴 업데이트 안내 ", count: 30)) : nil
+  }
+
   func start(_ owner: DesktopApp) {
     app = owner
     let args = CommandLine.arguments

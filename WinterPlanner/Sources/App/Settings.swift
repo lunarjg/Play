@@ -2,6 +2,43 @@ import ServiceManagement
 import SwiftUI
 import UniformTypeIdentifiers
 
+// The Settings window has a fixed content width. Keep all six segments the
+// same size even when a new release becomes available or the form reflows.
+struct SettingsTabs: NSViewRepresentable {
+  static let sections = [(0, "일반"), (5, "기간"), (1, "데이터"), (2, "연동"), (3, "Android"), (4, "업데이트")]
+  @Binding var selection: Int
+  let available: Bool
+
+  @MainActor final class Coordinator: NSObject {
+    let selection: Binding<Int>
+    init(_ selection: Binding<Int>) { self.selection = selection }
+    @objc func selectTab(_ sender: NSSegmentedControl) {
+      guard SettingsTabs.sections.indices.contains(sender.selectedSegment) else { return }
+      selection.wrappedValue = SettingsTabs.sections[sender.selectedSegment].0
+    }
+  }
+
+  func makeCoordinator() -> Coordinator { Coordinator($selection) }
+
+  func makeNSView(context: Context) -> NSSegmentedControl {
+    let control = NSSegmentedControl(labels: Self.sections.map { $0.1 }, trackingMode: .selectOne,
+      target: context.coordinator, action: #selector(Coordinator.selectTab(_:)))
+    control.segmentDistribution = .fillEqually
+    control.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+    control.setAccessibilityLabel("설정 항목")
+    return control
+  }
+
+  func updateNSView(_ control: NSSegmentedControl, context: Context) {
+    control.selectedSegment = Self.sections.firstIndex { $0.0 == selection } ?? 0
+    control.setToolTip(available ? "새 업데이트가 있습니다" : "업데이트", forSegment: Self.sections.count - 1)
+  }
+
+  func sizeThatFits(_ proposal: ProposedViewSize, nsView: NSSegmentedControl, context: Context) -> CGSize? {
+    CGSize(width: proposal.width ?? 480, height: nsView.intrinsicContentSize.height)
+  }
+}
+
 struct SettingsView: View {
   @EnvironmentObject var store: Store
   @EnvironmentObject var nav: Navigation
@@ -27,18 +64,15 @@ struct SettingsView: View {
   var body: some View {
     VStack {
       HStack {
-        sectionTitle("Settings")
+        sectionTitle("설정")
+        if updater.available {
+          Button("새 버전 ↑") { updater.settingsTab = 4 }.controlSize(.small)
+        }
         Spacer()
-        Button("Done", action: closeWindow).keyboardShortcut(.cancelAction)
+        Button("완료", action: closeWindow).keyboardShortcut(.cancelAction)
       }.padding()
-      Picker("Section", selection: $updater.settingsTab) {
-        Text("General").tag(0)
-        Text("기간").tag(5)
-        Text("Data").tag(1)
-        Text("Integrations").tag(2)
-        Text("Android").tag(3)
-        Text(updater.available ? "업데이트 ↑" : "업데이트").tag(4)
-      }.pickerStyle(.segmented).labelsHidden().padding(.horizontal)
+      SettingsTabs(selection: $updater.settingsTab, available: updater.available)
+        .frame(width: 480)
       Form {
         if tab == 0 {
           AccentSettings()
@@ -119,7 +153,7 @@ struct SettingsView: View {
                 } catch { info = error.localizedDescription }
               }))
         }
-      }.formStyle(.grouped)
+      }.formStyle(.grouped).frame(width: 520)
       if !info.isEmpty { Text(info).font(.callout).padding(8) }
     }.frame(width: 520, height: 520)
       .confirmationDialog(
