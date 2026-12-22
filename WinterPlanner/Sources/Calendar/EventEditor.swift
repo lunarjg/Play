@@ -74,6 +74,9 @@ struct EventEditor: View {
                 e.end = c.startOfDay(for: max(a, b.addingTimeInterval(-0.001)))
               } else if b <= a {
                 e.end = a.addingTimeInterval(3600)
+              } else {
+                // All-day dates include the last day. Timed intervals end exclusively.
+                e.end = Dates.add(1, to: c.startOfDay(for: b), in: c)
               }
             }
           }

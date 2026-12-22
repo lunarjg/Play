@@ -118,13 +118,13 @@ struct MoveEntry: ViewModifier {
   var occurrence: Occurrence? = nil
   var timed = false
   var tileDay: Date? = nil
-  var timetable: ((DragGesture.Value) -> CalendarShift?)? = nil
+  var timetable: ((DragGesture.Value, CalendarShift.Edge?) -> CalendarShift?)? = nil
 
-  private func shift(_ value: DragGesture.Value) -> CalendarShift? {
-    if let timetable { return timetable(value) }
+  private func shift(_ value: DragGesture.Value, edge: CalendarShift.Edge?) -> CalendarShift? {
+    if let timetable { return timetable(value, edge) }
     guard let occurrence, let source = nav.day(at: value.startLocation),
       let destination = nav.day(at: value.location) else { return nil }
-    return CalendarShift(occurrence, from: source, to: destination)
+    return CalendarShift(occurrence, from: source, to: destination, edge: edge)
   }
 
   private func edge(_ value: DragGesture.Value, _ event: Occurrence) -> CalendarShift.Edge? {
@@ -158,11 +158,11 @@ struct MoveEntry: ViewModifier {
           .onChanged { value in
             let day = nav.day(at: value.location)
             if nav.dragDay != day { nav.dragDay = day }
-            let move = shift(value)
             let copying = occurrence != nil && NSEvent.modifierFlags.contains(.option)
-            if !copying, let occurrence, let edge = edge(value, occurrence) {
-              let resized = move?.resizing(edge)
-              let endpoint = edge == .start ? resized?.start ?? occurrence.start : resized?.end ?? occurrence.end
+            let edge = copying ? nil : occurrence.flatMap { self.edge(value, $0) }
+            let move = shift(value, edge: edge)
+            if let edge, let occurrence {
+              let endpoint = edge == .start ? move?.start ?? occurrence.start : move?.end ?? occurrence.end
               nav.lift.follow(value, entry: entry, bounds: bounds, start: endpoint, resizing: true)
             } else {
               nav.lift.follow(value, entry: entry, bounds: bounds,
@@ -175,13 +175,12 @@ struct MoveEntry: ViewModifier {
               nav.dragDay = nil
               nav.lift.finish(nav: nav, target: target, origin: bounds, reduce: reduce)
             }
-            if let move = shift(value) {
+            let copy = NSEvent.modifierFlags.contains(.option)
+            let edge = copy ? nil : occurrence.flatMap { self.edge(value, $0) }
+            if let move = shift(value, edge: edge) {
               let group = nav.group(for: move.event)
-              let copy = NSEvent.modifierFlags.contains(.option)
               if copy || group.count > 1 {
                 target = nav.applyGroup(group, days: move.days, minutes: move.minutes, copy: copy, store: store)
-              } else if let edge = edge(value, move.event) {
-                target = move.resizing(edge)?.saveLocal(store)
               } else if move.event.externalID != nil {
                 nav.present(.externalMove(move))
               } else {

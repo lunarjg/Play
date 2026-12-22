@@ -67,47 +67,42 @@ struct CalendarShift {
   private(set) var end: Date
 
   init?(_ event: Occurrence, from source: Date, to target: Date,
-    minutes: Int = 0, in c: Calendar = Dates.local
+    minutes: Int = 0, edge: Edge? = nil, in c: Calendar = Dates.local
   ) {
     let days = Dates.days(source, target, in: c)
     guard days != 0 || minutes != 0 else { return nil }
+    guard edge == nil || event.externalID == nil else { return nil }
     self.event = event
     self.days = days
     self.minutes = minutes
     if event.item.allDay {
       guard minutes == 0 else { return nil }
-      start = Dates.add(days, to: event.start, in: c)
-      end = Dates.add(days, to: event.end, in: c)
+      start = edge == .end ? event.start : Dates.add(days, to: event.start, in: c)
+      end = edge == .start ? event.end : Dates.add(days, to: event.end, in: c)
     } else {
       // Do arithmetic in civil time so a horizontal drag preserves the displayed
       // start hour across DST. Reject nonexistent wall times instead of normalizing.
       let utc = Dates.calendar(TimeZone(secondsFromGMT: 0)!)
       let fields: Set<Calendar.Component> = [.year, .month, .day, .hour, .minute, .second]
-      guard let wall = utc.date(from: c.dateComponents(fields, from: event.start)) else { return nil }
+      // An end resize must not validate a hypothetical move of the start into a DST gap.
+      let anchor = edge == .end ? event.end : event.start
+      guard let wall = utc.date(from: c.dateComponents(fields, from: anchor)) else { return nil }
       let wanted = utc.dateComponents(fields, from: wall.addingTimeInterval(Double(days * 1440 + minutes) * 60))
       guard let date = c.date(from: wanted), c.dateComponents(fields, from: date) == wanted else { return nil }
-      start = date
-      end = date.addingTimeInterval(event.end.timeIntervalSince(event.start))
+      start = edge == .end ? event.start : date
+      switch edge {
+      case .start: end = event.end
+      case .end: end = date
+      case nil: end = date.addingTimeInterval(event.end.timeIntervalSince(event.start))
+      }
     }
+    if edge != nil && (event.item.allDay ? end < start : end <= start) { return nil }
   }
 
   enum Edge { case start, end }
   func resizing(_ edge: Edge, in c: Calendar = Dates.local) -> CalendarShift? {
-    guard event.externalID == nil else { return nil }
-    let a = edge == .start ? start : event.start
-    var b = event.end
-    if edge == .end {
-      var endpoint = event
-      endpoint.start = event.end
-      guard let shift = CalendarShift(endpoint, from: event.start,
-        to: Dates.add(days, to: event.start, in: c), minutes: minutes, in: c) else { return nil }
-      b = shift.start
-    }
-    guard event.item.allDay ? b >= a : b > a else { return nil }
-    var result = self
-    result.start = a
-    result.end = b
-    return result
+    CalendarShift(event, from: event.start, to: Dates.add(days, to: event.start, in: c),
+      minutes: minutes, edge: edge, in: c)
   }
 
   func localItem(in c: Calendar = Dates.local) -> Entry {

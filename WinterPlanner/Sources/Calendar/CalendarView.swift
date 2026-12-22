@@ -211,18 +211,13 @@ struct WeekRow: View {
       .overlay(alignment: .top) { Rectangle().fill(Ink.rule).frame(height: 0.5) }
   }
   func drop(_ value: String?, at day: Date) -> Bool {
-    guard let value else { return false }
-    let parts = value.split(separator: "|")
-    guard let key = parts.first, let id = UUID(uuidString: String(key)),
-      var e = store.data.entries.first(where: { $0.id == id })
-    else { return false }
-    guard e.frequency == .none else { return false }
-    let origin =
-      parts.count == 2
-      ? Double(parts[1]).flatMap { abs($0) < 7e9 ? Date(timeIntervalSinceReferenceDate: $0) : nil }
-      : nil
+    // Only the unscheduled plan list emits text drags. A stale drag must not
+    // move an item that was already scheduled while the drag was in progress.
+    guard let value, let id = UUID(uuidString: value),
+      var e = store.data.entries.first(where: { $0.id == id }),
+      e.status == .unscheduled, e.frequency == .none else { return false }
     let original = e
-    Layout.move(&e, from: origin, to: day)
+    Layout.move(&e, from: nil, to: day)
     return store.save(e, replacing: original)
   }
 }

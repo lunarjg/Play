@@ -161,7 +161,7 @@ struct WeekTimetable: View {
     return label.onTapGesture { nav.tapEvent(o) }
       .accessibilityAddTraits(.isButton)
       .accessibilityAction { nav.present(.details(o)) }
-      .modifier(MoveEntry(entry: e, occurrence: o, timed: timed, tileDay: day, timetable: { value in
+      .modifier(MoveEntry(entry: e, occurrence: o, timed: timed, tileDay: day, timetable: { value, edge in
         let point = value.location
         let column = (point.x - viewport.minX - 54) / columnWidth
         guard column >= 0, column < 7 else { return nil }
@@ -171,7 +171,7 @@ struct WeekTimetable: View {
           guard point.y < viewport.minY, point.y >= viewport.minY - 63 else { return nil }
         }
         let minutes = timed ? Int((value.translation.height / hourHeight * 4).rounded()) * 15 : 0
-        return CalendarShift(o, from: day, to: Dates.add(Int(column), to: first), minutes: minutes)
+        return CalendarShift(o, from: day, to: Dates.add(Int(column), to: first), minutes: minutes, edge: edge)
       }))
       .background {
         GeometryReader { proxy in
