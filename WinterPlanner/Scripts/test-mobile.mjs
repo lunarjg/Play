@@ -156,3 +156,12 @@ enqueue(replay,{id:paused.clock.id,action:'focus',seconds:10,time:1700000000});i
 check(ev("!replay.clock"),'Finished timer is not revived by importing a stale session');
 ev("receive(replay,{...s,receipts:{...s.receipts,[paused.clock.id]:''}});importMobile(replay,paused)");
 check(ev("!replay.clock"),'Mac acknowledgment prevents duplicate timer recovery');
+ev(`const parallel=structuredClone(initial);importMobile(parallel,paused);
+parallel.clock.parts.push({time:1700000100,seconds:15});
+receive(parallel,{...s,receipts:{...s.receipts,[paused.clock.id]:''}})`);
+assert.throws(()=>ev('checkTimer(parallel)'),/ended elsewhere/);
+check(ev('parallel.clock.parts.length===2 && parallel.ops.length===legacy.ops.length'),'A remote finish blocks duplicate timer segments and preserves local details');
+ev(`const cancelled=structuredClone(initial);importMobile(cancelled,legacy);
+cancelled.discarded=[paused.clock.id];
+const migrated=structuredClone(initial);importMobile(migrated,portableSession(cancelled));importMobile(migrated,paused)`);
+check(ev('!migrated.clock'),'Discard history survives portable backup and blocks stale timer revival');
