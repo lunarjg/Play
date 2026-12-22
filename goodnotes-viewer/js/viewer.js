@@ -166,6 +166,8 @@ export class Viewer {
       toast(t('tapHint'));
     }
     const st = docState(meta.id);
+    // (a page asked for while this opened: that one, once this document has it)
+    if (this.askedPage && !(meta.partial && this.askedPage > meta.partial.done)) { page = this.askedPage; spot = null; this.askedPage = 0; }
     const start = clamp((page || st.lastPage || 1) - 1, 0, this.pages.length - 1);
     this.goToPage(start, { instant: true });
     if (spot && spot.i === start && !this.single && !this.spreadOn() && this.pages[start].height) {
@@ -230,11 +232,11 @@ export class Viewer {
   }
 
   /** Replace the document with a newer version, keeping the reading position. */
-  async reload(meta, blob) {
+  async reload(meta, blob, owner = null) {
     const page = this.current + 1;
     const scrollFrac = this.scroller.scrollTop / Math.max(1, this.sizer.offsetHeight);
-    const added = await this.open(meta, blob, { page });
-    this.scroller.scrollTop = scrollFrac * this.sizer.offsetHeight;
+    const added = await this.open(meta, blob, { page, owner });
+    if (this.meta === meta) this.scroller.scrollTop = scrollFrac * this.sizer.offsetHeight; // (not if another took its place)
     return added;
   }
 
@@ -358,6 +360,7 @@ export class Viewer {
     if (this.closePasswordDialog) { const c = this.closePasswordDialog; this.closePasswordDialog = null; c(); }
     this.clearStill();
     this.owner = null;
+    this.askedPage = 0; // (a page asked for while it opened: see goToOpenPage)
     this.setInking(false);
     this.root.classList.remove('previewing', 'partial');
     if (this.previewBar) this.previewBar.hidden = true;

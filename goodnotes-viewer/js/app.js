@@ -3656,9 +3656,11 @@ async function openDoc(id, page) {
     if (openConversion === ctrl) openConversion = null;
     if (partialOpen) await partialOpen;
     if (viewer.owner !== mine) return;
+    if (remote(f) && converted(f) && !isPro()) throw proError('docs'); // (Pro ended while it converted)
     // (from the preview of the first pages: on the page read there, or one asked for meanwhile)
     const part = viewer.meta.partial;
-    const at = part && part.want ? part.want : part && viewer.doc && viewer.current >= 0 ? viewer.current + 1 : page;
+    const asked = viewer.askedPage; // (a page asked for meanwhile: widget, link)
+    const at = asked || (part && viewer.doc && viewer.current >= 0 ? viewer.current + 1 : page);
     // An older offline copy: reading position, handwriting and chapters belong to that version.
     await viewer.open(blob.staleVersion ? { ...f, modifiedTime: blob.staleVersion } : f, blob, { page: at, owner: mine });
     if (needDownload) refreshCells(id);
@@ -3709,8 +3711,9 @@ let openConversion = null;
 /** A page of the note on screen; while only its first pages are converted, a later one is opened once all are. */
 function goToOpenPage(page) {
   const part = viewer.meta && viewer.meta.partial;
-  if (part && page > part.done) { part.want = page; return; }
-  if (part) part.want = 0; // (a newer request, there already)
+  // (still opening, or only its first pages converted and this one isn't: opened there once it is)
+  if (!viewer.doc || !viewer.pages.length || (part && page > part.done)) { viewer.askedPage = page; return; }
+  viewer.askedPage = 0; // (a newer request, there already)
   viewer.goToPage(page - 1);
 }
 
@@ -3739,7 +3742,8 @@ function offerNewVersion(files) {
 async function reloadOpenDoc(force = false) {
   const meta = viewer.meta;
   if (!meta) return;
-  const stillHere = () => viewer.isOpen && viewer.meta === meta;
+  const owner = viewer.owner; // (this showing of the note: a close and reopen is another)
+  const stillHere = () => viewer.isOpen && viewer.meta === meta && viewer.owner === owner;
   // (after a reload started, the viewer holds the new version's details: the same note by id)
   const sameNote = () => viewer.isOpen && viewer.meta && viewer.meta.id === meta.id;
   let readAt = 0;
@@ -3762,7 +3766,7 @@ async function reloadOpenDoc(force = false) {
     // Still only the old copy (the download failed again): getPdf said so; nothing to reload.
     if (blob.staleVersion && blob.staleVersion === meta.modifiedTime) { viewer.loading.hidden = true; meta.offered = undefined; return; }
     readAt = viewer.current + 1; // (before the reload: opening drops the old document)
-    const added = await viewer.reload(blob.staleVersion ? { ...f, modifiedTime: blob.staleVersion } : f, blob);
+    const added = await viewer.reload(blob.staleVersion ? { ...f, modifiedTime: blob.staleVersion } : f, blob, owner);
     if (!added) toast(t('updatedToLatest')); // otherwise the "new pages" offer is showing
   } catch (e) {
     if (e && e.locked) { if (sameNote()) showLockedNote(f, e, readAt > 0 ? readAt : undefined); return; } // (a new password)
@@ -4265,7 +4269,7 @@ onProChange((st, event) => {
   hadPro = st.owned;
   // A cloud's Word or Hangul note open now: shown again through the Pro rule.
   const open = viewer.meta;
-  if (lostPro && open && !open.preview && viewer.isOpen && remote(open) && converted(open)) {
+  if (lostPro && open && (!open.preview || open.partial) && viewer.isOpen && remote(open) && converted(open)) {
     // (writing stops first, and all of it is saved before the note closes)
     viewer.setInking(false);
     (async () => {
