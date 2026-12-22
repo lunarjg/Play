@@ -127,6 +127,8 @@ final class Navigation: ObservableObject {
   var bars: [CalendarBar] = []
   var weekFrames: [Date: CGRect] = [:]
   var viewport = CGRect.zero
+  var trashFrame = CGRect.zero
+  @Published var trashSeries: Occurrence?
   @Published var dragDay: Date?
   @Published var page = Page.calendar
   @Published var showReminders = false

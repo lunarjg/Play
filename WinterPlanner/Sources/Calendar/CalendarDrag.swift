@@ -10,7 +10,7 @@ struct WeekFrames: PreferenceKey {
 
 extension Navigation {
   func day(at point: CGPoint) -> Date? {
-    guard viewport.contains(point),
+    guard page == .calendar, calendarMode != 2, viewport.contains(point),
       let (week, frame) = weekFrames.first(where: { $0.value.contains(point) }),
       frame.width > 0
     else { return nil }
@@ -32,6 +32,11 @@ final class CalendarLift: ObservableObject {
     var settling = false
     var opacity = 1.0
   }
+  struct TrashHint: Equatable {
+    let text: String
+    let allowed: Bool
+  }
+  @Published var trashHint: TrashHint?
   @Published var card: Card?
 
   func follow(_ value: DragGesture.Value, entry: Entry, bounds: CGRect, start: Date?,
@@ -71,13 +76,50 @@ final class CalendarLift: ObservableObject {
   }
 }
 
+extension Navigation {
+  func trashHint(for event: Occurrence?, copying: Bool) -> CalendarLift.TrashHint {
+    if copying { return .init(text: "⌥를 놓으면 휴지통으로 이동", allowed: false) }
+    if event?.externalID != nil { return .init(text: "외부 일정은 원본에서 관리", allowed: false) }
+    if event?.seriesStart != nil { return .init(text: "반복 범위 선택…", allowed: true) }
+    let count = event.map { group(for: $0).count } ?? 1
+    return .init(text: count > 1 ? "\(count)개 휴지통으로 이동" : "휴지통으로 이동", allowed: true)
+  }
+
+  func dropInTrash(_ item: Entry, event: Occurrence?, copying: Bool, store: Store) -> Bool {
+    guard !copying, event?.externalID == nil else { return false }
+    if let event, event.seriesStart != nil {
+      trashSeries = event
+      return false
+    }
+    guard item.frequency == .none else { return false }
+    if let event {
+      let rows = group(for: event)
+      if rows.count > 1 {
+        guard rows.allSatisfy(\.selectable), store.batch(rows.map(\.item), to: []) else { return false }
+        selection = []
+        return true
+      }
+    }
+    guard store.delete(item) else { return false }
+    selection.removeAll { $0.item.id == item.id }
+    return true
+  }
+}
+
 struct DragPreview: View {
   @ObservedObject var lift: CalendarLift
+  @EnvironmentObject private var nav: Navigation
   @EnvironmentObject private var store: Store
   var motion = PlannerMotion()
   private var reduce: Bool { !motion.enabled }
   var body: some View {
-    if let card = lift.card {
+    if let hint = lift.trashHint {
+      Label(hint.text, systemImage: hint.allowed ? "trash.fill" : "nosign")
+        .font(.callout.weight(.semibold)).padding(.horizontal, 12).padding(.vertical, 7)
+        .foregroundStyle(.white).background(hint.allowed ? Color.red : Color.gray, in: Capsule())
+        .fixedSize().shadow(radius: 4)
+        .position(x: max(116, nav.trashFrame.midX), y: nav.trashFrame.minY - 24)
+    } else if let card = lift.card {
       let e = card.entry
       let color = Color(hex: e.color ?? store.data.palette?[e.category.rawValue] ?? e.category.hex)
       let width = max(88, card.rect.width)
@@ -158,7 +200,9 @@ struct MoveEntry: ViewModifier {
           .onChanged { value in
             let day = nav.day(at: value.location)
             if nav.dragDay != day { nav.dragDay = day }
-            let copying = occurrence != nil && NSEvent.modifierFlags.contains(.option)
+            let copying = NSEvent.modifierFlags.contains(.option)
+            let hint = nav.trashFrame.contains(value.location) ? nav.trashHint(for: occurrence, copying: copying) : nil
+            if nav.lift.trashHint != hint { nav.lift.trashHint = hint }
             let edge = copying ? nil : occurrence.flatMap { self.edge(value, $0) }
             let move = shift(value, edge: edge)
             if let edge, let occurrence {
@@ -176,6 +220,13 @@ struct MoveEntry: ViewModifier {
               nav.lift.finish(nav: nav, target: target, origin: bounds, reduce: reduce)
             }
             let copy = NSEvent.modifierFlags.contains(.option)
+            nav.lift.trashHint = nil
+            if nav.trashFrame.contains(value.location) {
+              if nav.dropInTrash(entry, event: occurrence, copying: copy, store: store) || nav.trashSeries != nil {
+                nav.lift.card = nil
+              }
+              return
+            }
             let edge = copy ? nil : occurrence.flatMap { self.edge(value, $0) }
             if let move = shift(value, edge: edge) {
               let group = nav.group(for: move.event)
@@ -196,12 +247,14 @@ struct MoveEntry: ViewModifier {
       .onDisappear {
         if dragging && nav.lift.card?.entry.id == entry.id && nav.lift.card?.settling == false {
           nav.dragDay = nil
+          nav.lift.trashHint = nil
           nav.lift.card = nil
         }
       }
       .onChange(of: dragging) { _, active in
         if !active && nav.lift.card?.settling == false {
           nav.dragDay = nil
+          nav.lift.trashHint = nil
           nav.lift.card = nil
         }
       }

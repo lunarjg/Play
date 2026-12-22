@@ -27,9 +27,7 @@ struct Root: View {
       Divider()
       HStack {
         PeriodFooter()
-        Button { nav.present(.library(true)) } label: {
-          Label("휴지통", systemImage: "trash")
-        }
+        TrashTarget(lift: nav.lift)
         Button(action: nav.undoEntry) {
           Label("실행 취소", systemImage: "arrow.uturn.backward")
         }.disabled(store.undoTitle == nil).help(store.undoTitle ?? "취소할 일정 변경이 없습니다")
@@ -65,8 +63,8 @@ struct Root: View {
         DragPreview(lift: nav.lift).allowsHitTesting(false).accessibilityHidden(true)
       }
       .coordinateSpace(name: "planner")
-      .onChange(of: nav.page) { _, _ in nav.lift.card = nil; nav.dragDay = nil }
-      .onChange(of: nav.calendarMode) { _, _ in nav.lift.card = nil; nav.dragDay = nil }
+      .onChange(of: nav.page) { _, _ in nav.lift.card = nil; nav.lift.trashHint = nil; nav.dragDay = nil }
+      .onChange(of: nav.calendarMode) { _, _ in nav.lift.card = nil; nav.lift.trashHint = nil; nav.dragDay = nil }
       .onChange(of: nav.page, initial: true) { _, page in
         if page != .today { apple.show(nav.date, weekly: nav.weekly) }
       }
@@ -88,6 +86,46 @@ struct Root: View {
       }
   }
 }
+private struct TrashTarget: View {
+  @EnvironmentObject var nav: Navigation
+  @EnvironmentObject var store: Store
+  @ObservedObject var lift: CalendarLift
+  var motion = PlannerMotion()
+
+  var body: some View {
+    let active = lift.trashHint != nil
+    let allowed = lift.trashHint?.allowed == true
+    let tint = allowed ? Color.red : Color.secondary
+    Button { nav.present(.library(true)) } label: {
+      Label("휴지통", systemImage: active ? (allowed ? "trash.fill" : "nosign") : "trash")
+        .font(.caption.weight(.medium))
+        .frame(width: 76, height: 25)
+        .foregroundStyle(active && allowed ? Color.white : tint)
+        .background(active && allowed ? Color.red : tint.opacity(active ? 0.18 : 0.08), in: Capsule())
+        .contentShape(Rectangle())
+    }.buttonStyle(.plain)
+      .help("일정을 여기로 끌어다 놓거나 클릭해 휴지통을 여세요.")
+      .animation(motion.quick, value: active)
+      .background {
+        GeometryReader { proxy in
+          Color.clear.onChange(of: proxy.frame(in: .named("planner")), initial: true) { _, frame in
+            nav.trashFrame = frame
+          }
+        }
+      }
+      .confirmationDialog("반복 일정을 어떻게 처리할까요?",
+        isPresented: Binding(get: { nav.trashSeries != nil }, set: { if !$0 { nav.trashSeries = nil } }),
+        titleVisibility: .visible, presenting: nav.trashSeries
+      ) { event in
+        Button("이번 회차만 제외", role: .destructive) { _ = store.changeOccurrence(event, to: nil) }
+        Button("반복 전체를 휴지통으로 이동", role: .destructive) { store.delete(event.item) }
+        Button("취소", role: .cancel) {}
+      } message: { event in
+        Text(event.item.title + " · " + event.start.formatted(date: .abbreviated, time: .omitted))
+      }
+  }
+}
+
 struct PlanList: View {
   @EnvironmentObject var store: Store
   @EnvironmentObject var nav: Navigation
@@ -122,7 +160,7 @@ struct PlanList: View {
               Text(e.title).font(.headline)
               Text(e.notes).foregroundStyle(.secondary)
             }
-          }.buttonStyle(.plain).draggable(e.id.uuidString)
+          }.buttonStyle(.plain).modifier(MoveEntry(entry: e))
             .contextMenu { EventActions(item: e, open: nav.present) }
         }
       }.overlay {

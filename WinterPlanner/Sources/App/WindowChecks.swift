@@ -81,6 +81,35 @@ import SwiftUI
     return followed && restored && nav.lift.card == nil && pinnedForClickCheck()
   }
 
+  private func runTrashCheck(day: Date) async -> Bool {
+    let item = Entry(title: "Trash drag test", start: day, end: day)
+    guard store.save(item), let view = window.contentView else { return false }
+    await pause(0.6)
+    guard let rect = nav.bars.first(where: { $0.event.item.id == item.id })?.rect,
+      !nav.trashFrame.isEmpty else { return false }
+    let destination = nav.trashFrame
+    var highlighted = false
+    for i in 0...7 {
+      let type: NSEvent.EventType = i == 0 ? .leftMouseDown : (i == 7 ? .leftMouseUp : .leftMouseDragged)
+      let progress = min(1, CGFloat(i) / 6)
+      let x = rect.midX + (destination.midX - rect.midX) * progress
+      let y = rect.midY + (destination.midY - rect.midY) * progress
+      let point = view.convert(NSPoint(x: x, y: view.isFlipped ? y : view.bounds.height - y), to: nil)
+      guard let event = NSEvent.mouseEvent(with: type, location: point, modifierFlags: [],
+        timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+        context: nil, eventNumber: 0, clickCount: 1, pressure: i == 7 ? 0 : 1) else { return false }
+      NSApp.sendEvent(event)
+      await pause(0.08)
+      if i == 6 { highlighted = nav.lift.trashHint?.allowed == true && store.data.entries.contains(item) }
+    }
+    await pause(0.3)
+    let trashed = store.data.trash?.contains { $0.item == item } == true && !store.data.entries.contains(item)
+    let restored = trashed && store.undoEvent() && store.data.entries.contains(item)
+    print("INFO Trash hover=\(highlighted) trashed=\(trashed) restored=\(restored)")
+    if restored { _ = store.undoEvent() }
+    return highlighted && restored && nav.lift.trashHint == nil && nav.lift.card == nil && pinnedForClickCheck()
+  }
+
   private func sendClick(_ point: NSPoint) async {
     for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
       if let event = NSEvent.mouseEvent(
@@ -235,6 +264,7 @@ import SwiftUI
     }
     desktopEditor?.close()
     apple.showForChecks([])
+    results.append((await runTrashCheck(day: day), "Drag over trash, release and undo on pinned calendar"))
     results.append((await runDragCheck(day: day), "Pinned drag preview follows the pointer, moves and undoes"))
     monthPanel?.close()
     nav.date = oldDate
@@ -382,6 +412,18 @@ import SwiftUI
       desktopEditor?.close()
       let external = Occurrence(item: sample, start: selected, end: Dates.add(3, to: selected),
         externalID: "synthetic-multiday")
+      check(!nav.dropInTrash(sample, event: external, copying: false, store: store)
+        && !nav.dropInTrash(sample, event: source, copying: true, store: store)
+        && store.data.entries.contains(sample), "Trash rejects Apple and Option drags")
+      let another = Entry(title: "Second drag", start: selected, end: selected)
+      check(store.save(another), "Prepare second trash target")
+      nav.selectEvent(source)
+      nav.selectEvent(Occurrence(item: another, start: selected, end: selected))
+      check(nav.dropInTrash(sample, event: source, copying: false, store: store)
+        && nav.selection.isEmpty && !store.data.entries.contains(another) && !store.data.entries.contains(sample)
+        && store.undoEvent() && store.data.entries.contains(sample) && store.data.entries.contains(another),
+        "Drag selected entries to trash and restore together")
+      _ = store.delete(another)
       nav.present(.details(external))
       applyMode()
       check(pinnedCalendars() && desktopEditor?.title == "Winter Planner · Apple Calendar"
