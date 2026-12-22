@@ -128,6 +128,8 @@ async function convert(blob, fmt, opts) {
 }
 
 const PARTIAL_PAGES = 3; // pages shown first while a longer document converts (onPartial)
+const PARTIAL_MIN_TOTAL = 8; // shorter documents finish soon enough without it
+const PARTIAL_MAX = 32 * 1024 * 1024; // page-picture bytes; a bigger start is not worth a second copy
 
 async function convertNow(blob, fmt, { onProgress, onPartial, signal, title = '' } = {}) {
   if (onProgress) onProgress(0);
@@ -205,8 +207,10 @@ async function convertNow(blob, fmt, { onProgress, onPartial, signal, title = ''
       const ops = prep.restricted ? [] : textOps(pg, pg.no || i + 1, total, extra);
       for (let o = 0; o < ops.length; o += 2000) page.pushOperators(...ops.slice(o, o + 2000));
       if (onProgress) onProgress((i + 1) / total);
-      // The first pages, to read while the rest converts (once; only when the user waits for it).
-      if (onPartial && !partialSent && i + 1 >= PARTIAL_PAGES && i + 1 < total && active && active.job.urgent) {
+      // The first pages, to read while the rest converts: once, only when the user waits for it, and
+      // only early and small (a background job hurried late would save a near-whole copy twice).
+      if (onPartial && !partialSent && i + 1 >= PARTIAL_PAGES && (i + 1 > PARTIAL_PAGES + 2 || pdfBytes > PARTIAL_MAX)) partialSent = true;
+      if (onPartial && !partialSent && i + 1 >= PARTIAL_PAGES && total >= PARTIAL_MIN_TOTAL && active && active.job.urgent) {
         partialSent = true;
         font.finish(extra); // (written again, complete, at the end)
         const part = new Blob([await pdf.save({ useObjectStreams: false })], { type: 'application/pdf' });
