@@ -343,6 +343,14 @@ import SwiftUI
       check(window.level == PlannerWindow.pinnedLevel && window.ignoresMouseEvents,
         "Activation alone preserves desktop preferences")
       showMonthPanel()
+      func hiddenCalendarTitles() -> Bool {
+        window.titleVisibility == .hidden && window.subtitle.isEmpty
+          && monthPanel?.titleVisibility == .hidden && monthPanel?.subtitle.isEmpty == true
+          && window.standardWindowButton(.closeButton) != nil
+          && window.standardWindowButton(.miniaturizeButton) != nil
+          && window.standardWindowButton(.zoomButton) != nil
+      }
+      check(hiddenCalendarTitles(), "Calendar titles hidden in click-through mode with window controls")
       func pinnedCalendars(pass: Bool = false) -> Bool {
         isPinned && nav.sheet == nil && window.attachedSheet == nil
           && window.level == PlannerWindow.pinnedLevel && monthPanel?.level == PlannerWindow.pinnedLevel
@@ -382,6 +390,7 @@ import SwiftUI
       check(window.level == PlannerWindow.pinnedLevel && !window.ignoresMouseEvents
         && monthPanel?.level == PlannerWindow.pinnedLevel && monthPanel?.ignoresMouseEvents == false,
         "Both pinned calendars accept input")
+      check(hiddenCalendarTitles(), "Calendar titles hidden on clickable desktop")
       let selected = Dates.local.startOfDay(for: Date())
       nav.new(selected)
       check(desktopEditor?.isVisible == true && desktopEditor?.level == .normal
@@ -490,6 +499,7 @@ import SwiftUI
       applyMode()
       check(!isPinned && window.level == .normal && monthPanel?.level == .normal,
         "Explicit Interactive Mode unpins both calendars")
+      check(hiddenCalendarTitles(), "Calendar titles stay hidden after restoring normal window style")
       nav.present(.details(external))
       check(nav.sheet?.id == external.id && desktopEditor?.isVisible != true,
         "Normal mode retains Apple details sheet")

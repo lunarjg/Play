@@ -308,7 +308,9 @@ import SwiftUI
       self.showDesktopEditor(sheet)
       return true
     }
-    window.title = "Winter Planner"
+    // Keep a short name for system window lists and preserve the native controls.
+    window.title = "Planner"
+    window.titleVisibility = .hidden
     window.isReleasedWhenClosed = false
     window.isOpaque = false
     window.backgroundColor = .clear
@@ -425,7 +427,6 @@ import SwiftUI
     window.collectionBehavior =
       desktop ? [.canJoinAllSpaces, .stationary, .ignoresCycle] : [.moveToActiveSpace, .managed]
     window.ignoresMouseEvents = desktop && pass
-    window.subtitle = desktop ? (pass ? "클릭 통과 중 · 메뉴 막대에서 클릭 허용" : "바탕화면 고정 · 클릭 가능") : ""
     window.hasShadow = !desktop
     guard let panel = monthPanel else { return }
     let pin = override ?? monthPinned
@@ -446,9 +447,7 @@ import SwiftUI
     let monthPass = UserDefaults.standard.string(forKey: "monthMode") == "pinned"
       ? UserDefaults.standard.bool(forKey: "monthPass") : pass
     panel.ignoresMouseEvents = pin && monthPass
-    if !borderless {
-      panel.subtitle = pin ? (monthPass ? "클릭 통과 중" : "바탕화면 고정 · 클릭 가능") : ""
-    }
+    if !borderless { panel.titleVisibility = .hidden }
   }
 
   @objc func enableCalendarClicks() {
