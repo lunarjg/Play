@@ -99,8 +99,10 @@ export class Viewer {
       // of it) until the page read there is drawn again, at the same spot of it.
       if (this.meta.partial && !meta.partial && this.doc && this.pages.length) {
         spot = this.readingSpot();
-        page = spot.i + 1;
-        this.showStill();
+        // (asked for the page read there: the exact spot of it; another page asked for: that one)
+        if (!page || page - 1 === this.current || page - 1 === spot.i) page = spot.i + 1;
+        else spot = null;
+        if (spot) this.showStill();
       }
       if (this.doc) this.dropDocument(); // same note, newer version (or the whole after its first pages): free the old one first
       // (the first pages' preview → the whole note, or the other way: its bar and controls follow)
@@ -169,6 +171,8 @@ export class Viewer {
     this.update();
     this.updateScrub();
     if (quick) this.measurePages(doc, gen, sizeOf);
+    // (a search still open, made in the note's first pages or its older version: over the whole one)
+    if (!this.searchBar.hidden && this.lastQuery) this.runSearch(this.lastQuery);
     if (meta.preview) return 0; // a file opened from another app: nothing about it is stored
     this.loadChanged(meta);
     this.diffPages(meta, gen);
@@ -319,6 +323,18 @@ export class Viewer {
     this.still.width = this.still.height = 0;
     this.still.remove();
     this.still = null;
+  }
+
+  /** The first pages' preview whose conversion then failed: gone (still nothing kept), for the error. */
+  endPartial() {
+    if (!this.meta || !this.meta.partial) return;
+    this.gen++;
+    this.clearStill();
+    this.closeSearch();
+    if (this.doc) this.dropDocument();
+    this.subtitle.textContent = '';
+    this.root.classList.remove('partial');
+    if (this.previewBar) this.previewBar.hidden = true;
   }
 
   /** Why something can't be done in a preview: add the file first, or wait for the conversion. */

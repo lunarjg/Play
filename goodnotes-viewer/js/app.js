@@ -3618,10 +3618,14 @@ async function openDoc(id, page) {
   f.path = folderPath(f.parent).join(' › ');
   addTab(id);
   if (viewer.meta && viewer.meta.id === id) {
-    if (page) viewer.goToPage(page - 1);
+    const part = viewer.meta.partial;
+    if (page && part && page > part.done) part.want = page; // (not converted yet: opened there after)
+    else if (page) viewer.goToPage(page - 1);
     return;
   }
   viewer.prepare(f);
+  let mine = viewer.meta; // what this call put on screen: it goes on only while that is still there
+  let partialOpen = null; // (its first pages being opened, while it converts)
   try {
     const needDownload = remote(f) && !cache.isFresh(f);
     const from = f.source === 'github' ? t('downloadingFromGithub') : cloudOf(f) ? t('downloadingFromCloud', { name: CLOUDS[f.source].label() }) : t('downloadingFromDrive');
@@ -3634,16 +3638,17 @@ async function openDoc(id, page) {
     // A longer document being converted: its first pages are shown as soon as they are ready, as
     // a preview (nothing about it is kept: no writing, no reading position), until the whole one
     // replaces it on the same page.
-    let partialOpen = null;
     let converting = 0; // (how far the conversion itself is: the bar's percentage starts there)
     const onPartial = (part, info) => {
-      if (partialOpen || seq !== openSeq || !viewer.meta || viewer.meta.id !== id || viewer.doc) return;
+      if (partialOpen || viewer.meta !== mine || viewer.doc) return;
       const want = page || docState(id).lastPage || 1;
       if (want > info.done) return; // (the page to open isn't there yet: wait for the whole)
-      partialOpen = viewer.open({ ...f, preview: true, partial: { ...info, p: converting } }, part, { page: want }).catch((e) => console.warn('partial', e));
+      const meta = { ...f, preview: true, partial: { ...info, p: converting } };
+      partialOpen = viewer.open(meta, part, { page: want }).catch((e) => console.warn('partial', e));
+      mine = meta;
     };
     const progress = (p, stage) => {
-      if (!viewer.meta || viewer.meta.id !== id) return;
+      if (viewer.meta !== mine) return;
       if (stage === 'convert') converting = Math.max(0, (p - 0.3) / 0.7); // (the download is the first 30 %)
       if (viewer.meta.partial) viewer.partialProgress(converting);
       else viewer.showLoading(stage === 'convert' ? t('converting') : from, p);
@@ -3651,9 +3656,10 @@ async function openDoc(id, page) {
     const blob = await getPdf(f, progress, ctrl.signal, onPartial);
     if (openConversion === ctrl) openConversion = null;
     if (partialOpen) await partialOpen;
-    if (!viewer.meta || viewer.meta.id !== id) return;
-    // (from the preview of the first pages: on the page read there)
-    const at = viewer.meta.partial && viewer.doc && viewer.current >= 0 ? viewer.current + 1 : page;
+    if (viewer.meta !== mine) return;
+    // (from the preview of the first pages: on the page read there, or one asked for meanwhile)
+    const part = viewer.meta.partial;
+    const at = part && part.want ? part.want : part && viewer.doc && viewer.current >= 0 ? viewer.current + 1 : page;
     // An older offline copy: reading position, handwriting and chapters belong to that version.
     await viewer.open(blob.staleVersion ? { ...f, modifiedTime: blob.staleVersion } : f, blob, { page: at });
     if (needDownload) refreshCells(id);
@@ -3667,7 +3673,9 @@ async function openDoc(id, page) {
     }
   } catch (e) {
     console.error(e);
-    if (!viewer.meta || viewer.meta.id !== id) return;
+    if (partialOpen) await partialOpen.catch(() => {});
+    if (viewer.meta !== mine) return;
+    viewer.endPartial(); // (its first pages, if shown: the error takes their place)
     // stopped because another note was opened in between, and this one opened again: once more
     if (e && e.name === 'AbortError') { if (seq === openSeq) { viewer.meta = null; openDoc(id, page); } return; }
     const loading = $('.vloading', viewer.root);
