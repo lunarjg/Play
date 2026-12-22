@@ -190,6 +190,8 @@ import SwiftUI
   var settingsWindow: NSWindow?
   var desktopContext: Bool { isPinned || (monthPinned && monthPanel?.isVisible == true) }
   var isPinned: Bool { UserDefaults.standard.bool(forKey: "desktop") }
+  // Keep the saved pin for editor routing and the independent month panel.
+  private var editingFromDock = false
   private var pendingWidgetURL: URL?
 
   func application(_ application: NSApplication, open urls: [URL]) {
@@ -312,6 +314,10 @@ import SwiftUI
     window.title = "Planner"
     window.titleVisibility = .hidden
     window.isReleasedWhenClosed = false
+    for name in [NSWindow.willCloseNotification, NSWindow.didMiniaturizeNotification] {
+      NotificationCenter.default.publisher(for: name, object: window)
+        .sink { [weak self] _ in self?.endDockEditing() }.store(in: &observers)
+    }
     window.isOpaque = false
     window.backgroundColor = .clear
     window.contentMinSize = NSSize(width: 810, height: 490)
@@ -421,7 +427,8 @@ import SwiftUI
   func applyMode(_ override: Bool? = nil) {
     guard window != nil else { return }
     // The pin belongs to the calendars, independently of any open editor.
-    let desktop = override ?? isPinned
+    if !isPinned || override != nil { editingFromDock = false }
+    let desktop = override ?? (isPinned && !editingFromDock)
     let pass = UserDefaults.standard.bool(forKey: "pass")
     window.level = desktop ? PlannerWindow.pinnedLevel : .normal
     window.collectionBehavior =
@@ -525,9 +532,13 @@ import SwiftUI
     item("Quit Winter Planner", #selector(quit))
   }
   @objc func toggleVisible() {
-    if window.isVisible && !window.isMiniaturized { window.orderOut(nil) } else { revealPlanner() }
+    if window.isVisible && !window.isMiniaturized {
+      window.orderOut(nil)
+      endDockEditing()
+    } else { revealPlanner() }
   }
   @objc func desktop() {
+    editingFromDock = false
     UserDefaults.standard.set(true, forKey: "desktop")
     applyMode()
     window.orderFrontRegardless()
@@ -543,7 +554,7 @@ import SwiftUI
   private func revealPlanner() {
     applyMode()
     if window.isMiniaturized { window.deminiaturize(nil) }
-    if isPinned {
+    if isPinned && !editingFromDock {
       window.orderFrontRegardless()
       if let editor = desktopEditor, editor.isVisible { PlannerPanel.present(editor, desktop: true) }
       return
@@ -551,7 +562,22 @@ import SwiftUI
     if !NSApp.isActive { NSApp.activate() }
     window.makeKeyAndOrderFront(nil)
     window.attachedSheet?.makeKeyAndOrderFront(nil)
+    if editingFromDock, let editor = desktopEditor, editor.isVisible {
+      PlannerPanel.present(editor, desktop: false)
+    }
   }
+
+  private func endDockEditing() {
+    guard editingFromDock else { return }
+    editingFromDock = false
+    applyMode()
+  }
+
+  // Switching to a planner panel changes the key window, not the active app.
+  func applicationDidResignActive(_ notification: Notification) {
+    endDockEditing()
+  }
+
   func applicationDidBecomeActive(_ notification: Notification) {
     if !probe { reminders.refresh() }
     if let panel = monthPanel, NSApp.currentEvent?.window === panel { return }
@@ -621,6 +647,7 @@ import SwiftUI
   func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool
   {
     guard window != nil else { return true }
+    editingFromDock = isPinned
     revealPlanner()
     return false
   }

@@ -335,9 +335,15 @@ import SwiftUI
       check(window.ignoresMouseEvents, "Click-through active in Desktop Mode")
       _ = applicationShouldHandleReopen(NSApp, hasVisibleWindows: true)
       applyMode()
+      check(isPinned && UserDefaults.standard.bool(forKey: "pass") && window.level == .normal
+        && !window.ignoresMouseEvents && window.isVisible, "Dock temporarily enables editing without changing preferences")
+      settings()
+      check(settingsWindow?.isVisible == true && window.level == .normal, "Settings keep Dock editing active")
+      settingsWindow?.close()
+      let resign = Notification(name: NSApplication.didResignActiveNotification)
+      applicationDidResignActive(resign)
       check(isPinned && window.level == PlannerWindow.pinnedLevel && window.ignoresMouseEvents && window.isVisible,
-        "Dock reopen preserves click-through and pinning")
-      desktop()
+        "Leaving Dock editing restores click-through and pinning")
       applicationDidBecomeActive(Notification(name: NSApplication.didBecomeActiveNotification))
       applyMode()
       check(window.level == PlannerWindow.pinnedLevel && window.ignoresMouseEvents,
@@ -397,7 +403,15 @@ import SwiftUI
         && nav.sheet == nil && window.level == PlannerWindow.pinnedLevel,
         "New event opens separately without lifting the calendar")
       let draft = desktopEditor
+      _ = applicationShouldHandleReopen(NSApp, hasVisibleWindows: true)
+      check(window.level == .normal && monthPanel?.level == PlannerWindow.pinnedLevel
+        && draft === desktopEditor && draft?.isVisible == true, "Dock preserves draft and independent calendar pin")
+      applicationDidResignActive(resign)
+      check(pinnedCalendars() && draft === desktopEditor, "Leaving Dock editing preserves draft and calendar clicks")
+      _ = applicationShouldHandleReopen(NSApp, hasVisibleWindows: true)
       interactive()
+      applicationDidResignActive(resign)
+      check(!isPinned && window.level == .normal, "Explicit unpin during Dock editing persists")
       nav.new(selected)
       check(draft === desktopEditor && nav.sheet == nil, "Unpinning preserves the single draft")
       desktop()
