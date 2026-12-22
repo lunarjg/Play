@@ -400,6 +400,25 @@ El acceso a la nube es de solo lectura: la app nunca modifica ni borra tus archi
 ## 출시 노트 (이번 버전의 새로운 기능)
 **1.0.0 (첫 정식 출시)** 에는 아래 첫 블록을 씁니다. 그 아래 0.x 블록들은 정식 출시 전 개발 버전의 기록이라 Play에 올리지 않습니다(예전 문서·커밋의 1.x.y = 지금의 0.x.y). 1.0.0 이후 업데이트부터 그 버전의 블록을 새로 씁니다.
 
+1.1.3 업데이트:
+```
+<ko-KR>
+Word·한글 문서가 더 빨리 열립니다. 변환이 약 25% 빨라졌고, 긴 문서는 앞쪽부터 먼저 보여 주어 나머지를 변환하는 동안에도 읽을 수 있습니다.
+</ko-KR>
+<en-US>
+Word and Hangul documents open faster: conversion is about 25% quicker, and long documents show their first pages right away so you can read while the rest converts.
+</en-US>
+<ja-JP>
+Word・HWP 文書が速く開くようになりました。変換が約 25% 速くなり、長い文書は最初のページを先に表示するので、残りの変換中も読めます。
+</ja-JP>
+<zh-CN>
+Word 和 HWP 文档打开更快：转换速度提升约 25%，长文档会先显示前几页，其余部分转换时也能阅读。
+</zh-CN>
+<es-ES>
+Los documentos de Word y Hangul se abren antes: la conversión es un 25 % más rápida y los documentos largos muestran primero sus primeras páginas para leer mientras se convierte el resto.
+</es-ES>
+```
+
 1.1.2 업데이트:
 ```
 <ko-KR>

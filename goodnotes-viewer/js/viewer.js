@@ -85,20 +85,7 @@ export class Viewer {
     this.cover(true);
     $('.vtitle-text', this.root).textContent = meta.name;
     this.subtitle.textContent = '';
-    // A file opened from another app, not in the library yet: offer to add it.
-    this.root.classList.toggle('previewing', !!meta.preview);
-    if (this.previewBar) {
-      this.previewBar.hidden = !meta.preview;
-      this.setPreviewReady(false); // (adding waits until the file has opened)
-      // (the first pages of a document still converting: told so, and nothing to add)
-      const add = $('.vpreview-add', this.previewBar);
-      if (add) add.hidden = !!meta.partial;
-      const say = $('.vpreview-text', this.previewBar);
-      if (meta.preview && say) { // (said again after the loading messages, so screen readers hear it)
-        say.textContent = '';
-        setTimeout(() => { if (this.meta === meta) say.textContent = meta.partial ? this.partialText(meta) : t('previewNote'); }, 400);
-      }
-    }
+    this.previewChrome(meta);
     this.applyPageColor();
     this.updateBookmarkButton();
     this.showLoading(t('loading'));
@@ -106,7 +93,14 @@ export class Viewer {
 
   async open(meta, blob, { page } = {}) {
     if (!this.meta || this.meta.id !== meta.id) this.prepare(meta);
-    else if (this.doc) this.dropDocument(); // same note, newer version: free the old one first
+    else {
+      if (this.doc) this.dropDocument(); // same note, newer version (or the whole after its first pages): free the old one first
+      // (the first pages' preview → the whole note, or the other way: its bar and controls follow)
+      if (!!this.meta.preview !== !!meta.preview || !!this.meta.partial !== !!meta.partial) {
+        if (this.inking) this.setInking(false);
+        this.previewChrome(meta);
+      }
+    }
     this.meta = meta;
     const gen = ++this.gen;
     this.showLoading(t('preparingPages'));
@@ -219,6 +213,24 @@ export class Viewer {
     const added = await this.open(meta, blob, { page });
     this.scroller.scrollTop = scrollFrac * this.sizer.offsetHeight;
     return added;
+  }
+
+  /**
+   * A file opened from another app, not in the library yet: the bar offering to add it. The first
+   * pages of a document still converting: the bar says so (nothing to add). Otherwise no bar.
+   */
+  previewChrome(meta) {
+    this.root.classList.toggle('previewing', !!meta.preview);
+    if (!this.previewBar) return;
+    this.previewBar.hidden = !meta.preview;
+    this.setPreviewReady(false); // (adding waits until the file has opened)
+    const add = $('.vpreview-add', this.previewBar);
+    if (add) add.hidden = !!meta.partial;
+    const say = $('.vpreview-text', this.previewBar);
+    if (meta.preview && say) { // (said again after the loading messages, so screen readers hear it)
+      say.textContent = '';
+      setTimeout(() => { if (this.meta === meta) say.textContent = meta.partial ? this.partialText(meta) : t('previewNote'); }, 400);
+    }
   }
 
   /** The bar's words while the first pages are shown and the rest converts. */
