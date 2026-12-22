@@ -90,10 +90,13 @@ export class Viewer {
     if (this.previewBar) {
       this.previewBar.hidden = !meta.preview;
       this.setPreviewReady(false); // (adding waits until the file has opened)
+      // (the first pages of a document still converting: told so, and nothing to add)
+      const add = $('.vpreview-add', this.previewBar);
+      if (add) add.hidden = !!meta.partial;
       const say = $('.vpreview-text', this.previewBar);
       if (meta.preview && say) { // (said again after the loading messages, so screen readers hear it)
         say.textContent = '';
-        setTimeout(() => { if (this.meta === meta) say.textContent = t('previewNote'); }, 400);
+        setTimeout(() => { if (this.meta === meta) say.textContent = meta.partial ? this.partialText(meta) : t('previewNote'); }, 400);
       }
     }
     this.applyPageColor();
@@ -216,6 +219,28 @@ export class Viewer {
     const added = await this.open(meta, blob, { page });
     this.scroller.scrollTop = scrollFrac * this.sizer.offsetHeight;
     return added;
+  }
+
+  /** The bar's words while the first pages are shown and the rest converts. */
+  partialText(meta) {
+    const p = meta.partial;
+    return t('partialNote', { done: p.done, total: p.total, pct: Math.round((p.p || 0) * 100) });
+  }
+
+  /** How far the rest of the document has converted (0…1): said in the bar, every 10 %. */
+  partialProgress(p) {
+    const meta = this.meta;
+    if (!meta || !meta.partial || !this.previewBar) return;
+    const step = Math.floor(p * 10);
+    if (step === Math.floor((meta.partial.p || 0) * 10)) { meta.partial.p = p; return; }
+    meta.partial.p = p;
+    const say = $('.vpreview-text', this.previewBar);
+    if (say) say.textContent = this.partialText(meta);
+  }
+
+  /** Why something can't be done in a preview: add the file first, or wait for the conversion. */
+  previewHint() {
+    return t(this.meta && this.meta.partial ? 'partialWait' : 'previewAddFirst');
   }
 
   /** The previewed file has opened: it can be added. */
@@ -1029,7 +1054,7 @@ export class Viewer {
   }
 
   toggleBookmark() {
-    if (this.meta && this.meta.preview) { toast(t('previewAddFirst')); return; }
+    if (this.meta && this.meta.preview) { toast(this.previewHint()); return; }
     if (!this.meta || this.current < 0) return;
     const n = this.current + 1;
     const bms = new Set(docState(this.meta.id).bookmarks || []);
@@ -1107,7 +1132,7 @@ export class Viewer {
     const all = this.pages.map((p) => p.i + 1);
     const nums = tab === 'bookmarks' ? (docState(this.meta.id).bookmarks || []).filter((n) => n <= this.pages.length) : all;
     if (!nums.length) {
-      body.innerHTML = `<div class="empty small"><span data-icon="bookmark"></span><b>${t('noBookmarksTitle')}</b><p>${t(this.meta && this.meta.preview ? 'previewAddFirst' : 'noBookmarksText')}</p></div>`;
+      body.innerHTML = `<div class="empty small"><span data-icon="bookmark"></span><b>${t('noBookmarksTitle')}</b><p>${this.meta && this.meta.preview ? this.previewHint() : t('noBookmarksText')}</p></div>`;
       hydrateIcons(body);
       return;
     }
@@ -1142,6 +1167,8 @@ export class Viewer {
 
   // ------------------------------------------------------------------ choose pages → export
   setPicking(on) {
+    // (only some pages of a document still converting: exporting waits for the whole)
+    if (on && this.meta && this.meta.partial) { toast(t('partialWait')); return; }
     this.picking = on;
     this.picked.clear();
     const head = $('.sheet-head', this.sheet);
@@ -1361,6 +1388,7 @@ export class Viewer {
   }
 
   openExport() {
+    if (this.meta && this.meta.partial) { toast(t('partialWait')); return; }
     if (this.restricted()) { toast(t('restrictedDoc'), { duration: 6000 }); return; }
     const nums = [...this.picked].sort((a, b) => a - b);
     if (!nums.length || !this.blob || !this.doc) return;
@@ -1505,6 +1533,7 @@ export class Viewer {
   /** Share the picked pages as a PDF (asks first whether the writing on them goes along). */
   async sharePages(withInk = null, confirmed = false) {
     if (this.sharing || !this.blob || !this.doc) return;
+    if (this.meta && this.meta.partial) { toast(t('partialWait')); return; }
     if (this.restricted()) { toast(t('restrictedDoc'), { duration: 6000 }); return; }
     const nums = [...this.picked].sort((a, b) => a - b);
     if (!nums.length) return;
@@ -1787,7 +1816,7 @@ export class Viewer {
     if (ocrOn() && done < n && this.ocrError) status = `<div class="sr-ocr" role="status">${esc(t('ocrFailed'))}</div>`;
     else if (ocrOn() && done < n && !this.locked()) status = `<div class="sr-ocr" role="status"><div class="spinner sm"></div>${esc(this.ocrWaiting ? t('ocrPreparing') : t('ocrProgress', { i: done, n }))}</div>`;
     else if (!ocrOn() && ocrSupported()) status = `<button class="sr-ocr on" data-act="ocr-enable">${icon('pen')}<span>${esc(t('ocrEnable'))}</span></button>`;
-    if (this.meta && this.meta.preview) status = ocrSupported() ? `<div class="sr-ocr">${esc(t('previewOcrLater'))}</div>` : '';
+    if (this.meta && this.meta.preview) status = ocrSupported() ? `<div class="sr-ocr">${esc(this.meta.partial ? t('partialWait') : t('previewOcrLater'))}</div>` : '';
     if (!hits.length) {
       this.searchResults.innerHTML = `<div class="sr-empty">${t('noResults', { q: esc(q) })}${ocrOn() || (this.meta && this.meta.preview) ? '' : `<small>${t('handwritingNote')}</small>`}</div>${status}`;
       return;
@@ -2048,7 +2077,10 @@ export class Viewer {
     const pv = !!this.meta.preview;
     actionSheet({
       title: this.meta.name,
-      subtitle: joinList([this.pages.length ? t('menuSubtitle', { n: this.pages.length, cur: this.current + 1 }) : '', this.restricted() && t('restrictedInfo')]),
+      subtitle: joinList([
+        this.meta.partial ? t('partialMenu', { done: this.meta.partial.done, total: this.meta.partial.total })
+          : this.pages.length ? t('menuSubtitle', { n: this.pages.length, cur: this.current + 1 }) : '',
+        this.restricted() && t('restrictedInfo')]),
       items: [
         ...(pv ? extra : []), // (a preview: "Add to Note Viewer" first)
         { label: t('goToPageMenu'), icon: 'page', onClick: () => this.askPage() },
@@ -2075,7 +2107,7 @@ export class Viewer {
           : []),
         { label: t('resetZoom'), icon: 'zoomFit', disabled: this.zoom === 1, onClick: () => this.resetZoom() },
         ...(pv ? [] : extra),
-        { label: t('savePdf'), icon: 'download', disabled: !this.blob, onClick: () => this.savePdf() },
+        { label: t('savePdf'), icon: 'download', disabled: !this.blob || !!this.meta.partial, onClick: () => this.savePdf() },
         { label: t('info'), icon: 'info', onClick: () => this.showInfo() },
       ],
     });
@@ -2182,7 +2214,7 @@ export class Viewer {
   }
 
   setInking(on) {
-    if (on && this.meta && this.meta.preview) { toast(t('previewAddFirst')); return; }
+    if (on && this.meta && this.meta.preview) { toast(this.previewHint()); return; }
     on = !!on && !!this.doc;
     if (on === !!this.inking) return;
     // One window writes on a note at a time (each saves the whole note: two would undo each other).
@@ -2733,6 +2765,7 @@ export class Viewer {
 
   async savePdf(withInk = null) {
     if (!this.blob || !this.doc) return;
+    if (this.meta && this.meta.partial) { toast(t('partialWait')); return; }
     if (this.restricted()) { toast(t('restrictedDoc'), { duration: 6000 }); return; }
     const nums = Array.from({ length: this.doc.numPages }, (_, i) => i + 1);
     if (withInk == null && nums.some((n) => this.inkOn(n))) {

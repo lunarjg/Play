@@ -56,7 +56,8 @@ let running = null;
  * A document (Blob) as a PDF Blob. One conversion runs at a time; one the user waits for goes
  * first, and stops a background one (opts.background), which the app tries again later.
  * opts: onProgress(0…1) (0 when it starts, then after each page), signal (stops it between
- * pages), key (which note version it is, for hurry()), title.
+ * pages), key (which note version it is, for hurry()), title, onPartial(pdf, {done, total}): once,
+ * for a conversion the user waits for, a PDF of the first pages, to read while the rest converts.
  */
 export function toPdf(blob, fmt, opts = {}) {
   return new Promise((resolve, reject) => {
@@ -126,7 +127,9 @@ async function convert(blob, fmt, opts) {
   }
 }
 
-async function convertNow(blob, fmt, { onProgress, signal, title = '' } = {}) {
+const PARTIAL_PAGES = 3; // pages shown first while a longer document converts (onPartial)
+
+async function convertNow(blob, fmt, { onProgress, onPartial, signal, title = '' } = {}) {
   if (onProgress) onProgress(0);
   if (blob.size > MAX_INPUT) throw new ConvertError(t('convTooLarge'));
   const prep = fmt === 'docx' ? await prepareDocx(blob) : fmt === 'hwpx' ? await prepareHwpx(blob) : fmt === 'hwp' ? await prepareHwp(blob, title) : null;
@@ -183,6 +186,7 @@ async function convertNow(blob, fmt, { onProgress, signal, title = '' } = {}) {
     let htmlOf = null;
     let shift = 0;
     let pdfBytes = 0;
+    let partialSent = false;
     for (let i = 0; i < total; i++) {
       check();
       const pg = pages[i];
@@ -201,6 +205,14 @@ async function convertNow(blob, fmt, { onProgress, signal, title = '' } = {}) {
       const ops = prep.restricted ? [] : textOps(pg, pg.no || i + 1, total, extra);
       for (let o = 0; o < ops.length; o += 2000) page.pushOperators(...ops.slice(o, o + 2000));
       if (onProgress) onProgress((i + 1) / total);
+      // The first pages, to read while the rest converts (once; only when the user waits for it).
+      if (onPartial && !partialSent && i + 1 >= PARTIAL_PAGES && i + 1 < total && active && active.job.urgent) {
+        partialSent = true;
+        font.finish(extra); // (written again, complete, at the end)
+        const part = new Blob([await pdf.save({ useObjectStreams: false })], { type: 'application/pdf' });
+        if (prep.restricted) part.restricted = true;
+        try { onPartial(part, { done: i + 1, total }); } catch (e) { console.warn('partial', e); }
+      }
       await idle();
     }
     font.finish(extra);

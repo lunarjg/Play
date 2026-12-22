@@ -70,7 +70,8 @@ const remote =(f) => f.source === 'drive' || f.source === 'github' || !!cloudOf(
 const canFetch = (f) => (f.source === 'github' ? navigator.onLine : cloudOf(f) ? cloudUsable(f.source) : driveUsable());
 /**
  * A remote note as a PDF: a document (Word) is downloaded, then turned into a PDF on the phone.
- * onProgress(p, stage) — stage 'convert' while converting.
+ * onProgress(p, stage) — stage 'convert' while converting. onPartial(pdf, {done, total}) — the
+ * first pages of a longer document, to read while the rest converts (when the user waits for it).
  */
 function fetchRemote(f, opts = {}) {
   if (!converted(f)) return fetchFile(f, opts);
@@ -80,7 +81,11 @@ function fetchRemote(f, opts = {}) {
   const key = versionKey(f);
   let job = converting.get(key);
   if (!job) {
-    job = { listeners: new Set(), p: 0, stage: '', urgent: !opts.background, waiting: 0, ctrl: new AbortController() };
+    job = { listeners: new Set(), partials: new Set(), partial: null, p: 0, stage: '', urgent: !opts.background, waiting: 0, ctrl: new AbortController() };
+    const tellPartial = (pdf, info) => {
+      job.partial = { pdf, info };
+      for (const l of job.partials) { try { l(pdf, info); } catch { /* a closed screen */ } }
+    };
     const tell = (p, stage = '') => {
       job.p = p;
       job.stage = stage;
@@ -89,7 +94,7 @@ function fetchRemote(f, opts = {}) {
     job.promise = fetchFile(f, { ...opts, signal: job.ctrl.signal, onProgress: (p) => tell(p * 0.3) })
       .then((blob) => {
         tell(0.3, 'convert');
-        return toPdf(blob, f, { key, background: !job.urgent, signal: job.ctrl.signal, onProgress: (p) => tell(0.3 + p * 0.7, 'convert') });
+        return toPdf(blob, f, { key, background: !job.urgent, signal: job.ctrl.signal, onProgress: (p) => tell(0.3 + p * 0.7, 'convert'), onPartial: tellPartial });
       })
       .finally(() => { if (converting.get(key) === job) converting.delete(key); });
     converting.set(key, job);
@@ -110,6 +115,10 @@ function fetchRemote(f, opts = {}) {
   if (opts.onProgress) {
     job.listeners.add(opts.onProgress);
     if (job.p) opts.onProgress(job.p, job.stage);
+  }
+  if (opts.onPartial) {
+    job.partials.add(opts.onPartial);
+    if (job.partial) opts.onPartial(job.partial.pdf, job.partial.info);
   }
   return job.promise;
 }
@@ -316,7 +325,7 @@ function canAutoDownload() {
   return true;
 }
 
-async function getPdf(f, onProgress, signal) {
+async function getPdf(f, onProgress, signal, onPartial) {
   if (f.source === 'demo') {
     const res = await fetch(f.url);
     if (!res.ok) throw new Error(t('errSampleLoad'));
@@ -338,7 +347,7 @@ async function getPdf(f, onProgress, signal) {
   if (canFetch(f)) {
     try {
       // (a conversion stops when the user opens another note; a PDF download goes on)
-      const blob = await fetchRemote(f, { onProgress, signal: converted(f) ? signal : undefined });
+      const blob = await fetchRemote(f, { onProgress, signal: converted(f) ? signal : undefined, onPartial });
       if (await cachePdf(f, blob)) queueCover(f); // a full disk only means no offline copy
       return blob;
     } catch (e) {
@@ -3569,6 +3578,7 @@ const viewer = new Viewer($('#viewer'), {
   onBack: () => closeViewer(),
   onAddPreview: () => addPreview(viewer.meta && viewer.meta.id),
   onMenu: (meta) => {
+    if (meta.partial) return []; // (the first pages while the rest converts: nothing to do with them yet)
     if (meta.preview) return [{ label: t('addToLibrary'), icon: 'plus', onClick: () => addPreview(meta.id) }];
     const st = docState(meta.id);
     const items = [
@@ -3621,11 +3631,29 @@ async function openDoc(id, page) {
     if (openConversion && !same) openConversion.abort();
     const ctrl = (openConversion = same ? openConversion : new AbortController());
     ctrl.key = versionKey(f);
-    const blob = await getPdf(f, (p, stage) => viewer.meta && viewer.meta.id === id && viewer.showLoading(stage === 'convert' ? t('converting') : from, p), ctrl.signal);
+    // A longer document being converted: its first pages are shown as soon as they are ready, as
+    // a preview (nothing about it is kept: no writing, no reading position), until the whole one
+    // replaces it on the same page.
+    let partialOpen = null;
+    const onPartial = (part, info) => {
+      if (partialOpen || seq !== openSeq || !viewer.meta || viewer.meta.id !== id || viewer.doc) return;
+      const want = page || docState(id).lastPage || 1;
+      if (want > info.done) return; // (the page to open isn't there yet: wait for the whole)
+      partialOpen = viewer.open({ ...f, preview: true, partial: { ...info, p: 0 } }, part, { page: want }).catch((e) => console.warn('partial', e));
+    };
+    const progress = (p, stage) => {
+      if (!viewer.meta || viewer.meta.id !== id) return;
+      if (viewer.meta.partial) viewer.partialProgress(p);
+      else viewer.showLoading(stage === 'convert' ? t('converting') : from, p);
+    };
+    const blob = await getPdf(f, progress, ctrl.signal, onPartial);
     if (openConversion === ctrl) openConversion = null;
+    if (partialOpen) await partialOpen;
     if (!viewer.meta || viewer.meta.id !== id) return;
+    // (from the preview of the first pages: on the page read there)
+    const at = viewer.meta.partial && viewer.doc && viewer.current >= 0 ? viewer.current + 1 : page;
     // An older offline copy: reading position, handwriting and chapters belong to that version.
-    await viewer.open(blob.staleVersion ? { ...f, modifiedTime: blob.staleVersion } : f, blob, { page });
+    await viewer.open(blob.staleVersion ? { ...f, modifiedTime: blob.staleVersion } : f, blob, { page: at });
     if (needDownload) refreshCells(id);
     if (blob.restricted && kv.get('restrictedNoted', '') !== id) {
       // (each time another distribution document is opened: why export and search don't work)
