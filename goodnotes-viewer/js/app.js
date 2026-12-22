@@ -3635,15 +3635,17 @@ async function openDoc(id, page) {
     // a preview (nothing about it is kept: no writing, no reading position), until the whole one
     // replaces it on the same page.
     let partialOpen = null;
+    let converting = 0; // (how far the conversion itself is: the bar's percentage starts there)
     const onPartial = (part, info) => {
       if (partialOpen || seq !== openSeq || !viewer.meta || viewer.meta.id !== id || viewer.doc) return;
       const want = page || docState(id).lastPage || 1;
       if (want > info.done) return; // (the page to open isn't there yet: wait for the whole)
-      partialOpen = viewer.open({ ...f, preview: true, partial: { ...info, p: 0 } }, part, { page: want }).catch((e) => console.warn('partial', e));
+      partialOpen = viewer.open({ ...f, preview: true, partial: { ...info, p: converting } }, part, { page: want }).catch((e) => console.warn('partial', e));
     };
     const progress = (p, stage) => {
       if (!viewer.meta || viewer.meta.id !== id) return;
-      if (viewer.meta.partial) viewer.partialProgress(p);
+      if (stage === 'convert') converting = Math.max(0, (p - 0.3) / 0.7); // (the download is the first 30 %)
+      if (viewer.meta.partial) viewer.partialProgress(converting);
       else viewer.showLoading(stage === 'convert' ? t('converting') : from, p);
     };
     const blob = await getPdf(f, progress, ctrl.signal, onPartial);

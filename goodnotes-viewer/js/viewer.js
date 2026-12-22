@@ -92,8 +92,16 @@ export class Viewer {
   }
 
   async open(meta, blob, { page } = {}) {
+    let spot = null;
     if (!this.meta || this.meta.id !== meta.id) this.prepare(meta);
     else {
+      // The whole note after its first pages: the same pages, so the screen stays as it was (a still
+      // of it) until the page read there is drawn again, at the same spot of it.
+      if (this.meta.partial && !meta.partial && this.doc && this.pages.length) {
+        spot = this.readingSpot();
+        page = spot.i + 1;
+        this.showStill();
+      }
       if (this.doc) this.dropDocument(); // same note, newer version (or the whole after its first pages): free the old one first
       // (the first pages' preview → the whole note, or the other way: its bar and controls follow)
       if (!!this.meta.preview !== !!meta.preview || !!this.meta.partial !== !!meta.partial) {
@@ -103,9 +111,9 @@ export class Viewer {
     }
     this.meta = meta;
     const gen = ++this.gen;
-    this.showLoading(t('preparingPages'));
-    const doc = await this.openLocked(meta, blob, gen);
-    if (!doc) return;
+    if (!this.still) this.showLoading(t('preparingPages'));
+    const doc = await this.openLocked(meta, blob, gen).finally(() => { if (gen !== this.gen) this.clearStill(); });
+    if (!doc) { this.clearStill(); return; }
     if (gen !== this.gen) { doc.destroy(); return; }
     this.doc = doc;
     this.relayoutPending = false;
@@ -152,6 +160,11 @@ export class Viewer {
     const st = docState(meta.id);
     const start = clamp((page || st.lastPage || 1) - 1, 0, this.pages.length - 1);
     this.goToPage(start, { instant: true });
+    if (spot && spot.i === start && !this.single && !this.spreadOn() && this.pages[start].height) {
+      this.scroller.scrollTop = this.pages[start].top + spot.frac * this.pages[start].height;
+    }
+    if (this.still) this.stillFor = start;
+    if (spot) toast(t('partialDone', { total: doc.numPages }));
     this.current = -1;
     this.update();
     this.updateScrub();
@@ -221,6 +234,7 @@ export class Viewer {
    */
   previewChrome(meta) {
     this.root.classList.toggle('previewing', !!meta.preview);
+    this.root.classList.toggle('partial', !!meta.partial);
     if (!this.previewBar) return;
     this.previewBar.hidden = !meta.preview;
     this.setPreviewReady(false); // (adding waits until the file has opened)
@@ -229,25 +243,82 @@ export class Viewer {
     const say = $('.vpreview-text', this.previewBar);
     if (meta.preview && say) { // (said again after the loading messages, so screen readers hear it)
       say.textContent = '';
-      setTimeout(() => { if (this.meta === meta) say.textContent = meta.partial ? this.partialText(meta) : t('previewNote'); }, 400);
+      setTimeout(() => {
+        if (this.meta !== meta) return;
+        if (!meta.partial) { say.textContent = t('previewNote'); return; }
+        // (said once; the percentage beside it changes quietly)
+        say.textContent = t('partialNote', { done: meta.partial.done, total: meta.partial.total });
+        const pct = document.createElement('span');
+        pct.className = 'vpreview-pct';
+        pct.setAttribute('aria-live', 'off');
+        say.append(' ', pct);
+        this.partialProgress(meta.partial.p || 0, true);
+      }, 400);
     }
   }
 
-  /** The bar's words while the first pages are shown and the rest converts. */
-  partialText(meta) {
-    const p = meta.partial;
-    return t('partialNote', { done: p.done, total: p.total, pct: Math.round((p.p || 0) * 100) });
-  }
-
-  /** How far the rest of the document has converted (0…1): said in the bar, every 10 %. */
-  partialProgress(p) {
+  /** How far the document has converted (0…1), shown beside the bar's words. */
+  partialProgress(p, force = false) {
     const meta = this.meta;
     if (!meta || !meta.partial || !this.previewBar) return;
-    const step = Math.floor(p * 10);
-    if (step === Math.floor((meta.partial.p || 0) * 10)) { meta.partial.p = p; return; }
+    const was = Math.round((meta.partial.p || 0) * 100);
     meta.partial.p = p;
-    const say = $('.vpreview-text', this.previewBar);
-    if (say) say.textContent = this.partialText(meta);
+    const now = Math.round(p * 100);
+    const pct = $('.vpreview-pct', this.previewBar);
+    if (pct && (force || now !== was)) pct.textContent = t('partialPct', { pct: now });
+  }
+
+  /** The page in view and how far down it (0…1). */
+  readingSpot() {
+    const i = this.pageAt(this.scroller.scrollTop);
+    const p = this.pages[i];
+    return { i, frac: p && p.height ? clamp((this.scroller.scrollTop - p.top) / p.height, 0, 1) : 0 };
+  }
+
+  /** A picture of the pages on screen, kept over them while the same pages are opened again. */
+  showStill() {
+    this.clearStill();
+    const box = this.scroller.getBoundingClientRect();
+    if (!box.width || !box.height) return;
+    const dpr = window.devicePixelRatio || 1;
+    const still = document.createElement('canvas');
+    still.className = 'vstill';
+    still.width = Math.round(box.width * dpr);
+    still.height = Math.round(box.height * dpr);
+    still.setAttribute('aria-hidden', 'true');
+    const ctx = still.getContext('2d');
+    let drew = false;
+    for (const p of this.pages) {
+      if (!p.canvas || !p.canvas.width) continue;
+      const r = p.canvas.getBoundingClientRect();
+      if (r.bottom <= box.top || r.top >= box.bottom || r.right <= box.left || r.left >= box.right) continue;
+      ctx.drawImage(p.canvas, (r.left - box.left) * dpr, (r.top - box.top) * dpr, r.width * dpr, r.height * dpr);
+      drew = true;
+    }
+    if (!drew) { still.width = still.height = 0; return; }
+    this.scroller.after(still);
+    this.still = still;
+    this.stillFor = -1;
+    this.stillTimer = setTimeout(() => this.clearStill(), 4000); // (whatever happens, not for long)
+  }
+
+  /** Every page on screen is drawn again (just drawn: p): the still can go. */
+  stillCovered(p) {
+    if (this.stillFor < 0) return false;
+    if (this.single || this.spreadOn()) return p.i === this.stillFor;
+    const top = this.scroller.scrollTop;
+    for (let i = this.pageAt(top), last = this.pageAt(top + this.scroller.clientHeight); i <= last; i++) {
+      if (this.pages[i] && !this.pages[i].canvas) return false;
+    }
+    return true;
+  }
+
+  clearStill() {
+    clearTimeout(this.stillTimer);
+    if (!this.still) return;
+    this.still.width = this.still.height = 0;
+    this.still.remove();
+    this.still = null;
   }
 
   /** Why something can't be done in a preview: add the file first, or wait for the conversion. */
@@ -263,8 +334,9 @@ export class Viewer {
 
   close() {
     if (this.closePasswordDialog) { const c = this.closePasswordDialog; this.closePasswordDialog = null; c(); }
+    this.clearStill();
     this.setInking(false);
-    this.root.classList.remove('previewing');
+    this.root.classList.remove('previewing', 'partial');
     if (this.previewBar) this.previewBar.hidden = true;
     this.gen++;
     if (this.barsHidden) this.setBarsHidden(false);
@@ -760,6 +832,7 @@ export class Viewer {
     if (p.canvas) { p.canvas.replaceWith(canvas); p.canvas.width = p.canvas.height = 0; } else p.el.prepend(canvas);
     p.canvas = canvas;
     p.scale = scale;
+    if (this.still && this.stillCovered(p)) this.clearStill();
     if (!p.links) { p.links = true; this.addLinks(p, page); this.addPageText(p, page); }
     if (this.changed && this.changed.has(p.i + 1)) this.markChanged(p);
   }
@@ -1005,7 +1078,8 @@ export class Viewer {
     const n = this.pages.length;
     if (!n) { this.subtitle.textContent = ''; return; }
     const cur = this.pageLabel();
-    this.subtitle.textContent = t('pageOfN', { cur, n });
+    this.subtitle.textContent = this.meta && this.meta.partial
+      ? t('partialPageOf', { cur, done: n, total: this.meta.partial.total }) : t('pageOfN', { cur, n });
     this.scrubLabel.innerHTML = `${cur}<small> / ${n}</small>`;
     if (this.scrubbing) return;
     const at = Math.max(0, this.current) + 1;
@@ -1828,7 +1902,7 @@ export class Viewer {
     if (ocrOn() && done < n && this.ocrError) status = `<div class="sr-ocr" role="status">${esc(t('ocrFailed'))}</div>`;
     else if (ocrOn() && done < n && !this.locked()) status = `<div class="sr-ocr" role="status"><div class="spinner sm"></div>${esc(this.ocrWaiting ? t('ocrPreparing') : t('ocrProgress', { i: done, n }))}</div>`;
     else if (!ocrOn() && ocrSupported()) status = `<button class="sr-ocr on" data-act="ocr-enable">${icon('pen')}<span>${esc(t('ocrEnable'))}</span></button>`;
-    if (this.meta && this.meta.preview) status = ocrSupported() ? `<div class="sr-ocr">${esc(this.meta.partial ? t('partialWait') : t('previewOcrLater'))}</div>` : '';
+    if (this.meta && this.meta.preview) status = ocrSupported() ? `<div class="sr-ocr">${esc(this.meta.partial ? t('partialSearch') : t('previewOcrLater'))}</div>` : '';
     if (!hits.length) {
       this.searchResults.innerHTML = `<div class="sr-empty">${t('noResults', { q: esc(q) })}${ocrOn() || (this.meta && this.meta.preview) ? '' : `<small>${t('handwritingNote')}</small>`}</div>${status}`;
       return;
