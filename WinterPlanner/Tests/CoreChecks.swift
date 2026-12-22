@@ -1082,6 +1082,17 @@ import Foundation
       "Phone links a catalog book; a chapter completed twice counts once")
     try PhoneLink.merge(linkQueue, into: &linkData, catalog: changed)
     let macSide = linkData.projects.firstIndex { $0.id == linkOp.id }!
+    do {
+      var other = linkData
+      let stale = PhoneOperation(id: UUID(), action: "chapter", project: linkOp.id, chapter: 3, marked: true, book: "different")
+      let blank = PhoneOperation(id: UUID(), action: "focus", project: linkOp.id, seconds: 60, time: 1800000000, book: "")
+      let match = PhoneOperation(id: UUID(), action: "focus", project: linkOp.id, seconds: 90, time: 1800000000, book: "synth-top")
+      try PhoneLink.merge(PhoneQueue(pair: pair, operations: [stale, blank, match]), into: &other)
+      try check(other.projects == linkData.projects && other.logs.count == linkData.logs.count + 1
+        && other.logs.last?.id == match.id
+        && [stale, blank].allSatisfy { !(other.phone?.receipts[$0.id.uuidString] ?? "").isEmpty },
+        "Offline edits require the original textbook, including unlinked projects")
+    }
     linkData.projects[macSide].done.insert(3)
     let both = PhoneOperation(id: UUID(), action: "chapter", project: linkOp.id, chapter: 3, marked: true)
     try PhoneLink.merge(PhoneQueue(pair: pair, operations: [both]), into: &linkData, catalog: catalog)

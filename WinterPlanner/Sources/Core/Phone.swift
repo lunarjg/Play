@@ -26,6 +26,7 @@ struct PhoneOperation: Codable, Equatable {
   var marked: Bool?
   // "link": catalog book id, its chapter count as seen on the phone, goal range and whether
   // the chapters before the range are already finished.
+  // For chapter/focus, nil is a legacy client and "" means explicitly unlinked.
   var book: String?
   var stages: Int?
   var from: Int?
@@ -115,6 +116,12 @@ enum PhoneLink {
   }
 
   private static func apply(_ op: PhoneOperation, to a: inout Archive, catalog: Catalog?) throws {
+    if (op.action == "chapter" || op.action == "focus"), let expected = op.book {
+      let linked = a.projects.first { $0.id == op.project && $0.kind == .study }?.book?.id
+      guard (linked ?? "") == expected else {
+        throw PlannerError("The textbook changed on Mac. Review this edit before recording it again.")
+      }
+    }
     switch op.action {
     case "complete", "reopen":
       guard let i = a.entries.firstIndex(where: { $0.id == op.item }) else {
@@ -236,10 +243,12 @@ enum PhoneLink {
       if book.kind == .study && book.tracksChapters != false {
         row["chapters"] = book.chapters; row["baseline"] = book.baseline
         row["target"] = book.target; row["done"] = book.done.sorted()
-        // Added in 1.2; earlier phone pages ignore these keys.
-        if let link = book.book {
-          row["book"] = ["id": link.id, "title": link.title, "author": link.author, "edition": link.edition ?? "",
-            "categories": link.categories ?? []] as [String: Any]
+      }
+      // Focus tracking needs the book identity even without chapter tracking.
+      if book.kind == .study, let link = book.book {
+        row["book"] = ["id": link.id, "title": link.title, "author": link.author, "edition": link.edition ?? "",
+          "categories": link.categories ?? []] as [String: Any]
+        if book.tracksChapters != false {
           row["chapterLabels"] = link.chapters.map(\.label)
           row["chapterTitles"] = link.chapters.map(\.title)
         }

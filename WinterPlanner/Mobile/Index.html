@@ -120,7 +120,7 @@ function importMobile(s,data){
   s.discarded=[...new Set([...(s.discarded??[]),...discarded])];
   if(data.clock){
     const c=data.clock;
-    if((c.id!=null&&!validID(c.id))||(c.project!=null&&!validID(c.project))||
+    if((c.book!=null&&typeof c.book!=='string')||(c.id!=null&&!validID(c.id))||(c.project!=null&&!validID(c.project))||
       !Array.isArray(c.parts)||c.parts.length>1000||!Number.isFinite(c.elapsed)||c.elapsed<0||
       !(c.since===null||Number.isFinite(c.since))||!c.parts.every(x=>x&&Number.isFinite(x.time)&&
       Number.isFinite(x.seconds)&&x.seconds>=1&&x.seconds<=86400))throw Error('Invalid saved timer.');
@@ -138,6 +138,24 @@ function checkTimer(s){
   const id=s.clock?.id;
   if(id&&(s.ops.some(op=>op.id===id)||Object.hasOwn(s.snapshot.receipts,id)||s.discarded?.includes(id)))
     throw Error('This timer already ended elsewhere. Review the recorded time before discarding this copy.');
+}
+// Capture the displayed project at interaction time, before asynchronous storage
+// reads can load a newer snapshot. Empty string means explicitly unlinked.
+function bookContext(snapshot,project){
+  if(!project)return {project:null};
+  const p=snapshot?.projects.find(x=>x.id===project);
+  if(!p)throw Error('Choose a current project.');
+  return {project,book:p.book?.id??''};
+}
+function chapterMatches(op,p){
+  return op.action==='chapter'&&op.project===p.id&&(op.book==null||op.book===(p.book?.id??''));
+}
+function finishTimer(s){
+  const c=s.clock;if(!c)return;checkTimer(s);collect(c,Date.now());
+  if(!c.parts.length)throw Error('Record at least one second.');
+  for(const [i,part] of c.parts.entries())enqueue(s,{action:'focus',seconds:part.seconds,time:part.time,
+    project:c.project,...(c.book!=null?{book:c.book}:{}),...(i===0&&c.id?{id:c.id}:{})});
+  s.clock=null;
 }
 function enqueue(local,op){
   if(!local.snapshot)throw Error('Connect a Mac snapshot first.');
@@ -280,7 +298,7 @@ function render(){
     if(pendingLink)content.append(element('small','Textbook link awaiting Mac: '+pendingLink.title+' · chapters '+pendingLink.from+'–'+pendingLink.through));
     if(Array.isArray(p.done)&&p.chapters>p.baseline){
       const done=new Set(p.done),info=chapterInfo(p);
-      for(const op of state.ops)if(op.action==='chapter'&&op.project===p.id){if(op.marked)done.add(op.chapter);else done.delete(op.chapter)}
+      for(const op of state.ops)if(chapterMatches(op,p)){if(op.marked)done.add(op.chapter);else done.delete(op.chapter)}
       let next=p.baseline+1;while(next<p.chapters&&done.has(next))next++;
       let select;
       if(info.titled){select=element('select');for(let n=p.baseline+1;n<=p.chapters;n++)select.add(new Option((done.has(n)?'✓ ':'')+info.name(n),n))}
@@ -288,7 +306,7 @@ function render(){
       select.setAttribute('aria-label','Chapter for '+p.title);select.value=next;
       const toggle=element('button');const label=()=>{const n=Number(select.value);toggle.disabled=!Number.isInteger(n)||n<=p.baseline||n>p.chapters;toggle.textContent=done.has(n)?'Reopen chapter':'Complete chapter'};select.oninput=label;select.onchange=label;label();
       content.append(element('small','Chapter · target '+p.target+' · completed '+[...done].filter(n=>n>p.baseline&&n<=p.target).length+' / '+(p.target-p.baseline)));
-      toggle.onclick=()=>run(async()=>{const chapter=Number(select.value);await change(local=>enqueue(local,{action:'chapter',project:p.id,chapter,marked:!done.has(chapter)}));exchange()});
+      toggle.onclick=()=>run(async()=>{const chapter=Number(select.value);await change(local=>enqueue(local,{action:'chapter',...bookContext(s,p.id),chapter,marked:!done.has(chapter)}));exchange()});
       const controls=element('div');controls.className='row';controls.append(select,toggle);content.append(controls)
     }
     return box;
@@ -325,7 +343,8 @@ $('linkBook').onsubmit=e=>{e.preventDefault();run(async()=>{
 const op=linkOperation(picked,$('linkProject').value,Number($('linkFrom').value),Number($('linkThrough').value),$('linkFinished').checked);
 await change(s=>enqueue(s,op));picked=null;renderLink(false);notice('Textbook link saved. Chapter titles appear after the Mac confirms it.');exchange()})};
 $('manual').onsubmit=e=>{e.preventDefault();run(async()=>{const sec=Number($('minutes').value)*60,project=$('project').value;if(!Number.isInteger(sec)||sec<60||sec>86400)throw Error('Enter 1–1440 minutes.');
-await change(s=>enqueue(s,{action:'focus',seconds:sec,time:Math.floor(Date.now()/1000),project:project||null}));$('minutes').value='';notice('Time saved on this device.');exchange()})};
+const context=bookContext(state.snapshot,project);
+await change(s=>enqueue(s,{action:'focus',seconds:sec,time:Math.floor(Date.now()/1000),...context}));$('minutes').value='';notice('Time saved on this device.');exchange()})};
 function collect(c,now){
   if(!c.since)return;
   const stop=Math.floor(now/1000),start=Math.floor(c.since/1000);
@@ -337,14 +356,18 @@ function collect(c,now){
   }
   c.since=null;
 }
-$('start').onclick=()=>run(()=>change(s=>{if(!s.snapshot)throw Error('Connect a Mac snapshot first.');
-checkTimer(s);
-if(!s.clock)s.clock={id:uuid(),since:Date.now(),elapsed:0,project:$('project').value||null,parts:[]};
-else if(s.clock.since){collect(s.clock,Date.now())}else s.clock.since=Date.now()}));
-$('finish').onclick=()=>run(async()=>{await change(s=>{const c=s.clock;if(!c)return;checkTimer(s);collect(c,Date.now());
-if(!c.parts.length)throw Error('Record at least one second.');
-for(const [i,part] of c.parts.entries())enqueue(s,{action:'focus',seconds:part.seconds,time:part.time,
-  project:c.project,...(i===0&&c.id?{id:c.id}:{})});s.clock=null});notice('Session saved.');exchange()});
+$('start').onclick=()=>run(()=>{
+  const context=state.clock?null:bookContext(state.snapshot,$('project').value);
+  return change(s=>{
+    if(!s.snapshot)throw Error('Connect a Mac snapshot first.');
+    checkTimer(s);
+    if(!s.clock){
+      if(!context)throw Error('Timer changed. Refresh before starting another.');
+      s.clock={id:uuid(),since:Date.now(),elapsed:0,...context,parts:[]};
+    }else if(s.clock.since){collect(s.clock,Date.now())}else s.clock.since=Date.now();
+  });
+});
+$('finish').onclick=()=>run(async()=>{await change(finishTimer);notice('Session saved.');exchange()});
 $('discard').onclick=()=>run(async()=>{if(confirm('Discard this unfinished session?'))await change(s=>{if(s.clock?.id)(s.discarded??=[]).push(s.clock.id);s.clock=null})});
 $('snapshot').onchange=e=>run(async()=>{const f=e.target.files[0];e.target.value='';if(!f)return;checkSize('mobile-session',f.size);
 const data=JSON.parse(await f.text());checkSize(data.kind,f.size);
