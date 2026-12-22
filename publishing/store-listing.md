@@ -406,7 +406,7 @@ El acceso a la nube es de solo lectura: la app nunca modifica ni borra tus archi
 Word·한글 문서가 더 빨리 열립니다. 변환이 약 25% 빨라졌고, 긴 문서는 앞쪽부터 먼저 보여 주어 나머지를 변환하는 동안에도 읽을 수 있습니다.
 </ko-KR>
 <en-US>
-Word and Hangul documents open faster: conversion is about 25% quicker, and long documents show their first pages right away so you can read while the rest converts.
+Word and Hangul documents open faster: conversion is about 25% quicker, and long documents show their first pages first, so you can start reading while the rest converts.
 </en-US>
 <ja-JP>
 Word・HWP 文書が速く開くようになりました。変換が約 25% 速くなり、長い文書は最初のページを先に表示するので、残りの変換中も読めます。
@@ -415,7 +415,7 @@ Word・HWP 文書が速く開くようになりました。変換が約 25% 速�
 Word 和 HWP 文档打开更快：转换速度提升约 25%，长文档会先显示前几页，其余部分转换时也能阅读。
 </zh-CN>
 <es-ES>
-Los documentos de Word y Hangul se abren antes: la conversión es un 25 % más rápida y los documentos largos muestran primero sus primeras páginas para leer mientras se convierte el resto.
+Los documentos de Word y Hangul se abren antes: la conversión es alrededor de un 25 % más rápida y los documentos largos muestran primero sus primeras páginas para leer mientras se convierte el resto.
 </es-ES>
 ```
 
