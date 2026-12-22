@@ -18,7 +18,7 @@ import {
 import { t } from './i18n.js';
 
 const PT = 0.75; // PDF points per CSS pixel
-const SCALE = 2.5; // picture pixels per CSS pixel (about 240 dpi)
+const SCALE = 2; // picture pixels per CSS pixel (about 190 dpi: sharp on phone screens, and a quarter quicker than 2.5)
 const MAX_PAGE_PX = 1.4e7; // pixels in one page picture
 const MAX_PAGES = 500;
 const MAX_PDF = 300 * 1024 * 1024; // page pictures in the PDF (pages full of photos or noise)
