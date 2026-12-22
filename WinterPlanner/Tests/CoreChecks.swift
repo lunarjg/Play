@@ -392,6 +392,28 @@ import Foundation
         && repo.batch([], to: load.rows) && load.unique(excluding: repo.data.entries).isEmpty
         && repo.undoEvent() && repo.data.entries.isEmpty, "Local import is independent, deduplicated and undoable")
     }
+    do {
+      let day = d(2027,3,13), next = d(2027,3,14)
+      let draft = Layout.rangeDraft(day: day, from: 150, to: 240, in: c)!
+      let event = Layout.occurrences(draft, from: day, to: next, in: c)[0]
+      let end = CalendarShift(event, from: day, to: next, edge: .end, in: c)
+      try check(end?.start == event.start && end?.end == next.addingTimeInterval(10800)
+        && CalendarShift(event, from: day, to: next, minutes: -90, edge: .end, in: c) == nil,
+        "DST end resize validates only the dragged endpoint")
+      let row = """
+      BEGIN:VEVENT
+      DTSTART;VALUE=DATE:20270313
+      SUMMARY;ALTREP="https://example.org/":Meeting
+      STATUS:TENTATIVE
+      END:VEVENT
+      """
+      let invite = try CalendarImport(ics: Data(row.utf8))
+      let cancelled = try CalendarImport(ics: Data(("METHOD:CANCEL\n" + row).utf8))
+      let duplicate = try CalendarImport(ics: Data(row.replacingOccurrences(of: "STATUS:", with: "SUMMARY:Bad\nSTATUS:").utf8))
+      try check(invite.rows.first?.title == "Meeting" && invite.rows.first?.status == .tentative
+        && cancelled.rows.isEmpty && cancelled.skipped == 1 && duplicate.rows.isEmpty,
+        "ICS respects quoted parameters, tentative status, cancelled invites and duplicate fields")
+    }
     let concurrentStore = Store(folder: tmp.appendingPathComponent("concurrentStore"))
     let editBase = a.entries[0]
     try check(concurrentStore.change { $0 = a }, "Seed concurrent edit check")

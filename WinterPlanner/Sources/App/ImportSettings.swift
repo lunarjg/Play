@@ -11,17 +11,21 @@ struct ImportSettings: View {
   @LocalState private var includeNotes = false
   @LocalState private var status = ""
   @LocalState private var reading = false
+  @LocalState private var applePreview = false
 
   var body: some View {
-    let weeks = Dates.weeks(nav.date, weekly: nav.weekly)
+    let today = nav.page == .today
+    let weeks = Dates.weeks(today ? Date() : nav.date, weekly: today || nav.weekly)
     let first = weeks[0]
     let end = Dates.add(7, to: weeks.last!)
     Section("외부 일정 가져오기") {
       Text("내 일정으로 복제합니다. 원본을 변경하지 않으며 이후 변경 사항은 동기화되지 않습니다.").font(.caption)
       HStack {
         Button("연결된 캘린더에서 선택…") {
+          guard apple.canImport(from: first, to: end) else { return }
           preview(CalendarImport(events: apple.events, from: first, to: end))
-        }.disabled(!apple.connected || reading)
+          applePreview = true
+        }.disabled(!apple.canImport(from: first, to: end) || reading)
         Button("ICS 파일 열기…", action: openFile).disabled(reading)
       }
       Text("연결된 일정 범위  \(first.formatted(date: .numeric, time: .omitted)) – \(Dates.add(-1, to: end).formatted(date: .numeric, time: .omitted))")
@@ -53,6 +57,14 @@ struct ImportSettings: View {
         }
       }
     }
+      .onChange(of: apple.selected) { _, _ in invalidateApplePreview() }
+      .onChange(of: apple.connected) { _, _ in invalidateApplePreview() }
+      .onChange(of: apple.hidden) { _, _ in invalidateApplePreview() }
+      .onChange(of: weeks) { _, _ in invalidateApplePreview() }
+  }
+
+  private func invalidateApplePreview() {
+    if applePreview { clear(); status = "표시 범위가 변경되었습니다. 일정을 다시 선택하세요." }
   }
 
   private func interval(_ row: Entry) -> String {
@@ -62,6 +74,7 @@ struct ImportSettings: View {
   }
 
   private func clear() {
+    applePreview = false
     candidates = []
     selected = []
     includeNotes = false
@@ -74,6 +87,7 @@ struct ImportSettings: View {
   }
 
   private func save() {
+    if applePreview && !apple.connected { invalidateApplePreview(); return }
     var snapshot = CalendarImport()
     snapshot.rows = candidates.filter { selected.contains($0.id) }
     var rows = snapshot.unique(excluding: store.data.entries)

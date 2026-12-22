@@ -47,7 +47,8 @@ import SwiftUI
   }
   @Published private(set) var connected = false
   @Published private(set) var message = ""
-  @Published private(set) var lists: [Destination] = []
+  @Published private var writableLists: [Destination] = []
+  var lists: [Destination] { writableLists.filter { !hiddenLists.contains($0.id) } }
   @Published private(set) var loading = false
   @Published private(set) var allowWrites = false
   private let kit = EKEventStore()
@@ -109,7 +110,7 @@ import SwiftUI
       setWrites(false)
       fetched = []
       allLists = []
-      lists = []
+      writableLists = []
       loading = false
       return
     }
@@ -118,7 +119,7 @@ import SwiftUI
       Destination(id: $0.calendarIdentifier, title: "\($0.title) · \($0.source?.title ?? "")")
     }
     let writable = Set(calendars.filter(\.allowsContentModifications).map(\.calendarIdentifier))
-    lists = allLists.filter { writable.contains($0.id) }
+    writableLists = allLists.filter { writable.contains($0.id) }
     loading = true
     let predicate = includeCompleted ? kit.predicateForReminders(in: nil)
       : kit.predicateForIncompleteReminders(withDueDateStarting: nil, ending: nil, calendars: nil)
@@ -128,6 +129,10 @@ import SwiftUI
       }
       DispatchQueue.main.async {
         guard let self, token == self.generation else { return }
+        guard EKEventStore.authorizationStatus(for: .reminder) == .fullAccess else {
+          self.refresh()
+          return
+        }
         self.loading = false
         self.fetched = rows
         self.message = result == nil ? "Could not load reminders." : ""
@@ -233,7 +238,7 @@ import SwiftUI
     let writer = EKEventStore()
     let target: EKReminder
     if let row {
-      guard row.writable, let current = writer.calendarItem(withIdentifier: row.id) as? EKReminder,
+      guard !hiddenLists.contains(row.listID), row.writable, let current = writer.calendarItem(withIdentifier: row.id) as? EKReminder,
             Row(current) == row else {
         refresh()
         return "This item changed or is unavailable. Close and reopen it to review."
@@ -257,7 +262,8 @@ import SwiftUI
         target.isCompleted = draft.completed
       }
     } else {
-      guard let list = writer.calendar(withIdentifier: draft.listID),
+      guard lists.contains(where: { $0.id == draft.listID }),
+            let list = writer.calendar(withIdentifier: draft.listID),
             list.allowsContentModifications, list.allowedEntityTypes.contains(.reminder)
       else { return "Choose a writable Apple Reminders list." }
       target = EKReminder(eventStore: writer)

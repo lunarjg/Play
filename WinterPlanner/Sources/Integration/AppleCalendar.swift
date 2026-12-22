@@ -50,7 +50,13 @@ final class AppleCalendar: ObservableObject {
   private let worker = DispatchQueue(label: "WinterPlanner.EventKit", qos: .userInitiated)
   private let kit = EKEventStore()
   private var snapshots: [String: AppleSnapshot] = [:]
+  @Published private(set) var loading = false
   private var generation = 0
+  private var request = 0
+  func canImport(from first: Date, to end: Date) -> Bool {
+    connected && !loading && range == DateInterval(start: first, end: end)
+      && !selected.isEmpty && EKEventStore.authorizationStatus(for: .event) == .fullAccess
+  }
   private var range: DateInterval?
   private var monthRange: DateInterval?
   func showMonth(_ date: Date?) {
@@ -82,9 +88,11 @@ final class AppleCalendar: ObservableObject {
   }
   deinit { if let observer { NotificationCenter.default.removeObserver(observer) } }
   func connect() {
+    request += 1
+    let token = request
     kit.requestFullAccessToEvents { [weak self] ok, error in
       DispatchQueue.main.async {
-        guard let self else { return }
+        guard let self, token == self.request else { return }
         self.connected = ok
         self.defaults.set(ok, forKey: "appleEnabled")
         self.message =
@@ -97,6 +105,7 @@ final class AppleCalendar: ObservableObject {
     }
   }
   func disconnect() {
+    request += 1
     connected = false
     defaults.set(false, forKey: "appleEnabled")
     defaults.set(false, forKey: "appleWrite")
@@ -108,7 +117,11 @@ final class AppleCalendar: ObservableObject {
     refresh()
   }
   func toggle(_ id: String) {
-    if selected.contains(id) { selected.remove(id) } else { selected.insert(id) }
+    if selected.contains(id) {
+      selected.remove(id)
+      // A pending fetch must not leave the removed calendar available for copying.
+      loaded = []
+    } else { selected.insert(id) }
     defaults.set(Array(selected), forKey: "appleCalendarIDs")
     refresh()
   }
@@ -126,12 +139,20 @@ final class AppleCalendar: ObservableObject {
     let chosen = selected
     let periods = Set([range, detailRange, monthRange].compactMap { $0 })
     guard connected && EKEventStore.authorizationStatus(for: .event) == .fullAccess else {
+      if connected {
+        for key in ["appleEnabled", "appleWrite", "externalDelete", "externalMove"] {
+          defaults.set(false, forKey: key)
+        }
+        message = "Calendar access was revoked. Reconnect in System Settings."
+      }
       connected = false
+      loading = false
       sources = []
       loaded = []
       worker.async { self.snapshots = [:] }
       return
     }
+    loading = true
     worker.async {
       let available = self.kit.calendars(for: .event)
       let sources = available.map { CalendarSource(id: $0.calendarIdentifier, title: $0.title) }
@@ -179,8 +200,13 @@ final class AppleCalendar: ObservableObject {
       self.snapshots = lookup
       DispatchQueue.main.async {
         guard self.generation == token else { return }
+        guard EKEventStore.authorizationStatus(for: .event) == .fullAccess else {
+          self.refresh()
+          return
+        }
         self.sources = sources
         self.loaded = rows
+        self.loading = false
       }
     }
   }

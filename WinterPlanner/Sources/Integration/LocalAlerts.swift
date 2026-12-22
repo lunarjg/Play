@@ -9,21 +9,26 @@ import UserNotifications
   private var pending: [Entry] = []
   private var dirty = false
   private let center = UNUserNotificationCenter.current()
-  func configure(_ value: Bool, entries: [Entry]) {
+  private var authorizationGeneration = 0
+  func configure(_ value: Bool, store: Store) {
+    authorizationGeneration += 1
+    let token = authorizationGeneration
+    status = ""
     if !value {
       setEnabled(false)
-      update(entries)
+      update(store.data.entries)
       return
     }
     Task {
       do {
         let granted = try await center.requestAuthorization(options: [.alert, .sound])
+        guard token == authorizationGeneration else { return }
         setEnabled(granted)
         if !granted {
           status = "Allow notifications in System Settings to receive event reminders."
         }
-        update(entries)
-      } catch { status = error.localizedDescription }
+        update(store.data.entries)
+      } catch { if token == authorizationGeneration { status = error.localizedDescription } }
     }
   }
   private func setEnabled(_ value: Bool) {
@@ -44,6 +49,7 @@ import UserNotifications
   }
   private func reconcile(_ entries: [Entry]) async {
     let existing = await center.pendingNotificationRequests()
+    guard !dirty else { return }
     let ids = existing.map(\.identifier).filter { $0.hasPrefix("planner.") }
     guard enabled else {
       if !ids.isEmpty { center.removePendingNotificationRequests(withIdentifiers: ids) }
@@ -53,15 +59,17 @@ import UserNotifications
     let now = Date()
     let upper = Dates.add(120, to: now)
     for e in entries where e.reminder != nil && [.confirmed, .tentative].contains(e.status) {
-      for o in Layout.occurrences(e, from: Dates.local.startOfDay(for: now), to: upper) {
-        let date = o.start.addingTimeInterval(-Double(e.reminder!) * 60)
-        if date > now { appointments.append((date, "planner." + o.id, e.title)) }
+      let lead = Double(e.reminder ?? 0) * 60
+      for o in Layout.occurrences(e, from: Dates.local.startOfDay(for: now), to: upper.addingTimeInterval(lead)) {
+        let date = o.start.addingTimeInterval(-lead)
+        if date > now && date < upper { appointments.append((date, "planner." + o.id, e.title)) }
       }
     }
     let upcoming = appointments.sorted { $0.0 < $1.0 }.prefix(60)
     let keep = Set(upcoming.map { $0.1 })
     center.removePendingNotificationRequests(withIdentifiers: ids.filter { !keep.contains($0) })
     for (date, id, title) in upcoming {
+      guard enabled, !dirty else { return }
       let content = UNMutableNotificationContent()
       content.title = title
       content.sound = .default
@@ -80,7 +88,10 @@ import UserNotifications
   nonisolated func userNotificationCenter(
     _ center: UNUserNotificationCenter, willPresent notification: UNNotification
   ) async -> UNNotificationPresentationOptions { [.banner, .sound] }
-  func install() { center.delegate = self }
+  func install() {
+    center.delegate = self
+    if !enabled { update([]) }
+  }
 }
 struct AlertSettings: View {
   @EnvironmentObject var alerts: LocalAlerts
@@ -89,7 +100,7 @@ struct AlertSettings: View {
     Toggle(
       "Deliver event reminders",
       isOn: Binding(
-        get: { alerts.enabled }, set: { alerts.configure($0, entries: store.data.entries) }))
+        get: { alerts.enabled }, set: { alerts.configure($0, store: store) }))
     if !alerts.status.isEmpty { Text(alerts.status).font(.caption) }
   }
 }

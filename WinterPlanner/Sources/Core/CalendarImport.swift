@@ -54,18 +54,27 @@ struct CalendarImport {
       .replacingOccurrences(of: "\n ", with: "").replacingOccurrences(of: "\n\t", with: "")
       .split(separator: "\n")
     var fields = [String: (String, String)]()
-    var inside = false, alarm = false, unsupported = false
+    var inside = false, alarm = false, unsupported = false, cancellation = false
     for line in lines {
-      guard let split = line.firstIndex(of: ":") else { continue }
+      // Parameter strings may contain colons, e.g. ALTREP="https://…".
+      var quoted = false
+      guard let split = line.firstIndex(where: {
+        if $0 == "\"" { quoted.toggle() }
+        return !quoted && $0 == ":"
+      }) else { continue }
       let header = String(line[..<split])
       let name = String(header.prefix { $0 != ";" }).uppercased()
       let value = String(line[line.index(after: split)...])
-      if name == "BEGIN", value.uppercased() == "VEVENT" {
+      if !inside, name == "BEGIN", value.uppercased() == "VCALENDAR" {
+        cancellation = false
+      } else if !inside, name == "METHOD", value.uppercased() == "CANCEL" {
+        cancellation = true
+      } else if name == "BEGIN", value.uppercased() == "VEVENT" {
         inside = true; alarm = false; unsupported = false; fields = [:]
       } else if inside {
         if name == "END", value.uppercased() == "VEVENT" {
           inside = false
-          if !unsupported, let row = Self.parse(fields) { rows.append(row) }
+          if !unsupported, !cancellation, !alarm, let row = Self.parse(fields) { rows.append(row) }
           else { skipped += 1 }
         } else if name == "BEGIN" { alarm = true }
         else if name == "END" { alarm = false }
@@ -73,6 +82,7 @@ struct CalendarImport {
           if ["RRULE","RDATE","EXDATE","RECURRENCE-ID","DURATION","EXRULE"].contains(name)
             || header.uppercased().contains("ENCODING=") { unsupported = true }
           if ["SUMMARY","DTSTART","DTEND","DESCRIPTION","STATUS"].contains(name) {
+            if fields[name] != nil { unsupported = true }
             fields[name] = (header, value)
           }
         }
@@ -106,7 +116,8 @@ struct CalendarImport {
       a.timeIntervalSinceReferenceDate >= -4_000_000_000, b.timeIntervalSinceReferenceDate <= 7_000_000_000,
       b.timeIntervalSince(a) <= 3660 * 86400 else { return nil }
     return Entry(title: title.isEmpty ? "제목 없음" : title, notes: notes, start: a, end: b,
-      allDay: allDay, zone: zone.timeZone.identifier)
+      allDay: allDay, zone: zone.timeZone.identifier,
+      status: fields["STATUS"]?.1.uppercased() == "TENTATIVE" ? .tentative : .confirmed)
   }
 
   private static func instant(_ field: (String,String)) -> (Date, Calendar, Bool)? {
@@ -115,9 +126,16 @@ struct CalendarImport {
     let value = utc ? String(raw.dropLast()) : raw
     let allDay = value.count == 8
     guard allDay || (value.count == 15 && value.dropFirst(8).first == "T") else { return nil }
+    let params = header.split(separator: ";").dropFirst()
+    let zones = params.filter { $0.uppercased().hasPrefix("TZID=") }
+    let types = params.filter { $0.uppercased().hasPrefix("VALUE=") }
+    guard zones.count <= 1, types.count <= 1,
+      types.allSatisfy({ $0.uppercased() == (allDay ? "VALUE=DATE" : "VALUE=DATE-TIME") }),
+      !(utc && (allDay || !zones.isEmpty)), !(allDay && !zones.isEmpty)
+    else { return nil }
     var c = Dates.local
     if utc { c = Dates.calendar(TimeZone(secondsFromGMT: 0)!) }
-    else if let parameter = header.split(separator: ";").first(where: { $0.uppercased().hasPrefix("TZID=") }) {
+    else if let parameter = zones.first {
       let id = String(parameter.dropFirst(5)).trimmingCharacters(in: CharacterSet(charactersIn: "\""))
       guard let zone = TimeZone(identifier: id) else { return nil }
       c = Dates.calendar(zone)

@@ -54,6 +54,14 @@ private struct PlannerProvider: TimelineProvider {
   }
 
   func getTimeline(in context: Context, completion: @escaping (Timeline<PlannerEntry>) -> Void) {
+    if context.isPreview {
+      // Some hosts request a full timeline in the gallery. Use the same sample
+      // data as getSnapshot without reading the user's shared schedule.
+      getSnapshot(in: context) { sample in
+        completion(Timeline(entries: [sample], policy: .never))
+      }
+      return
+    }
     let now = Date()
     let midnight = PlannerMonth(now).nextDay
     let snapshots = days()
