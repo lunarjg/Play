@@ -374,7 +374,7 @@ import SwiftUI
     let alert = NSAlert()
     alert.messageText = "Start your planner"
     alert.informativeText =
-      "Load your December 2026–February 2027 academic plan, or start with an empty calendar. You can add the winter plan later in Settings → Data."
+      "Load your December 2026–February 2027 academic plan, or start with an empty calendar. You can add the winter plan later in 설정 → 데이터."
     alert.addButton(withTitle: "Load winter plan")
     alert.addButton(withTitle: "Start empty")
     alert.beginSheetModal(for: window) { r in

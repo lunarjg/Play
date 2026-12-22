@@ -154,20 +154,25 @@ struct SettingsView: View {
               }))
         }
       }.formStyle(.grouped).frame(width: 520)
-      if !info.isEmpty { Text(info).font(.callout).padding(8) }
+      if !info.isEmpty && (tab == 1 || tab == 2) {
+        Text(info).font(.callout).lineLimit(3).help(info).frame(width: 480).padding(.vertical, 8)
+      }
     }.frame(width: 520, height: 520)
       .confirmationDialog(
         "백업으로 교체할까요? 같은 기기의 백업에 빠진 모바일 변경은 가능한 경우 다시 적용됩니다.",
-        isPresented: Binding(get: { restoreURL != nil }, set: { if !$0 { restoreURL = nil } })
-      ) {
-        Button("Restore backup", role: .destructive) {
-          guard let url = restoreURL else { return }
+        isPresented: Binding(get: { restoreURL != nil }, set: { if !$0 { restoreURL = nil } }),
+        titleVisibility: .visible, presenting: restoreURL
+      ) { url in
+        Button("백업 복원", role: .destructive) {
           do {
             try store.restore(url)
             info = "Backup restored."
           } catch { info = error.localizedDescription }
           restoreURL = nil
         }
+      } message: { url in
+        Text(url.lastPathComponent + (store.data.clock == nil ? "" :
+          "\n진행 중인 Focus도 백업 상태로 교체됩니다. 현재 기록을 유지하려면 취소하고 먼저 종료 및 저장하세요."))
       }
   }
   func export() {
