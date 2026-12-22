@@ -167,7 +167,8 @@ export class Viewer {
     }
     const st = docState(meta.id);
     // (a page asked for while this opened: that one, once this document has it)
-    if (this.askedPage && !(meta.partial && this.askedPage > meta.partial.done)) { page = this.askedPage; spot = null; this.askedPage = 0; }
+    this.openedAsked = false;
+    if (this.askedPage && !(meta.partial && this.askedPage > meta.partial.done)) { page = this.askedPage; spot = null; this.askedPage = 0; this.openedAsked = true; }
     const start = clamp((page || st.lastPage || 1) - 1, 0, this.pages.length - 1);
     this.goToPage(start, { instant: true });
     if (spot && spot.i === start && !this.single && !this.spreadOn() && this.pages[start].height) {
@@ -236,7 +237,8 @@ export class Viewer {
     const page = this.current + 1;
     const scrollFrac = this.scroller.scrollTop / Math.max(1, this.sizer.offsetHeight);
     const added = await this.open(meta, blob, { page, owner });
-    if (this.meta === meta) this.scroller.scrollTop = scrollFrac * this.sizer.offsetHeight; // (not if another took its place)
+    // (not if another took its place, or it opened on a page asked for meanwhile)
+    if (this.meta === meta && !this.openedAsked) this.scroller.scrollTop = scrollFrac * this.sizer.offsetHeight;
     return added;
   }
 

@@ -3743,7 +3743,8 @@ async function reloadOpenDoc(force = false) {
   const meta = viewer.meta;
   if (!meta) return;
   const owner = viewer.owner; // (this showing of the note: a close and reopen is another)
-  const stillHere = () => viewer.isOpen && viewer.meta === meta && viewer.owner === owner;
+  let own = owner; // (the reloaded one gets its own: the older open's conversion can't replace it)
+  const stillHere = () => viewer.isOpen && viewer.owner === own && (own !== owner || viewer.meta === meta);
   // (after a reload started, the viewer holds the new version's details: the same note by id)
   const sameNote = () => viewer.isOpen && viewer.meta && viewer.meta.id === meta.id;
   let readAt = 0;
@@ -3766,7 +3767,8 @@ async function reloadOpenDoc(force = false) {
     // Still only the old copy (the download failed again): getPdf said so; nothing to reload.
     if (blob.staleVersion && blob.staleVersion === meta.modifiedTime) { viewer.loading.hidden = true; meta.offered = undefined; return; }
     readAt = viewer.current + 1; // (before the reload: opening drops the old document)
-    const added = await viewer.reload(blob.staleVersion ? { ...f, modifiedTime: blob.staleVersion } : f, blob, owner);
+    own = {};
+    const added = await viewer.reload(blob.staleVersion ? { ...f, modifiedTime: blob.staleVersion } : f, blob, own);
     if (!added) toast(t('updatedToLatest')); // otherwise the "new pages" offer is showing
   } catch (e) {
     if (e && e.locked) { if (sameNote()) showLockedNote(f, e, readAt > 0 ? readAt : undefined); return; } // (a new password)
