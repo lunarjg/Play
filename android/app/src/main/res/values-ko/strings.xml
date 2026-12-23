@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">노트 뷰어</string>
+    <string name="widget_label">이어 읽기</string>
+    <string name="widget_desc">읽던 노트를 홈 화면에서 바로 열기</string>
+    <string name="widget_empty">노트를 열면 여기에 표시돼요</string>
+    <string name="dav_confirm_title">이 WebDAV 서버에 연결할까요?</string>
+    <string name="dav_confirm_msg">%1$s에 %2$s(으)로 로그인해 노트를 읽어요(읽기 전용).</string>
+    <string name="dav_confirm_ok">연결</string>
+    <string name="redeem_confirm_title">Google Play에서 코드를 입력할까요?</string>
+    <string name="redeem_confirm_msg">Google Play의 코드 입력 화면이 열려요. 돌아오면 Pro가 켜져요.</string>
+    <string name="redeem_confirm_ok">Google Play 열기</string>
+</resources>

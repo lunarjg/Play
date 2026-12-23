@@ -1,0 +1,110 @@
+name: Android APK
+
+on:
+  push:
+    paths:
+      - 'android/**'
+      - 'goodnotes-viewer/**'
+      - '.github/workflows/android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# Third-party actions are pinned to exact commits: the build holds the signing key, so a moved
+# tag must not be able to change what runs.
+
+# One run at a time across all branches: runs share the apk branch.
+concurrency:
+  group: android-apk
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      # Only these branches may replace the shared "latest APK" download; others just build.
+      PUBLISH: ${{ github.ref == 'refs/heads/main' || github.ref == 'refs/heads/ccr-ff5c327f-uj60to' }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
+
+      # The only signing key lives in the UPLOAD_* repository secrets (publishing/README.md).
+      # It signs both the sideload APK and the App Bundle that goes to Google Play.
+      - name: Restore signing key
+        env:
+          UPLOAD_KEYSTORE_BASE64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$UPLOAD_KEYSTORE_BASE64" ]; then
+            echo "::error::Add the UPLOAD_KEYSTORE_BASE64 / UPLOAD_KEYSTORE_PASSWORD / UPLOAD_KEY_ALIAS / UPLOAD_KEY_PASSWORD secrets (publishing/README.md)."
+            exit 1
+          fi
+          echo "$UPLOAD_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+
+      - name: Build APK and Play bundle
+        working-directory: android
+        env:
+          UPLOAD_KEYSTORE_FILE: ${{ runner.temp }}/upload.jks
+          UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.UPLOAD_KEYSTORE_PASSWORD }}
+          UPLOAD_KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
+          UPLOAD_KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease bundleRelease
+
+      - name: Remove signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/upload.jks"
+
+      - name: Collect outputs
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk NoteViewer.apk
+          cp android/app/build/outputs/bundle/release/app-release.aab NoteViewer.aab
+
+      # (the apk branch below is where the files are published: a full artifact storage quota
+      # must not stop it; artifacts are kept a few days only)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        continue-on-error: true
+        with:
+          retention-days: 3
+          name: NoteViewer-apk
+          path: NoteViewer.apk
+
+      # Google Play takes the App Bundle (Play re-signs it for users with the app signing key).
+      # (the apk branch below is where the files are published: a full artifact storage quota
+      # must not stop it; artifacts are kept a few days only)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        continue-on-error: true
+        with:
+          retention-days: 3
+          name: NoteViewer-play-bundle
+          path: NoteViewer.aab
+
+      # No GitHub releases: publishing one emails every watcher. Remove the old one once
+      # (deleting sends no notification); the APK lives on the apk branch and as an artifact.
+      - name: Remove old release (no email notifications)
+        if: env.PUBLISH == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release delete apk-latest --yes --cleanup-tag || true
+
+      # Also keep the latest APK and Play bundle on a single-commit "apk" branch (handy for git-based downloads).
+      - name: Update apk branch
+        if: env.PUBLISH == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir apkbranch
+          cp NoteViewer.apk NoteViewer.aab apkbranch/
+          cd apkbranch
+          git init -q -b apk
+          git add NoteViewer.apk NoteViewer.aab
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com \
+            commit -q -m "NoteViewer APK from ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" apk

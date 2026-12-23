@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Visor de notas</string>
+    <string name="widget_label">Seguir leyendo</string>
+    <string name="widget_desc">La nota que estás leyendo, a un toque</string>
+    <string name="widget_empty">Las notas que abras aparecerán aquí</string>
+    <string name="dav_confirm_title">¿Conectar con este servidor WebDAV?</string>
+    <string name="dav_confirm_msg">La app iniciará sesión en %1$s como %2$s y leerá tus notas (solo lectura).</string>
+    <string name="dav_confirm_ok">Conectar</string>
+    <string name="redeem_confirm_title">¿Introducir un código en Google Play?</string>
+    <string name="redeem_confirm_msg">Se abrirá la pantalla de códigos de Google Play. Al volver, Pro se activa.</string>
+    <string name="redeem_confirm_ok">Abrir Google Play</string>
+</resources>
