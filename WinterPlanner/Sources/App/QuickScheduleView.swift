@@ -44,10 +44,17 @@ private struct QuickSchedulePanel: View {
         Spacer()
         DatePicker("기준일", selection: $base, displayedComponents: .date)
       }
-      TextField("내일 오후 3시 수학 공부 2시간", text: $text)
+      TextField("매주 월요일 14:00~16:00 수학 공부", text: $text)
         .textFieldStyle(.roundedBorder).focused($focused).onSubmit(submit)
+        .onChange(of: text) { _, _ in message = "" }
+        .onChange(of: base) { _, _ in message = "" }
       HStack {
-        Text("날짜 생략 시 기준일, 시간 생략 시 종일").font(.caption).foregroundStyle(.secondary)
+        if let preview = try? QuickSchedule.parse(text, base: base) {
+          Label(summary(preview), systemImage: preview.frequency == .weekly ? "repeat" : "calendar")
+            .font(.callout).fixedSize(horizontal: false, vertical: true)
+        } else {
+          Text("날짜 생략 시 기준일, 시간 생략 시 종일").font(.caption).foregroundStyle(.secondary)
+        }
         Spacer()
         Button("초안 열기", action: submit).disabled(text.isEmpty)
       }
@@ -95,6 +102,16 @@ private struct QuickSchedulePanel: View {
         }
         Button("취소", role: .cancel) {}
       } message: { Text($0.sample.title) }
+  }
+
+  private func summary(_ entry: Entry) -> String {
+    guard let start = entry.start, let end = entry.end else { return "" }
+    let prefix = entry.frequency == .weekly ? "매주 · " : ""
+    let date = start.formatted(.dateTime.year().month().day().weekday())
+    if entry.allDay { return prefix + date + " · 종일" }
+    let finish = end.formatted(date: Dates.local.isDate(start, inSameDayAs: end) ? .omitted : .abbreviated,
+                               time: .shortened)
+    return prefix + date + " · " + start.formatted(date: .omitted, time: .shortened) + " – " + finish
   }
 
   private func submit() {

@@ -213,15 +213,47 @@ private struct OverlapNotice: View {
   let draft: Entry
   let original: Occurrence?
 
+  @LocalState private var showing = false
+
   var body: some View {
-    let titles = ScheduleOverlap.titles(for: draft, replacing: original,
+    let hits = ScheduleOverlap.conflicts(for: draft, replacing: original,
       entries: apple.visible(store.data.entries), external: apple.events)
-    if let first = titles.first {
-      let more = titles.count > 1 ? " 외 \(titles.count - 1)건" : ""
-      Label("시간 겹침 · \(first)\(more)", systemImage: "exclamationmark.triangle.fill")
-        .lineLimit(1).font(.callout).foregroundStyle(.orange)
-        .help(titles.prefix(10).joined(separator: "\n"))
-        .padding(.horizontal).padding(.vertical, 4)
+    if let first = hits.first {
+      Button { showing = true } label: {
+        HStack {
+          Label("겹침 \(hits.count)건", systemImage: "exclamationmark.triangle.fill")
+            .foregroundStyle(.orange).fixedSize()
+          Text(first.time.formatted(date: .abbreviated, time: .shortened)).fixedSize()
+          Text(first.title).lineLimit(1)
+          Spacer(minLength: 0)
+          Image(systemName: "chevron.right")
+        }.font(.callout).contentShape(Rectangle())
+      }.buttonStyle(.plain).help("겹치는 일정 확인")
+        .padding(.horizontal).padding(.vertical, 6)
+        .popover(isPresented: $showing) {
+          VStack(alignment: .leading, spacing: 10) {
+            Text("겹치는 일정 · \(hits.count)건").font(.headline)
+            if draft.frequency != .none {
+              Text("오늘과 시작일 중 늦은 날부터 \(ScheduleOverlap.horizon)일간 일정별 첫 겹침을 표시합니다.")
+                .font(.caption).foregroundStyle(.secondary)
+            }
+            ScrollView {
+              LazyVStack(alignment: .leading, spacing: 6) {
+                ForEach(hits.indices, id: \.self) { index in
+                  Text(hits[index].title).lineLimit(2)
+                  Text(hits[index].time.formatted(date: .abbreviated, time: .shortened))
+                    .font(.caption).foregroundStyle(.secondary)
+                  Divider()
+                }
+              }
+            }.frame(height: min(240, CGFloat(hits.count) * 65))
+            Text("외부 일정은 불러온 범위만 확인합니다. 겹쳐도 저장할 수 있습니다.")
+              .font(.caption).foregroundStyle(.secondary)
+          }.frame(width: 320).padding()
+        }
+    } else if draft.frequency != .none {
+      Text("반복 일정은 \(ScheduleOverlap.horizon)일간, 외부 일정은 불러온 범위에서만 겹침을 확인합니다.")
+        .font(.caption).foregroundStyle(.secondary).padding(.horizontal).padding(.vertical, 4)
     }
   }
 }
