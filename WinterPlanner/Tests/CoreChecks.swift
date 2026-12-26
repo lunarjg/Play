@@ -30,6 +30,14 @@ import Foundation
       "Sunday timetable labels")
     try check(Dates.weekdayLabels(from: d(2026, 3, 9), in: c, english: true) == ["MON","TUE","WED","THU","FRI","SAT","SUN"],
       "Monday calendar labels")
+    let seoulClock = Dates.calendar(TimeZone(identifier: "Asia/Seoul")!)
+    var foreignDay = Entry()
+    foreignDay.zone = seoulClock.timeZone.identifier
+    foreignDay.start = Dates.day(2028, 2, 29, in: seoulClock)
+    try check(foreignDay.displayedStart(in: c) == d(2028, 2, 29), "Search preserves all-day leap date across zones")
+    foreignDay.allDay = false
+    try check(foreignDay.displayedStart(in: c) == foreignDay.start, "Timed search preserves the instant")
+    try check(Entry().displayedStart(in: c) == nil, "No jump date for an undated task")
     var task = Entry()
     task.title = "Send draft"
     task.notes = "private test note"

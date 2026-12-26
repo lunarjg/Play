@@ -21,7 +21,6 @@ import SwiftUI
   var undoCalendar: (() -> Bool)?
 
   override func performKeyEquivalent(with event: NSEvent) -> Bool {
-    // Also accept the physical J key when an input method changes the character.
     let flags = event.modifierFlags.intersection([.command, .shift, .option, .control])
     if event.type == .keyDown, flags == [.command], !event.isARepeat,
       !(firstResponder is NSTextView), attachedSheet == nil, isKeyWindow,
@@ -278,6 +277,7 @@ import SwiftUI
       styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false
     )
     window = planner
+    nav.revealCalendar = { [weak self] in self?.revealPlanner() }
     nav.undoEntry = { [weak self] in self?.undoEntry() }
     nav.openSettings = { [weak self] in self?.settings() }
     nav.openPeriodSettings = { [weak self] in

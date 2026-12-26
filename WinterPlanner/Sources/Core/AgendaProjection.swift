@@ -9,11 +9,7 @@ extension WidgetAgenda {
     for entry in entries where entry.status != .completed && entry.status != .cancelled {
       let occurrence = Layout.occurrences(entry, from: day, to: end, in: calendar).first
       let isTask = entry.isTask == true
-      let due = entry.start.map { start in
-        entry.allDay
-          ? Dates.civil(start, from: Dates.calendar(TimeZone(identifier: entry.zone) ?? .current), to: calendar)
-          : start
-      }
+      let due = entry.displayedStart(in: calendar)
       let overdue = entry.frequency == .none && (due ?? .distantFuture) < day
       guard occurrence != nil || (isTask && (entry.start == nil || overdue)) else { continue }
       let time = entry.allDay ? nil : (occurrence?.start ?? entry.start)

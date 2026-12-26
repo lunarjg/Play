@@ -213,9 +213,11 @@ import SwiftUI
     await pause(0.5)
     results.append((pinnedForClickCheck() && nav.date == oldDate && nav.sheet == nil,
       "Today dashboard keeps the pin and the browsed date"))
-    nav.page = .calendar
     nav.calendarMode = 0
-    nav.date = day
+    nav.jump(to: day)
+    await pause(0.8)
+    results.append((pinnedForClickCheck() && nav.page == .calendar && nav.markedDay == day
+      && nav.weekFrames[Dates.week(day)] != nil, "Date jump from Today shows the destination week without unpinning"))
     let oldStart = UserDefaults.standard.object(forKey: Dates.sundayKey)
     for sunday in [false, true] {
       UserDefaults.standard.set(sunday, forKey: Dates.sundayKey)
@@ -484,7 +486,16 @@ import SwiftUI
       desktopEditor?.close()
       searchEvents()
       check(pinnedCalendar() && desktopEditor?.isVisible == true, "Search keeps the calendar pinned")
+      let oldMode = nav.calendarMode
+      nav.calendarMode = 2
+      nav.jump(to: selected.addingTimeInterval(3600))
       desktopEditor?.close()
+      nav.revealCalendar()
+      check(pinnedCalendar() && nav.markedDay == selected && nav.calendarMode == 2
+        && nav.date == selected, "Search navigation keeps the timetable and marks the local day")
+      nav.calendarMode = oldMode
+      nav.date = selected
+      check(nav.markedDay == nil, "Normal navigation clears the jump highlight")
       store.delete(sample)
       showTrash()
       check(pinnedCalendar() && desktopEditor?.isVisible == true

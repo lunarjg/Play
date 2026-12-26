@@ -49,6 +49,15 @@ enum Dates {
     return rows
   }
 }
+extension Entry {
+  // All-day events retain the date in the calendar where they were created.
+  func displayedStart(in view: Calendar = Dates.local) -> Date? {
+    guard let start else { return nil }
+    guard allDay else { return start }
+    return Dates.civil(start, from: Dates.calendar(TimeZone(identifier: zone) ?? .current), to: view)
+  }
+}
+
 struct Occurrence: Identifiable {
   var item: Entry, start: Date, end: Date, externalID: String? = nil
   var seriesStart: Date?

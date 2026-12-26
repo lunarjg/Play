@@ -34,18 +34,19 @@ struct CalendarView: View {
           Text("주간").tag(1)
           Text("시간표").tag(2)
         }.pickerStyle(.segmented).labelsHidden().frame(width: 184)
+        DateJumpButton()
         HStack(spacing: 12) {
           Button {
             shift(-1)
           } label: {
             Image(systemName: "chevron.left")
-          }.accessibilityLabel("Previous")
-          Button("오늘") { nav.date = Date() }
+          }.accessibilityLabel("이전").keyboardShortcut(.leftArrow, modifiers: .command)
+          Button("오늘") { nav.jump(to: Date()) }.keyboardShortcut("t")
           Button {
             shift(1)
           } label: {
             Image(systemName: "chevron.right")
-          }.accessibilityLabel("Next")
+          }.accessibilityLabel("다음").keyboardShortcut(.rightArrow, modifiers: .command)
         }.buttonStyle(.plain).padding(.horizontal, 13).padding(.vertical, 8).plannerGlass()
       }.padding(.horizontal, 22).padding(.vertical, 10)
       if !nav.selection.isEmpty {
@@ -74,27 +75,34 @@ struct CalendarView: View {
           }.padding(.vertical, 7)
           GeometryReader { g in
             let h = max(g.size.height / Double(weeks.count), 30 + 3 * (size + 9))
-            ScrollView(.vertical) {
-              VStack(spacing: 0) {
-                ForEach(weeks, id: \.self) { w in
-                  WeekRow(
-                    week: w, spans: Layout.lanes(items, week: w), width: g.size.width, height: h,
-                    font: size, limit: maxRows
-                  )
-                  .background(
-                    GeometryReader { geometry in
-                      Color.clear.preference(
-                        key: WeekFrames.self, value: [w: geometry.frame(in: .named("planner"))])
-                    })
+            ScrollViewReader { reader in
+              ScrollView(.vertical) {
+                VStack(spacing: 0) {
+                  ForEach(weeks, id: \.self) { w in
+                    WeekRow(
+                      week: w, spans: Layout.lanes(items, week: w), width: g.size.width, height: h,
+                      font: size, limit: maxRows
+                    )
+                    .background(
+                      GeometryReader { geometry in
+                        Color.clear.preference(
+                          key: WeekFrames.self, value: [w: geometry.frame(in: .named("planner"))])
+                      })
+                  }
                 }
-              }
-            }.scrollBounceBehavior(.basedOnSize)
-              .onPreferenceChange(BarFrames.self) { nav.bars = $0 }
-              .onDisappear { nav.bars = [] }
-              .onPreferenceChange(WeekFrames.self) { nav.weekFrames = $0 }
-              .onChange(of: g.frame(in: .named("planner")), initial: true) { _, rect in
-                nav.viewport = rect
-              }
+              }.scrollBounceBehavior(.basedOnSize)
+                .onPreferenceChange(BarFrames.self) { nav.bars = $0 }
+                .onDisappear { nav.bars = [] }
+                .onPreferenceChange(WeekFrames.self) { nav.weekFrames = $0 }
+                .onChange(of: g.frame(in: .named("planner")), initial: true) { _, rect in
+                  nav.viewport = rect
+                }
+                .onChange(of: nav.jumpID, initial: true) { _, _ in
+                  if let target = nav.markedDay {
+                    reader.scrollTo(Dates.week(target, in: c), anchor: .center)
+                  }
+                }
+            }
           }
         }
       }
@@ -114,6 +122,38 @@ struct CalendarView: View {
   func shift(_ n: Int) {
     nav.date = Dates.local.date(
       byAdding: nav.weekly ? .weekOfYear : .month, value: n, to: nav.date)!
+  }
+}
+
+private struct DateJumpButton: View {
+  @EnvironmentObject private var nav: Navigation
+  @LocalState private var showing = false
+  @LocalState private var target = Date()
+
+  var body: some View {
+    Button {
+      target = nav.date
+      showing = true
+    } label: {
+      Label("날짜 이동", systemImage: "calendar")
+    }.buttonStyle(.bordered).keyboardShortcut("g").help("날짜로 이동 (⌘G)")
+      .popover(isPresented: $showing) {
+        VStack(spacing: 12) {
+          DatePicker("날짜로 이동", selection: $target, displayedComponents: .date)
+            .datePickerStyle(.field)
+          DatePicker("날짜 선택", selection: $target, displayedComponents: .date)
+            .datePickerStyle(.graphical).labelsHidden()
+          HStack {
+            Button("오늘") { target = Date() }
+            Spacer()
+            Button("취소") { showing = false }.keyboardShortcut(.cancelAction)
+            Button("이동") {
+              showing = false
+              nav.jump(to: target)
+            }.keyboardShortcut(.defaultAction)
+          }
+        }.padding().fixedSize()
+      }
   }
 }
 
@@ -157,6 +197,7 @@ struct WeekRow: View {
             }
             Spacer()
           }.frame(width: cw, height: height, alignment: .leading)
+            .background(nav.markedDay == d ? accent.opacity(0.12) : Color.clear)
             .background(nav.dragDay == d ? accent.opacity(0.24) : Color.clear)
             .background(Dates.local.isDateInWeekend(d) ? Color.secondary.opacity(0.045) : Color.clear)
             .overlay(alignment: .leading) { Rectangle().fill(Ink.rule).frame(width: 0.5) }

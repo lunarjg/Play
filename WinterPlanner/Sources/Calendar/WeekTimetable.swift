@@ -78,6 +78,7 @@ struct WeekTimetable: View {
         }
       }
     }.frame(width: width, height: 62).clipped()
+      .background(nav.markedDay == day ? accent.opacity(0.12) : Color.clear)
       .onHover { if $0 { nav.hoverDay = day } else if nav.hoverDay == day { nav.hoverDay = nil } }
       .contextMenu { dayCommands(day) }
   }

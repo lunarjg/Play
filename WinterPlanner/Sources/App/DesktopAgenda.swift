@@ -140,7 +140,7 @@ private struct DesktopAgenda: View {
       // Day and search lists can replace themselves. Other clicks must preserve a draft.
       close()
       self?.showDesktopEditor(next)
-    }).environmentObject(store).environmentObject(apple)
+    }).environmentObject(store).environmentObject(apple).environmentObject(nav)
     let host = NSHostingView(rootView: content.plannerTheme())
     editor.contentView = host
     editor.setContentSize(host.fittingSize)

@@ -43,6 +43,7 @@ struct EventActions: View {
 }
 
 struct EventLibrary: View {
+  @EnvironmentObject private var nav: Navigation
   @Environment(\.plannerAccent) private var accent
   @EnvironmentObject var store: Store
   @EnvironmentObject var apple: AppleCalendar
@@ -86,7 +87,9 @@ struct EventLibrary: View {
 
   private var searchList: some View {
     let local = store.data.entries.filter { $0.matches(query) }
-      .sorted { ($0.start ?? .distantFuture, $0.title) < ($1.start ?? .distantFuture, $1.title) }
+      .map { ($0, $0.displayedStart() ?? .distantFuture) }
+      .sorted { ($0.1, $0.0.title) < ($1.1, $1.0.title) }
+      .map { $0.0 }
     let external = apple.events.filter { $0.item.matches(query) }.sorted { $0.start < $1.start }
     return List {
       if !local.isEmpty {
@@ -107,7 +110,8 @@ struct EventLibrary: View {
   }
 
   private func row(_ item: Entry, external: Occurrence?) -> some View {
-    HStack {
+    let start = external?.start ?? item.displayedStart()
+    return HStack {
       Button {
         if let external { open(.external(external)) } else { open(.event(item)) }
       } label: {
@@ -121,12 +125,22 @@ struct EventLibrary: View {
           Spacer()
           if apple.hiddenLocal.contains(item.id) { Image(systemName: "eye.slash") }
           if item.frequency != .none { Image(systemName: "repeat") }
-          if let date = item.start {
+          if let date = start {
             Text(date.formatted(date: .abbreviated, time: item.allDay ? .omitted : .shortened))
               .foregroundStyle(.secondary)
           }
         }.contentShape(Rectangle())
       }.buttonStyle(.plain)
+      if let start, item.status != .unscheduled, !apple.hiddenLocal.contains(item.id) {
+        Button {
+          nav.jump(to: start)
+          close()
+          nav.revealCalendar()
+        } label: {
+          Image(systemName: "calendar.badge.clock")
+        }.buttonStyle(.borderless).help(item.frequency == .none ? "달력에서 보기" : "반복 시작일로 이동")
+          .accessibilityLabel("달력에서 보기")
+      }
       Menu { EventActions(item: item, occurrence: external, open: open) } label: {
         Image(systemName: "ellipsis.circle")
       }.menuStyle(.borderlessButton).fixedSize().accessibilityLabel("일정 작업")
@@ -147,34 +161,6 @@ struct EventLibrary: View {
       }.buttonStyle(.borderless).padding(.vertical, 3)
     }.overlay {
       if deleted.isEmpty { ContentUnavailableView("삭제된 일정이 없습니다", systemImage: "trash") }
-    }
-  }
-}
-
-// Resolve by day from live occurrences, never by the panel's truncated title.
-struct MonthActions: View {
-  @EnvironmentObject var store: Store
-  @EnvironmentObject var apple: AppleCalendar
-  let date: Date
-  let open: (Sheet) -> Void
-  var body: some View {
-    Button("새 일정…") {
-      var draft = Entry()
-      draft.start = date
-      draft.end = date
-      open(.newEvent(draft))
-    }
-    Button("날짜별 목록…") { open(.day(date)) }
-    Divider()
-    let end = Dates.add(1, to: date)
-    let local = apple.visible(store.data.entries).flatMap { Layout.occurrences($0, from: date, to: end) }
-    let external = apple.events.filter { $0.start < end && $0.lastDay(in: Dates.local) >= date }
-    ForEach((local + external).sorted { $0.start < $1.start }) { event in
-      Menu {
-        EventActions(item: event.item, occurrence: event, open: open)
-      } label: {
-        Text(event.item.title + (event.externalID == nil ? "" : " · " + event.externalSource))
-      }
     }
   }
 }

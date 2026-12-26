@@ -131,7 +131,22 @@ final class Navigation: ObservableObject {
   @Published var dragDay: Date?
   @Published var page = Page.calendar
   @Published var showReminders = false
-  @Published var date = Date()
+  @Published var date = Date() {
+    didSet { markedDay = nil }
+  }
+  private(set) var markedDay: Date?
+  @Published private(set) var jumpID = 0
+  var revealCalendar: () -> Void = {}
+
+  func jump(to target: Date) {
+    selection = []
+    hoverDay = nil
+    date = Dates.local.startOfDay(for: target)
+    markedDay = date
+    page = .calendar
+    jumpID &+= 1
+  }
+
   @Published var calendarMode = 0
   var weekly: Bool { calendarMode != 0 }
   @Published private(set) var sheet: Sheet?
