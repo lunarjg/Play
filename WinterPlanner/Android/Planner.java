@@ -18,6 +18,7 @@ public final class Planner extends Activity {
     private static final int READ = FLAG_GRANT_READ_URI_PERMISSION, BOTH = READ | FLAG_GRANT_WRITE_URI_PERMISSION;
     private static final int LIMIT = 12 * 1024 * 1024;
     private final ExecutorService io = Executors.newSingleThreadExecutor();
+    private final ExecutorService updates = Executors.newSingleThreadExecutor();
     private final ConcurrentMap<Integer,String> results = new ConcurrentHashMap<>();
     private SharedPreferences prefs;
     private WebView web;
@@ -64,6 +65,7 @@ public final class Planner extends Activity {
     @Override public void onResume() { super.onResume(); web.onResume(); }
     @Override public void onDestroy() {
         io.shutdown();
+        updates.shutdown();
         web.destroy();
         super.onDestroy();
     }
@@ -80,6 +82,10 @@ public final class Planner extends Activity {
         @JavascriptInterface public void request(int id, String method, String arg) {
             if ("mac".equals(method) || "phone".equals(method) || "import".equals(method) || "save".equals(method))
                 runOnUiThread(() -> pick(id,method,arg));
+            else if ("update".equals(method)||"install".equals(method)) updates.execute(()->{
+                try { reply(id,Update.check(Planner.this,method.equals("install")),""); }
+                catch(Exception e) { reply(id,null,"업데이트 검증 실패"); }
+            });
             else io.execute(() -> perform(id,method,arg,null));
         }
     }

@@ -17,3 +17,4 @@ nav button{flex:1;border-radius:24px;font-weight:600;padding:6px 2px}
 @media(prefers-reduced-motion:no-preference){section:not([hidden]){animation:enter .22s ease-out}@keyframes enter{from{transform:translateY(6px)}}}
 #quickAdd{background:var(--green);color:var(--paper);border:0;border-radius:50%;font-size:23px;width:44px;padding:0}
 #badge{color:var(--green);font-weight:600}
+#badge:after{content:attr(data-update);margin-left:4px}

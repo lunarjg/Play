@@ -14,9 +14,9 @@ python3 assets.py "$tmp/assets/index.html"
 "$tools/aapt2" compile --dir res -o "$tmp/res.zip"
 "$tools/aapt2" link -I "$platform" --manifest AndroidManifest.xml -A "$tmp/assets" -o "$tmp/base.apk" "$tmp/res.zip"
 if [[ -n ${ECJ:-} ]]; then
-  java -jar "$ECJ" -1.8 -proc:none -bootclasspath "$platform:$tools/core-lambda-stubs.jar" -d "$tmp/classes" Planner.java
+  java -jar "$ECJ" -1.8 -proc:none -bootclasspath "$platform:$tools/core-lambda-stubs.jar" -d "$tmp/classes" [A-Z]*.java
 else
-  javac -source 8 -target 8 -bootclasspath "$platform:$tools/core-lambda-stubs.jar" -d "$tmp/classes" Planner.java
+  javac -source 8 -target 8 -bootclasspath "$platform:$tools/core-lambda-stubs.jar" -d "$tmp/classes" [A-Z]*.java
 fi
 "$tools/d8" --lib "$platform" --min-api 26 --output "$tmp/dex" "$tmp"/classes/io/github/lunarjg/winterplanner/*.class
 (cd "$tmp/dex" && zip -q ../base.apk classes.dex)
