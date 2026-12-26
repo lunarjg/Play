@@ -117,6 +117,7 @@ final class Navigation: ObservableObject {
   }
   var editorIsOpen: () -> Bool = { false }
   var undoEntry: () -> Void = {}
+  @Published var inlineSettings = false
   var openSettings: () -> Void = {}
   var openPeriodSettings: () -> Void = {}
   @Published var selection: [Occurrence] = []

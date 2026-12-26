@@ -63,6 +63,47 @@ extension Page {
   }
 }
 
+// Accept the first click without asking AppKit to bring the desktop calendar forward.
+final class SettingsGearButton: NSButton {
+  var open: () -> Void = {}
+  @objc func invokeSettings() { open() }
+
+  private var onDesktop: Bool {
+    guard let window else { return false }
+    return window.level.rawValue < NSWindow.Level.normal.rawValue
+  }
+  override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+  override func shouldDelayWindowOrdering(for event: NSEvent) -> Bool {
+    onDesktop || super.shouldDelayWindowOrdering(for: event)
+  }
+  override func mouseDown(with event: NSEvent) {
+    if onDesktop { NSApp.preventWindowOrdering() }
+    super.mouseDown(with: event)
+  }
+}
+
+private struct SettingsGear: NSViewRepresentable {
+  let action: () -> Void
+  @Environment(\.isEnabled) private var enabled
+
+  func makeNSView(context: Context) -> SettingsGearButton {
+    let button = SettingsGearButton(frame: .zero)
+    button.title = ""
+    button.isBordered = false
+    button.image = NSImage(systemSymbolName: "gearshape", accessibilityDescription: "설정")
+    button.imagePosition = .imageOnly
+    button.toolTip = "설정 (⌘,)"
+    button.target = button
+    button.action = #selector(SettingsGearButton.invokeSettings)
+    return button
+  }
+
+  func updateNSView(_ button: SettingsGearButton, context: Context) {
+    button.open = action
+    button.isEnabled = enabled
+  }
+}
+
 struct PlannerToolbar: View {
   @Environment(\.plannerAccent) private var accent
   @EnvironmentObject private var nav: Navigation
@@ -86,9 +127,7 @@ struct PlannerToolbar: View {
         Button { nav.present(.library(false)) } label: {
           Image(systemName: "magnifyingglass").frame(width: 34, height: 32).contentShape(Rectangle())
         }.accessibilityLabel("일정 검색").help("일정 검색 (⌘F)")
-        Button(action: nav.openSettings) {
-          Image(systemName: "gearshape").frame(width: 34, height: 32).contentShape(Rectangle())
-        }.accessibilityLabel("설정").help("설정 (⌘,)")
+        SettingsGear(action: nav.openSettings).frame(width: 34, height: 32)
       }.buttonStyle(.plain).padding(3).plannerGlass().fixedSize()
     }.padding(.horizontal, 18).padding(.vertical, 10)
   }

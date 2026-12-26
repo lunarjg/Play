@@ -143,9 +143,17 @@ import SwiftUI
       && !window.ignoresMouseEvents
   }
 
-  // Clicks an Apple Calendar bar in the pinned main calendar with real mouse events.
+  private func settingsGear(in view: NSView) -> SettingsGearButton? {
+    if let gear = view as? SettingsGearButton { return gear }
+    for child in view.subviews {
+      if let gear = settingsGear(in: child) { return gear }
+    }
+    return nil
+  }
+
   private func checkSettingsTabs() async -> Bool {
-    guard let panel = settingsWindow, let root = panel.contentView else { return false }
+    guard let panel = nav.inlineSettings ? window : settingsWindow,
+      let root = panel.contentView else { return false }
     func tabs(in view: NSView) -> NSSegmentedControl? {
       if let control = view as? NSSegmentedControl, control.segmentCount == 6 { return control }
       for child in view.subviews { if let match = tabs(in: child) { return match } }
@@ -252,13 +260,17 @@ import SwiftUI
       NSApp.deactivate()
       await pause(0.6)
       let inactive = !NSApp.isActive
-      settings()
+      let frameBefore = window.frame
+      let behaviorBefore = window.collectionBehavior
+      let gear = window.contentView.flatMap { settingsGear(in: $0) }
+      gear?.performClick(nil)
       await pause(0.3)
-      print("INFO Desktop settings inactive before=\(inactive) after=\(!NSApp.isActive) visible=\(settingsWindow?.isVisible == true)")
-      results.append((settingsWindow?.isVisible == true && (!inactive || !NSApp.isActive),
-        "Desktop settings preserve inactive application state when available"))
+      results.append((gear != nil && nav.inlineSettings && settingsWindow == nil && pinnedForClickCheck()
+        && window.frame == frameBefore && window.collectionBehavior == behaviorBefore
+        && (!inactive || !NSApp.isActive),
+        "Pinned gear opens inline without a panel, sheet, activation or window movement"))
       results.append((await checkSettingsTabs(), "Six Settings tabs stay inside the window with and without an update"))
-      settingsWindow?.close()
+      closeInlineSettings()
       await pause(0.2)
       print("INFO Accessibility trusted: \(AXIsProcessTrusted())")
       await postClick(point)
@@ -346,8 +358,9 @@ import SwiftUI
       check(isPinned && UserDefaults.standard.bool(forKey: "pass") && window.level == .normal
         && !window.ignoresMouseEvents && window.isVisible, "Dock temporarily enables editing without changing preferences")
       settings()
-      check(settingsWindow?.isVisible == true && window.level == .normal, "Settings keep Dock editing active")
-      settingsWindow?.close()
+      check(nav.inlineSettings && settingsWindow == nil && window.level == .normal,
+        "Inline settings keep Dock editing active")
+      closeInlineSettings()
       let resign = Notification(name: NSApplication.didResignActiveNotification)
       applicationDidResignActive(resign)
       check(isPinned && window.level == PlannerWindow.pinnedLevel && window.ignoresMouseEvents && window.isVisible,
@@ -384,19 +397,27 @@ import SwiftUI
       check(preferences?.isVisible == true && preferences?.level == .normal
         && preferences?.ignoresMouseEvents == false && window.ignoresMouseEvents
         && nav.sheet == nil,
-        "Gear opens clickable settings without changing desktop click-through")
+        "Menu fallback keeps settings reachable during click-through")
       nav.openPeriodSettings()
       check(updater.settingsTab == 5, "Period footer opens period settings")
       check(settingsWindow === preferences && window.level == PlannerWindow.pinnedLevel
         && isPinned,
-        "Menu and keyboard reuse the gear window without lifting the calendar")
+        "Click-through settings reuse the fallback window without lifting the calendar")
       settingsWindow?.close()
       check(isPinned && window.ignoresMouseEvents && settingsWindow?.isVisible == false,
         "Closing settings preserves desktop and pass-through preferences")
       enableCalendarClicks()
-      settings()
+      nav.openSettings()
+      nav.openPeriodSettings()
       applicationDidBecomeActive(Notification(name: NSApplication.didBecomeActiveNotification))
-      settingsWindow?.close()
+      check(nav.inlineSettings && settingsWindow?.isVisible == false && pinnedCalendar(),
+        "Gear and period settings remain in the same desktop window")
+      UserDefaults.standard.set(true, forKey: "pass")
+      applyMode()
+      check(pinnedCalendar(), "Enabling click-through leaves inline settings usable")
+      closeInlineSettings()
+      check(!nav.inlineSettings && pinnedCalendar(pass: true), "Done restores click-through")
+      enableCalendarClicks()
       check(nav.sheet == nil && isPinned && window.level == PlannerWindow.pinnedLevel,
         "Reopening settings with clicks enabled leaves the calendar pinned")
       check(window.level == PlannerWindow.pinnedLevel && !window.ignoresMouseEvents,
@@ -520,6 +541,9 @@ import SwiftUI
       check(!isPinned && window.level == .normal,
         "Explicit Interactive Mode unpins the calendar")
       check(hiddenCalendarTitles(), "Calendar titles stay hidden after restoring normal window style")
+      settings()
+      check(settingsWindow?.isVisible == true && !nav.inlineSettings, "Normal mode keeps its separate settings window")
+      settingsWindow?.close()
       nav.present(.details(external))
       check(nav.sheet?.id == external.id && desktopEditor?.isVisible != true,
         "Normal mode retains Apple details sheet")

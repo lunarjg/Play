@@ -1,6 +1,9 @@
 import SwiftUI
 
 struct Root: View {
+  let updater: SoftwareUpdate
+  let hostWindow: () -> NSWindow?
+  let closeSettings: () -> Void
   @Environment(\.plannerAccent) private var accent
   @EnvironmentObject var apple: AppleCalendar
   @EnvironmentObject var store: Store
@@ -62,6 +65,23 @@ struct Root: View {
       .background(Ink.paper.opacity(opaque ? 1 : opacity), in: Ink.panelShape)
       .overlay {
         DragPreview(lift: nav.lift).allowsHitTesting(false).accessibilityHidden(true)
+      }
+      .disabled(nav.inlineSettings)
+      .allowsHitTesting(!nav.inlineSettings)
+      .accessibilityHidden(nav.inlineSettings)
+      .overlay {
+        if nav.inlineSettings {
+          GeometryReader { geometry in
+            ZStack {
+              Color.black.opacity(0.28).onTapGesture { closeSettings() }
+              SettingsView(updater: updater, hostWindow: hostWindow, closeWindow: closeSettings,
+                contentHeight: min(520, geometry.size.height - 24))
+                .background(Color(nsColor: .windowBackgroundColor))
+                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .shadow(color: .black.opacity(0.22), radius: 16, y: 4)
+            }.clipShape(Ink.panelShape)
+          }
+        }
       }
       .coordinateSpace(name: "planner")
       .onChange(of: nav.page) { _, _ in nav.lift.card = nil; nav.lift.trashHint = nil; nav.dragDay = nil }

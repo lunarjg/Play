@@ -45,6 +45,7 @@ struct SettingsView: View {
   @ObservedObject var updater: SoftwareUpdate
   let hostWindow: () -> NSWindow?
   let closeWindow: () -> Void
+  var contentHeight: CGFloat = 520
   @AppStorage("plannerMotion") private var motion = true
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @AppStorage("opacity") var opacity = 0.98
@@ -148,7 +149,7 @@ struct SettingsView: View {
       if !info.isEmpty && (tab == 1 || tab == 2) {
         Text(info).font(.callout).lineLimit(3).help(info).frame(width: 480).padding(.vertical, 8)
       }
-    }.frame(width: 520, height: 520)
+    }.frame(width: 520, height: contentHeight)
       .confirmationDialog(
         "백업으로 교체할까요? 같은 기기의 백업에 빠진 모바일 변경은 가능한 경우 다시 적용됩니다.",
         isPresented: Binding(get: { restoreURL != nil }, set: { if !$0 { restoreURL = nil } }),

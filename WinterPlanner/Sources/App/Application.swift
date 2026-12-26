@@ -21,6 +21,7 @@ import SwiftUI
   var undoCalendar: (() -> Bool)?
 
   override func performKeyEquivalent(with event: NSEvent) -> Bool {
+    if navigation?.inlineSettings == true { return super.performKeyEquivalent(with: event) }
     let flags = event.modifierFlags.intersection([.command, .shift, .option, .control])
     if event.type == .keyDown, flags == [.command], !event.isARepeat,
       !(firstResponder is NSTextView), attachedSheet == nil, isKeyWindow,
@@ -61,6 +62,13 @@ import SwiftUI
   private weak var firstMouseView: NSView?
 
   override func sendEvent(_ event: NSEvent) {
+    // Calendar hit testing must not reach a bar behind the settings view.
+    if navigation?.inlineSettings == true {
+      pressedBar = nil
+      firstMouseView = nil
+      super.sendEvent(event)
+      return
+    }
     if #available(macOS 26.0, *), level == Self.pinnedLevel {
       // Let AppKit dispatch gestures normally. A mouse-up on the same bar
       // can repair a swallowed first click, but never a drag or a control-click.
@@ -313,7 +321,8 @@ import SwiftUI
     window.center()
     let originalFrame = window.frame
     window.contentView = CalendarHostingView(
-      rootView: Root().environmentObject(store).environmentObject(nav).environmentObject(apple)
+      rootView: Root(updater: updater, hostWindow: { [weak planner] in planner },
+        closeSettings: { [weak self] in self?.closeInlineSettings() }).environmentObject(store).environmentObject(nav).environmentObject(apple)
         .environmentObject(reminders).environmentObject(alerts).environmentObject(mobile).plannerTheme())
     window.setFrame(originalFrame, display: false)
     if !probe { window.setFrameAutosaveName("WinterPlanner.Main") }
@@ -415,11 +424,15 @@ import SwiftUI
     if !isPinned || override != nil { editingFromDock = false }
     let desktop = override ?? (isPinned && !editingFromDock)
     let pass = UserDefaults.standard.bool(forKey: "pass")
-    window.level = desktop ? PlannerWindow.pinnedLevel : .normal
-    window.collectionBehavior =
-      desktop ? [.canJoinAllSpaces, .stationary, .ignoresCycle] : [.moveToActiveSpace, .managed]
-    window.ignoresMouseEvents = desktop && pass
-    window.hasShadow = !desktop
+    let level: NSWindow.Level = desktop ? PlannerWindow.pinnedLevel : .normal
+    let behavior: NSWindow.CollectionBehavior = desktop
+      ? [.canJoinAllSpaces, .stationary, .ignoresCycle] : [.moveToActiveSpace, .managed]
+    // A preference change alone should not re-order a window during Show Desktop.
+    if window.level != level { window.level = level }
+    if window.collectionBehavior != behavior { window.collectionBehavior = behavior }
+    let ignore = desktop && pass && !nav.inlineSettings
+    if window.ignoresMouseEvents != ignore { window.ignoresMouseEvents = ignore }
+    if window.hasShadow == desktop { window.hasShadow = !desktop }
   }
 
   @objc func enableCalendarClicks() {
@@ -557,7 +570,7 @@ import SwiftUI
   @objc func searchEvents() { openLibrary(false) }
   @objc func showTrash() { openLibrary(true) }
   @objc func undoEntry() {
-    guard nav.sheet == nil, desktopEditor?.isVisible != true, store.undoTitle != nil else { NSSound.beep(); return }
+    guard !nav.inlineSettings, nav.sheet == nil, desktopEditor?.isVisible != true, store.undoTitle != nil else { NSSound.beep(); return }
     store.undoEvent()
   }
   private func openLibrary(_ trash: Bool) {
@@ -573,9 +586,23 @@ import SwiftUI
     updater.settingsTab = 4
     settings()
   }
+  func closeInlineSettings() {
+    guard nav.inlineSettings else { return }
+    nav.inlineSettings = false
+    applyMode()
+  }
+
   @objc func settings() {
-    // A sheet would lift the calendar out of its desktop layer. Keep all
-    // settings actions on a separate, clickable window even in pass-through mode.
+    guard !nav.inlineSettings else { return }
+    // Show Desktop can end even when ordering a nonactivating panel.
+    // Do not create, order or focus any window for the pinned calendar.
+    if isPinned && window.isVisible && !window.isMiniaturized && !window.ignoresMouseEvents
+        && window.attachedSheet == nil && nav.sheet == nil && settingsWindow?.attachedSheet == nil {
+      if settingsWindow?.isVisible == true { settingsWindow?.orderOut(nil) }
+      nav.inlineSettings = true
+      return
+    }
+    // Keep settings reachable from the menu when the calendar can't take clicks.
     let desktop = isPinned
     if settingsWindow == nil {
       let panel = PlannerPanel.auxiliary(width: 520, height: 520)
