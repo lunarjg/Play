@@ -55,6 +55,7 @@ struct Entry: Codable, Identifiable, Equatable {
   var beforeCompletion: Status?
   // Older archives omit this flag. An event alert alone does not make an event a task.
   var isTask: Bool?
+  var countdown: Bool?
 
   mutating func setTaskCompleted(_ completed: Bool) {
     guard isTask == true, status != .cancelled, completed != (status == .completed) else { return }

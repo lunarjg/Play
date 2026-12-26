@@ -31,6 +31,56 @@ import Foundation
     try check(Dates.weekdayLabels(from: d(2026, 3, 9), in: c, english: true) == ["MON","TUE","WED","THU","FRI","SAT","SUN"],
       "Monday calendar labels")
     let seoulClock = Dates.calendar(TimeZone(identifier: "Asia/Seoul")!)
+    do {
+      let base = d(2028, 2, 28)
+      func parse(_ text: String) throws -> Entry {
+        try QuickSchedule.parse(text, base: base, now: d(2026, 12, 31), in: c)
+      }
+      let quick = try parse("내일 오후 3시 수학 공부 2시간")
+      try check(quick.title == "수학 공부" && quick.start == d(2027, 1, 1).addingTimeInterval(54000)
+        && quick.end == quick.start?.addingTimeInterval(7200), "Quick add crosses year with explicit duration")
+      let leap = try parse("2월 29일 14:30 세미나 90분")
+      try check(leap.start == d(2028, 2, 29).addingTimeInterval(52200) && leap.end == d(2028, 2, 29).addingTimeInterval(57600), "Leap date and minute duration")
+      let noon = try parse("오후 12시 반 점심 1시간 15분")
+      try check(noon.start == base.addingTimeInterval(45000) && noon.end == base.addingTimeInterval(49500), "Korean noon and combined duration")
+      try check(try parse("오전 12시 자정").start == base, "Korean midnight")
+      try check(try parse("모레 시험").start == d(2027, 1, 2), "All-day relative date")
+      try check(try parse("수학 2시간").title == "수학 2시간", "Title without clock stays intact")
+      for bad in ["내일 오후 3시", "25:00 수업", "오전 13시 세미나", "2월 30일 시험", "10:00 공부 0분", "2026년 3월 8일 02:30 점검"] {
+        try check(rejects { _ = try parse(bad) }, "Reject invalid quick input " + bad)
+      }
+      var source = quick
+      source.status = .completed
+      source.projectID = UUID()
+      source.countdown = true
+      source.frequency = .weekly
+      let raw = try JSONEncoder().encode([ScheduleTemplate(source)])
+      let template = try ScheduleTemplate.read(raw)[0]
+      let copy = try template.draft(on: base, projects: [], in: c)
+      try check(copy.id != source.id && copy.start == base.addingTimeInterval(54000)
+        && copy.status == .confirmed && copy.projectID == nil && copy.countdown == nil
+        && copy.frequency == .none && copy.title == source.title, "Template reuses clock without stale associations")
+      var exam = try parse("시험")
+      exam.end = d(2028, 3, 1)
+      exam.countdown = true
+      let span = try ScheduleTemplate(exam).draft(on: d(2026, 3, 7), projects: [], in: c)
+      try check(span.end == d(2026, 3, 9), "All-day template keeps inclusive span across DST")
+      try check(Countdown.upcoming([exam, source], today: d(2028, 2, 26), in: c).map { $0.label } == ["D-2"]
+        && Countdown.upcoming([exam], today: base, in: c).first?.label == "D-Day"
+        && Countdown.upcoming([exam], today: d(2028, 2, 29), in: c).isEmpty, "Countdown honors civil days and expires")
+      var series = copy
+      series.frequency = .daily
+      var adjacent = try parse("17:00 저녁")
+      var busy = try parse("16:00 회의")
+      let external = Occurrence(item: busy, start: busy.start!, end: busy.end!, externalID: "test")
+      busy.status = .cancelled
+      try check(ScheduleOverlap.titles(for: copy, replacing: nil, entries: [copy, adjacent, busy, exam], external: [external], in: c) == ["회의"], "Overlap ignores self, boundary, cancellation and all-day")
+      adjacent.start = d(2028, 2, 29).addingTimeInterval(57600)
+      adjacent.end = adjacent.start?.addingTimeInterval(3600)
+      try check(ScheduleOverlap.titles(for: adjacent, replacing: nil, entries: [series], external: [], in: c) == [series.title], "Detect recurring overlap")
+      series.excludedDays = [d(2028, 2, 29)]
+      try check(ScheduleOverlap.titles(for: adjacent, replacing: nil, entries: [series], external: [], in: c).isEmpty, "Ignore skipped recurrence")
+    }
     var foreignDay = Entry()
     foreignDay.zone = seoulClock.timeZone.identifier
     foreignDay.start = Dates.day(2028, 2, 29, in: seoulClock)
