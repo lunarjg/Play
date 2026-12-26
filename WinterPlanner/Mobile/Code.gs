@@ -46,12 +46,14 @@ function validOperation_(op) {
     && (op.before==null||['Confirmed','Tentative','Unscheduled','Completed','Cancelled'].includes(op.before));
 }
 function combine_(snapshot, queue, pair, incoming) {
-  if (snapshot.kind !== 'mobile-snapshot' || snapshot.format !== 1 || !snapshot.receipts ||
+  if (snapshot.kind !== 'mobile-snapshot' || !/^[A-F0-9]{8}(-[A-F0-9]{4}){3}-[A-F0-9]{12}$/.test(snapshot.pair) || snapshot.format !== 1 || !snapshot.receipts ||
       typeof snapshot.receipts !== 'object' || Array.isArray(snapshot.receipts) ||
       !Object.values(snapshot.receipts).every(value=>typeof value==='string') ||
       (pair && pair !== snapshot.pair)) throw Error('This snapshot belongs to another planner or version.');
   if (!Array.isArray(incoming) || incoming.length > 1000 || JSON.stringify(incoming).length > 1500000)
     throw Error('Too many mobile changes in one request.');
+  if (queue.kind === 'empty' && (queue.format!=null&&queue.format!==1 || Object.keys(queue).some(k=>k!=='kind'&&k!=='format')))
+    throw Error('Invalid change placeholder. No changes were written.');
   if (queue.kind === 'empty') queue = {kind:'phone-edits',format:1,pair:snapshot.pair,operations:[]};
   if (queue.kind !== 'phone-edits' || queue.format !== 1 || queue.pair !== snapshot.pair || !Array.isArray(queue.operations))
     throw Error('Changes file is invalid. No changes were written.');
@@ -59,6 +61,8 @@ function combine_(snapshot, queue, pair, incoming) {
   for (const op of queue.operations.concat(incoming)) {
     if (!validOperation_(op)) throw Error('Invalid mobile operation.');
     if (!Object.prototype.hasOwnProperty.call(snapshot.receipts,op.id)) {
+      if (!(snapshot.mobileVersion>=15) && ['schedule','edit','trash','restore','project','target'].includes(op.action))
+        throw Error('Update the Mac to 2.9.0 and sync before sending these changes.');
       if (ops.has(op.id) && JSON.stringify(ops.get(op.id), Object.keys(ops.get(op.id)).sort()) !== JSON.stringify(op, Object.keys(op).sort()))
         throw Error('Conflicting operation identifier.');
       ops.set(op.id,op);

@@ -176,3 +176,31 @@ check(ev("fromPlain.book==='' && chapterMatches(textEdit,linked) && !chapterMatc
 check(ev("backupClock.ops.length===2 && backupClock.ops.every(op=>op.book===linked.book.id) && combine_(s,{kind:'empty'},s.pair,backupClock.ops).operations[0].book===linked.book.id"),'Every timer segment keeps its start-time textbook through backup, relink and Drive');
 ev("const oldTimer=structuredClone(initial);receive(oldTimer,s);oldTimer.clock={...paused.clock,project:linked.id};finishTimer(oldTimer)");
 check(ev("!Object.hasOwn(oldTimer.ops[0],'book')"),'Legacy timers without textbook metadata remain usable');
+
+// File-backed Android clients must not send edits unsupported by older Mac snapshots.
+ev(`const modern={...s,mobileVersion:15,items:[],agenda:[],goals:[],projects:[],dailySeconds:{},asOf:'2027-01-05',trash:[]};
+const previous={...modern,mobileVersion:undefined};
+const series={id:uuid(),action:'schedule',title:'Study',category:'Self Study',
+ payload:JSON.stringify({first:'2027-01-05',last:'2027-01-05',zone:'UTC',frequency:'Weekly',allDay:true})};
+const modernState=structuredClone(initial);
+receive(modernState,modern);
+enqueue(modernState,series);`);
+assert.throws(()=>ev('receive(modernState,previous)'),/2\.9\.0/);
+assert.throws(()=>ev("combine_(previous,{kind:'empty'},previous.pair,modernState.ops)"),/2\.9\.0/);
+assert.throws(()=>ev("combine_(modern,{kind:'empty',operations:[series]},modern.pair,[])"),/placeholder/);
+check(ev("validOp(series)&&modernState.ops.length===1&&combine_(modern,{kind:'empty'},modern.pair,modernState.ops).operations.length===1"),'Downgrades and malformed placeholders cannot clear pending calendar edits');
+ev("const invalidRows=[{...series,payload:'{'},{...series,item:uuid()},{...series,action:'edit',item:uuid(),payload:'{}'},{id:uuid(),action:'restore',item:uuid(),payload:JSON.stringify({stamp:''})}]");
+check(ev('invalidRows.every(o=>!validOp(o))'),'Invalid edit payloads rejected at portable import');
+check(ev("validOp({...series,action:'edit',item:uuid(),payload:JSON.stringify({stamp:'base',metadataOnly:true})})"),'Metadata-only edits preserve precise times without re-serializing the schedule');
+check(ev(`!validSnapshot({...modern,items:[{id:uuid(),title:'missing stamp'}]}) &&
+ !validSnapshot({...modern,agenda:[{item:uuid(),first:'2027-01-01',last:'2027-01-01',time:1e100}]}) &&
+ !validSnapshot({...modern,projects:[{id:uuid(),title:'bad',done:[],baseline:-1e20,chapters:1e20}]}) &&
+ !validSnapshot({...modern,trash:[{}]})`),'Malformed Mac metadata cannot poison the local calendar');
+browser.document.hidden=false;
+await mobile('change(x=>{x.automatic=false})');
+const explicit=mobile('exchange(true)');await nextTurn();
+await mobile('exchange(true)');
+requests.shift().ok({snapshot:ack});await nextTurn();
+assert.equal(requests.length,1);
+requests.shift().ok({snapshot:ack});await explicit;
+console.log('PASS  Manual retries remain manual when automatic sync is off');

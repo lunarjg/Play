@@ -19,9 +19,11 @@ async function phoneExchange(local){
   const snapshot=JSON.parse(await nativeFile('snapshot'));
   // Validate identity, monotonic revision and receipt history before touching Drive.
   receive(structuredClone(local),snapshot);
+  if(!local.snapshot&&local.ops.length)throw Error('Mac 파일을 먼저 연결하세요.');
   const old=JSON.parse(await nativeFile('queue'));
   if(old.kind==='empty' && (old.format!==1||Object.keys(old).length!==2))throw Error('잘못된 변경 파일입니다.');
   const merged=combine_(snapshot,old,local.snapshot?.pair||'',local.ops);
+  if(!merged.operations.every(validOp))throw Error('변경 파일의 일정 형식이 올바르지 않습니다. 기존 파일은 유지됩니다.');
   if(JSON.stringify(old)!==JSON.stringify(merged) && (old.kind!=='empty'||merged.operations.length))
     await nativeFile('commit',JSON.stringify(merged));
   return {snapshot};

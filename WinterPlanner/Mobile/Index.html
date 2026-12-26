@@ -50,21 +50,31 @@ function change(fn){
 }
 function validSnapshot(s){
   const numeric=n=>Number.isFinite(n)&&n>=0;
-  if(s?.mobileVersion>=15 && (!Array.isArray(s.trash)||!s.trash.every(x=>x&&typeof x.title==='string'&&typeof x.id==='string'&&typeof x.stamp==='string')
+  // Reject malformed collections before committing a snapshot to IndexedDB.
+  // Renderers must never see invalid dates or unbounded chapter counts.
+  const stamp=t=>typeof t==='string'&&t.length>0;
+  const instant=t=>t==null||Number.isFinite(t)&&Math.abs(t)<8640000000000;
+  if(s?.mobileVersion!=null&&!Number.isSafeInteger(s.mobileVersion))return false;
+  if(s?.mobileVersion>=15 && (!Array.isArray(s.trash)||!s.trash.every(x=>x&&typeof x.title==='string'&&validID(x.id)&&stamp(x.stamp))
+    ||!s.dailySeconds||typeof s.dailySeconds!=='object'||Array.isArray(s.dailySeconds)||!Object.values(s.dailySeconds).every(numeric)
     ||typeof s.asOf!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(s.asOf)||!Number.isFinite(Date.parse(s.asOf))))return false;
   try{if(s?.zone)new Intl.DateTimeFormat('en',{timeZone:s.zone})}catch{return false}
-  return s && s.kind==='mobile-snapshot' && s.format===1 && /^[0-9A-F-]{36}$/.test(s.pair) &&
+  return s && s.kind==='mobile-snapshot' && s.format===1 && validID(s.pair) &&
     Number.isSafeInteger(s.revision??0) && (s.revision??0)>=0 &&
     s.receipts && typeof s.receipts==='object' && !Array.isArray(s.receipts) &&
-    Object.values(s.receipts).every(x=>typeof x==='string') &&
-    Array.isArray(s.items)&&s.items.every(x=>x&&typeof x.id==='string'&&typeof x.title==='string') &&
-    Array.isArray(s.agenda)&&s.agenda.every(x=>x&&typeof x.item==='string'&&typeof x.first==='string'&&typeof x.last==='string') &&
-    Array.isArray(s.projects)&&s.projects.every(x=>x&&typeof x.title==='string'&&typeof x.id==='string') &&
-    Array.isArray(s.goals)&&s.goals.every(x=>x&&typeof x.title==='string'&&numeric(x.current)&&numeric(x.target));
+    Object.entries(s.receipts).every(([id,x])=>validID(id)&&typeof x==='string') &&
+    Array.isArray(s.items)&&s.items.every(x=>x&&validID(x.id)&&typeof x.title==='string'&&instant(x.begin)&&instant(x.finish)
+      &&(!(s.mobileVersion>=15)||stamp(x.stamp)&&typeof x.allDay==='boolean'&&(x.allDay||x.begin!=null&&x.finish>x.begin))) &&
+    Array.isArray(s.agenda)&&s.agenda.every(x=>x&&validID(x.item)&&instant(x.time)&&instant(x.finish)&&typeof x.first==='string'&&typeof x.last==='string') &&
+    Array.isArray(s.projects)&&s.projects.every(x=>x&&typeof x.title==='string'&&validID(x.id)
+      &&(!Array.isArray(x.done)||Number.isInteger(x.chapters)&&x.chapters<=1000&&Number.isInteger(x.baseline)&&x.baseline>=0)) &&
+    Array.isArray(s.goals)&&s.goals.every(x=>x&&(!(s.mobileVersion>=15)||validID(x.id))&&typeof x.title==='string'&&numeric(x.current)&&numeric(x.target));
 }
 function receive(local,s){
   if(!validSnapshot(s))throw Error('Choose a valid Winter Planner mobile snapshot.');
   if(local.snapshot && local.snapshot.pair!==s.pair)throw Error('This file belongs to a different planner.');
+  if(local.snapshot?.mobileVersion>=15&&!(s.mobileVersion>=15))
+    throw Error('Mac 2.9.0에서 동기화한 최신 파일을 선택하세요.');
   if(local.snapshot && (local.snapshot.revision||0)>(s.revision||0))throw Error('A newer Mac snapshot is already loaded.');
   if(local.snapshot&&Object.entries(local.snapshot.receipts).some(([id,result])=>s.receipts[id]!==result))
     throw Error('Mac edit history changed. Check your backup before syncing.');
@@ -87,13 +97,17 @@ function validCalendarPayload(o){
   try{
     const d=JSON.parse(o.payload);
     if(!d||typeof d!=='object'||Array.isArray(d))return false;
-    if(o.action!=='schedule'&&(!validID(o.item)||typeof d.stamp!=='string'))return false;
+    if(o.action==='schedule'&&(o.item!=null||d.metadataOnly===true))return false;
+    if(d.metadataOnly!=null&&typeof d.metadataOnly!=='boolean')return false;
+    if(o.action!=='schedule'&&(!validID(o.item)||typeof d.stamp!=='string'||!d.stamp))return false;
     if(['trash','restore'].includes(o.action))return true;
+    // A metadata-only change keeps the Mac's original precision and time zone.
+    if(d.metadataOnly)return typeof o.title==='string'&&o.title.trim().length>0&&groups.includes(o.category);
     const date=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&Number.isFinite(Date.parse(x))&&new Date(x).toISOString().slice(0,10)===x;
     return typeof o.title==='string'&&o.title.trim().length>0&&groups.includes(o.category)
       &&typeof d.zone==='string'&&typeof d.allDay==='boolean'&&['None','Daily','Weekly','Monthly','Yearly'].includes(d.frequency)
       &&(d.first==null?d.allDay&&d.frequency==='None'&&!d.last:date(d.first)&&date(d.last)&&d.last>=d.first)
-      &&(!d.until||date(d.until)&&d.until>=d.first)
+      &&(d.until==null||date(d.until)&&d.first!=null&&d.until>=d.first)
       &&(d.allDay||Number.isFinite(d.begin)&&Number.isFinite(d.finish)&&d.begin<d.finish&&Math.abs(d.begin)<8e9&&Math.abs(d.finish)<8e9);
   }catch{return false}
 }
@@ -181,7 +195,7 @@ function enqueue(local,op){
   local.ops.push(Object.assign({id:uuid()},op));
 }
 function run(fn){Promise.resolve().then(fn).catch(e=>notice(e.message||String(e)))}
-let again=false;
+let again=false,manualRetry=false;
 function transfer(message){$('transfer').textContent=message}
 function requestSync(local){
   return new Promise((ok,no)=>{
@@ -195,7 +209,7 @@ function requestSync(local){
 }
 async function exchange(manual=false){
   if(!cloud||(!manual&&document.hidden))return;
-  if(busy){again=true;return}
+  if(busy){again=true;manualRetry=manualRetry||manual;return}
   busy=true;$('syncNow').disabled=true;
   try{
     const local=await load();
@@ -209,7 +223,7 @@ async function exchange(manual=false){
   }catch(e){transfer('Sync paused. Pending edits stay on this device. '+(e.message||e))}
   finally{
     busy=false;$('syncNow').disabled=false;
-    if(again){again=false;await exchange()}
+    if(again){const forced=manualRetry;again=manualRetry=false;await exchange(forced)}
   }
 }
 function tab(name){view=name;for(const b of document.querySelectorAll('nav button')){const active=b.dataset.tab===name;$(b.dataset.tab).hidden=!active;b.setAttribute('aria-current',String(active))}}

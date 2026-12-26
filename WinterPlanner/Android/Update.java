@@ -51,31 +51,13 @@ public final class Update extends ContentProvider {
         } finally { c.disconnect(); }
     }
     @SuppressWarnings("deprecation")
-    static String check(Activity activity,boolean install) throws Exception {
-        PackageManager pm=activity.getPackageManager();
-        PackageInfo own=pm.getPackageInfo(activity.getPackageName(),PackageManager.GET_SIGNATURES);
-        SharedPreferences prefs=activity.getSharedPreferences("updates",Context.MODE_PRIVATE);
-        File apk=file(activity), tmp=new File(activity.getCacheDir(),"download.apk");
-        String cached=prefs.getString("verified",null);
-        boolean reuse=install && cached!=null && apk.exists();
-        JSONObject meta;
-        if(reuse)meta=new JSONObject(cached);
-        else {
-            ByteArrayOutputStream manifest=new ByteArrayOutputStream();
-            fetch("version.json",manifest,2048);
-            meta=new JSONObject(manifest.toString("UTF-8"));
-        }
-        int code=meta.getInt("code");
-        if(code<=own.versionCode){
-            prefs.edit().clear().apply();
-            return "";
-        }
-        if(!reuse){
-            try(FileOutputStream out=new FileOutputStream(tmp)){
-                fetch("planner-"+code+".apk",out,16*1024*1024);
-            }
-        }
-        File candidate=reuse?apk:tmp;
+    private static long code(PackageInfo info) {
+        return android.os.Build.VERSION.SDK_INT>=28 ? info.getLongVersionCode() : info.versionCode;
+    }
+
+    @SuppressWarnings("deprecation")
+    private static PackageInfo verified(PackageManager pm, PackageInfo own, File candidate, JSONObject meta) throws Exception {
+        if (!candidate.isFile() || candidate.length()>16*1024*1024) throw new IOException();
         MessageDigest digest=MessageDigest.getInstance("SHA-256");
         try(FileInputStream in=new FileInputStream(candidate)){
             byte[] buf=new byte[16384];
@@ -85,10 +67,53 @@ public final class Update extends ContentProvider {
         for(byte b:digest.digest())hex.append(String.format("%02x",b&255));
         if(!hex.toString().equals(meta.getString("sha256")))throw new IOException();
         PackageInfo next=pm.getPackageArchiveInfo(candidate.getPath(),PackageManager.GET_SIGNATURES);
-        if(next==null || !own.packageName.equals(next.packageName) || next.versionCode!=code ||
-           own.signatures==null || own.signatures.length==0 || !Arrays.equals(next.signatures,own.signatures)
-           || (!reuse && !tmp.renameTo(apk)))throw new IOException();
-        prefs.edit().putString("verified",meta.toString()).apply();
+        if(next==null || !own.packageName.equals(next.packageName) || code(next)!=meta.getLong("code") ||
+           code(next)<=code(own) || next.versionName==null || next.versionName.isEmpty() ||
+           own.signatures==null || own.signatures.length==0 || !Arrays.equals(next.signatures,own.signatures))
+            throw new IOException();
+        return next;
+    }
+
+    // Activities can be recreated with a download still running. Serialize all
+    // writes to the shared APK and never install an unverified cache entry.
+    @SuppressWarnings("deprecation")
+    static synchronized String check(Activity activity,boolean install) throws Exception {
+        PackageManager pm=activity.getPackageManager();
+        PackageInfo own=pm.getPackageInfo(activity.getPackageName(),PackageManager.GET_SIGNATURES);
+        SharedPreferences prefs=activity.getSharedPreferences("updates",Context.MODE_PRIVATE);
+        File apk=file(activity), tmp=new File(activity.getCacheDir(),"download.apk");
+        String cached=prefs.getString("verified",null);
+        PackageInfo next=null;
+        if(install && cached!=null){
+            try {
+                next=verified(pm,own,apk,new JSONObject(cached));
+            } catch(Exception stale){
+                // Interrupted cache replacement or eviction. Fetch fresh metadata
+                // below, but require a new tap before installing a replacement.
+                prefs.edit().remove("verified").apply();
+            }
+        }
+        if(next==null){
+            ByteArrayOutputStream manifest=new ByteArrayOutputStream();
+            fetch("version.json",manifest,2048);
+            JSONObject meta=new JSONObject(manifest.toString("UTF-8"));
+            long remote=meta.getLong("code");
+            if(remote<=code(own)){
+                prefs.edit().remove("verified").apply();
+                return "";
+            }
+            try {
+                try(FileOutputStream out=new FileOutputStream(tmp)){
+                    fetch("planner-"+remote+".apk",out,16*1024*1024);
+                }
+                next=verified(pm,own,tmp,meta);
+                if(!tmp.renameTo(apk))throw new IOException();
+                prefs.edit().putString("verified",meta.toString()).apply();
+                return next.versionName;
+            } finally {
+                if(tmp.exists())tmp.delete();
+            }
+        }
         if(install)activity.runOnUiThread(()->{
             if(activity.isFinishing()||activity.isDestroyed())return;
             try {

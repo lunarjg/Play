@@ -9,10 +9,16 @@ for(const b of document.querySelectorAll('[data-mode]'))b.onclick=()=>{
 function agendaTime(t){
   return new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:state.snapshot?.zone}).format(t*1000);
 }
+// Date cells are in the Mac's display zone. Never turn a 09:00 cell into
+// 09:00 in a different zone just because the phone is travelling.
+function sameAgendaZone(){
+  return new Intl.DateTimeFormat('en',{timeZone:state.snapshot?.zone}).resolvedOptions().timeZone===zoneName();
+}
 function showPeriod(day,agenda,items){
   const date=new Date(day+'T12:00:00');
   const days=Array.from({length:7},(_,i)=>offsetDay(day,i-date.getDay()));
   const grid=$('dates'),period=$('period');
+  const scrollTop=period.querySelector('.hours')?.scrollTop||0;
   period.replaceChildren();period.hidden=mode==='month';
   for(const b of document.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',String(b.dataset.mode===mode));
   for(const [id,dir] of [['prev','이전'],['next','다음']])$(id).setAttribute('aria-label',dir+(mode==='month'?' 달':' 주'));
@@ -56,6 +62,10 @@ function showPeriod(day,agenda,items){
       const slot=element('div');slot.dataset.drop=d;slot.dataset.hour=h;
       for(const item of timed.get(d+':'+h)||[])slot.append(eventChip(item,d,''));
       if(!slot.children.length)slot.onclick=()=>{
+        if(!sameAgendaZone()){
+          alert('시간표는 Mac 시간대입니다. ＋ 버튼에서 휴대폰 시간대로 입력하세요.');
+          return;
+        }
         selectDay(d);editEvent(null);$('allDay').checked=false;$('times').hidden=false;
         $('begin').value=String(h).padStart(2,'0')+':00';
         $('finishTime').value=String((h+1)%24).padStart(2,'0')+':00';
@@ -66,6 +76,7 @@ function showPeriod(day,agenda,items){
     }
   }
   period.append(table);
+  table.scrollTop=scrollTop;
 }
 function movable(item){
   return enhanced()&&item.stamp&&!pending(item.id)&&item.frequency==='None'&&!item.external;
@@ -113,8 +124,9 @@ function draggableEvent(handle,item){
 }
 async function moveEvent(item,first,hour){
   if(!movable(item))return;
-  const macZone=new Intl.DateTimeFormat('en',{timeZone:state.snapshot.zone}).resolvedOptions().timeZone;
-  if((!item.allDay||hour!=null)&&macZone!==zoneName())throw Error('Mac과 휴대폰의 시간대가 달라 시간 지정 일정은 편집 화면에서 이동하세요.');
+  if((!item.allDay||hour!=null)&&!sameAgendaZone())throw Error('Mac과 휴대폰의 시간대가 달라 시간 지정 일정은 편집 화면에서 이동하세요.');
+  if(hour!=null&&item.allDay&&item.startDay&&item.lastDay!==item.startDay&&
+     !confirm('여러 날에 걸친 종일 일정을 선택한 시간부터 한 시간짜리 일정으로 변경할까요?'))return;
   const d={first,allDay:item.allDay&&hour==null,frequency:'None',zone:zoneName()};
   if(d.allDay){
     const span=item.startDay?(Date.parse(item.lastDay)-Date.parse(item.startDay))/86400000:0;
@@ -122,6 +134,7 @@ async function moveEvent(item,first,hour){
   }else{
     const time=hour!=null?String(hour).padStart(2,'0')+':00':clockText(item.begin);
     d.begin=Date.parse(first+'T'+time)/1000;
+    if(clockText(d.begin)!==time)throw Error('서머타임 때문에 선택한 시각을 사용할 수 없습니다.');
     d.finish=d.begin+(item.allDay?3600:item.finish-item.begin);
     d.last=civil(new Date(d.finish*1000));
   }

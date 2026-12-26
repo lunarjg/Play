@@ -68,6 +68,7 @@ function editEvent(item){
   editing=item;
   $('add').reset();
   $('add').querySelector('h2').textContent=item?'일정 수정':'새 일정';
+  $('times').title=zoneName();
   $('editError').textContent='';
   $('title').value=item?.title||'';
   $('category').value=item?.category||'Self Study';
@@ -80,6 +81,9 @@ function editEvent(item){
     $('when').value=civil(new Date(item.begin*1000));$('lastDate').value=civil(new Date(item.finish*1000));
   }
   $('frequency').value=item?.frequency||'None';$('until').value=item?.until||'';
+  // Changing the start of a one-day item should not leave yesterday's end
+  // date in the form. A blank end already means the same civil day.
+  if($('when').value===$('lastDate').value)$('lastDate').value='';
   formBaseline=eventFields();
 }
 function decorateRow(row,item){
@@ -108,6 +112,7 @@ function decorateRow(row,item){
 }
 function renderExtra(day,agenda,items){
   showPeriod(day,agenda,items);renderDevice(day,items);
+  $('times').dataset.zone=sameAgendaZone()?'':'휴대폰 시간대 · '+zoneName();
   $('deleted').replaceChildren(...(state.snapshot?.trash||[]).map(x=>{
     const line=element('p',x.title+' ');
     if(pending(x.id))line.append('복원 대기');
@@ -136,18 +141,24 @@ $('add').onsubmit=async e=>{
     if(!title)throw Error('제목을 입력하세요.');
     if(!first&&(last||!allDay||frequency!=='None'))throw Error('먼저 시작 날짜를 선택하세요.');
     if(last<first||until&&until<first)throw Error('종료일이 시작일보다 빠릅니다.');
-    if(!editing&&allDay&&frequency==='None'&&last===first)return oldSubmit(e);
+    if(!state.snapshot)throw Error('연결 탭에서 Mac 일정을 먼저 불러오세요.');
+    if(!editing&&allDay&&frequency==='None'&&last===first){
+      $('editError').textContent='';
+      return oldSubmit(e);
+    }
     if(!enhanced())throw Error('시간 지정과 반복은 Mac 2.9.0으로 업데이트하고 다시 동기화하세요.');
     const metadataOnly=!!editing&&formBaseline===eventFields();
     if(editing&&!metadataOnly&&!editing.allDay&&editing.frequency!=='None'&&editing.eventZone!==zoneName())throw Error('다른 시간대의 반복 시간은 Mac에서 수정하세요.');
     const d={first,last,allDay,frequency,until,zone:zoneName(),metadataOnly};
     if(!allDay){
-      d.begin=Date.parse(first+'T'+$('begin').value)/1000;
-      d.finish=Date.parse(last+'T'+$('finishTime').value)/1000;
-      if(!(d.begin<d.finish))throw Error('종료 시간은 시작 시간보다 늦어야 합니다.');
+      d.begin=metadataOnly?editing.begin:Date.parse(first+'T'+$('begin').value)/1000;
+      d.finish=metadataOnly?editing.finish:Date.parse(last+'T'+$('finishTime').value)/1000;
+      if(!metadataOnly&&(clockText(d.begin)!==$('begin').value||clockText(d.finish)!==$('finishTime').value))
+        throw Error('시작·종료 시각과 서머타임을 확인하세요.');
+      if(!metadataOnly&&!(d.begin<d.finish))throw Error('종료 시간은 시작 시간보다 늦어야 합니다.');
     }
     await saveCalendar(title,category,d,editing);
-    if(first)selectDay(first);
+    if(first)selectDay(!allDay?calendarDay(d.begin):first);
     editEvent(null);$('dated').scrollIntoView({block:'center'});
   }catch(err){$('editError').textContent=err.message}
 };

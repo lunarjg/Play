@@ -41,3 +41,4 @@ dialog::backdrop{background:#0006}
 #trend>div{display:grid;grid-template-columns:46px 1fr 92px;align-items:center;gap:6px;padding:5px 0}
 #trend progress{min-width:0}
 #totals>div{background:var(--soft);padding:12px;border-radius:14px;flex:1;min-width:102px}
+#times[data-zone]:not([data-zone=''])::before{content:attr(data-zone);color:var(--sub);font-size:14px}

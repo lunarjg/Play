@@ -1,4 +1,11 @@
-if(localStorage.availableVersion&&localStorage.availableVersion!=='1.5.0'){
+// Invalidate a previous installation's badge even on a manual version jump.
+const installedRelease='@VERSION@';
+if(localStorage.checkedRelease!==installedRelease){
+  localStorage.removeItem('availableVersion');
+  localStorage.removeItem('lastUpdate');
+  localStorage.checkedRelease=installedRelease;
+}
+if(localStorage.availableVersion&&localStorage.availableVersion!==installedRelease){
   $('installUpdate').hidden=false;
   $('badge').dataset.update='새 버전';
   $('versionNote').textContent=localStorage.availableVersion+' 다운로드 완료';
@@ -10,7 +17,7 @@ async function checkUpdate(install=false){
     const version=await nativeFile(install?'install':'update');
     localStorage.availableVersion=version;
     $('installUpdate').hidden=!version;
-    $('versionNote').textContent=version?version+' 다운로드 완료 · 설치 권한을 허용한 뒤 다시 설치를 누르세요.':'최신 버전입니다.';
+    $('versionNote').textContent=version?version+' 다운로드 완료 · 설치를 누르세요. 권한 설정이 열리면 허용 후 다시 누르세요.':'최신 버전입니다.';
     localStorage.lastUpdate=Date.now();
     $('badge').dataset.update=version?'새 버전':'';
   }catch(e){$('versionNote').textContent='업데이트 서버에 연결하거나 파일을 검증하지 못했습니다.'}
