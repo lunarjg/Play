@@ -36,6 +36,20 @@ import Foundation
       func parse(_ text: String) throws -> Entry {
         try QuickSchedule.parse(text, base: base, now: d(2026, 12, 31), in: c)
       }
+      let ranged = try parse("다음 주 월요일 오후 3시부터 5시 반까지 수업")
+      try check(ranged.start == d(2027, 1, 4).addingTimeInterval(54000)
+        && ranged.end == d(2027, 1, 4).addingTimeInterval(63000) && ranged.title == "수업", "Weekday and Korean time range")
+      let sunday = try QuickSchedule.parse("이번 주 일요일 모임", base: base, now: d(2026, 12, 31), in: sun)
+      try check(sunday.start == d(2026, 12, 27) && (try parse("이번 주 일요일 모임")).start == d(2027, 1, 3), "Quick add respects Sunday and Monday week settings")
+      let weekly = try parse("매주 월요일 23:30~01:00 집중")
+      try check(weekly.frequency == .weekly && weekly.start == base.addingTimeInterval(84600)
+        && weekly.end == d(2028, 2, 29).addingTimeInterval(3600), "Weekly overnight range from base date")
+      let lunch = try parse("오전 11시-1시 점심")
+      try check(lunch.end == base.addingTimeInterval(46800), "Implicit noon crossing")
+      try check(try parse("화요일 09:10 – 10:30 회의").start == d(2028, 2, 29).addingTimeInterval(33000), "Bare weekday uses selected date")
+      for bad in ["14:00~14:00 회의", "10:00~25:30 수업", "3시부터 종료 미정"] {
+        try check(rejects { _ = try parse(bad) }, "Reject invalid time range " + bad)
+      }
       let quick = try parse("내일 오후 3시 수학 공부 2시간")
       try check(quick.title == "수학 공부" && quick.start == d(2027, 1, 1).addingTimeInterval(54000)
         && quick.end == quick.start?.addingTimeInterval(7200), "Quick add crosses year with explicit duration")
@@ -74,12 +88,28 @@ import Foundation
       var busy = try parse("16:00 회의")
       let external = Occurrence(item: busy, start: busy.start!, end: busy.end!, externalID: "test")
       busy.status = .cancelled
-      try check(ScheduleOverlap.titles(for: copy, replacing: nil, entries: [copy, adjacent, busy, exam], external: [external], in: c) == ["회의"], "Overlap ignores self, boundary, cancellation and all-day")
+      try check(ScheduleOverlap.conflicts(for: copy, replacing: nil, entries: [copy, adjacent, busy, exam], external: [external], in: c).map { $0.title } == ["회의"], "Overlap ignores self, boundary, cancellation and all-day")
       adjacent.start = d(2028, 2, 29).addingTimeInterval(57600)
       adjacent.end = adjacent.start?.addingTimeInterval(3600)
-      try check(ScheduleOverlap.titles(for: adjacent, replacing: nil, entries: [series], external: [], in: c) == [series.title], "Detect recurring overlap")
+      try check(ScheduleOverlap.conflicts(for: adjacent, replacing: nil, entries: [series], external: [], in: c).map { $0.title } == [series.title], "Detect recurring overlap")
       series.excludedDays = [d(2028, 2, 29)]
-      try check(ScheduleOverlap.titles(for: adjacent, replacing: nil, entries: [series], external: [], in: c).isEmpty, "Ignore skipped recurrence")
+      try check(ScheduleOverlap.conflicts(for: adjacent, replacing: nil, entries: [series], external: [], in: c).isEmpty, "Ignore skipped recurrence")
+      func hits(_ draft: Entry, against other: Entry, now: Date) -> [ScheduleOverlap.Conflict] {
+        ScheduleOverlap.conflicts(for: draft, replacing: nil, entries: [other], external: [], in: c, now: now)
+      }
+      try check(hits(series, against: adjacent, now: base).isEmpty, "Skipped draft day creates no warning")
+      series.excludedDays = nil
+      try check(hits(series, against: adjacent, now: base).first?.time == adjacent.start, "Conflict on second draft occurrence")
+      series.repeatUntil = base
+      try check(hits(series, against: adjacent, now: base).isEmpty, "Stop warnings after repeat end")
+      series.repeatUntil = nil
+      adjacent.frequency = .weekly
+      let later = hits(series, against: adjacent, now: d(2028, 3, 1))
+      try check(later.count == 1 && later.first?.time == d(2028, 3, 7).addingTimeInterval(57600), "Old series checks next collision once per entry")
+      adjacent.frequency = .none
+      adjacent.start = Dates.add(90, to: copy.start!, in: c)
+      adjacent.end = adjacent.start?.addingTimeInterval(600)
+      try check(hits(series, against: adjacent, now: base).isEmpty, "Exclude day beyond 90-day horizon")
     }
     var foreignDay = Entry()
     foreignDay.zone = seoulClock.timeZone.identifier
