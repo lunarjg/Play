@@ -234,6 +234,33 @@ import SwiftUI
       results.append((nav.weekFrames[expected] != nil && nav.date == day && pinnedForClickCheck(),
         sunday ? "Switch pinned grid to Sunday without navigating" : "Monday grid before preference change"))
     }
+    let previousMotion = UserDefaults.standard.object(forKey: "plannerMotion")
+    UserDefaults.standard.set(true, forKey: "plannerMotion")
+    await pause(0.15)
+    func onlyWeeks(of date: Date) -> Bool {
+      Set(nav.weekFrames.keys) == Set(Dates.weeks(date, weekly: false)) && pinnedForClickCheck()
+    }
+    let december = Dates.day(2027, 12, 16)
+    let january = Dates.day(2028, 1, 16)
+    nav.date = december
+    await pause(0.8)
+    nav.date = january
+    await pause(0.9)
+    results.append((onlyWeeks(of: january), "Month slide across New Year retains only January hit targets"))
+    nav.date = december
+    await pause(0.09)
+    nav.date = Dates.day(2027, 11, 16)
+    await pause(0.09)
+    nav.date = january
+    await pause(1.2)
+    results.append((onlyWeeks(of: january), "Rapid reverse month navigation settles on the last requested month"))
+    nav.date = december
+    await pause(0.1)
+    UserDefaults.standard.set(false, forKey: "plannerMotion")
+    nav.jump(to: day)
+    await pause(0.7)
+    results.append((onlyWeeks(of: day), "Disabling motion during a slide cancels the outgoing month"))
+    UserDefaults.standard.set(previousMotion, forKey: "plannerMotion")
     var item = Entry()
     item.title = "Apple synthetic"
     item.start = day
@@ -311,6 +338,17 @@ import SwiftUI
       && !PlannerMotion.enabled(requested: false, reduce: false)
       && !PlannerMotion.enabled(requested: false, reduce: true),
       "Motion requires app opt-in and respects Reduce Motion")
+    for direction in [-1, 1] {
+      let from = Dates.day(2028, 1, 1)
+      let to = Dates.local.date(byAdding: .month, value: direction, to: from)!
+      let turn = MonthTurn(from: from, to: to, external: [])
+      check(turn.position(of: from, progress: 0) == 0 && turn.position(of: to, progress: 1) == 0
+        && (0...100).allSatisfy { step in
+          let progress = CGFloat(step) / 100
+          return abs(turn.position(of: to, progress: progress) - turn.position(of: from, progress: progress)
+            - CGFloat(direction)) < 0.00001
+        }, "Month faces remain adjacent across the entire slide " + String(direction))
+    }
     let surface = Ink.panelShape.path(in: CGRect(x: 0, y: 0, width: 810, height: 490))
     check(!surface.contains(CGPoint(x: 1, y: 1)) && !surface.contains(CGPoint(x: 809, y: 1))
       && surface.contains(CGPoint(x: 405, y: 1)) && surface.contains(CGPoint(x: 1, y: 489))
