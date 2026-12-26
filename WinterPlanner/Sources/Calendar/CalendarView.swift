@@ -50,6 +50,7 @@ struct CalendarView: View {
   private func calendarBody(_ slide: PageSlide<Face>, progress: CGFloat) -> some View {
     let c = calendar
     let destination = slide.to.start
+    let fixedHeader = slide.from.mode != 2 && slide.to.mode != 2
     let items = events(in: Dates.weeks(destination, weekly: slide.to.mode != 0, in: c), external: external)
     return VStack(spacing: 0) {
       HStack {
@@ -106,7 +107,7 @@ struct CalendarView: View {
           ForEach(slide.pages, id: \.self) { page in
             let rows = Dates.weeks(page.start, weekly: page.mode != 0, in: c)
             let content = page == slide.to ? items : events(in: rows, external: outgoingEvents)
-            face(page, rows: rows, items: content)
+            face(page, rows: rows, items: content, fixedHeader: fixedHeader)
               .frame(width: g.size.width, height: g.size.height)
               .clipped()
               .transaction { if slide.moving { $0.animation = nil } }
@@ -114,6 +115,11 @@ struct CalendarView: View {
               .accessibilityHidden(page != slide.to)
           }
         }.clipped()
+          .overlay(alignment: .top) {
+            if fixedHeader {
+              weekdayHeader(Dates.week(destination, in: c)).allowsHitTesting(false)
+            }
+          }
           .allowsHitTesting(!slide.moving)
           .transformPreference(BarFrames.self) { if slide.moving { $0 = [] } }
           .transformPreference(WeekFrames.self) { if slide.moving { $0 = [:] } }
@@ -128,18 +134,22 @@ struct CalendarView: View {
     }
   }
 
-  @ViewBuilder private func face(_ page: Face, rows: [Date], items: [Occurrence]) -> some View {
+  private func weekdayHeader(_ first: Date) -> some View {
+    HStack(spacing: 0) {
+      ForEach(Dates.weekdayLabels(from: first, in: calendar, english: true), id: \.self) { name in
+        Text(name).font(.system(size: 10, weight: .semibold)).tracking(1.2)
+          .foregroundStyle(.secondary).padding(.leading, 9)
+          .frame(maxWidth: .infinity, alignment: .leading)
+      }
+    }.padding(.vertical, 7)
+  }
+
+  @ViewBuilder private func face(_ page: Face, rows: [Date], items: [Occurrence], fixedHeader: Bool) -> some View {
     if page.mode == 2 {
       WeekTimetable(first: page.start, items: items)
     } else {
       VStack(spacing: 0) {
-        HStack(spacing: 0) {
-          ForEach(Dates.weekdayLabels(from: rows[0], in: calendar, english: true), id: \.self) { name in
-            Text(name).font(.system(size: 10, weight: .semibold)).tracking(1.2)
-              .foregroundStyle(.secondary).padding(.leading, 9)
-              .frame(maxWidth: .infinity, alignment: .leading)
-          }
-        }.padding(.vertical, 7)
+        weekdayHeader(rows[0]).opacity(fixedHeader ? 0 : 1)
         GeometryReader { g in
           grid(rows, page: page, items: items, size: g.size)
             .onChange(of: g.frame(in: .named("planner")), initial: true) { _, rect in

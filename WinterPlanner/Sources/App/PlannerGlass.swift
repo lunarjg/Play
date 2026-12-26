@@ -222,7 +222,7 @@ struct PageMotion<Key: Hashable, Content: View>: View {
   @LocalState private var advancing = false
 
   var body: some View {
-    let from = motion.enabled ? settled ?? target : target
+    let from = motion.enabled ? (settled ?? target) : target
     let to = motion.enabled ? destination ?? from : target
     let slide = PageSlide(from: from, to: to, direction: forward(from, to) ? 1 : -1)
     content(slide, advancing ? 1 : 0)
