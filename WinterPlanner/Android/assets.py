@@ -59,6 +59,8 @@ replace('<form id="manual">','<div id="shelf"></div><form id="manual">')
 replace('<div id="projects"></div>', '<button id="newProject">프로젝트 추가</button><div id="projects"></div>')
 replace("'시작';tick();","'시작';tick();renderStudy();")
 replace("</script></body>",(root/'study.js').read_text()+"\n</script></body>")
+replace('<div class="block" id="dated"></div>', '<div class="block" id="dated"></div>'+(root/'device.html').read_text())
+replace("</script></body>",(root/'device.js').read_text()+"\n</script></body>")
 for module in ["update"]:
     replace("</section>\n</main>",(root/(module+".html")).read_text()+"</section>\n</main>")
     replace("</script></body>",(root/(module+".js")).read_text()+"\n</script></body>")

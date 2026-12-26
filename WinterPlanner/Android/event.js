@@ -64,10 +64,13 @@ function decorateRow(row,item){
     const handle=button('⠿ 이동',()=>notice('이동 버튼을 날짜 칸으로 끌어 놓으세요.'));
     draggableEvent(handle,item);actions.append(handle);
   }
+  if(item.startDay&&item.frequency==='None')actions.append(button('기기 캘린더에 저장',()=>{
+    run(()=>nativeFile('exportEvent',JSON.stringify(item)));
+  }));
   row.children[1].append(actions);
 }
 function renderExtra(day,agenda,items){
-  showPeriod(day,agenda,items);
+  showPeriod(day,agenda,items);renderDevice(day,items);
   $('deleted').replaceChildren(...(state.snapshot?.trash||[]).map(x=>{
     const line=element('p',x.title+' ');
     if(pending(x.id))line.append('복원 대기');

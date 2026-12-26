@@ -22,6 +22,8 @@ public final class Planner extends Activity {
     private final ConcurrentMap<Integer,String> results = new ConcurrentHashMap<>();
     private SharedPreferences prefs;
     private WebView web;
+    private int reading;
+    private String selectedDay;
     private int picking;
     private String action, export;
     private byte[] prior;
@@ -82,12 +84,31 @@ public final class Planner extends Activity {
         @JavascriptInterface public void request(int id, String method, String arg) {
             if ("mac".equals(method) || "phone".equals(method) || "import".equals(method) || "save".equals(method))
                 runOnUiThread(() -> pick(id,method,arg));
+            else if ("calendar".equals(method)) runOnUiThread(()->{
+                if(checkSelfPermission(android.Manifest.permission.READ_CALENDAR)==0){
+                    io.execute(()->perform(id,method,arg,null));
+                }else if(reading==0){
+                    reading=id;selectedDay=arg;
+                    requestPermissions(new String[]{android.Manifest.permission.READ_CALENDAR},2);
+                }else reply(id,null,"권한 요청 중입니다.");
+            });
+            else if ("exportEvent".equals(method)) runOnUiThread(()->{
+                try { startActivity(DeviceCalendar.draft(arg));reply(id,"",""); }
+                catch(Exception e){reply(id,null,"기기에서 일정을 저장할 캘린더 앱을 확인하세요.");}
+            });
             else if ("update".equals(method)||"install".equals(method)) updates.execute(()->{
                 try { reply(id,Update.check(Planner.this,method.equals("install")),""); }
                 catch(Exception e) { reply(id,null,"업데이트 검증 실패"); }
             });
             else io.execute(() -> perform(id,method,arg,null));
         }
+    }
+    @Override public void onRequestPermissionsResult(int code,String[] names,int[] grants){
+        super.onRequestPermissionsResult(code,names,grants);
+        if(code!=2||reading==0)return;
+        int id=reading;String day=selectedDay;reading=0;
+        if(grants.length>0 && grants[0]==0)io.execute(()->perform(id,"calendar",day,null));
+        else reply(id,null,"기기 캘린더를 읽으려면 앱 설정에서 캘린더 권한을 허용하세요.");
     }
     private void pick(int id, String method, String arg) {
         if (picking != 0) { reply(id,null,"열린 파일 선택 창을 먼저 닫아 주세요."); return; }
@@ -148,6 +169,10 @@ public final class Planner extends Activity {
         String data="";
         try {
             switch (method) {
+                case "calendar":
+                    try { data=DeviceCalendar.read(this,arg); }
+                    catch(Exception e){reply(id,null,"캘린더 권한과 날짜를 확인하세요. 한 달 최대 1,500건입니다.");return;}
+                    break;
                 case "mac": case "phone": {
                     boolean phone=method.equals("phone");
                     JSONObject obj=new JSONObject(new String(read(uri),UTF_8));
