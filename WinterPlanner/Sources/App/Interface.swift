@@ -118,7 +118,6 @@ final class Navigation: ObservableObject {
   var undoEntry: () -> Void = {}
   var openSettings: () -> Void = {}
   var openPeriodSettings: () -> Void = {}
-  var openMonth: () -> Void = {}
   @Published var selection: [Occurrence] = []
   var copied: [Occurrence] = []
   @Published var copyRevision = -1

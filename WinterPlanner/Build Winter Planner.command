@@ -42,7 +42,7 @@ if [[ -t 0 ]]; then
   start="$(date '+%Y-%m-%d %H:%M:%S')"
   open -a "$installed" "winterplanner://month" || fail "설치한 앱을 열지 못했습니다."
   echo "기존 일정과 ⌘J를 확인하고 바탕화면 → 위젯 편집에서 Winter Planner를 검색하세요."
-  echo "큰 달력 위쪽 핀을 켜세요. 날짜를 클릭한 뒤 일정 추가 또는 기존 제목을 선택하세요."
+  echo "설정 → 일반에서 Desktop mode와 한 주의 시작일을 선택하세요."
   read -r -p "확인 후 Enter를 누르면 이번 실행의 기록을 표시합니다. " reply || exit 0
   /usr/bin/log show --start "$start" --style compact --predicate 'subsystem == "io.github.lunarjg.WinterPlanner.Widget" AND category == "Lifecycle"' |
     grep 'WP_' || echo "이번 실행의 기록이 없습니다. 위젯 동작 여부는 미확인입니다."

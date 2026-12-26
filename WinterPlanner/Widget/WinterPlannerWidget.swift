@@ -212,7 +212,7 @@ private struct PlannerCalendar: View {
         Spacer(minLength: 2)
         if let url = URL(string: "winterplanner://month") {
           Link(destination: url) {
-            Label("크게 보기", systemImage: "arrow.up.left.and.arrow.down.right")
+            Label("앱에서 열기", systemImage: "calendar")
               .font(.caption.bold()).foregroundStyle(accent).lineLimit(1)
           }
         }

@@ -14,9 +14,9 @@ struct WeekTimetable: View {
     let end: Int
   }
   private let hourHeight: CGFloat = 72
-  private let weekdays = ["월", "화", "수", "목", "금", "토", "일"]
 
   var body: some View {
+    let weekdays = Dates.weekdayLabels(from: first)
     GeometryReader { geometry in
       let width = max(1, (geometry.size.width - 54) / 7)
       VStack(spacing: 0) {

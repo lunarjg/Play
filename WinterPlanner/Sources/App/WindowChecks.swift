@@ -18,7 +18,7 @@ import SwiftUI
 
   private func windowState() -> String {
     "pinned=\(isPinned) pass=\(UserDefaults.standard.bool(forKey: "pass"))"
-      + " level=\(window.level.rawValue) month=\(monthPanel?.level.rawValue ?? 0)"
+      + " level=\(window.level.rawValue)"
       + " shadow=\(window.hasShadow) sheet=\(nav.sheet?.id ?? "nil")"
       + " attached=\(window.attachedSheet != nil)"
       + " editor=\(desktopEditor?.isVisible == true ? desktopEditor?.title ?? "" : "none")"
@@ -139,7 +139,7 @@ import SwiftUI
 
   private func pinnedForClickCheck() -> Bool {
     isPinned && nav.sheet == nil && window.attachedSheet == nil
-      && window.level == PlannerWindow.pinnedLevel && monthPanel?.level == PlannerWindow.pinnedLevel
+      && window.level == PlannerWindow.pinnedLevel
       && !window.ignoresMouseEvents
   }
 
@@ -181,7 +181,6 @@ import SwiftUI
     let externalID = "synthetic-calendar|synthetic-event|0"
     UserDefaults.standard.set(false, forKey: "pass")
     UserDefaults.standard.set(true, forKey: "desktop")
-    showMonthPanel()
     applyMode()
     window.orderFrontRegardless()
     let previousLogCount = store.data.logs.count
@@ -189,7 +188,7 @@ import SwiftUI
     UserDefaults.standard.set("5856D6", forKey: PlannerAccent.key)
     await pause(0.3)
     results.append((pinnedForClickCheck() && UserDefaults.standard.string(forKey: PlannerAccent.key) == "5856D6",
-      "Changing the theme keeps both calendars pinned"))
+      "Changing the theme keeps the calendar pinned"))
     UserDefaults.standard.set(previousAccent, forKey: PlannerAccent.key)
     nav.page = .focus
     await pause(0.3)
@@ -202,7 +201,7 @@ import SwiftUI
       await pause(0.3)
     }
     results.append((started != nil && store.data.clock?.started == started && pinnedForClickCheck(),
-      "Switching pages preserves a running Focus session and both pins"))
+      "Switching pages preserves a running Focus session and the pin"))
     store.pauseResume()
     await pause(0.3)
     store.stop()
@@ -213,11 +212,18 @@ import SwiftUI
     nav.page = .today
     await pause(0.5)
     results.append((pinnedForClickCheck() && nav.date == oldDate && nav.sheet == nil,
-      "Today dashboard keeps both pins and the browsed date"))
+      "Today dashboard keeps the pin and the browsed date"))
     nav.page = .calendar
     nav.calendarMode = 0
     nav.date = day
-    await pause(0.8)
+    let oldStart = UserDefaults.standard.object(forKey: Dates.sundayKey)
+    for sunday in [false, true] {
+      UserDefaults.standard.set(sunday, forKey: Dates.sundayKey)
+      await pause(0.8)
+      let expected = Dates.day(2027, 6, sunday ? 13 : 14)
+      results.append((nav.weekFrames[expected] != nil && nav.date == day && pinnedForClickCheck(),
+        sunday ? "Switch pinned grid to Sunday without navigating" : "Monday grid before preference change"))
+    }
     var item = Entry()
     item.title = "Apple synthetic"
     item.start = day
@@ -238,7 +244,7 @@ import SwiftUI
       await sendClick(point)
       print("INFO After an in-app click: " + windowState())
       results.append((pinnedForClickCheck() && desktopEditor?.isVisible == true && desktopEditor?.title == details,
-        "First click on an Apple Calendar event opens details and keeps both calendars pinned"))
+        "First click on an Apple Calendar event opens details and keeps the calendar pinned"))
       let firstEditor = desktopEditor
       desktopEditor?.close()
       NSApp.deactivate()
@@ -257,7 +263,7 @@ import SwiftUI
       print("INFO After a window server click: " + windowState())
       if AXIsProcessTrusted() {
         results.append((firstEditor !== desktopEditor && pinnedForClickCheck() && desktopEditor?.isVisible == true && desktopEditor?.title == details,
-          "One mouse click from another app opens Apple details and keeps both calendars pinned"))
+          "One mouse click from another app opens Apple details and keeps the calendar pinned"))
       }
     } else {
       results.append((false, "Locate the Apple Calendar bar"))
@@ -266,7 +272,7 @@ import SwiftUI
     apple.showForChecks([])
     results.append((await runTrashCheck(day: day), "Drag over trash, release and undo on pinned calendar"))
     results.append((await runDragCheck(day: day), "Pinned drag preview follows the pointer, moves and undoes"))
-    monthPanel?.close()
+    UserDefaults.standard.set(oldStart, forKey: Dates.sundayKey)
     nav.date = oldDate
     UserDefaults.standard.set(oldDesktop, forKey: "desktop")
     UserDefaults.standard.set(oldPass, forKey: "pass")
@@ -348,28 +354,26 @@ import SwiftUI
       applyMode()
       check(window.level == PlannerWindow.pinnedLevel && window.ignoresMouseEvents,
         "Activation alone preserves desktop preferences")
-      showMonthPanel()
       func hiddenCalendarTitles() -> Bool {
         window.titleVisibility == .hidden && window.subtitle.isEmpty
-          && monthPanel?.titleVisibility == .hidden && monthPanel?.subtitle.isEmpty == true
           && window.standardWindowButton(.closeButton) != nil
           && window.standardWindowButton(.miniaturizeButton) != nil
           && window.standardWindowButton(.zoomButton) != nil
       }
       check(hiddenCalendarTitles(), "Calendar titles hidden in click-through mode with window controls")
-      func pinnedCalendars(pass: Bool = false) -> Bool {
+      func pinnedCalendar(pass: Bool = false) -> Bool {
         isPinned && nav.sheet == nil && window.attachedSheet == nil
-          && window.level == PlannerWindow.pinnedLevel && monthPanel?.level == PlannerWindow.pinnedLevel
-          && window.ignoresMouseEvents == pass && monthPanel?.ignoresMouseEvents == pass
+          && window.level == PlannerWindow.pinnedLevel
+          && window.ignoresMouseEvents == pass
           && window.collectionBehavior.contains(.canJoinAllSpaces)
       }
       quick()
-      check(pinnedCalendars(pass: true) && desktopEditor?.isVisible == true
+      check(pinnedCalendar(pass: true) && desktopEditor?.isVisible == true
         && desktopEditor?.ignoresMouseEvents == false, "Quick add respects click-through")
       desktopEditor?.close()
       toggleVisible()
       toggleVisible()
-      check(window.isVisible && pinnedCalendars(pass: true), "Show planner preserves both pins")
+      check(window.isVisible && pinnedCalendar(pass: true), "Show planner preserves the pin")
       nav.openSettings()
       let preferences = settingsWindow
       check(preferences?.styleMask.contains(.nonactivatingPanel) == true
@@ -377,13 +381,13 @@ import SwiftUI
         "Desktop settings accept keyboard input without activating the application")
       check(preferences?.isVisible == true && preferences?.level == .normal
         && preferences?.ignoresMouseEvents == false && window.ignoresMouseEvents
-        && monthPanel?.ignoresMouseEvents == true && nav.sheet == nil,
+        && nav.sheet == nil,
         "Gear opens clickable settings without changing desktop click-through")
       nav.openPeriodSettings()
       check(updater.settingsTab == 5, "Period footer opens period settings")
       check(settingsWindow === preferences && window.level == PlannerWindow.pinnedLevel
-        && monthPanel?.level == PlannerWindow.pinnedLevel && isPinned,
-        "Menu and keyboard reuse the gear window without lifting either calendar")
+        && isPinned,
+        "Menu and keyboard reuse the gear window without lifting the calendar")
       settingsWindow?.close()
       check(isPinned && window.ignoresMouseEvents && settingsWindow?.isVisible == false,
         "Closing settings preserves desktop and pass-through preferences")
@@ -393,9 +397,8 @@ import SwiftUI
       settingsWindow?.close()
       check(nav.sheet == nil && isPinned && window.level == PlannerWindow.pinnedLevel,
         "Reopening settings with clicks enabled leaves the calendar pinned")
-      check(window.level == PlannerWindow.pinnedLevel && !window.ignoresMouseEvents
-        && monthPanel?.level == PlannerWindow.pinnedLevel && monthPanel?.ignoresMouseEvents == false,
-        "Both pinned calendars accept input")
+      check(window.level == PlannerWindow.pinnedLevel && !window.ignoresMouseEvents,
+        "Pinned calendar accepts input")
       check(hiddenCalendarTitles(), "Calendar titles hidden on clickable desktop")
       let selected = Dates.local.startOfDay(for: Date())
       nav.new(selected)
@@ -404,10 +407,10 @@ import SwiftUI
         "New event opens separately without lifting the calendar")
       let draft = desktopEditor
       _ = applicationShouldHandleReopen(NSApp, hasVisibleWindows: true)
-      check(window.level == .normal && monthPanel?.level == PlannerWindow.pinnedLevel
-        && draft === desktopEditor && draft?.isVisible == true, "Dock preserves draft and independent calendar pin")
+      check(window.level == .normal
+        && draft === desktopEditor && draft?.isVisible == true, "Dock preserves the open draft")
       applicationDidResignActive(resign)
-      check(pinnedCalendars() && draft === desktopEditor, "Leaving Dock editing preserves draft and calendar clicks")
+      check(pinnedCalendar() && draft === desktopEditor, "Leaving Dock editing preserves draft and calendar clicks")
       _ = applicationShouldHandleReopen(NSApp, hasVisibleWindows: true)
       interactive()
       applicationDidResignActive(resign)
@@ -428,7 +431,7 @@ import SwiftUI
       let copiedID = nav.applyGroup(nav.selection, days: 1, minutes: 0, copy: true, store: store)
       check(copiedID != nil && nav.selection.isEmpty && store.data.entries.contains(sample)
         && store.data.entries.contains { $0.id == copiedID && $0.start == Dates.add(1, to: selected) }
-        && store.undoEvent() && pinnedCalendars(), "Copy selection and undo while pinned")
+        && store.undoEvent() && pinnedCalendar(), "Copy selection and undo while pinned")
       nav.present(.event(sample))
       check(desktopEditor?.isVisible == true && nav.sheet == nil && isPinned,
         "Existing event opens without leaving Desktop Mode")
@@ -449,20 +452,20 @@ import SwiftUI
       _ = store.delete(another)
       nav.present(.details(external))
       applyMode()
-      check(pinnedCalendars() && desktopEditor?.title == "Winter Planner · Apple Calendar"
+      check(pinnedCalendar() && desktopEditor?.title == "Winter Planner · Apple Calendar"
         && desktopEditor?.level == .normal && desktopEditor?.isVisible == true,
-        "Apple Calendar details do not lift either pinned calendar")
+        "Apple Calendar details do not lift the pinned calendar")
       let details = desktopEditor
       nav.new()
-      check(details === desktopEditor && pinnedCalendars(), "Second click preserves Apple details")
+      check(details === desktopEditor && pinnedCalendar(), "Second click preserves Apple details")
       desktopEditor?.close()
-      check(pinnedCalendars(), "Closing Apple details preserves both pins")
+      check(pinnedCalendar(), "Closing Apple details preserves the pin")
       var repeated = sample
       repeated.frequency = .daily
       let repeatDay = Layout.occurrences(repeated, from: selected, to: Dates.add(1, to: selected))[0]
       for destination in [Sheet.textbook, .details(repeatDay), .newGoal(Goal()), .newProject(Project()), .newLog(WorkLog(seconds: 1800))] {
         nav.present(destination)
-        check(pinnedCalendars() && desktopEditor?.isVisible == true && desktopEditor?.level == .normal
+        check(pinnedCalendar() && desktopEditor?.isVisible == true && desktopEditor?.level == .normal
           && desktopEditor?.styleMask.contains(.nonactivatingPanel) == true
           && desktopEditor?.collectionBehavior.contains(.stationary) == true,
           "Separate editor while pinned: " + (desktopEditor?.title ?? "missing"))
@@ -470,55 +473,39 @@ import SwiftUI
       }
       nav.page = .plans
       nav.new()
-      check(pinnedCalendars() && desktopEditor?.isVisible == true, "Unscheduled plan stays pinned")
+      check(pinnedCalendar() && desktopEditor?.isVisible == true, "Unscheduled plan stays pinned")
       desktopEditor?.close()
       showDestination("reminders", itemID: nil)
-      check(nav.showReminders && pinnedCalendars(), "Reminder link preserves both pins")
+      check(nav.showReminders && pinnedCalendar(), "Reminder link preserves the pin")
       showDestination("today", itemID: nil)
-      check(nav.page == .calendar && pinnedCalendars(), "Today link preserves both pins")
+      check(nav.page == .calendar && pinnedCalendar(), "Today link preserves the pin")
       showDestination("item", itemID: sample.id)
-      check(pinnedCalendars() && desktopEditor?.isVisible == true, "Item link stays pinned")
+      check(pinnedCalendar() && desktopEditor?.isVisible == true, "Item link stays pinned")
       desktopEditor?.close()
       searchEvents()
-      check(pinnedCalendars() && desktopEditor?.isVisible == true, "Search keeps calendars pinned")
+      check(pinnedCalendar() && desktopEditor?.isVisible == true, "Search keeps the calendar pinned")
       desktopEditor?.close()
       store.delete(sample)
       showTrash()
-      check(pinnedCalendars() && desktopEditor?.isVisible == true
-        && store.data.trash?.contains(where: { $0.id == sample.id }) == true, "Trash opens over pinned calendars")
+      check(pinnedCalendar() && desktopEditor?.isVisible == true
+        && store.data.trash?.contains(where: { $0.id == sample.id }) == true, "Trash opens over the pinned calendar")
       desktopEditor?.close()
       undoEntry()
       check(store.data.entries.contains(sample), "Undo restores deleted event on pinned calendar")
       store.delete(sample)
       showCalendarDay(selected)
-      check(desktopEditor?.isVisible == true && monthPanel?.level == PlannerWindow.pinnedLevel,
+      check(desktopEditor?.isVisible == true && window.level == PlannerWindow.pinnedLevel,
         "Day list opens above the pinned monthly calendar")
       desktopEditor?.close()
       interactive()
-      UserDefaults.standard.set("pinned", forKey: "monthMode")
-      UserDefaults.standard.set(true, forKey: "monthLocked")
-      UserDefaults.standard.set(true, forKey: "monthBorderless")
-      UserDefaults.standard.set(true, forKey: "pass")
       applyMode()
-      check(window.level == .normal && monthPanel?.level == PlannerWindow.pinnedLevel
-        && monthPanel?.isMovable == false && monthPanel?.styleMask.contains(.resizable) == false,
-        "Large calendar can lock and pin independently")
-      check(monthPanel?.canBecomeKey == true && monthPanel?.styleMask.contains(.titled) == false
-        && monthPanel?.styleMask.contains(.nonactivatingPanel) == true
-        && monthPanel?.ignoresMouseEvents == false, "Borderless calendar retains independent input")
-      UserDefaults.standard.set(false, forKey: "pass")
-      UserDefaults.standard.removeObject(forKey: "monthBorderless")
-      UserDefaults.standard.removeObject(forKey: "monthLocked")
-      UserDefaults.standard.removeObject(forKey: "monthMode")
-      applyMode()
-      check(!isPinned && window.level == .normal && monthPanel?.level == .normal,
-        "Explicit Interactive Mode unpins both calendars")
+      check(!isPinned && window.level == .normal,
+        "Explicit Interactive Mode unpins the calendar")
       check(hiddenCalendarTitles(), "Calendar titles stay hidden after restoring normal window style")
       nav.present(.details(external))
       check(nav.sheet?.id == external.id && desktopEditor?.isVisible != true,
         "Normal mode retains Apple details sheet")
       nav.dismissSheet()
-      monthPanel?.close()
       UserDefaults.standard.set(oldDesktop, forKey: "desktop")
       UserDefaults.standard.set(old, forKey: "pass")
       applyMode(false)

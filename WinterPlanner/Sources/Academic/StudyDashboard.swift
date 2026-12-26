@@ -47,11 +47,12 @@ struct FocusGoal: View {
 struct FocusHeatmap: View {
   @Environment(\.plannerAccent) private var accent
   let date: Date
+  let week: Date
   let summary: StudyProgress
-  private let labels = ["월", "화", "수", "목", "금", "토", "일"]
 
   var body: some View {
-    let start = Dates.add(-77, to: Dates.week(date))
+    let labels = Dates.weekdayLabels(from: week)
+    let start = Dates.add(-77, to: week)
     VStack(alignment: .leading, spacing: 9) {
       HStack {
         Text("집중 기록 · 선택 주까지 12주").font(.headline)

@@ -58,13 +58,6 @@ final class AppleCalendar: ObservableObject {
       && !selected.isEmpty && EKEventStore.authorizationStatus(for: .event) == .fullAccess
   }
   private var range: DateInterval?
-  private var monthRange: DateInterval?
-  func showMonth(_ date: Date?) {
-    let next = date.flatMap { Dates.local.dateInterval(of: .month, for: $0) }
-    guard monthRange != next else { return }
-    monthRange = next
-    if connected { refresh() }
-  }
   private var detailRange: DateInterval?
   func showDetail(_ date: Date?) {
     let next = date.flatMap { Dates.local.dateInterval(of: .day, for: $0) }
@@ -137,7 +130,7 @@ final class AppleCalendar: ObservableObject {
     generation += 1
     let token = generation
     let chosen = selected
-    let periods = Set([range, detailRange, monthRange].compactMap { $0 })
+    let periods = Set([range, detailRange].compactMap { $0 })
     guard connected && EKEventStore.authorizationStatus(for: .event) == .fullAccess else {
       if connected {
         for key in ["appleEnabled", "appleWrite", "externalDelete", "externalMove"] {

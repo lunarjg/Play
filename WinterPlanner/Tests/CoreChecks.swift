@@ -21,6 +21,15 @@ import Foundation
     try check(Dates.weeks(d(2021, 2, 1), weekly: false, in: c).count == 4, "Four-week February")
     try check(Dates.weeks(d(2026, 8, 15), weekly: false, in: c).count == 6, "Six-week August")
     try check(Dates.week(d(2027, 1, 1), in: c) == d(2026, 12, 28), "Monday start across New Year")
+    let sun = Dates.displayCalendar(sundayFirst: true, zone: zone)
+    try check(Dates.weeks(d(2026, 2, 1), weekly: false, in: sun).count == 4, "Sunday-first four-week February")
+    try check(Dates.weeks(d(2026, 8, 1), weekly: false, in: sun).count == 6, "Sunday-first six-week August")
+    try check(Dates.weeks(d(2027, 1, 1), weekly: true, in: sun) == [d(2026, 12, 27)], "Sunday across New Year")
+    try check(Dates.week(d(2026, 3, 14), in: sun) == d(2026, 3, 8), "Sunday across daylight saving")
+    try check(Dates.weekdayLabels(from: d(2026, 3, 8), in: sun) == ["일","월","화","수","목","금","토"],
+      "Sunday timetable labels")
+    try check(Dates.weekdayLabels(from: d(2026, 3, 9), in: c, english: true) == ["MON","TUE","WED","THU","FRI","SAT","SUN"],
+      "Monday calendar labels")
     var task = Entry()
     task.title = "Send draft"
     task.notes = "private test note"

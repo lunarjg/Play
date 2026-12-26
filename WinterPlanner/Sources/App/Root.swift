@@ -6,6 +6,7 @@ struct Root: View {
   @EnvironmentObject var store: Store
   @EnvironmentObject var nav: Navigation
   @Environment(\.accessibilityReduceTransparency) private var opaque
+  @AppStorage(Dates.sundayKey) private var sundayFirst = false
   @AppStorage("opacity") var opacity = 0.98
   var motion = PlannerMotion()
   @LocalState private var tray = false
@@ -70,6 +71,10 @@ struct Root: View {
       }
       .onChange(of: nav.date) { _, v in
         if nav.page != .today { apple.show(v, weekly: nav.weekly) }
+      }
+      .onChange(of: sundayFirst) { _, _ in
+        let today = nav.page == .today
+        apple.show(today ? Date() : nav.date, weekly: today || nav.weekly)
       }
       .onChange(of: nav.weekly) { _, v in
         if nav.page != .today { apple.show(nav.date, weekly: v) }

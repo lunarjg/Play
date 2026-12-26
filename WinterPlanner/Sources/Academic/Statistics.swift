@@ -4,12 +4,13 @@ import SwiftUI
 struct StatisticsView: View {
   @Environment(\.plannerAccent) private var accent
   @EnvironmentObject var store: Store
+  @AppStorage(Dates.sundayKey) private var sundayFirst = false
   @LocalState private var date = Date()
   var body: some View {
     let a = store.data
     let summary = StudyProgress(a, now: Date())
-    let c = Dates.local
-    let week = Dates.week(date)
+    let c = Dates.displayCalendar(sundayFirst: sundayFirst)
+    let week = Dates.week(date, in: c)
     let weekEnd = Dates.add(7, to: week)
     let inWeek = a.logs.filter { $0.date >= week && $0.date < weekEnd }
     let month = c.dateInterval(of: .month, for: date)!
@@ -42,8 +43,8 @@ struct StatisticsView: View {
           }
         }
         weeklyChart(week, logs: inWeek)
-        WeeklyPlanView(plan: WeeklyPlan(a, week: week))
-        FocusHeatmap(date: date, summary: summary)
+        WeeklyPlanView(plan: WeeklyPlan(a, week: week, in: c))
+        FocusHeatmap(date: date, week: week, summary: summary)
         Text("Project hours · selected week").font(.headline)
         ForEach(a.projects) { p in
           let weekly = p.weeklyFrom.map { $0 >= weekEnd ? 0 : p.weekly } ?? p.weekly

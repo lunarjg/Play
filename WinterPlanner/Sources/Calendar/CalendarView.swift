@@ -5,12 +5,13 @@ struct CalendarView: View {
   @EnvironmentObject var apple: AppleCalendar
   @EnvironmentObject var store: Store
   @EnvironmentObject var nav: Navigation
+  @AppStorage(Dates.sundayKey) private var sundayFirst = false
   @AppStorage("textSize") var size = 13.0
   @AppStorage("maxRows") var maxRows = 4
   var external: [Occurrence] = []
   var body: some View {
-    let c = Dates.local
-    let weeks = Dates.weeks(nav.date, weekly: nav.weekly)
+    let c = Dates.displayCalendar(sundayFirst: sundayFirst)
+    let weeks = Dates.weeks(nav.date, weekly: nav.weekly, in: c)
     let first = weeks[0]
     let last = Dates.add(7, to: weeks.last!)
     let items =
@@ -28,10 +29,6 @@ struct CalendarView: View {
             .plannerArrival(first, style: .horizontal)
         }
         Spacer()
-        Button(action: nav.openMonth) {
-          Label("큰 달력", systemImage: "arrow.up.left.and.arrow.down.right")
-        }.buttonStyle(.bordered)
-          .help("크기 조절이 가능한 월간 달력 열기 (⌘⇧J)")
         Picker("달력 보기", selection: $nav.calendarMode) {
           Text("월간").tag(0)
           Text("주간").tag(1)
@@ -69,7 +66,7 @@ struct CalendarView: View {
             .onAppear { nav.weekFrames = [:] }
         } else {
           HStack(spacing: 0) {
-            ForEach(["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"], id: \.self) { name in
+            ForEach(Dates.weekdayLabels(from: first, in: c, english: true), id: \.self) { name in
               Text(name).font(.system(size: 10, weight: .semibold)).tracking(1.2).foregroundStyle(
                 .secondary
               ).padding(.leading, 9).frame(maxWidth: .infinity, alignment: .leading)
@@ -161,7 +158,7 @@ struct WeekRow: View {
             Spacer()
           }.frame(width: cw, height: height, alignment: .leading)
             .background(nav.dragDay == d ? accent.opacity(0.24) : Color.clear)
-            .background(i >= 5 ? Color.secondary.opacity(0.045) : Color.clear)
+            .background(Dates.local.isDateInWeekend(d) ? Color.secondary.opacity(0.045) : Color.clear)
             .overlay(alignment: .leading) { Rectangle().fill(Ink.rule).frame(width: 0.5) }
             .contentShape(Rectangle()).onTapGesture { nav.new(d) }
             .contextMenu {

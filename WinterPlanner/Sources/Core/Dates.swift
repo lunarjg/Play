@@ -20,10 +20,24 @@ enum Dates {
   static func civil(_ date: Date, from source: Calendar, to destination: Calendar) -> Date {
     destination.date(from: source.dateComponents([.year, .month, .day], from: date))!
   }
-  static func week(_ date: Date, in c: Calendar = local) -> Date {
-    add(-((c.component(.weekday, from: date) + 5) % 7), to: c.startOfDay(for: date), in: c)
+  static let sundayKey = "sundayFirst"
+  static func displayCalendar(sundayFirst: Bool, zone: TimeZone = .current) -> Calendar {
+    var c = calendar(zone)
+    c.firstWeekday = sundayFirst ? 1 : 2
+    return c
   }
-  static func weeks(_ date: Date, weekly: Bool, in c: Calendar = local) -> [Date] {
+  static var display: Calendar {
+    displayCalendar(sundayFirst: UserDefaults.standard.bool(forKey: sundayKey))
+  }
+  static func weekdayLabels(from first: Date, in c: Calendar = local, english: Bool = false) -> [String] {
+    let labels = english ? ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"] : ["일", "월", "화", "수", "목", "금", "토"]
+    let start = c.component(.weekday, from: first) - 1
+    return (0..<7).map { labels[(start + $0) % 7] }
+  }
+  static func week(_ date: Date, in c: Calendar = display) -> Date {
+    add(-((c.component(.weekday, from: date) - c.firstWeekday + 7) % 7), to: c.startOfDay(for: date), in: c)
+  }
+  static func weeks(_ date: Date, weekly: Bool, in c: Calendar = display) -> [Date] {
     if weekly { return [week(date, in: c)] }
     let month = c.dateInterval(of: .month, for: date)!
     var row = week(month.start, in: c)

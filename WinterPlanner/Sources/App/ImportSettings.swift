@@ -5,6 +5,7 @@ struct ImportSettings: View {
   @EnvironmentObject var store: Store
   @EnvironmentObject var nav: Navigation
   @EnvironmentObject var apple: AppleCalendar
+  @AppStorage(Dates.sundayKey) private var sundayFirst = false
   let hostWindow: () -> NSWindow?
   @LocalState private var candidates: [Entry] = []
   @LocalState private var selected = Set<UUID>()
@@ -15,7 +16,8 @@ struct ImportSettings: View {
 
   var body: some View {
     let today = nav.page == .today
-    let weeks = Dates.weeks(today ? Date() : nav.date, weekly: today || nav.weekly)
+    let weeks = Dates.weeks(today ? Date() : nav.date, weekly: today || nav.weekly,
+      in: Dates.displayCalendar(sundayFirst: sundayFirst))
     let first = weeks[0]
     let end = Dates.add(7, to: weeks.last!)
     Section("외부 일정 가져오기") {

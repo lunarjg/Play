@@ -19,7 +19,6 @@ import SwiftUI
 
   weak var calendarStore: Store?
   var undoCalendar: (() -> Bool)?
-  var onMonthShortcut: (() -> Void)?
 
   override func performKeyEquivalent(with event: NSEvent) -> Bool {
     // Also accept the physical J key when an input method changes the character.
@@ -43,12 +42,6 @@ import SwiftUI
     if event.type == .keyDown, flags == [.command], event.keyCode == 6,
       !(firstResponder is NSTextView), attachedSheet == nil, !event.isARepeat,
       undoCalendar?() == true { return true }
-    if event.type == .keyDown, flags == [.command, .shift],
-      event.keyCode == 38 || event.charactersIgnoringModifiers?.lowercased() == "j",
-      let action = onMonthShortcut, attachedSheet == nil {
-      if !event.isARepeat { action() }
-      return true
-    }
     return super.performKeyEquivalent(with: event)
   }
 
@@ -176,21 +169,11 @@ import SwiftUI
   var lockFD: Int32 = -1
   var temporary: URL?
   var agendaPanel: NSPanel?
-  var monthPanel: NSPanel?
-  var monthDate = Date()
-  var monthPinned: Bool {
-    switch UserDefaults.standard.string(forKey: "monthMode") {
-    case "pinned": return true
-    case "normal": return false
-    default: return isPinned
-    }
-  }
   var desktopEditor: NSWindow?
   var editorClose: AnyCancellable?
   var settingsWindow: NSWindow?
-  var desktopContext: Bool { isPinned || (monthPinned && monthPanel?.isVisible == true) }
   var isPinned: Bool { UserDefaults.standard.bool(forKey: "desktop") }
-  // Keep the saved pin for editor routing and the independent month panel.
+  // Keep the saved pin for editor routing.
   private var editingFromDock = false
   private var pendingWidgetURL: URL?
 
@@ -205,7 +188,14 @@ import SwiftUI
   private func openWidgetLink() {
     guard let url = pendingWidgetURL else { return }
     pendingWidgetURL = nil
-    if url.host == "month" { showMonthPanel(); return }
+    if url.host == "month" {
+      nav.page = .calendar
+      nav.calendarMode = 0
+      nav.date = Date()
+      editingFromDock = isPinned
+      revealPlanner()
+      return
+    }
     if url.host == "day" {
       guard let date = WidgetMonth.linkDate(url.lastPathComponent) else { return }
       showCalendarDay(date)
@@ -215,7 +205,7 @@ import SwiftUI
   }
 
   func showCalendarDay(_ date: Date) {
-    if isPinned || monthPinned {
+    if isPinned {
       showDesktopEditor(.day(date))
       return
     }
@@ -277,7 +267,7 @@ import SwiftUI
     }
     store = Store(folder: folder)
     mobile.start(store, resume: !probe)
-    reminders.desktopContext = { [weak self] in self?.desktopContext == true }
+    reminders.desktopContext = { [weak self] in self?.isPinned == true }
     if !probe { reminders.start() }
     if probe {
       _ = store.change(Winter.load)
@@ -294,10 +284,8 @@ import SwiftUI
       self?.updater.settingsTab = 5
       self?.settings()
     }
-    nav.openMonth = { [weak self] in self?.showMonthPanel() }
     planner.navigation = nav
     planner.calendarStore = store
-    planner.onMonthShortcut = nav.openMonth
     planner.undoCalendar = { [weak self] in
       guard let self, self.nav.sheet == nil, self.desktopEditor?.isVisible != true else { return false }
       return self.store.undoEvent()
@@ -366,7 +354,6 @@ import SwiftUI
       window.makeKeyAndOrderFront(nil)
       NSApp.activate()
     }
-    if !probe && UserDefaults.standard.bool(forKey: "showDesktopMonth") { showMonthPanel() }
     if !probe && UserDefaults.standard.bool(forKey: "showDesktopAgenda") { toggleAgenda() }
     NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification).receive(
       on: RunLoop.main
@@ -401,9 +388,6 @@ import SwiftUI
     appItem.submenu = app
     app.addItem(withTitle: "바탕화면 미니 플래너", action: #selector(toggleAgenda), keyEquivalent: "j")
       .target = self
-    let monthItem = app.addItem(withTitle: "큰 월간 달력", action: #selector(showMonthPanel), keyEquivalent: "j")
-    monthItem.keyEquivalentModifierMask = [.command, .shift]
-    monthItem.target = self
     app.addItem(withTitle: "Interactive Mode", action: #selector(interactive), keyEquivalent: "i")
       .target = self
     app.addItem(withTitle: "Settings…", action: #selector(settings), keyEquivalent: ",").target =
@@ -435,31 +419,10 @@ import SwiftUI
       desktop ? [.canJoinAllSpaces, .stationary, .ignoresCycle] : [.moveToActiveSpace, .managed]
     window.ignoresMouseEvents = desktop && pass
     window.hasShadow = !desktop
-    guard let panel = monthPanel else { return }
-    let pin = override ?? monthPinned
-    let locked = UserDefaults.standard.bool(forKey: "monthLocked")
-    let borderless = UserDefaults.standard.bool(forKey: "monthBorderless")
-    var mask: NSWindow.StyleMask = borderless ? [.borderless] : [.titled, .closable]
-    mask.insert(.nonactivatingPanel)
-    if !locked { mask.insert(.resizable) }
-    if panel.styleMask != mask {
-      let frame = panel.frame
-      panel.styleMask = mask
-      panel.setFrame(frame, display: true)
-    }
-    panel.isMovableByWindowBackground = borderless && !locked
-    panel.isMovable = !locked
-    panel.hasShadow = !pin && !borderless
-    panel.level = pin ? PlannerWindow.pinnedLevel : .normal
-    let monthPass = UserDefaults.standard.string(forKey: "monthMode") == "pinned"
-      ? UserDefaults.standard.bool(forKey: "monthPass") : pass
-    panel.ignoresMouseEvents = pin && monthPass
-    if !borderless { panel.titleVisibility = .hidden }
   }
 
   @objc func enableCalendarClicks() {
     UserDefaults.standard.set(false, forKey: "pass")
-    UserDefaults.standard.set(false, forKey: "monthPass")
     applyMode()
   }
 
@@ -508,9 +471,8 @@ import SwiftUI
     item(window.isVisible && !window.isMiniaturized ? "Hide planner" : "Show planner",
       #selector(toggleVisible))
     item(agendaPanel?.isVisible == true ? "미니 플래너 숨기기" : "바탕화면 미니 플래너", #selector(toggleAgenda))
-    item("큰 월간 달력 열기", #selector(showMonthPanel))
     item("Desktop Mode", #selector(desktop))
-    if window.ignoresMouseEvents || monthPanel?.ignoresMouseEvents == true {
+    if window.ignoresMouseEvents {
       item("바탕화면 클릭 허용", #selector(enableCalendarClicks))
     }
     item("Interactive Mode", #selector(interactive))
@@ -580,8 +542,7 @@ import SwiftUI
 
   func applicationDidBecomeActive(_ notification: Notification) {
     if !probe { reminders.refresh() }
-    if let panel = monthPanel, NSApp.currentEvent?.window === panel { return }
-    if isPinned || settingsWindow?.isKeyWindow == true || monthPanel?.isKeyWindow == true
+    if isPinned || settingsWindow?.isKeyWindow == true
       || desktopEditor?.isKeyWindow == true { return }
     // Command-Tab and activation from another process need not send a Dock reopen.
     guard let window, window.attachedSheet == nil, nav.sheet == nil,
@@ -599,7 +560,7 @@ import SwiftUI
     store.undoEvent()
   }
   private func openLibrary(_ trash: Bool) {
-    if isPinned || monthPanel?.isKeyWindow == true || desktopEditor?.isVisible == true {
+    if isPinned || desktopEditor?.isVisible == true {
       showDesktopEditor(.library(trash))
     } else {
       revealPlanner()
@@ -614,7 +575,7 @@ import SwiftUI
   @objc func settings() {
     // A sheet would lift the calendar out of its desktop layer. Keep all
     // settings actions on a separate, clickable window even in pass-through mode.
-    let desktop = desktopContext
+    let desktop = isPinned
     if settingsWindow == nil {
       let panel = PlannerPanel.auxiliary(width: 520, height: 520)
       panel.title = "Winter Planner · Settings"
