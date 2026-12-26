@@ -60,9 +60,14 @@ function decorateRow(row,item){
     if(confirm(item.title+(item.frequency!=='None'?' 전체 시리즈':'')+'을 휴지통으로 옮길까요?'))
       run(()=>queueChange({action:'trash',item:item.id,payload:JSON.stringify({stamp:item.stamp})}));
   }));
+  if(movable(item)){
+    const handle=button('⠿ 이동',()=>notice('이동 버튼을 날짜 칸으로 끌어 놓으세요.'));
+    draggableEvent(handle,item);actions.append(handle);
+  }
   row.children[1].append(actions);
 }
 function renderExtra(day,agenda,items){
+  showPeriod(day,agenda,items);
   $('deleted').replaceChildren(...(state.snapshot?.trash||[]).map(x=>{
     const line=element('p',x.title+' ');
     if(pending(x.id))line.append('복원 대기');

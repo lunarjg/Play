@@ -85,6 +85,7 @@ function selectDay(day){
 for(const [id,delta] of [['prev',-1],['next',1]]){
   $(id).onclick=()=>{
     const d=new Date(($('day').value||civil())+'T12:00:00');
+    if(mode!=="month"){selectDay(offsetDay(civil(d),delta*7));return}
     d.setMonth(d.getMonth()+delta,1);
     selectDay(civil(d));
   };

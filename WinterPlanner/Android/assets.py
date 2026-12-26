@@ -29,9 +29,9 @@ replace('<h1>Winter Planner</h1>','<h1>Winter Planner</h1><small id="badge"></sm
 replace("$('pending').textContent=state.ops.length", "$('badge').textContent=state.ops.length?state.ops.length+'건 대기':'';$('pending').textContent=state.ops.length")
 replace("const day=$('day').value;", "const day=$('day').value;monthGrid(day,agenda);")
 replace('window.addEventListener(\'online\'',server[server.index('function validOperation_'):server.index('function exchange(')]+'\n'+(root/'phone.js').read_text()+"\nwindow.addEventListener('online'")
-replace('<section id="agenda">','''<section id="agenda"><div class="block calendar">
+replace('<section id="agenda">','''<section id="agenda">'''+(root/'views.html').read_text()+'''<div class="block calendar">
 <div class="row"><button id="prev" aria-label="이전 달">‹</button><h2 id="month"></h2><button id="next" aria-label="다음 달">›</button></div>
-<div id="dates"></div></div>''')
+<div id="dates"></div><div id="period" hidden></div></div>''')
 replace('<h2>Device sync</h2>','''<h2>Mac과 연결</h2>
 <p>Mac 설정 → Android에서 공유 폴더를 연결하고 Sync now를 누르세요. 같은 폴더에서 아래 두 파일을 차례로 선택하세요. 파일 하나만 받았다면 아래 수동 파일 교환을 이용하세요.</p>
 <small>WinterPlanner-Mac.json · 읽기</small><button id="mac">① Mac 파일 선택</button>
@@ -52,7 +52,7 @@ replace("monthGrid(day,agenda);","monthGrid(day,agenda);renderExtra(day,agenda,m
 replace('<button class="primary">저장</button>', '<button class="primary">저장</button><button type="button" id="resetEvent">취소</button>')
 replace('<div class="row"><button class="primary">저장', (root/'event.html').read_text()+'<div class="row"><button class="primary">저장')
 replace('</form></section>\n<section id="focus"', '</form><details class="block"><summary>휴지통</summary><div id="deleted"></div></details></section>\n<section id="focus"')
-replace("window.addEventListener('online'",(root/'event.js').read_text()+"\nwindow.addEventListener('online'")
+replace("window.addEventListener('online'",(root/'event.js').read_text()+'\n'+(root/'views.js').read_text()+"\nwindow.addEventListener('online'")
 for module in ["update"]:
     replace("</section>\n</main>",(root/(module+".html")).read_text()+"</section>\n</main>")
     replace("</script></body>",(root/(module+".js")).read_text()+"\n</script></body>")
