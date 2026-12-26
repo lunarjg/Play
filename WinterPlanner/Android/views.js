@@ -6,6 +6,9 @@ const offsetDay=(day,n)=>{
 for(const b of document.querySelectorAll('[data-mode]'))b.onclick=()=>{
   mode=b.dataset.mode;localStorage.calendarView=mode;render();
 };
+function agendaTime(t){
+  return new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:state.snapshot?.zone}).format(t*1000);
+}
 function showPeriod(day,agenda,items){
   const date=new Date(day+'T12:00:00');
   const days=Array.from({length:7},(_,i)=>offsetDay(day,i-date.getDay()));
@@ -31,12 +34,15 @@ function showPeriod(day,agenda,items){
     for(const a of rows){
       const item=items.get(a.item);
       if(mode==='table'&&a.time!=null){
-        const hour=d===a.first?new Date(a.time*1000).getHours():0;
-        const key=d+':'+hour;
-        if(!timed.has(key))timed.set(key,[]);
-        timed.get(key).push(item);
+        const hour=d===a.first?Number(agendaTime(a.time).slice(0,2)):0;
+        const end=d===a.last&&a.finish?Number(agendaTime(a.finish-0.001).slice(0,2)):d===a.last?hour:23;
+        for(let h=hour;h<=Math.max(hour,end);h++){
+          const key=d+':'+h;
+          if(!timed.has(key))timed.set(key,[]);
+          timed.get(key).push(item);
+        }
       }else{
-        const chip=eventChip(item,d,(a.time!=null?clockText(a.time)+' ':''));
+        const chip=eventChip(item,d,(a.time!=null?agendaTime(a.time)+' ':''));
         line.append(chip);
       }
     }
@@ -107,6 +113,8 @@ function draggableEvent(handle,item){
 }
 async function moveEvent(item,first,hour){
   if(!movable(item))return;
+  const macZone=new Intl.DateTimeFormat('en',{timeZone:state.snapshot.zone}).resolvedOptions().timeZone;
+  if((!item.allDay||hour!=null)&&macZone!==zoneName())throw Error('Mac과 휴대폰의 시간대가 달라 시간 지정 일정은 편집 화면에서 이동하세요.');
   const d={first,allDay:item.allDay&&hour==null,frequency:'None',zone:zoneName()};
   if(d.allDay){
     const span=item.startDay?(Date.parse(item.lastDay)-Date.parse(item.startDay))/86400000:0;

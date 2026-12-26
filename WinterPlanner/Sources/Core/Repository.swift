@@ -349,7 +349,7 @@ final class Store: ObservableObject {
     return ok
   }
 
-  static func moveToTrash(_ item: Entry, in a: inout Archive) throws -> DeletedEntry {
+  static func moveToTrash(_ item: Entry, in a: inout Archive, mobileID: UUID? = nil) throws -> DeletedEntry {
     guard let index = a.entries.firstIndex(of: item) else {
       throw PlannerError("일정이 변경되었거나 이미 삭제되었습니다. 다시 열어 주세요.")
     }
@@ -359,7 +359,7 @@ final class Store: ObservableObject {
     }
     let removed = DeletedEntry(item: item, deleted: Date(),
       goalIDs: Set((a.goals ?? []).filter { $0.steps.contains(id) }.map(\.id)),
-      logIDs: Set(a.logs.filter { $0.entryID == id }.map(\.id)))
+      logIDs: Set(a.logs.filter { $0.entryID == id }.map(\.id)), mobileDeletionID: mobileID)
     a.entries.remove(at: index)
     for i in (a.goals ?? []).indices { a.goals?[i].steps.remove(id) }
     for i in a.logs.indices where a.logs[i].entryID == id { a.logs[i].entryID = nil }

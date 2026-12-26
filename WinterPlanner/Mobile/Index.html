@@ -50,6 +50,9 @@ function change(fn){
 }
 function validSnapshot(s){
   const numeric=n=>Number.isFinite(n)&&n>=0;
+  if(s?.mobileVersion>=15 && (!Array.isArray(s.trash)||!s.trash.every(x=>x&&typeof x.title==='string'&&typeof x.id==='string'&&typeof x.stamp==='string')
+    ||typeof s.asOf!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(s.asOf)||!Number.isFinite(Date.parse(s.asOf))))return false;
+  try{if(s?.zone)new Intl.DateTimeFormat('en',{timeZone:s.zone})}catch{return false}
   return s && s.kind==='mobile-snapshot' && s.format===1 && /^[0-9A-F-]{36}$/.test(s.pair) &&
     Number.isSafeInteger(s.revision??0) && (s.revision??0)>=0 &&
     s.receipts && typeof s.receipts==='object' && !Array.isArray(s.receipts) &&
@@ -79,8 +82,23 @@ function portableSession(s){
   return {kind:'mobile-session',format:1,snapshot:s.snapshot,ops:s.ops,clock:s.clock,discarded:s.discarded??[],rejected:s.rejected??[]};
 }
 const validID=id=>typeof id==='string'&&/^[A-F0-9]{8}(-[A-F0-9]{4}){3}-[A-F0-9]{12}$/.test(id);
+function validCalendarPayload(o){
+  if(!['schedule','edit','trash','restore'].includes(o.action))return true;
+  try{
+    const d=JSON.parse(o.payload);
+    if(!d||typeof d!=='object'||Array.isArray(d))return false;
+    if(o.action!=='schedule'&&(!validID(o.item)||typeof d.stamp!=='string'))return false;
+    if(['trash','restore'].includes(o.action))return true;
+    const date=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&Number.isFinite(Date.parse(x))&&new Date(x).toISOString().slice(0,10)===x;
+    return typeof o.title==='string'&&o.title.trim().length>0&&groups.includes(o.category)
+      &&typeof d.zone==='string'&&typeof d.allDay==='boolean'&&['None','Daily','Weekly','Monthly','Yearly'].includes(d.frequency)
+      &&(d.first==null?d.allDay&&d.frequency==='None'&&!d.last:date(d.first)&&date(d.last)&&d.last>=d.first)
+      &&(!d.until||date(d.until)&&d.until>=d.first)
+      &&(d.allDay||Number.isFinite(d.begin)&&Number.isFinite(d.finish)&&d.begin<d.finish&&Math.abs(d.begin)<8e9&&Math.abs(d.finish)<8e9);
+  }catch{return false}
+}
 function validOp(o){
-  return o&&validID(o.id)&&['add','complete','reopen','focus','goal','chapter','link','schedule','edit','trash','restore','project','target'].includes(o.action)
+  return o&&validID(o.id)&&validCalendarPayload(o)&&['add','complete','reopen','focus','goal','chapter','link','schedule','edit','trash','restore','project','target'].includes(o.action)
     &&['item','project'].every(k=>o[k]==null||validID(o[k]))
     &&['seconds','time','hours'].every(k=>o[k]==null||Number.isFinite(o[k]))
     &&['chapter','stages','from','through'].every(k=>o[k]==null||Number.isSafeInteger(o[k]))

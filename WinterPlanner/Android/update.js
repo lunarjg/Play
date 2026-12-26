@@ -1,8 +1,14 @@
+if(localStorage.availableVersion&&localStorage.availableVersion!=='1.5.0'){
+  $('installUpdate').hidden=false;
+  $('badge').dataset.update='새 버전';
+  $('versionNote').textContent=localStorage.availableVersion+' 다운로드 완료';
+}
 async function checkUpdate(install=false){
   $('checkUpdate').disabled=$('installUpdate').disabled=true;
   $('versionNote').textContent='새 버전 확인 중…';
   try{
     const version=await nativeFile(install?'install':'update');
+    localStorage.availableVersion=version;
     $('installUpdate').hidden=!version;
     $('versionNote').textContent=version?version+' 다운로드 완료 · 설치 권한을 허용한 뒤 다시 설치를 누르세요.':'최신 버전입니다.';
     localStorage.lastUpdate=Date.now();

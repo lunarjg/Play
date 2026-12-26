@@ -128,6 +128,7 @@ struct DeletedEntry: Codable, Identifiable, Equatable {
   let deleted: Date
   let goalIDs: Set<UUID>
   let logIDs: Set<UUID>
+  var mobileDeletionID: UUID?
 }
 
 extension Entry {

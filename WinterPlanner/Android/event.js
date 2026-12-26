@@ -1,4 +1,5 @@
-let editing=null;
+let editing=null,formBaseline='';
+const eventFields=()=>JSON.stringify(['when','lastDate','begin','finishTime','frequency','until'].map(id=>$(id).value).concat($('allDay').checked));
 const enhanced=()=>state.snapshot?.mobileVersion>=15;
 const zoneName=()=>Intl.DateTimeFormat().resolvedOptions().timeZone;
 const clockText=t=>new Date(t*1000).toTimeString().slice(0,5);
@@ -6,17 +7,51 @@ function pending(id){return state.ops.some(o=>o.item===id||o.id===id)}
 function button(text,click){
   const b=element('button',text);b.type='button';b.onclick=click;return b;
 }
+function calendarDay(t){
+  const parts=new Intl.DateTimeFormat('en-CA',{timeZone:state.snapshot.zone,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(t*1000);
+  return ['year','month','day'].map(k=>parts.find(x=>x.type===k).value).join('-');
+}
+// Show pending repeats for the visible month and its adjoining weeks.
+// Mac receipts replace this preview with authoritative recurrence exceptions.
+function preview(id,d,agenda){
+  if(!d.first)return;
+  const span=(Date.parse(d.last)-Date.parse(d.first))/86400000;
+  const add=day=>{
+    const a={item:id,first:day,last:offsetDay(day,span),local:true};
+    if(!d.allDay){
+      const time=new Date(d.begin*1000);
+      a.time=Date.parse(day+'T'+time.toTimeString().slice(0,8))/1000;
+      if(day===d.first)a.time=d.begin;
+      a.finish=a.time+(d.finish-d.begin);
+      a.first=calendarDay(a.time);a.last=calendarDay(a.finish-0.001);
+    }
+    agenda.push(a);
+  };
+  if(d.frequency==='None'){add(d.first);return}
+  const focus=$('day').value||civil(),lo=offsetDay(focus.slice(0,7)+'-01',-8-Math.min(3660,span)),hi=offsetDay(focus.slice(0,7)+'-01',39);
+  for(let day=lo>d.first?lo:d.first;day<=hi&&(!d.until||day<=d.until);day=offsetDay(day,1)){
+    if(d.frequency==='Weekly'&&(Date.parse(day)-Date.parse(d.first))%604800000!==0)continue;
+    if(d.frequency==='Monthly'&&day.slice(8)!==d.first.slice(8))continue;
+    if(d.frequency==='Yearly'&&day.slice(5)!==d.first.slice(5))continue;
+    add(day);
+  }
+}
 function projectEdits(items,agenda){
   const removed=new Set();
   for(const op of state.ops){
     if(op.action==='trash'){items.delete(op.item);removed.add(op.item)}
     if(!['schedule','edit'].includes(op.action))continue;
+    if(!validCalendarPayload(op))continue;
     const d=JSON.parse(op.payload),id=op.item||op.id;
+    const original=items.get(id);
+    if(original&&d.metadataOnly){
+      items.set(id,{...original,title:op.title,category:op.category});continue;
+    }
     removed.add(id);
     const old=items.get(id);
     items.set(id,{...old,id,title:op.title,category:op.category,startDay:d.first,frequency:d.frequency,
       allDay:d.allDay,status:old?.status==='Completed'?'Completed':d.first?'Confirmed':'Unscheduled'});
-    if(d.first)agenda.push({item:id,first:d.first,last:d.last||d.first,time:d.begin,finish:d.finish,local:true});
+    preview(id,d,agenda);
   }
   return {items:[...items.values()],agenda:agenda.filter(a=>a.local||!removed.has(a.item))};
 }
@@ -24,6 +59,7 @@ async function queueChange(op){
   await change(s=>{
     if(!s.snapshot||s.snapshot.mobileVersion<15)throw Error('Mac 2.9.0에서 다시 동기화하세요.');
     if(op.item&&s.ops.some(o=>o.item===op.item||o.id===op.item))throw Error('먼저 이전 변경을 동기화하세요.');
+    if(!validCalendarPayload(op))throw Error('일정 입력값을 확인하세요.');
     enqueue(s,op);
   });
   exchange();
@@ -44,6 +80,7 @@ function editEvent(item){
     $('when').value=civil(new Date(item.begin*1000));$('lastDate').value=civil(new Date(item.finish*1000));
   }
   $('frequency').value=item?.frequency||'None';$('until').value=item?.until||'';
+  formBaseline=eventFields();
 }
 function decorateRow(row,item){
   if(!enhanced())return;
@@ -85,6 +122,10 @@ function saveCalendar(title,category,d,item=null){
 $('allDay').onchange=()=>{$('times').hidden=$('allDay').checked};
 $('resetEvent').onclick=()=>editEvent(null);
 $('quickAdd').onclick=()=>{editEvent(null);$('title').focus();$('add').scrollIntoView({block:'center'})};
+$('undated').onclick=()=>{
+  for(const id of ['when','lastDate','until'])$(id).value='';
+  $('frequency').value='None';$('allDay').checked=true;$('times').hidden=true;$('title').focus();
+};
 const oldSubmit=$('add').onsubmit;
 $('add').onsubmit=async e=>{
   e.preventDefault();
@@ -97,7 +138,9 @@ $('add').onsubmit=async e=>{
     if(last<first||until&&until<first)throw Error('종료일이 시작일보다 빠릅니다.');
     if(!editing&&allDay&&frequency==='None'&&last===first)return oldSubmit(e);
     if(!enhanced())throw Error('시간 지정과 반복은 Mac 2.9.0으로 업데이트하고 다시 동기화하세요.');
-    const d={first,last,allDay,frequency,until,zone:zoneName()};
+    const metadataOnly=!!editing&&formBaseline===eventFields();
+    if(editing&&!metadataOnly&&!editing.allDay&&editing.frequency!=='None'&&editing.eventZone!==zoneName())throw Error('다른 시간대의 반복 시간은 Mac에서 수정하세요.');
+    const d={first,last,allDay,frequency,until,zone:zoneName(),metadataOnly};
     if(!allDay){
       d.begin=Date.parse(first+'T'+$('begin').value)/1000;
       d.finish=Date.parse(last+'T'+$('finishTime').value)/1000;

@@ -89,4 +89,86 @@ with sync_playwright() as pw:
     print('PASS foreground automatic send after edit')
     assert not errors,errors
     print('PASS snapshot, month, add/complete, offline restart, width, retries, export, pair mismatch, receipts, import')
+    if len(sys.argv)>3:
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            def backend(data=''):
+                return json.loads(subprocess.check_output([sys.argv[3],tmp+'/store.json'],input=data.encode()))
+            page.evaluate("async()=>{await change(s=>Object.assign(s,structuredClone(initial)));phoneData={format:1,kind:'empty'}}")
+            page.evaluate('s=>{macData=s}',backend())
+            page.evaluate('exchange(true)')
+            page.evaluate("selectDay('2027-01-05')")
+            def apply():
+                wait('state.ops.length>0')
+                page.evaluate('exchange(true)')
+                edits=page.evaluate('JSON.stringify(phoneData)')
+                assert json.loads(edits)['operations'],page.inner_text('#transfer')
+                snap=backend(edits)
+                assert not any(snap['receipts'].values()),snap['receipts']
+                page.evaluate('s=>{macData=s}',snap)
+                page.evaluate('exchange(true)')
+                wait('state.ops.length===0')
+                return snap
+            assert page.evaluate("!validOp({id:uuid(),action:'edit',payload:'zz'})")
+            page.click('#quickAdd')
+            page.fill('#title','세미나')
+            page.uncheck('#allDay')
+            page.fill('#begin','22:00')
+            page.fill('#finishTime','00:00')
+            page.fill('#lastDate','2027-01-06')
+            page.select_option('#frequency','Weekly')
+            page.click('#add .primary')
+            wait("state.ops.length===1")
+            assert page.evaluate("projected().agenda.some(e=>e.first==='2027-01-12'&&e.last===e.first)")
+            snap=apply()
+            assert len(snap['items'])==2
+            page.click('[data-mode=table]')
+            assert page.locator('.hours .chip').count()==2
+            page.click('[data-mode=week]')
+            assert page.locator('.weekLine').count()==7
+            page.click('[data-mode=month]')
+            page.evaluate("window.scrollTo(0,0)")
+            page.locator('#dated .dragHandle').drag_to(page.locator('#dates button[data-drop="2027-01-06"]'))
+            snap=apply()
+            assert snap['items'][0]['startDay']=='2027-01-06'
+            page.locator('#dated .actions button').first.click()
+            page.fill('#title','제목 변경')
+            page.click('#add .primary')
+            assert apply()['items'][0]['title']=='제목 변경'
+            page.on('dialog',lambda dialog:dialog.accept())
+            page.locator('#dated .actions button').nth(1).click()
+            assert len(apply()['trash'])==1
+            page.locator('#agenda details').last.locator('summary').click()
+            page.click('#deleted button')
+            assert not apply()['trash']
+            page.click('[data-tab=goals]')
+            page.click('#newProject')
+            page.fill('#studyTitle','신규 프로젝트')
+            page.fill('#studyHours','4')
+            page.click('#studyForm .primary')
+            assert apply()['projects'][0]['weekly']==4
+            page.click('#goalList button')
+            page.fill('#studyHours','8')
+            page.click('#studyForm .primary')
+            assert apply()['goals'][0]['target']==8
+            page.click('[data-tab=focus]')
+            page.click('#shelf button')
+            wait('!!state.clock')
+            page.evaluate("change(s=>{s.clock.since-=65000})")
+            page.click('#finish')
+            assert apply()['projects'][0]['title']=='신규 프로젝트'
+            page.click('[data-tab=stats]')
+            assert page.locator('#trend progress').count()==7
+            page.click('[data-tab=agenda]')
+            page.click('#device summary')
+            page.evaluate("""()=>{const old=PlannerFiles.request;PlannerFiles.request=(id,op,arg)=>{
+              if(op==='calendar'){const take=PlannerFiles.take;PlannerFiles.take=i=>i===id?
+              JSON.stringify([{title:'외부 일정',calendar:'Google',first:'2027-01-06',last:'2027-01-06',allDay:true}]):take(i);
+              plannerReply(id,'')}else old(id,op,arg)}}""")
+            page.click('#deviceRead')
+            page.click('#deviceList button')
+            assert apply()['items'][-1]['title']=='외부 일정'
+            assert page.is_disabled('#deviceList button')
+            assert not errors,errors
+            print('PASS timed repeats, midnight, timetable, week, drag, edit, trash, restore, project, goal, focus, stats, calendar copy')
     browser.close()

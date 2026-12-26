@@ -10,8 +10,13 @@ function renderDevice(day,items){
     const box=element('div');box.className='item';
     const text=element('div');
     text.append(element('h3',e.title),element('small',[e.calendar,e.first,e.allDay?'종일':clockText(e.begin)].join(' · ')));
-    const exists=[...items.values()].some(i=>i.title===e.title&&i.startDay===e.first&&
-      (e.allDay?i.allDay!==false:i.begin===e.begin||state.ops.some(o=>o.id===i.id&&o.action==='schedule'&&JSON.parse(o.payload).begin===e.begin)));
+    const exists=[...items.values()].some(i=>{
+      if(i.title!==e.title)return false;
+      const op=state.ops.find(o=>(o.id===i.id||o.item===i.id)&&['schedule','edit'].includes(o.action));
+      const data=op&&validCalendarPayload(op)?JSON.parse(op.payload):i;
+      return e.allDay?data.allDay!==false&&(data.first||i.startDay)===e.first&&
+        (data.last||i.lastDay||i.startDay)===e.last:data.begin===e.begin&&data.finish===e.finish;
+    });
     const copy=button(exists?'복제됨':'복제',async()=>{
       if(!confirm(e.title+' 일정을 플래너에 복제할까요? 반복 일정은 선택한 회차만 복제됩니다.'))return;
       copy.disabled=true;

@@ -1,6 +1,7 @@
 package io.github.lunarjg.winterplanner;
 
 import android.app.Activity;
+import android.util.AtomicFile;
 import android.content.*;
 import android.net.Uri;
 import android.os.Bundle;
@@ -157,6 +158,45 @@ public final class Planner extends Activity {
         if(data.length>LIMIT) throw new IOException();
         try (OutputStream out=getContentResolver().openOutputStream(uri,"wt")) { out.write(data); }
     }
+    // A provider may truncate its document before a write fails. Save both
+    // versions privately and repair only a byte prefix of our own interrupted write.
+    private AtomicFile journal() {
+        return new AtomicFile(new File(getNoBackupFilesDir(),"pending-write"));
+    }
+    private void remember(Uri uri,byte[] before,byte[] after) throws IOException {
+        AtomicFile log=journal();
+        FileOutputStream stream=log.startWrite();
+        try {
+            DataOutputStream out=new DataOutputStream(stream);
+            out.writeUTF(uri.toString());
+            out.writeInt(before.length);out.write(before);
+            out.writeInt(after.length);out.write(after);
+            out.flush();
+            log.finishWrite(stream);
+        } catch(IOException e){ log.failWrite(stream);throw e; }
+    }
+    private byte[] readQueue(Uri uri) throws Exception {
+        byte[] current=read(uri);
+        AtomicFile log=journal();
+        if(!log.getBaseFile().exists())return current;
+        try(DataInputStream in=new DataInputStream(log.openRead())){
+            if(!in.readUTF().equals(uri.toString()))return current;
+            byte[] before=new byte[in.readInt()];in.readFully(before);
+            int length=in.readInt();
+            if(current.length<length){
+                for(byte b:current)if(in.readByte()!=b)return current;
+                if(current.length>0){
+                    try {new JSONObject(new String(current,UTF_8));return current;}
+                    catch(JSONException truncated){}
+                }
+                write(uri,new String(before,UTF_8));
+                current=read(uri);
+                if(!Arrays.equals(current,before))throw new IOException();
+            }
+        }
+        log.delete();
+        return current;
+    }
     private void release(String key) {
         int rights=key.equals("phone") ? BOTH : READ;
         try { getContentResolver().releasePersistableUriPermission(link(key),rights); }
@@ -197,7 +237,7 @@ public final class Planner extends Activity {
                     write(uri,arg); break;
                 case "snapshot": data=new String(read(link("mac")),UTF_8); break;
                 case "queue":
-                    priorUri=link("phone"); prior=read(priorUri);
+                    priorUri=link("phone"); prior=readQueue(priorUri);
                     data=new String(prior,UTF_8); break;
                 case "commit": {
                     Uri target=link("phone");
@@ -205,9 +245,12 @@ public final class Planner extends Activity {
                         reply(id,null,"변경 파일이 갱신됐습니다. 다시 동기화하세요."); return;
                     }
                     if (!"phone-edits".equals(new JSONObject(arg).getString("kind"))) throw new IOException();
+                    byte[] next=arg.getBytes(UTF_8);
+                    if(next.length>LIMIT)throw new IOException();
+                    remember(target,prior,next);
                     write(target,arg);
                     prior=null;
-                    if(!arg.equals(new String(read(target),UTF_8))) throw new IOException();
+                    if(!Arrays.equals(readQueue(target),next)) throw new IOException();
                     break;
                 }
                 default: throw new IOException();

@@ -265,7 +265,8 @@ enum PhoneLink {
       if let before = e.beforeCompletion { row["restoreStatus"] = before.rawValue }
       if let start = e.start { row["startDay"] = civil(start, e.allDay ? Dates.calendar(TimeZone(identifier: e.zone) ?? .current) : c) }
       row["stamp"] = try stamp(e)
-      row["allDay"] = e.allDay
+      row["allDay"] = e.start == nil || e.allDay
+      row["eventZone"] = e.zone
       if let end = e.end {
         row["lastDay"] = civil(end, e.allDay ? Dates.calendar(TimeZone(identifier: e.zone) ?? .current) : c)
         if !e.allDay { row["finish"] = end.timeIntervalSince1970 }
@@ -310,7 +311,7 @@ enum PhoneLink {
       return ["id": goal.id.uuidString, "title": goal.title, "current": n, "target": target, "metric": goal.metric.rawValue]
     }
     let deleted: [[String: Any]] = try (a.trash ?? []).map {
-      ["id": $0.id.uuidString, "title": $0.item.title, "stamp": try stamp($0.item, deleted: $0.deleted)]
+      ["id": $0.id.uuidString, "title": $0.item.title, "stamp": try deletionStamp($0)]
     }
     let json: [String: Any] = ["kind": "mobile-snapshot", "format": 1, "pair": history.pair.uuidString, "receipts": history.receipts,
       "revision": history.revision ?? 0, "from": civil(lo, c), "until": civil(Dates.add(-1, to: hi), c), "zone": c.timeZone.identifier,
@@ -328,7 +329,13 @@ extension PhoneLink {
     let stamp: String?
     let first, last, until, frequency, zone: String?
     let begin, finish: Double?
-    let allDay: Bool?
+    let allDay, metadataOnly: Bool?
+  }
+
+  private static func deletionStamp(_ row: DeletedEntry) throws -> String {
+    // Stable across backup replay, even if the replay happens on a different date.
+    if let id = row.mobileDeletionID { return id.uuidString }
+    return try stamp(row.item, deleted: row.deleted)
   }
 
   private static func stamp(_ e: Entry, deleted: Date? = nil) throws -> String {
@@ -345,7 +352,7 @@ extension PhoneLink {
     let invalid = PlannerError("날짜, 시간, 반복 범위를 확인하세요.")
     if op.action == "restore" {
       guard let row = a.trash?.first(where: { $0.id == op.item }),
-        try stamp(row.item, deleted: row.deleted) == edit.stamp else { throw conflict }
+        try deletionStamp(row) == edit.stamp else { throw conflict }
       try Store.recover(row, in: &a)
       return
     }
@@ -358,7 +365,7 @@ extension PhoneLink {
       guard let index, try stamp(a.entries[index]) == edit.stamp else { throw conflict }
       e = a.entries[index]
       if op.action == "trash" {
-        _ = try Store.moveToTrash(e, in: &a)
+        _ = try Store.moveToTrash(e, in: &a, mobileID: op.id)
         return
       }
     }
@@ -376,6 +383,10 @@ extension PhoneLink {
     }
     e.title = title
     e.category = category
+    if edit.metadataOnly == true, let index {
+      a.entries[index] = e
+      return
+    }
     e.allDay = allDay
     e.zone = zone.identifier
     e.frequency = frequency

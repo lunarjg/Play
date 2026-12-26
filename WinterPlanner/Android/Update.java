@@ -54,24 +54,41 @@ public final class Update extends ContentProvider {
     static String check(Activity activity,boolean install) throws Exception {
         PackageManager pm=activity.getPackageManager();
         PackageInfo own=pm.getPackageInfo(activity.getPackageName(),PackageManager.GET_SIGNATURES);
-        ByteArrayOutputStream manifest=new ByteArrayOutputStream();
-        fetch("version.json",manifest,2048);
-        JSONObject meta=new JSONObject(manifest.toString("UTF-8"));
-        int code=meta.getInt("code");
-        if(code<=own.versionCode)return "";
+        SharedPreferences prefs=activity.getSharedPreferences("updates",Context.MODE_PRIVATE);
         File apk=file(activity), tmp=new File(activity.getCacheDir(),"download.apk");
+        String cached=prefs.getString("verified",null);
+        boolean reuse=install && cached!=null && apk.exists();
+        JSONObject meta;
+        if(reuse)meta=new JSONObject(cached);
+        else {
+            ByteArrayOutputStream manifest=new ByteArrayOutputStream();
+            fetch("version.json",manifest,2048);
+            meta=new JSONObject(manifest.toString("UTF-8"));
+        }
+        int code=meta.getInt("code");
+        if(code<=own.versionCode){
+            prefs.edit().clear().apply();
+            return "";
+        }
+        if(!reuse){
+            try(FileOutputStream out=new FileOutputStream(tmp)){
+                fetch("planner-"+code+".apk",out,16*1024*1024);
+            }
+        }
+        File candidate=reuse?apk:tmp;
         MessageDigest digest=MessageDigest.getInstance("SHA-256");
-        try(FileOutputStream out=new FileOutputStream(tmp);
-            java.security.DigestOutputStream stream=new java.security.DigestOutputStream(out,digest)){
-            fetch("planner-"+code+".apk",stream,16*1024*1024);
+        try(FileInputStream in=new FileInputStream(candidate)){
+            byte[] buf=new byte[16384];
+            int n;while((n=in.read(buf))!=-1)digest.update(buf,0,n);
         }
         StringBuilder hex=new StringBuilder();
         for(byte b:digest.digest())hex.append(String.format("%02x",b&255));
         if(!hex.toString().equals(meta.getString("sha256")))throw new IOException();
-        PackageInfo next=pm.getPackageArchiveInfo(tmp.getPath(),PackageManager.GET_SIGNATURES);
+        PackageInfo next=pm.getPackageArchiveInfo(candidate.getPath(),PackageManager.GET_SIGNATURES);
         if(next==null || !own.packageName.equals(next.packageName) || next.versionCode!=code ||
            own.signatures==null || own.signatures.length==0 || !Arrays.equals(next.signatures,own.signatures)
-           || !tmp.renameTo(apk))throw new IOException();
+           || (!reuse && !tmp.renameTo(apk)))throw new IOException();
+        prefs.edit().putString("verified",meta.toString()).apply();
         if(install)activity.runOnUiThread(()->{
             if(activity.isFinishing()||activity.isDestroyed())return;
             try {
