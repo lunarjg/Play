@@ -1,0 +1,187 @@
+package io.github.lunarjg.winterplanner;
+
+import android.app.Activity;
+import android.content.*;
+import android.net.Uri;
+import android.os.Bundle;
+import android.webkit.*;
+import java.io.*;
+import java.util.*;
+import java.util.concurrent.*;
+import org.json.*;
+import static java.nio.charset.StandardCharsets.UTF_8;
+import static android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION;
+import static android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION;
+
+public final class Planner extends Activity {
+    private static final String HOME = "https://appassets.androidplatform.net/planner";
+    private static final int READ = FLAG_GRANT_READ_URI_PERMISSION, BOTH = READ | FLAG_GRANT_WRITE_URI_PERMISSION;
+    private static final int LIMIT = 12 * 1024 * 1024;
+    private final ExecutorService io = Executors.newSingleThreadExecutor();
+    private final ConcurrentMap<Integer,String> results = new ConcurrentHashMap<>();
+    private SharedPreferences prefs;
+    private WebView web;
+    private int picking;
+    private String action, export;
+    private byte[] prior;
+    private Uri priorUri;
+
+    @Override public void onCreate(Bundle state) {
+        super.onCreate(state);
+        prefs = getSharedPreferences("links", MODE_PRIVATE);
+        web = new WebView(this);
+        android.widget.FrameLayout frame = new android.widget.FrameLayout(this);
+        frame.addView(web);
+        frame.setOnApplyWindowInsetsListener((v,i) -> {
+            v.setPadding(i.getSystemWindowInsetLeft(),i.getSystemWindowInsetTop(),
+                         i.getSystemWindowInsetRight(),i.getSystemWindowInsetBottom());
+            return i;
+        });
+        setContentView(frame);
+        WebSettings s = web.getSettings();
+        s.setAllowFileAccess(false);
+        s.setAllowContentAccess(false);
+        s.setBlockNetworkLoads(true);
+        s.setDomStorageEnabled(true);
+        s.setJavaScriptEnabled(true);
+        web.setWebChromeClient(new WebChromeClient());
+        web.setWebViewClient(new WebViewClient(){
+            @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return true; }
+            @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
+                return new WebResourceResponse("text/plain","UTF-8",null);
+            }
+        });
+        web.addJavascriptInterface(new Bridge(),"PlannerFiles");
+        try (InputStream in=getAssets().open("index.html")) {
+            ByteArrayOutputStream html=new ByteArrayOutputStream();
+            byte[] buffer=new byte[8192];
+            int n;
+            while ((n=in.read(buffer))!=-1) html.write(buffer,0,n);
+            web.loadDataWithBaseURL(HOME,html.toString("UTF-8"),"text/html","UTF-8",HOME);
+        } catch(IOException e) { throw new IllegalStateException(e); }
+    }
+    @Override public void onPause() { web.onPause(); super.onPause(); }
+    @Override public void onResume() { super.onResume(); web.onResume(); }
+    @Override public void onDestroy() {
+        io.shutdown();
+        web.destroy();
+        super.onDestroy();
+    }
+
+    private void reply(int id, String data, String error) {
+        runOnUiThread(() -> {
+            if (isDestroyed()) return;
+            if (data != null) results.put(id,data);
+            web.evaluateJavascript("plannerReply("+id+","+JSONObject.quote(error)+")",null);
+        });
+    }
+    private final class Bridge {
+        @JavascriptInterface public String take(int id) { return results.remove(id); }
+        @JavascriptInterface public void request(int id, String method, String arg) {
+            if ("mac".equals(method) || "phone".equals(method) || "import".equals(method) || "save".equals(method))
+                runOnUiThread(() -> pick(id,method,arg));
+            else io.execute(() -> perform(id,method,arg,null));
+        }
+    }
+    private void pick(int id, String method, String arg) {
+        if (picking != 0) { reply(id,null,"열린 파일 선택 창을 먼저 닫아 주세요."); return; }
+        boolean save = method.equals("save");
+        Intent i = new Intent(save ? Intent.ACTION_CREATE_DOCUMENT : Intent.ACTION_OPEN_DOCUMENT);
+        i.addCategory(Intent.CATEGORY_OPENABLE).setType(save ? "application/json" : "*/*");
+        try {
+            if (save) {
+                JSONObject file = new JSONObject(arg);
+                i.putExtra(Intent.EXTRA_TITLE,file.getString("name"));
+                export = file.getString("text");
+            } else i.addFlags(Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION | (method.equals("phone") ? BOTH : READ));
+            picking=id; action=method;
+            startActivityForResult(i,1);
+        } catch (Exception e) { picking=0; export=null; reply(id,null,"파일 선택기를 열 수 없습니다."); }
+    }
+    @Override protected void onActivityResult(int code,int result,Intent intent) {
+        super.onActivityResult(code,result,intent);
+        if(code!=1 || picking==0) return;
+        int id=picking;
+        String method=action, text=export;
+        picking=0; export=null;
+        Uri uri=result==RESULT_OK && intent!=null ? intent.getData() : null;
+        if(uri==null || !"content".equals(uri.getScheme())) { reply(id,null,"파일 선택을 취소했습니다."); return; }
+        io.execute(() -> perform(id,method,text,uri));
+    }
+    private Uri link(String key) throws IOException {
+        String v=prefs.getString(key,null);
+        if(v==null) throw new IOException();
+        return Uri.parse(v);
+    }
+    private byte[] read(Uri uri) throws IOException {
+        try (InputStream in=getContentResolver().openInputStream(uri)) {
+            ByteArrayOutputStream out=new ByteArrayOutputStream();
+            byte[] buf=new byte[16384];
+            int n;
+            while ((n=in.read(buf))!=-1) {
+                if(out.size()+n>LIMIT) throw new IOException();
+                out.write(buf,0,n);
+            }
+            return out.toByteArray();
+        }
+    }
+    private void write(Uri uri,String text) throws IOException {
+        byte[] data=text.getBytes(UTF_8);
+        if(data.length>LIMIT) throw new IOException();
+        try (OutputStream out=getContentResolver().openOutputStream(uri,"wt")) { out.write(data); }
+    }
+    private void release(String key) {
+        int rights=key.equals("phone") ? BOTH : READ;
+        try { getContentResolver().releasePersistableUriPermission(link(key),rights); }
+        catch (Exception ignored) {}
+        prefs.edit().remove(key).commit();
+        prior=null;
+    }
+    // Only user-selected documents are accessible. Never accept a URI from JavaScript.
+    private void perform(int id,String method,String arg,Uri uri) {
+        String data="";
+        try {
+            switch (method) {
+                case "mac": case "phone": {
+                    boolean phone=method.equals("phone");
+                    JSONObject obj=new JSONObject(new String(read(uri),UTF_8));
+                    String kind=obj.getString("kind");
+                    if (obj.getInt("format")!=1 || !(phone ?
+                        kind.equals("phone-edits") || (kind.equals("empty") && obj.length()==2)
+                        : kind.equals("mobile-snapshot"))) {
+                        reply(id,null,phone?"WinterPlanner-Android.json을 선택하세요.":"Mac에서 먼저 동기화한 뒤 WinterPlanner-Mac.json을 선택하세요.");
+                        return;
+                    }
+                    if (uri.toString().equals(prefs.getString(phone?"mac":"phone",null))) throw new IOException();
+                    getContentResolver().takePersistableUriPermission(uri,phone?BOTH:READ);
+                    if (!uri.toString().equals(prefs.getString(method,null))) release(method);
+                    prefs.edit().putString(method,uri.toString()).commit();
+                    break;
+                }
+                case "status": data=new JSONObject().put("mac",prefs.contains("mac")).put("phone",prefs.contains("phone")).toString(); break;
+                case "disconnect": release("mac"); release("phone"); break;
+                case "import": data=new String(read(uri),UTF_8); break;
+                case "save":
+                    if (uri.toString().equals(prefs.getString("mac",null)) || uri.toString().equals(prefs.getString("phone",null))) throw new IOException();
+                    write(uri,arg); break;
+                case "snapshot": data=new String(read(link("mac")),UTF_8); break;
+                case "queue":
+                    priorUri=link("phone"); prior=read(priorUri);
+                    data=new String(prior,UTF_8); break;
+                case "commit": {
+                    Uri target=link("phone");
+                    if (prior==null || !target.equals(priorUri) || !Arrays.equals(prior,read(target))) {
+                        reply(id,null,"변경 파일이 갱신됐습니다. 다시 동기화하세요."); return;
+                    }
+                    if (!"phone-edits".equals(new JSONObject(arg).getString("kind"))) throw new IOException();
+                    write(target,arg);
+                    prior=null;
+                    if(!arg.equals(new String(read(target),UTF_8))) throw new IOException();
+                    break;
+                }
+                default: throw new IOException();
+            }
+            reply(id,data,"");
+        } catch(Exception e) { reply(id,null,"JSON 파일과 읽기·쓰기 권한, 인터넷 연결을 확인하세요. 편집 내용은 기기에 남습니다."); }
+    }
+}

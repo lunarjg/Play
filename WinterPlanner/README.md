@@ -248,6 +248,8 @@ WinterPlanner.xcodeproj를 열고 프로젝트의 TARGETS → Signing & Capabili
 
 ## Android와 함께 사용하기
 
+설치형 앱과 두 파일을 이용한 동기화 절차는 [Android 앱 안내](Android/README.md)를 참고하세요. 기존 Mac 2.8.5의 모바일 내보내기와 호환됩니다.
+
 2.0.0은 Android Chrome용 모바일 화면과 Google Drive 선택 연동을 포함합니다. 설치와 데이터 교환은 [Android 연결 안내](Mobile/GUIDE-KO.md)를 참고하세요. Mobile 폴더의 원본을 Apps Script에서 직접 열 때는 Code.gs, Index.html, appsscript.json 세 파일을 사용합니다.
 
 ## 설치와 첫 실행
