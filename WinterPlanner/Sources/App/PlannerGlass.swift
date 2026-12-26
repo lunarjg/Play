@@ -82,6 +82,7 @@ struct PlannerToolbar: View {
         Label("새 일정", systemImage: "plus").fontWeight(.semibold)
       }.controlSize(.large).plannerPrimary().fixedSize()
       HStack(spacing: 0) {
+        QuickScheduleButton()
         Button { nav.present(.library(false)) } label: {
           Image(systemName: "magnifyingglass").frame(width: 34, height: 32).contentShape(Rectangle())
         }.accessibilityLabel("일정 검색").help("일정 검색 (⌘F)")

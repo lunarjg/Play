@@ -38,13 +38,21 @@ struct EventEditor: View {
             }
         }.padding(20)
       } else {
-        sectionTitle(e.isTask == true ? "Reminder" : (exists ? "Event details" : "New event")).padding(20)
+        HStack {
+          sectionTitle(e.isTask == true ? "할 일" : (exists ? "일정 편집" : "새 일정"))
+          Spacer()
+          if e.start != nil { SaveTemplateButton(entry: e) }
+        }.padding(20)
       }
       Form {
         if occurrence != nil {
           Text("저장하면 이번 회차가 독립 일정으로 분리됩니다. 전체 편집으로 전환하면 저장하지 않은 변경은 사라집니다.")
         }
-        TextField("Title", text: $e.title)
+        TextField("제목", text: $e.title)
+        if e.start != nil && e.frequency == .none {
+          Toggle("오늘 화면에 D-Day 표시", isOn: Binding(
+            get: { e.countdown == true }, set: { e.countdown = $0 ? true : nil }))
+        }
         Toggle("Track as a reminder", isOn: Binding(
           get: { e.isTask == true }, set: { e.isTask = $0 ? true : nil }))
         TextField("Notes", text: $e.notes, axis: .vertical).lineLimit(2...5)
@@ -143,6 +151,9 @@ struct EventEditor: View {
           value: duration(
             store.data.logs.filter { $0.entryID == e.id }.reduce(0) { $0 + $1.seconds }))
       }.formStyle(.grouped).environment(\.timeZone, c.timeZone)
+      if !e.allDay {
+        OverlapNotice(draft: e, original: occurrence)
+      }
       if !error.isEmpty { Text(error).foregroundStyle(.red).padding(.horizontal) }
       Divider()
       HStack {
@@ -163,6 +174,7 @@ struct EventEditor: View {
         Button("Cancel") { finish() }.keyboardShortcut(.cancelAction)
         Button("Save") {
           if e.frequency == .none { e.repeatUntil = nil; e.excludedDays = nil }
+          if e.start == nil || e.frequency != .none { e.countdown = nil }
           if e.allDay {
             e.start = e.start.map(c.startOfDay)
             e.end = e.end.map(c.startOfDay)
@@ -195,6 +207,25 @@ struct EventEditor: View {
       }
   }
 }
+private struct OverlapNotice: View {
+  @EnvironmentObject private var store: Store
+  @EnvironmentObject private var apple: AppleCalendar
+  let draft: Entry
+  let original: Occurrence?
+
+  var body: some View {
+    let titles = ScheduleOverlap.titles(for: draft, replacing: original,
+      entries: apple.visible(store.data.entries), external: apple.events)
+    if let first = titles.first {
+      let more = titles.count > 1 ? " 외 \(titles.count - 1)건" : ""
+      Label("시간 겹침 · \(first)\(more)", systemImage: "exclamationmark.triangle.fill")
+        .lineLimit(1).font(.callout).foregroundStyle(.orange)
+        .help(titles.prefix(10).joined(separator: "\n"))
+        .padding(.horizontal).padding(.vertical, 4)
+    }
+  }
+}
+
 func rgb(_ color: Color) -> String {
   guard let c = NSColor(color).usingColorSpace(.sRGB) else { return "44885F" }
   return String(

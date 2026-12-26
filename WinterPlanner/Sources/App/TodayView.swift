@@ -28,6 +28,7 @@ struct TodayView: View {
             nav.page = .calendar
           }
         }
+        CountdownStrip(day: day)
         HStack(alignment: .top, spacing: 20) {
           VStack(alignment: .leading, spacing: 8) {
             Text("일정 · \(sorted.count)").font(.headline).rollingNumber(Double(sorted.count))
@@ -96,5 +97,33 @@ struct TodayView: View {
         .plannerPrimary()
     }.frame(maxWidth: .infinity, alignment: .leading).padding(16)
       .background(accent.opacity(0.08), in: RoundedRectangle(cornerRadius: 18))
+  }
+}
+
+private struct CountdownStrip: View {
+  @Environment(\.plannerAccent) private var accent
+  @EnvironmentObject private var apple: AppleCalendar
+  @EnvironmentObject private var store: Store
+  @EnvironmentObject private var nav: Navigation
+  let day: Date
+
+  var body: some View {
+    let rows = Countdown.upcoming(apple.visible(store.data.entries), today: day)
+    if !rows.isEmpty {
+      ScrollView(.horizontal) {
+        LazyHStack(spacing: 8) {
+          ForEach(rows) { row in
+            Button { nav.jump(to: row.start) } label: {
+              HStack(spacing: 8) {
+                Text(row.label).bold().monospacedDigit().foregroundStyle(accent)
+                Text(row.entry.title).lineLimit(1).frame(maxWidth: 180)
+                Text(row.start.formatted(.dateTime.month().day())).font(.caption).foregroundStyle(.secondary)
+              }.padding(.horizontal, 12).padding(.vertical, 8)
+                .background(accent.opacity(0.1), in: Capsule())
+            }.buttonStyle(.plain).help("달력에서 보기 · " + row.entry.title)
+          }
+        }
+      }.frame(height: 40)
+    }
   }
 }

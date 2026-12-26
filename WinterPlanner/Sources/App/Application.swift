@@ -278,6 +278,7 @@ import SwiftUI
     )
     window = planner
     nav.revealCalendar = { [weak self] in self?.revealPlanner() }
+    nav.editorIsOpen = { [weak self] in self?.desktopEditor?.isVisible == true }
     nav.undoEntry = { [weak self] in self?.undoEntry() }
     nav.openSettings = { [weak self] in self?.settings() }
     nav.openPeriodSettings = { [weak self] in

@@ -115,6 +115,7 @@ final class Navigation: ObservableObject {
     presentationCount &+= 1
     if !presentPinned(destination) { sheet = destination }
   }
+  var editorIsOpen: () -> Bool = { false }
   var undoEntry: () -> Void = {}
   var openSettings: () -> Void = {}
   var openPeriodSettings: () -> Void = {}

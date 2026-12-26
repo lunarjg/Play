@@ -403,6 +403,13 @@ import SwiftUI
         "Pinned calendar accepts input")
       check(hiddenCalendarTitles(), "Calendar titles hidden on clickable desktop")
       let selected = Dates.local.startOfDay(for: Date())
+      if let parsed = try? QuickSchedule.parse("내일 오후 3시 수학 공부 2시간", base: selected) {
+        nav.present(.newEvent(parsed))
+        check(pinnedCalendar() && desktopEditor?.isVisible == true && nav.editorIsOpen()
+          && !store.data.entries.contains(where: { $0.id == parsed.id }),
+          "Quick draft opens without saving or lifting the pinned calendar")
+        desktopEditor?.close()
+      } else { check(false, "Parse quick draft") }
       nav.new(selected)
       check(desktopEditor?.isVisible == true && desktopEditor?.level == .normal
         && nav.sheet == nil && window.level == PlannerWindow.pinnedLevel,

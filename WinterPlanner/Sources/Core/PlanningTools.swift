@@ -119,7 +119,7 @@ enum ScheduleOverlap {
       guard let a = e.start, let b = e.end, a < end else { continue }
       if e.frequency == .none {
         if b > start { titles.append(e.title) }
-      } else if Layout.occurrences(e, from: start, to: end, in: c).contains(where: overlaps) {
+      } else if !Layout.occurrences(e, from: start, to: end, in: c, firstMatch: overlaps).isEmpty {
         titles.append(e.title)
       }
     }

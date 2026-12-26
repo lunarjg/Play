@@ -90,7 +90,8 @@ struct Span: Identifiable {
 }
 enum Layout {
   static func occurrences(
-    _ e: Entry, from lower: Date, to upper: Date, in view: Calendar = Dates.local
+    _ e: Entry, from lower: Date, to upper: Date, in view: Calendar = Dates.local,
+    firstMatch: ((Occurrence) -> Bool)? = nil
   ) -> [Occurrence] {
     guard let anchor = e.start, let finish = e.end, e.status != .unscheduled, lower < upper else {
       return []
@@ -130,7 +131,9 @@ enum Layout {
           seriesStart: e.frequency == .none ? nil : start)
         if o.lastDay(in: view) >= view.startOfDay(for: lower),
           e.excludedDays?.contains(c.startOfDay(for: start)) != true {
-          result.append(o)
+          if let firstMatch {
+            if firstMatch(o) { return [o] }
+          } else { result.append(o) }
         }
       }
       if e.frequency == .none { break }
