@@ -1,0 +1,6 @@
+<label class="field">종료일 · 비워 두면 같은 날<input type="date" id="lastDate" min="1900-01-01" max="2200-12-31"></label>
+<label class="check"><input id="allDay" type="checkbox" checked>종일</label>
+<div id="times" hidden><div class="row"><label>시작 <input type="time" id="begin" value="09:00"></label><label>종료 <input type="time" id="finishTime" value="10:00"></label></div></div>
+<label class="field">반복<select id="frequency"><option value="None">안 함</option><option value="Daily">매일</option><option value="Weekly">매주</option><option value="Monthly">매월</option><option value="Yearly">매년</option></select></label>
+<label class="field">반복 종료일 · 선택<input type="date" id="until" min="1900-01-01" max="2200-12-31"></label>
+<p id="editError" role="status"></p>

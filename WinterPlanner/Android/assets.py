@@ -46,6 +46,13 @@ for en,ko in {'Agenda':'일정','Focus session':'집중 타이머','Focus':'집�
 page=a+'<script type="application/json"'+b
 for en,ko in {'Auto-sync while this page is visible':'앱이 열려 있는 동안 자동 동기화','Drive sync after edits and every minute while visible.':'편집 직후와 매분 확인합니다.','Manual Drive sync. Tap Sync now to connect or exchange changes.':'두 파일이 연결되면 지금 동기화를 누르세요.','Checking Drive…':'공유 파일 확인 중…','Drive checked ':'마지막 확인 ','Sync paused. Pending edits stay on this device. ':'전송 보류 · 편집은 기기에 유지됩니다. ',' edits awaiting Mac confirmation.':'건이 Mac 확인 대기 중입니다.',"'Reopen':'Complete'":"'재개':'완료'","'Pause':'Resume'):'Start'":"'일시정지':'계속'):'시작'",'Open a Mac snapshot in Sync.':'연결 탭에서 Mac 일정을 불러오세요.','No scheduled items.':'예정된 일정이 없습니다.','No undated plans.':'날짜 미정 계획이 없습니다.','Outside the exported agenda range.':'내보낸 일정 범위를 벗어났습니다.','Agenda in ':'시간대 ','All day':'종일','No goals in the latest snapshot.':'등록한 목표가 없습니다.'}.items():
     page=page.replace(en,ko)
+replace('return {items:[...items.values()],agenda};','return projectEdits(items,agenda);')
+replace('  return r;\n}', '  decorateRow(r,item);return r;\n}')
+replace("monthGrid(day,agenda);","monthGrid(day,agenda);renderExtra(day,agenda,m);")
+replace('<button class="primary">저장</button>', '<button class="primary">저장</button><button type="button" id="resetEvent">취소</button>')
+replace('<div class="row"><button class="primary">저장', (root/'event.html').read_text()+'<div class="row"><button class="primary">저장')
+replace('</form></section>\n<section id="focus"', '</form><details class="block"><summary>휴지통</summary><div id="deleted"></div></details></section>\n<section id="focus"')
+replace("window.addEventListener('online'",(root/'event.js').read_text()+"\nwindow.addEventListener('online'")
 for module in ["update"]:
     replace("</section>\n</main>",(root/(module+".html")).read_text()+"</section>\n</main>")
     replace("</script></body>",(root/(module+".js")).read_text()+"\n</script></body>")

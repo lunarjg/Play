@@ -1,0 +1,102 @@
+let editing=null;
+const enhanced=()=>state.snapshot?.mobileVersion>=15;
+const zoneName=()=>Intl.DateTimeFormat().resolvedOptions().timeZone;
+const clockText=t=>new Date(t*1000).toTimeString().slice(0,5);
+function pending(id){return state.ops.some(o=>o.item===id||o.id===id)}
+function button(text,click){
+  const b=element('button',text);b.type='button';b.onclick=click;return b;
+}
+function projectEdits(items,agenda){
+  const removed=new Set();
+  for(const op of state.ops){
+    if(op.action==='trash'){items.delete(op.item);removed.add(op.item)}
+    if(!['schedule','edit'].includes(op.action))continue;
+    const d=JSON.parse(op.payload),id=op.item||op.id;
+    removed.add(id);
+    const old=items.get(id);
+    items.set(id,{...old,id,title:op.title,category:op.category,startDay:d.first,frequency:d.frequency,
+      allDay:d.allDay,status:old?.status==='Completed'?'Completed':d.first?'Confirmed':'Unscheduled'});
+    if(d.first)agenda.push({item:id,first:d.first,last:d.last||d.first,time:d.begin,finish:d.finish,local:true});
+  }
+  return {items:[...items.values()],agenda:agenda.filter(a=>a.local||!removed.has(a.item))};
+}
+async function queueChange(op){
+  await change(s=>{
+    if(!s.snapshot||s.snapshot.mobileVersion<15)throw Error('Mac 2.9.0에서 다시 동기화하세요.');
+    if(op.item&&s.ops.some(o=>o.item===op.item||o.id===op.item))throw Error('먼저 이전 변경을 동기화하세요.');
+    enqueue(s,op);
+  });
+  exchange();
+}
+function editEvent(item){
+  editing=item;
+  $('add').reset();
+  $('add').querySelector('h2').textContent=item?'일정 수정':'새 일정';
+  $('editError').textContent='';
+  $('title').value=item?.title||'';
+  $('category').value=item?.category||'Self Study';
+  $('when').value=item?item.startDay||'':$('day').value;
+  $('lastDate').value=item?.lastDay||'';
+  $('allDay').checked=item?.allDay!==false;
+  $('times').hidden=$('allDay').checked;
+  if(item?.begin!=null){
+    $('begin').value=clockText(item.begin);$('finishTime').value=clockText(item.finish);
+    $('when').value=civil(new Date(item.begin*1000));$('lastDate').value=civil(new Date(item.finish*1000));
+  }
+  $('frequency').value=item?.frequency||'None';$('until').value=item?.until||'';
+}
+function decorateRow(row,item){
+  if(!enhanced())return;
+  if(pending(item.id)){
+    row.children[1].append(element('small','Mac 확인 대기'));
+    if(state.ops.some(o=>o.item===item.id||o.action==='schedule'&&o.id===item.id))row.querySelectorAll('button').forEach(b=>b.disabled=true);
+    return;
+  }
+  const actions=element('div');actions.className='row actions';
+  actions.append(button('수정',()=>{
+    if(item.frequency!=='None'&&!confirm('전체 반복 시리즈를 수정할까요?'))return;
+    editEvent(item);$('add').scrollIntoView({block:'center'});
+  }),button('삭제',()=>{
+    if(confirm(item.title+(item.frequency!=='None'?' 전체 시리즈':'')+'을 휴지통으로 옮길까요?'))
+      run(()=>queueChange({action:'trash',item:item.id,payload:JSON.stringify({stamp:item.stamp})}));
+  }));
+  row.children[1].append(actions);
+}
+function renderExtra(day,agenda,items){
+  $('deleted').replaceChildren(...(state.snapshot?.trash||[]).map(x=>{
+    const line=element('p',x.title+' ');
+    if(pending(x.id))line.append('복원 대기');
+    else line.append(button('복원',()=>run(()=>queueChange({action:'restore',item:x.id,payload:JSON.stringify({stamp:x.stamp})}))));
+    return line;
+  }));
+  if(!$('deleted').children.length)$('deleted').textContent='휴지통이 비어 있습니다.';
+}
+function saveCalendar(title,category,d,item=null){
+  return queueChange({action:item?'edit':'schedule',item:item?.id,title,category,payload:JSON.stringify({...d,stamp:item?.stamp})});
+}
+$('allDay').onchange=()=>{$('times').hidden=$('allDay').checked};
+$('resetEvent').onclick=()=>editEvent(null);
+$('quickAdd').onclick=()=>{editEvent(null);$('title').focus();$('add').scrollIntoView({block:'center'})};
+const oldSubmit=$('add').onsubmit;
+$('add').onsubmit=async e=>{
+  e.preventDefault();
+  const first=$('when').value||null,last=$('lastDate').value||first,allDay=$('allDay').checked;
+  const frequency=$('frequency').value,until=frequency==='None'?null:$('until').value||null;
+  try{
+    const title=$('title').value.trim(),category=$('category').value;
+    if(!title)throw Error('제목을 입력하세요.');
+    if(!first&&(last||!allDay||frequency!=='None'))throw Error('먼저 시작 날짜를 선택하세요.');
+    if(last<first||until&&until<first)throw Error('종료일이 시작일보다 빠릅니다.');
+    if(!editing&&allDay&&frequency==='None'&&last===first)return oldSubmit(e);
+    if(!enhanced())throw Error('시간 지정과 반복은 Mac 2.9.0으로 업데이트하고 다시 동기화하세요.');
+    const d={first,last,allDay,frequency,until,zone:zoneName()};
+    if(!allDay){
+      d.begin=Date.parse(first+'T'+$('begin').value)/1000;
+      d.finish=Date.parse(last+'T'+$('finishTime').value)/1000;
+      if(!(d.begin<d.finish))throw Error('종료 시간은 시작 시간보다 늦어야 합니다.');
+    }
+    await saveCalendar(title,category,d,editing);
+    if(first)selectDay(first);
+    editEvent(null);$('dated').scrollIntoView({block:'center'});
+  }catch(err){$('editError').textContent=err.message}
+};

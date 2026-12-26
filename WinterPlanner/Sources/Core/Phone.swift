@@ -14,6 +14,7 @@ struct PhoneOperation: Codable, Equatable {
   let action: String
   var item: UUID?
   var before: Status?
+  var payload: String?
   var title: String?
   var category: Category?
   var day: String?
@@ -123,6 +124,11 @@ enum PhoneLink {
       }
     }
     switch op.action {
+    case "schedule", "edit", "trash", "restore":
+      var copy = a
+      try calendarEdit(op, in: &copy)
+      try Files.validate(copy)
+      a = copy
     case "complete", "reopen":
       guard let i = a.entries.firstIndex(where: { $0.id == op.item }) else {
         throw PlannerError("This item was deleted on Mac.")
@@ -230,11 +236,19 @@ enum PhoneLink {
         "status": e.status.rawValue, "frequency": e.frequency.rawValue, "color": e.color ?? a.palette?[e.category.rawValue] ?? e.category.hex]
       if let before = e.beforeCompletion { row["restoreStatus"] = before.rawValue }
       if let start = e.start { row["startDay"] = civil(start, e.allDay ? Dates.calendar(TimeZone(identifier: e.zone) ?? .current) : c) }
+      row["stamp"] = try stamp(e)
+      row["allDay"] = e.allDay
+      if let end = e.end {
+        row["lastDay"] = civil(end, e.allDay ? Dates.calendar(TimeZone(identifier: e.zone) ?? .current) : c)
+        if !e.allDay { row["finish"] = end.timeIntervalSince1970 }
+      }
+      if !e.allDay, let start = e.start { row["begin"] = start.timeIntervalSince1970 }
+      if let until = e.repeatUntil { row["until"] = civil(until, Dates.calendar(TimeZone(identifier: e.zone) ?? .current)) }
       items.append(row)
       for o in Layout.occurrences(e, from: lo, to: hi, in: c) {
         guard agenda.count < 65000 else { throw PlannerError("Too many occurrences in the mobile date range.") }
         var line: [String: Any] = ["item": e.id.uuidString, "first": civil(o.start, c), "last": civil(o.lastDay(in: c), c)]
-        if !e.allDay { line["time"] = o.start.timeIntervalSince1970 }
+        if !e.allDay { line["time"] = o.start.timeIntervalSince1970; line["finish"] = o.end.timeIntervalSince1970 }
         agenda.append(line)
       }
     }
@@ -259,11 +273,103 @@ enum PhoneLink {
       let (n, target) = goal.progress(a, now: now, in: c)
       return ["title": goal.title, "current": n, "target": target, "metric": goal.metric.rawValue]
     }
+    let deleted: [[String: Any]] = try (a.trash ?? []).map {
+      ["id": $0.id.uuidString, "title": $0.item.title, "stamp": try stamp($0.item, deleted: $0.deleted)]
+    }
     let json: [String: Any] = ["kind": "mobile-snapshot", "format": 1, "pair": history.pair.uuidString, "receipts": history.receipts,
       "revision": history.revision ?? 0, "from": civil(lo, c), "until": civil(Dates.add(-1, to: hi), c), "zone": c.timeZone.identifier,
-      "items": items, "agenda": agenda, "projects": projects, "goals": goals]
+      "mobileVersion": 15, "trash": deleted, "items": items, "agenda": agenda, "projects": projects, "goals": goals]
     let bytes = try JSONSerialization.data(withJSONObject: json, options: [.sortedKeys])
     guard bytes.count <= Files.limit else { throw PlannerError("Mobile snapshot exceeds 12 MB.") }
     return bytes
+  }
+}
+
+// The mobile protocol only exposes editable calendar fields. Notes, alerts and
+// other private metadata stay on the Mac when an event is edited.
+extension PhoneLink {
+  private struct CalendarEdit: Decodable {
+    let stamp: String?
+    let first, last, until, frequency, zone: String?
+    let begin, finish: Double?
+    let allDay: Bool?
+  }
+
+  private static func stamp(_ e: Entry, deleted: Date? = nil) throws -> String {
+    let fields = [e.title, e.category.rawValue, e.status.rawValue, e.frequency.rawValue, e.zone,
+      String(e.allDay), String(describing: e.start?.timeIntervalSince1970),
+      String(describing: e.end?.timeIntervalSince1970), String(describing: e.repeatUntil?.timeIntervalSince1970),
+      String(describing: deleted?.timeIntervalSince1970), String(describing: e.excludedDays?.sorted())]
+    return String(decoding: try JSONEncoder().encode(fields), as: UTF8.self)
+  }
+
+  private static func calendarEdit(_ op: PhoneOperation, in a: inout Archive) throws {
+    let edit = try JSONDecoder().decode(CalendarEdit.self, from: Data((op.payload ?? "").utf8))
+    let conflict = PlannerError("Mac에서 일정이 변경됐습니다. 최신 일정을 확인하세요.")
+    let invalid = PlannerError("날짜, 시간, 반복 범위를 확인하세요.")
+    if op.action == "restore" {
+      guard let row = a.trash?.first(where: { $0.id == op.item }),
+        try stamp(row.item, deleted: row.deleted) == edit.stamp else { throw conflict }
+      try Store.recover(row, in: &a)
+      return
+    }
+    var e = Entry()
+    let index = a.entries.firstIndex { $0.id == op.item }
+    if op.action == "schedule" {
+      guard op.item == nil else { throw invalid }
+      e.id = op.id
+    } else {
+      guard let index, try stamp(a.entries[index]) == edit.stamp else { throw conflict }
+      e = a.entries[index]
+      if op.action == "trash" {
+        _ = try Store.moveToTrash(e, in: &a)
+        return
+      }
+    }
+    guard let title = op.title, let category = op.category, let allDay = edit.allDay,
+      let zone = TimeZone(identifier: edit.zone ?? ""), let frequency = Frequency(rawValue: edit.frequency ?? "")
+    else { throw invalid }
+    let c = Dates.calendar(zone)
+    func day(_ raw: String) throws -> Date {
+      let parts = raw.split(separator: "-").compactMap { Int($0) }
+      guard raw.count == 10, parts.count == 3, (1900...2200).contains(parts[0]),
+        (1...12).contains(parts[1]), (1...31).contains(parts[2]),
+        let date = c.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2])),
+        civil(date,c) == raw else { throw invalid }
+      return date
+    }
+    e.title = title
+    e.category = category
+    e.allDay = allDay
+    e.zone = zone.identifier
+    e.frequency = frequency
+    e.repeatUntil = try edit.until.map(day)
+    if frequency == .none { e.repeatUntil = nil }
+    if let first = edit.first {
+      let start = try day(first), end = try day(edit.last ?? first)
+      if allDay { e.start = start; e.end = end }
+      else {
+        guard let begin = edit.begin, let finish = edit.finish, begin < finish,
+          (-3_000_000_000...7_500_000_000).contains(begin),
+          (-3_000_000_000...7_500_000_000).contains(finish) else { throw invalid }
+        e.start = Date(timeIntervalSince1970: begin)
+        e.end = Date(timeIntervalSince1970: finish)
+        guard c.isDate(start, inSameDayAs: e.start!), c.isDate(end, inSameDayAs: e.end!) else { throw invalid }
+      }
+      if e.status == .unscheduled { e.status = .confirmed }
+      if e.beforeCompletion == .unscheduled { e.beforeCompletion = .confirmed }
+    } else {
+      guard allDay, frequency == .none else { throw invalid }
+      e.start = nil; e.end = nil
+      if e.status == .completed { e.beforeCompletion = .unscheduled }
+      else if e.status != .cancelled { e.status = .unscheduled }
+    }
+    if let index {
+      let old = a.entries[index]
+      if old.excludedDays != nil && (old.frequency != frequency || old.start != e.start || old.zone != e.zone) {
+        throw PlannerError("제외된 회차가 있는 반복 일정은 Mac에서 이동하세요.")
+      }
+      a.entries[index] = e
+    } else { a.entries.append(e) }
   }
 }

@@ -79,7 +79,7 @@ function monthGrid(day,agenda){
 }
 function selectDay(day){
   $('day').value=day;
-  $('when').value=day;
+  if(!editing)$('when').value=day;
   render();
 }
 for(const [id,delta] of [['prev',-1],['next',1]]){

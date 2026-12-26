@@ -80,12 +80,12 @@ function portableSession(s){
 }
 const validID=id=>typeof id==='string'&&/^[A-F0-9]{8}(-[A-F0-9]{4}){3}-[A-F0-9]{12}$/.test(id);
 function validOp(o){
-  return o&&validID(o.id)&&['add','complete','reopen','focus','goal','chapter','link'].includes(o.action)
+  return o&&validID(o.id)&&['add','complete','reopen','focus','goal','chapter','link','schedule','edit','trash','restore','project','target'].includes(o.action)
     &&['item','project'].every(k=>o[k]==null||validID(o[k]))
     &&['seconds','time','hours'].every(k=>o[k]==null||Number.isFinite(o[k]))
     &&['chapter','stages','from','through'].every(k=>o[k]==null||Number.isSafeInteger(o[k]))
     &&['marked','finished'].every(k=>o[k]==null||typeof o[k]==='boolean')
-    &&['title','zone','day','book'].every(k=>o[k]==null||typeof o[k]==='string')
+    &&['title','zone','day','book','payload'].every(k=>o[k]==null||typeof o[k]==='string')
     &&(o.category==null||groups.includes(o.category))
     &&(o.before==null||['Confirmed','Tentative','Unscheduled','Completed','Cancelled'].includes(o.before));
 }

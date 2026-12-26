@@ -36,12 +36,12 @@ function read_(id) {
 // prevents the Mac from decoding every operation in the shared queue.
 function validOperation_(op) {
   const uuid = value => typeof value === 'string' && /^[A-F0-9]{8}(-[A-F0-9]{4}){3}-[A-F0-9]{12}$/.test(value);
-  return op && uuid(op.id) && ['add','complete','reopen','focus','goal','chapter','link'].includes(op.action)
+  return op && uuid(op.id) && ['add','complete','reopen','focus','goal','chapter','link','schedule','edit','trash','restore','project','target'].includes(op.action)
     && ['item','project'].every(k=>op[k]==null||uuid(op[k]))
     && ['seconds','time','hours'].every(k=>op[k]==null||Number.isFinite(op[k]))
     && ['chapter','stages','from','through'].every(k=>op[k]==null||Number.isSafeInteger(op[k]))
     && ['marked','finished'].every(k=>op[k]==null||typeof op[k]==='boolean')
-    && ['title','zone','day','book'].every(k=>op[k]==null||typeof op[k]==='string')
+    && ['title','zone','day','book','payload'].every(k=>op[k]==null||typeof op[k]==='string')
     && (op.category==null||['Coursework','Study Group','Self Study','Research','Academic Event','Deadline','Travel','Personal','Rest'].includes(op.category))
     && (op.before==null||['Confirmed','Tentative','Unscheduled','Completed','Cancelled'].includes(op.before));
 }

@@ -349,7 +349,7 @@ final class Store: ObservableObject {
     return ok
   }
 
-  private static func moveToTrash(_ item: Entry, in a: inout Archive) throws -> DeletedEntry {
+  static func moveToTrash(_ item: Entry, in a: inout Archive) throws -> DeletedEntry {
     guard let index = a.entries.firstIndex(of: item) else {
       throw PlannerError("일정이 변경되었거나 이미 삭제되었습니다. 다시 열어 주세요.")
     }
@@ -368,7 +368,7 @@ final class Store: ObservableObject {
     return removed
   }
 
-  private static func recover(_ row: DeletedEntry, in a: inout Archive) throws {
+  static func recover(_ row: DeletedEntry, in a: inout Archive) throws {
     guard let index = a.trash?.firstIndex(of: row), !a.entries.contains(where: { $0.id == row.id })
     else { throw PlannerError("휴지통이 변경되었습니다. 목록을 다시 확인하세요.") }
     a.trash?.remove(at: index)
