@@ -452,6 +452,14 @@ import Foundation
       let duplicate = entry.duplicate()
       try check(entry.matches("아침") && entry.matches("atlas") && !entry.matches("missing")
         && duplicate.id != entry.id && duplicate.notes == entry.notes, "Search notes and duplicate with fresh ID")
+      try check(entry.matches("  seminar   아침 ") && !entry.matches("아침 evening"), "Search all words across title and notes")
+      try check(LibraryQuery("학교 atlas").matches(entry, source: "학교 달력") && entry.matches("   "), "Search external source and blank input")
+      var todo = entry
+      todo.isTask = true
+      try check(LibraryScope.events.includesLocal(entry, hidden: false) && !LibraryScope.events.includesLocal(todo, hidden: false)
+        && LibraryScope.tasks.includesLocal(todo, hidden: true) && !LibraryScope.tasks.includesLocal(entry, hidden: false), "Separate tasks and calendar entries")
+      try check(LibraryScope.hidden.includesLocal(todo, hidden: true) && !LibraryScope.hidden.includesLocal(todo, hidden: false)
+        && LibraryScope.all.includesLocal(entry, hidden: true) && !LibraryScope.external.includesLocal(entry, hidden: false), "Hidden and external scopes")
       try check(library.save(entry), "Create local entry")
       var revised = entry
       revised.title += " 수정"

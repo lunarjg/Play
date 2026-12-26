@@ -35,8 +35,27 @@ final class AppleCalendar: ObservableObject {
     hidden.removeValue(forKey: key)
     defaults.set(hidden, forKey: "hiddenCalendarOccurrences")
   }
-  func hiddenTitle(_ key: String) -> String {
-    loaded.first { $0.externalID == key }?.item.title ?? "외부 일정"
+  struct HiddenRow: Identifiable {
+    let id: String
+    let date: Date
+    let event: Occurrence?
+    var title: String { event?.item.title ?? "외부 일정" }
+  }
+
+  // Resolve titles only from the current snapshot. Older entries remain restorable by date.
+  func hiddenRows(matching query: LibraryQuery) -> [HiddenRow] {
+    guard !hidden.isEmpty else { return [] }
+    var byID: [String: Occurrence] = [:]
+    for event in loaded {
+      if let key = event.externalID, hidden[key] != nil { byID[key] = event }
+    }
+    return hidden.compactMap { key, date -> HiddenRow? in
+      let event = byID[key]
+      let row = HiddenRow(id: key, date: event?.start ?? date, event: event)
+      guard query.matches(title: row.title, notes: event?.item.notes ?? "",
+                          source: event?.externalSource ?? "") else { return nil }
+      return row
+    }.sorted { ($0.date, $0.id) < ($1.date, $1.id) }
   }
   private static func identity(_ event: EKEvent) -> String? {
     guard let calendar = event.calendar, let start = event.startDate else { return nil }
@@ -316,15 +335,8 @@ struct AppleSettings: View {
     }
     if !apple.hidden.isEmpty || !apple.hiddenLocal.isEmpty {
       Section("숨긴 일정") {
-        ForEach(apple.hidden.keys.sorted { (apple.hidden[$0] ?? .distantPast) < (apple.hidden[$1] ?? .distantPast) }, id: \.self) { key in
-          HStack {
-            VStack(alignment: .leading) {
-              Text(apple.hiddenTitle(key)).lineLimit(1)
-              if let date = apple.hidden[key] { Text(date.formatted()).font(.caption) }
-            }
-            Spacer()
-            Button("다시 표시") { apple.restore(key) }
-          }
+        ForEach(apple.hiddenRows(matching: LibraryQuery(""))) { row in
+          HiddenCalendarRow(row: row)
         }
         ForEach(store.data.entries.filter { apple.hiddenLocal.contains($0.id) }) { entry in
           HStack {
@@ -337,6 +349,25 @@ struct AppleSettings: View {
     }
   }
 }
+struct HiddenCalendarRow: View {
+  @EnvironmentObject private var apple: AppleCalendar
+  let row: AppleCalendar.HiddenRow
+
+  var body: some View {
+    HStack {
+      VStack(alignment: .leading, spacing: 2) {
+        Text(row.title).lineLimit(1)
+        HStack {
+          Text(row.date.formatted(date: .abbreviated, time: row.event?.item.allDay == true ? .omitted : .shortened))
+          Text(row.event?.externalSource ?? "현재 불러온 일정에 없음").lineLimit(1)
+        }.font(.caption).foregroundStyle(.secondary)
+      }
+      Spacer()
+      Button("다시 표시") { apple.restore(row.id) }.buttonStyle(.borderless)
+    }
+  }
+}
+
 struct AppleDetails: View {
   @Environment(\.plannerAccent) private var accent
   @EnvironmentObject var apple: AppleCalendar

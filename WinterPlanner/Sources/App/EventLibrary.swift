@@ -51,6 +51,7 @@ struct EventLibrary: View {
   let open: (Sheet) -> Void
   let close: () -> Void
   @LocalState private var query = ""
+  @LocalState private var scope = LibraryScope.all
   @LocalState private var removing: DeletedEntry?
   @FocusState private var typing: Bool
 
@@ -66,14 +67,20 @@ struct EventLibrary: View {
       }
       HStack {
         Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-        TextField("제목 또는 메모 검색", text: $query).focused($typing)
+        TextField(trash ? "제목 또는 메모 검색" : "제목, 메모, 외부 캘린더 이름 검색", text: $query).focused($typing)
         if !query.isEmpty { Button("지우기") { query = ""; typing = true } }
+      }
+      if !trash {
+        Picker("검색 범위", selection: $scope) {
+          ForEach(LibraryScope.allCases, id: \.self) { filter in
+            Text(filter.rawValue).tag(filter)
+          }
+        }.labelsHidden().pickerStyle(.segmented)
       }
       VStack(spacing: 0) {
         if trash { deletedList } else { searchList }
       }.plannerArrival(trash ? 1 : 0, style: .horizontal)
-      Text(trash ? "이 앱에서 삭제한 일정만 보관합니다. 영구 삭제는 실행 취소할 수 없습니다."
-                 : "내 일정은 숨긴 항목과 할 일까지 검색합니다. 외부 일정은 현재 불러온 기간만 검색합니다.")
+      Text(footer)
         .font(.caption).foregroundStyle(.secondary)
     }.padding(18).frame(width: 580, height: 480)
       .onAppear { typing = !trash }
@@ -85,12 +92,29 @@ struct EventLibrary: View {
       } message: { row in Text(row.item.title) }
   }
 
+  private var footer: String {
+    if trash { return "이 앱에서 삭제한 일정만 보관합니다. 영구 삭제는 실행 취소할 수 없습니다." }
+    switch scope {
+    case .hidden: return "외부 일정은 불러온 기간에만 제목이 보입니다. 다시 표시는 원본을 변경하지 않습니다."
+    case .external: return "현재 불러온 외부 일정만 검색합니다. 숨긴 회차는 숨김에서 확인하세요."
+    case .events: return "할 일을 제외한 내 일정과 복제한 일정을 검색합니다."
+    case .tasks: return "날짜가 없거나 완료한 할 일도 포함합니다."
+    case .all: return "숨긴 내 일정도 포함합니다. 외부 일정은 현재 불러온 기간만 검색합니다."
+    }
+  }
+
   private var searchList: some View {
-    let local = store.data.entries.filter { $0.matches(query) }
+    let search = LibraryQuery(query)
+    let local = store.data.entries.filter {
+      scope.includesLocal($0, hidden: apple.hiddenLocal.contains($0.id)) && search.matches($0)
+    }
       .map { ($0, $0.displayedStart() ?? .distantFuture) }
       .sorted { ($0.1, $0.0.title) < ($1.1, $1.0.title) }
       .map { $0.0 }
-    let external = apple.events.filter { $0.item.matches(query) }.sorted { $0.start < $1.start }
+    let external: [Occurrence] = scope == .all || scope == .external
+      ? apple.events.filter { search.matches($0.item, source: $0.externalSource) }.sorted { $0.start < $1.start }
+      : []
+    let hidden = scope == .hidden ? apple.hiddenRows(matching: search) : []
     return List {
       if !local.isEmpty {
         Section("Winter Planner · \(local.count)") {
@@ -102,9 +126,15 @@ struct EventLibrary: View {
           ForEach(external) { event in row(event.item, external: event) }
         }
       }
+      if !hidden.isEmpty {
+        Section("숨긴 외부 일정 · \(hidden.count)") {
+          ForEach(hidden) { result in HiddenCalendarRow(row: result) }
+        }
+      }
     }.overlay {
-      if local.isEmpty && external.isEmpty {
-        ContentUnavailableView("일정이 없습니다", systemImage: "magnifyingglass")
+      if local.isEmpty && external.isEmpty && hidden.isEmpty {
+        ContentUnavailableView(query.isEmpty ? "해당 항목이 없습니다" : "검색 결과가 없습니다",
+          systemImage: "magnifyingglass")
       }
     }
   }
@@ -131,7 +161,11 @@ struct EventLibrary: View {
           }
         }.contentShape(Rectangle())
       }.buttonStyle(.plain)
-      if let start, item.status != .unscheduled, !apple.hiddenLocal.contains(item.id) {
+      if external == nil && apple.hiddenLocal.contains(item.id) {
+        Button(item.frequency == .none ? "다시 표시" : "반복 전체 표시") {
+          apple.setLocalHidden(item.id, false)
+        }.buttonStyle(.borderless).fixedSize()
+      } else if let start, item.status != .unscheduled {
         Button {
           nav.jump(to: start)
           close()
@@ -148,7 +182,8 @@ struct EventLibrary: View {
   }
 
   private var deletedList: some View {
-    let deleted = (store.data.trash ?? []).reversed().filter { $0.item.matches(query) }
+    let search = LibraryQuery(query)
+    let deleted = (store.data.trash ?? []).reversed().filter { search.matches($0.item) }
     return List(deleted) { row in
       HStack {
         VStack(alignment: .leading, spacing: 4) {

@@ -143,8 +143,40 @@ extension Entry {
   }
 
   func matches(_ query: String) -> Bool {
-    let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
-    return term.isEmpty || title.localizedStandardContains(term) || notes.localizedStandardContains(term)
+    LibraryQuery(query).matches(self)
+  }
+}
+
+enum LibraryScope: String, CaseIterable {
+  case all = "전체", events = "내 일정", tasks = "할 일", external = "외부", hidden = "숨김"
+
+  func includesLocal(_ item: Entry, hidden: Bool) -> Bool {
+    switch self {
+    case .all: return true
+    case .events: return item.isTask != true
+    case .tasks: return item.isTask == true
+    case .external: return false
+    case .hidden: return hidden
+    }
+  }
+}
+
+struct LibraryQuery {
+  private let terms: [String]
+
+  init(_ text: String) {
+    terms = text.split(whereSeparator: { $0.isWhitespace }).map(String.init)
+  }
+
+  func matches(_ item: Entry, source: String = "") -> Bool {
+    matches(title: item.title, notes: item.notes, source: source)
+  }
+
+  func matches(title: String, notes: String = "", source: String = "") -> Bool {
+    terms.allSatisfy { term in
+      title.localizedStandardContains(term) || notes.localizedStandardContains(term)
+        || source.localizedStandardContains(term)
+    }
   }
 }
 
