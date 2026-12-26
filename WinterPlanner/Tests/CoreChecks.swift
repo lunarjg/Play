@@ -111,6 +111,55 @@ import Foundation
       adjacent.end = adjacent.start?.addingTimeInterval(600)
       try check(hits(series, against: adjacent, now: base).isEmpty, "Exclude day beyond 90-day horizon")
     }
+    do {
+      let day = d(2028, 3, 12) // New York switches to daylight saving overnight.
+      func timed(_ hours: String) throws -> Entry {
+        try QuickSchedule.parse(hours + " 일정", base: day, in: c)
+      }
+      let draft = try timed("14:00~15:00")
+      var meeting = try timed("14:00~15:00")
+      meeting.frequency = .daily
+      let before = try timed("13:00~14:00")
+      let after = try timed("15:00~16:00")
+      func options(_ items: [Entry], at now: Date, external: [Occurrence] = [],
+                   replacing original: Occurrence? = nil) -> [DateInterval] {
+        ScheduleOverlap.alternatives(for: draft, replacing: original, entries: items, external: external, now: now)
+      }
+      let choices = options([meeting, draft], at: day)
+      try check(choices.count == 3 && choices.first?.start == after.start && choices[1].start == before.start,
+        "Nearest alternatives prefer later times and allow touching boundaries")
+      try check(choices.allSatisfy { $0.duration == 3600 && c.isDate($0.start, inSameDayAs: day) },
+        "Slot duration and civil day survive DST")
+      for slot in choices {
+        var moved = draft
+        moved.start = slot.start
+        moved.end = slot.end
+        try check(ScheduleOverlap.conflicts(for: moved, replacing: nil, entries: [meeting, draft], external: [], in: c).isEmpty,
+          "Suggested draft clears the overlap")
+      }
+      let apple = Occurrence(item: after, start: after.start!, end: after.end!, externalID: "test")
+      try check(options([meeting], at: day, external: [apple]).first?.start == before.start,
+        "Loaded external event blocks the later choice")
+      try check(options([meeting], at: after.start!.addingTimeInterval(61)).first?.start == after.start!.addingTimeInterval(900),
+        "Elapsed time rounded up to next quarter hour")
+      let full = try timed("08:00~23:00")
+      try check(options([full, meeting], at: day).isEmpty && options([meeting], at: Dates.add(1, to: day, in: c)).isEmpty,
+        "No alternatives for a full or past day")
+      var cancelled = after
+      cancelled.status = .cancelled
+      var skipped = after
+      skipped.frequency = .daily
+      skipped.excludedDays = [day]
+      try check(options([meeting, cancelled, skipped], at: day) == choices, "Ignore cancelled and excluded slots")
+      let instance = Occurrence(item: after, start: after.start!, end: after.end!)
+      try check(options([meeting, after], at: day, replacing: instance) == choices,
+        "Original occurrence frees its old time")
+      try check(ScheduleOverlap.alternatives(for: meeting, replacing: nil, entries: [], external: [], now: day).isEmpty,
+        "No implicit shift of an entire recurring series")
+      let long = try timed("08:00~22:30")
+      let late = options([long], at: day)
+      try check(late.isEmpty, "Do not extend a slot past closing")
+    }
     var foreignDay = Entry()
     foreignDay.zone = seoulClock.timeZone.identifier
     foreignDay.start = Dates.day(2028, 2, 29, in: seoulClock)

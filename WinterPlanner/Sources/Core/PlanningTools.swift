@@ -147,12 +147,69 @@ enum ScheduleOverlap {
   }
   static let horizon = 90
 
+  private static func active(_ e: Entry) -> Bool {
+    !e.allDay && (e.status == .confirmed || e.status == .tentative)
+  }
+
+  // Work in the editor's time zone and keep elapsed duration intact.
+  static func alternatives(for draft: Entry, replacing original: Occurrence?,
+                           entries: [Entry], external: [Occurrence], now: Date = Date()) -> [DateInterval] {
+    guard active(draft), draft.frequency == .none, let start = draft.start, let end = draft.end,
+      start < end, let zone = TimeZone(identifier: draft.zone) else { return [] }
+    let c = Dates.calendar(zone)
+    guard let opening = c.date(bySettingHour: 8, minute: 0, second: 0, of: start),
+      let closing = c.date(bySettingHour: 23, minute: 0, second: 0, of: start),
+      c.isDate(opening, inSameDayAs: start), c.isDate(closing, inSameDayAs: start) else { return [] }
+    let length = end.timeIntervalSince(start)
+    let earliest = max(now, opening)
+    guard earliest.addingTimeInterval(length) <= closing else { return [] }
+
+    var busy: [DateInterval] = []
+    func block(_ event: Occurrence) {
+      guard event.id != original?.id, event.start < closing, event.end > earliest,
+        event.end > event.start else { return }
+      busy.append(DateInterval(start: event.start, end: event.end))
+    }
+    for item in entries where active(item) && item.id != draft.id {
+      guard let a = item.start, let b = item.end, a < closing else { continue }
+      if item.frequency == .none {
+        block(Occurrence(item: item, start: a, end: b))
+      } else {
+        Layout.occurrences(item, from: earliest, to: closing, in: c).forEach(block)
+      }
+    }
+    for event in external where active(event.item) { block(event) }
+    busy.sort { $0.start < $1.start }
+
+    // Scan once. Adjacent intervals may touch without conflicting.
+    var candidates: [Date] = []
+    var index = 0
+    var time = opening
+    while time.addingTimeInterval(length) <= closing {
+      while index < busy.count && busy[index].end <= time { index += 1 }
+      if time >= earliest, time != start,
+         index == busy.count || busy[index].start >= time.addingTimeInterval(length) {
+        candidates.append(time)
+      }
+      time = time.addingTimeInterval(15 * 60)
+    }
+    candidates.sort {
+      let a = abs($0.timeIntervalSince(start)), b = abs($1.timeIntervalSince(start))
+      return a == b ? $0 > $1 : a < b
+    }
+    var choices: [DateInterval] = []
+    for candidate in candidates {
+      if choices.allSatisfy({ abs($0.start.timeIntervalSince(candidate)) >= min(length, 3600) }) {
+        choices.append(DateInterval(start: candidate, duration: length))
+        if choices.count == 3 { break }
+      }
+    }
+    return choices
+  }
+
   // Report the first intersection per existing entry, even when both schedules repeat.
   static func conflicts(for draft: Entry, replacing original: Occurrence?, entries: [Entry],
                         external: [Occurrence], in c: Calendar = Dates.local, now: Date = Date()) -> [Conflict] {
-    func active(_ e: Entry) -> Bool {
-      !e.allDay && (e.status == .confirmed || e.status == .tentative)
-    }
     guard active(draft), let start = draft.start, let end = draft.end, end > start else { return [] }
     let slots: [Occurrence]
     if draft.frequency == .none {
