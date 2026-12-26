@@ -24,6 +24,8 @@ with sync_playwright() as pw:
       take(id){return answers[id]},
       request(id,op,arg){
         if(op==='commit')phoneData=JSON.parse(arg);
+        if(op==='widget')window.widgetCache=JSON.parse(arg);
+        if(op==='pin')window.pinnedKind=arg;
         if(op==='save')window.saved=JSON.parse(arg);
         answers[id]=JSON.stringify({status:{mac:true,phone:true},import:macData,snapshot:macData,queue:phoneData}[op]||'');
         setTimeout(()=>plannerReply(id,''),0);
@@ -35,7 +37,34 @@ with sync_playwright() as pw:
         page.click('#syncNow')
         wait("!busy && document.getElementById('transfer').textContent.includes('마지막 확인')")
     sync()
-    page.click('[data-tab=agenda]')
+    wait("window.widgetCache?.linked")
+    page.click('#pinMonth')
+    wait("window.pinnedKind==='month'")
+    page.click('#pinAgenda')
+    wait("window.pinnedKind==='agenda'")
+    page.check('#hideTitles')
+    wait("Object.values(widgetCache.days).every(d=>!d.lines.length)")
+    page.uncheck('#hideTitles')
+    page.evaluate("widgetRoute('2026-12-25')")
+    assert page.input_value('#day')=='2026-12-25' and page.is_visible('#agenda')
+    assert page.evaluate('''()=>{
+        const days=widgetData(state.snapshot,projected().agenda,new Map(state.snapshot.items.map(x=>[x.id,x])),'2026-12-25',false).days;
+        return days['2026-12-25'].lines.some(x=>x.includes('Winter Break'))&&days['2026-12-25'].count>=1;
+    }''')
+    assert page.evaluate("""()=>{
+      const first='2026-12-25',id=uuid(),d={first,last:first,zone:'UTC',allDay:true,frequency:'Daily'};
+      const op={action:'schedule',id,title:'매일 독서',category:'Rest',payload:JSON.stringify(d)};
+      const original=$('day').value;
+      try{
+        $('day').value='2027-05-05';state.ops.push(op);
+        const {items,agenda}=projected();
+        const date=widgetData(state.snapshot,agenda,new Map(items.map(i=>[i.id,i])),first,false).days[first];
+        return date.lines.some(line=>line.includes('매일 독서'));
+      }finally{state.ops.pop();$('day').value=original}
+    }""")
+    page.evaluate("widgetRoute('add')")
+    assert page.input_value('#when')==page.evaluate('civil()')
+    print('PASS both launcher pin requests, privacy, multi-day, date and add shortcuts')
     page.fill('#day','2026-12-25')
     assert 'Winter Break' in page.inner_text('#dated')
     page.click('#next')

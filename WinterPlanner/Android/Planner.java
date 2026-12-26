@@ -23,7 +23,24 @@ public final class Planner extends Activity {
     private final ConcurrentMap<Integer,String> results = new ConcurrentHashMap<>();
     private SharedPreferences prefs;
     private WebView web;
+    private boolean pageReady;
     private int reading;
+    @Override public void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if(pageReady)openWidget();
+    }
+    private void openWidget(){
+        String action=getIntent().getAction();
+        if(action==null||!action.startsWith(Widgets.OPEN))return;
+        String route=action.substring(Widgets.OPEN.length());
+        if(!route.equals("add")&&!route.equals("today")){
+            try {java.time.LocalDate.parse(route);}
+            catch(Exception invalid){return;}
+        }
+        getIntent().setAction(Intent.ACTION_MAIN);
+        web.evaluateJavascript("widgetRoute("+JSONObject.quote(route)+")",null);
+    }
     private String selectedDay;
     private int picking;
     private String action, export;
@@ -85,6 +102,13 @@ public final class Planner extends Activity {
         @JavascriptInterface public void request(int id, String method, String arg) {
             if ("mac".equals(method) || "phone".equals(method) || "import".equals(method) || "save".equals(method))
                 runOnUiThread(() -> pick(id,method,arg));
+            else if ("ready".equals(method)) runOnUiThread(()->{
+                pageReady=true;openWidget();reply(id,"","");
+            });
+            else if ("pin".equals(method)) runOnUiThread(()->{
+                try {reply(id,Boolean.toString(Widgets.pin(Planner.this,arg)),"");}
+                catch(RuntimeException e){reply(id,null,"위젯을 추가할 수 없습니다.");}
+            });
             else if ("calendar".equals(method)) runOnUiThread(()->{
                 if(checkSelfPermission(android.Manifest.permission.READ_CALENDAR)==0){
                     io.execute(()->perform(id,method,arg,null));
@@ -179,16 +203,20 @@ public final class Planner extends Activity {
         byte[] current=read(uri);
         AtomicFile log=journal();
         if(!log.getBaseFile().exists())return current;
-        try(DataInputStream in=new DataInputStream(log.openRead())){
+        try(DataInputStream in=new DataInputStream(new BufferedInputStream(log.openRead()))){
             if(!in.readUTF().equals(uri.toString()))return current;
-            byte[] before=new byte[in.readInt()];in.readFully(before);
+            int size=in.readInt();
+            if(size<1||size>LIMIT)throw new IOException();
+            byte[] before=new byte[size];in.readFully(before);
             int length=in.readInt();
+            if(length<1||length>LIMIT)throw new IOException();
             if(current.length<length){
                 for(byte b:current)if(in.readByte()!=b)return current;
                 if(current.length>0){
                     try {new JSONObject(new String(current,UTF_8));return current;}
                     catch(JSONException truncated){}
                 }
+                if(!Arrays.equals(current,read(uri)))throw new IOException();
                 write(uri,new String(before,UTF_8));
                 current=read(uri);
                 if(!Arrays.equals(current,before))throw new IOException();
@@ -209,13 +237,14 @@ public final class Planner extends Activity {
         String data="";
         try {
             switch (method) {
+                case "widget": Widgets.save(this,arg); break;
                 case "calendar":
                     try { data=DeviceCalendar.read(this,arg); }
                     catch(Exception e){reply(id,null,"캘린더 권한과 날짜를 확인하세요. 한 달 최대 1,500건입니다.");return;}
                     break;
                 case "mac": case "phone": {
                     boolean phone=method.equals("phone");
-                    JSONObject obj=new JSONObject(new String(read(uri),UTF_8));
+                    JSONObject obj=new JSONObject(new String(phone?readQueue(uri):read(uri),UTF_8));
                     String kind=obj.getString("kind");
                     if (obj.getInt("format")!=1 || !(phone ?
                         kind.equals("phone-edits") || (kind.equals("empty") && obj.length()==2)

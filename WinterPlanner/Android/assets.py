@@ -61,7 +61,9 @@ replace("'시작';tick();","'시작';tick();renderStudy();")
 replace("</script></body>",(root/'study.js').read_text()+"\n</script></body>")
 replace('<div class="block" id="dated"></div>', '<div class="block" id="dated"></div>'+(root/'device.html').read_text())
 replace("</script></body>",(root/'device.js').read_text()+"\n</script></body>")
-for module in ["update"]:
+replace("renderExtra(day,agenda,m);","renderExtra(day,agenda,m);publishWidget(agenda,m);")
+replace("tab(state.snapshot?'agenda':'sync');","tab(state.snapshot?'agenda':'sync');nativeFile('ready').catch(()=>{});")
+for module in ["widgets","update"]:
     replace("</section>\n</main>",(root/(module+".html")).read_text()+"</section>\n</main>")
     replace("</script></body>",(root/(module+".js")).read_text()+"\n</script></body>")
 import re

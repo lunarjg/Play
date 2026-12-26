@@ -13,7 +13,7 @@ function calendarDay(t){
 }
 // Show pending repeats for the visible month and its adjoining weeks.
 // Mac receipts replace this preview with authoritative recurrence exceptions.
-function preview(id,d,agenda){
+function preview(id,d,agenda,widgetStart){
   if(!d.first)return;
   const span=(Date.parse(d.last)-Date.parse(d.first))/86400000;
   const add=day=>{
@@ -28,7 +28,8 @@ function preview(id,d,agenda){
     agenda.push(a);
   };
   if(d.frequency==='None'){add(d.first);return}
-  const focus=$('day').value||civil(),lo=offsetDay(focus.slice(0,7)+'-01',-8-Math.min(3660,span)),hi=offsetDay(focus.slice(0,7)+'-01',39);
+  const anchor=widgetStart||($('day').value||civil()).slice(0,7)+'-01';
+  const lo=offsetDay(anchor,-8-Math.min(3660,span)),hi=offsetDay(anchor,widgetStart?63:39);
   for(let day=lo>d.first?lo:d.first;day<=hi&&(!d.until||day<=d.until);day=offsetDay(day,1)){
     if(d.frequency==='Weekly'&&(Date.parse(day)-Date.parse(d.first))%604800000!==0)continue;
     if(d.frequency==='Monthly'&&day.slice(8)!==d.first.slice(8))continue;
