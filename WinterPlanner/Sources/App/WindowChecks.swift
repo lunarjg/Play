@@ -240,6 +240,26 @@ import SwiftUI
     func onlyWeeks(of date: Date) -> Bool {
       Set(nav.weekFrames.keys) == Set(Dates.weeks(date, weekly: false)) && pinnedForClickCheck()
     }
+    nav.calendarMode = 1
+    await pause(0.8)
+    let week = Dates.week(day)
+    let weekPoint = nav.weekFrames[week].map { CGPoint(x: $0.minX + $0.width / 14, y: $0.minY + 10) }
+    results.append((nav.weekFrames.count == 1 && weekPoint.flatMap { nav.day(at: $0) } == week,
+      "Weekly view retains just the visible week and maps its first column"))
+    nav.calendarMode = 2
+    await pause(0.8)
+    results.append((nav.weekFrames.isEmpty && pinnedForClickCheck(), "Timetable clears grid hit targets"))
+    nav.calendarMode = 1
+    await pause(0.08)
+    nav.calendarMode = 0
+    await pause(1.2)
+    results.append((onlyWeeks(of: day), "Rapid timetable and week changes settle on the month"))
+    for page in [Page.today, .plans, .calendar] {
+      nav.page = page
+      await pause(0.08)
+    }
+    await pause(1.0)
+    results.append((!nav.pageMoving && onlyWeeks(of: day), "Rapid tab reversal restores calendar interaction"))
     let december = Dates.day(2027, 12, 16)
     let january = Dates.day(2028, 1, 16)
     nav.date = december
@@ -341,7 +361,7 @@ import SwiftUI
     for direction in [-1, 1] {
       let from = Dates.day(2028, 1, 1)
       let to = Dates.local.date(byAdding: .month, value: direction, to: from)!
-      let turn = MonthTurn(from: from, to: to, external: [])
+      let turn = PageSlide(from: from, to: to, direction: CGFloat(direction))
       check(turn.position(of: from, progress: 0) == 0 && turn.position(of: to, progress: 1) == 0
         && (0...100).allSatisfy { step in
           let progress = CGFloat(step) / 100

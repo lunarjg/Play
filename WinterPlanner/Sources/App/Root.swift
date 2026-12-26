@@ -16,8 +16,8 @@ struct Root: View {
   var body: some View {
     VStack(spacing: 0) {
       PlannerToolbar()
-      VStack(spacing: 0) {
-        switch nav.page {
+      SlidingPages(selection: nav.page, order: Page.allCases, movingChanged: { nav.pageMoving = $0 }) { page in
+        switch page {
         case .calendar:
           CalendarView(external: apple.events)
         case .today: TodayView()
@@ -27,7 +27,7 @@ struct Root: View {
         case .focus: FocusView()
         case .stats: StatisticsView()
         }
-      }.plannerArrival(Page.allCases.firstIndex(of: nav.page) ?? 0, style: nav.page == .calendar ? .immediate : .horizontal)
+      }
       Divider()
       HStack {
         PeriodFooter()
@@ -160,13 +160,13 @@ struct PlanList: View {
         Text("날짜 미정").tag(false)
         Text("미리 알림").tag(true)
       }.labelsHidden().pickerStyle(.segmented).frame(maxWidth: 320).padding(.top, 12)
-      VStack(spacing: 0) {
-        if nav.showReminders {
+      SlidingPages(selection: nav.showReminders, order: [false, true]) { reminders in
+        if reminders {
           ReminderList()
         } else {
           unscheduled
         }
-      }.plannerArrival(nav.showReminders ? 1 : 0, style: .horizontal)
+      }
     }
   }
   private var unscheduled: some View {

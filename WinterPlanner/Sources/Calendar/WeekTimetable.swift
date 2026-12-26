@@ -51,8 +51,6 @@ struct WeekTimetable: View {
           }.onAppear { reader.scrollTo(8, anchor: .top) }
         }
       }
-      .onPreferenceChange(BarFrames.self) { nav.bars = $0 }
-      .onDisappear { nav.bars = [] }
     }
   }
 

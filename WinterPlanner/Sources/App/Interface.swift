@@ -126,6 +126,7 @@ final class Navigation: ObservableObject {
   var hoverDay: Date?
   let lift = CalendarLift()
   var bars: [CalendarBar] = []
+  var pageMoving = false
   var weekFrames: [Date: CGRect] = [:]
   var viewport = CGRect.zero
   var trashFrame = CGRect.zero

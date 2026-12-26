@@ -115,7 +115,7 @@ struct StatisticsView: View {
         AxisMarks(values: .stride(by: .day)) {
           AxisValueLabel(format: .dateTime.weekday(.abbreviated))
         }
-      }.frame(height: 155).padding(8).plannerArrival(week, style: .horizontal)
+      }.frame(height: 155).padding(8)
     }
   }
   func metric(_ title: String, seconds: Double) -> some View {

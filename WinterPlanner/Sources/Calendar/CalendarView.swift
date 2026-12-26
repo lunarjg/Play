@@ -9,75 +9,64 @@ struct CalendarView: View {
   @AppStorage("textSize") var size = 13.0
   @AppStorage("maxRows") var maxRows = 4
   var external: [Occurrence] = []
-  var motion = PlannerMotion()
-  @LocalState private var settled: Date?
-  @LocalState private var turn: MonthTurn?
-  @LocalState private var advancing = false
+  @LocalState private var outgoingEvents: [Occurrence] = []
 
-  private var calendar: Calendar { Dates.displayCalendar(sundayFirst: sundayFirst) }
-  private var month: Date { calendar.dateInterval(of: .month, for: nav.date)!.start }
-  private var pages: [Date] {
-    if nav.weekly || !motion.enabled { return [nav.weekly ? nav.date : month] }
-    if let turn { return [turn.from, turn.to] }
-    return [settled ?? month]
-  }
+  private struct Face: Hashable {
+    let mode: Int
+    let start: Date
 
-  private func offset(_ page: Date) -> CGFloat {
-    guard let turn, motion.enabled, !nav.weekly else { return 0 }
-    return turn.position(of: page, progress: advancing ? 1 : 0)
-  }
+    static func forward(_ a: Face, _ b: Face) -> Bool {
+      a.mode == b.mode ? a.start < b.start : a.mode < b.mode
+    }
 
-  private func resetTurn() {
-    turn = nil
-    advancing = false
-    settled = month
-  }
-
-  private func requestTurn() {
-    guard motion.enabled, !nav.weekly, let from = settled else { resetTurn(); return }
-    // Coalesce rapid clicks. Never keep more than two months alive.
-    guard turn == nil, from != month else { return }
-    turn = MonthTurn(from: from, to: month, external: external)
-  }
-
-  private func animateTurn() {
-    guard let current = turn else { return }
-    withAnimation(.timingCurve(0.32, 0.04, 0.20, 1, duration: 0.36), completionCriteria: .removed) {
-      advancing = true
-    } completion: {
-      guard turn?.id == current.id else { return }
-      settled = current.to
-      advancing = false
-      turn = nil
-      requestTurn()
+    var title: String {
+      if mode == 0 { return start.formatted(.dateTime.month(.wide)) }
+      return start.formatted(.dateTime.month(.abbreviated).day()) + " – "
+        + Dates.add(6, to: start).formatted(.dateTime.month(.abbreviated).day())
     }
   }
+
+  private var calendar: Calendar { Dates.displayCalendar(sundayFirst: sundayFirst) }
+  private var target: Face {
+    let start = nav.weekly ? Dates.week(nav.date, in: calendar)
+      : calendar.dateInterval(of: .month, for: nav.date)!.start
+    return Face(mode: nav.calendarMode, start: start)
+  }
+
   var body: some View {
+    PageMotion(target: target, forward: Face.forward, duration: 0.36,
+      movingChanged: { outgoingEvents = $0 ? external : [] }) { slide, progress in
+      calendarBody(slide, progress: progress)
+    }
+    .environment(\.calendar, calendar)
+    .onChange(of: target) { nav.selection = []; nav.hoverDay = nil }
+    .onChange(of: sundayFirst) { nav.selection = []; nav.hoverDay = nil }
+    .onDisappear {
+      nav.bars = []; nav.weekFrames = [:]
+      nav.selection = []; nav.hoverDay = nil
+    }
+  }
+
+  private func calendarBody(_ slide: PageSlide<Face>, progress: CGFloat) -> some View {
     let c = calendar
-    let first = Dates.weeks(nav.date, weekly: nav.weekly, in: c)[0]
-    let destination = nav.weekly ? nav.date : (motion.enabled ? turn?.to ?? settled ?? month : month)
-    let items = events(in: Dates.weeks(destination, weekly: nav.weekly, in: c), external: external)
-    VStack(spacing: 0) {
+    let destination = slide.to.start
+    let items = events(in: Dates.weeks(destination, weekly: slide.to.mode != 0, in: c), external: external)
+    return VStack(spacing: 0) {
       HStack {
         VStack(alignment: .leading, spacing: 3) {
           Text(destination.formatted(.dateTime.year()))
             .rollingNumber(Double(c.component(.year, from: destination)))
             .font(.subheadline.weight(.semibold)).foregroundStyle(accent)
-          if nav.weekly {
-            sectionTitle(first.formatted(.dateTime.month(.abbreviated).day()) + " – "
-              + Dates.add(6, to: first).formatted(.dateTime.month(.abbreviated).day()))
-          } else {
-            ZStack(alignment: .leading) {
-              ForEach(pages, id: \.self) { page in
-                let phase = offset(page)
-                sectionTitle(page.formatted(.dateTime.month(.wide)))
-                  .lineLimit(1).fixedSize()
-                  .rotation3DEffect(.degrees(Double(phase) * -52), axis: (x: 1, y: 0, z: 0), perspective: 0.32)
-                  .offset(y: phase * 36)
-                  .accessibilityHidden(page != destination)
-              }
-            }.frame(maxWidth: .infinity, alignment: .leading).frame(height: 36).clipped()
-          }
+          ZStack(alignment: .leading) {
+            ForEach(slide.pages, id: \.self) { page in
+              let phase = slide.position(of: page, progress: progress)
+              sectionTitle(page.title)
+                .lineLimit(1).minimumScaleFactor(0.65)
+                .rotation3DEffect(.degrees(Double(phase) * -52), axis: (x: 1, y: 0, z: 0), perspective: 0.32)
+                .offset(y: phase * 36)
+                .accessibilityHidden(page != slide.to)
+            }
+          }.frame(maxWidth: .infinity, alignment: .leading).frame(height: 36).clipped()
         }
         Spacer()
         Picker("달력 보기", selection: $nav.calendarMode) {
@@ -112,61 +101,55 @@ struct CalendarView: View {
           Button("선택 해제") { nav.selection = [] }
         }.padding(.horizontal, 22).padding(.bottom, 6)
       }
-      VStack(spacing: 0) {
-        if nav.calendarMode == 2 {
-          WeekTimetable(first: first, items: items)
-            .onAppear { nav.weekFrames = [:] }
-        } else {
-          HStack(spacing: 0) {
-            ForEach(Dates.weekdayLabels(from: first, in: c, english: true), id: \.self) { name in
-              Text(name).font(.system(size: 10, weight: .semibold)).tracking(1.2).foregroundStyle(
-                .secondary
-              ).padding(.leading, 9).frame(maxWidth: .infinity, alignment: .leading)
-            }
-          }.padding(.vertical, 7)
-          GeometryReader { g in
-            ZStack(alignment: .topLeading) {
-              ForEach(pages, id: \.self) { page in
-                let rows = Dates.weeks(page, weekly: nav.weekly, in: c)
-                let content = page == destination ? items : events(in: rows, external: turn?.external ?? external)
-                grid(rows, page: page, items: content, size: g.size)
-                  .frame(width: g.size.width, height: g.size.height)
-                  .transaction { if turn != nil { $0.animation = nil } }
-                  .offset(x: offset(page) * g.size.width)
-                  .accessibilityHidden(page != destination)
-              }
-            }.clipped()
-              .allowsHitTesting(turn == nil)
-              // Neither the outgoing page nor a moving bar is a valid drop target.
-              .transformPreference(BarFrames.self) { if turn != nil { $0 = [] } }
-              .transformPreference(WeekFrames.self) { if turn != nil { $0 = [:] } }
-              .onPreferenceChange(BarFrames.self) { nav.bars = $0 }
-              .onDisappear { nav.bars = [] }
-              .onPreferenceChange(WeekFrames.self) { nav.weekFrames = $0 }
-              .onChange(of: g.frame(in: .named("planner")), initial: true) { _, rect in
-                nav.viewport = rect
-              }
+      GeometryReader { g in
+        ZStack(alignment: .topLeading) {
+          ForEach(slide.pages, id: \.self) { page in
+            let rows = Dates.weeks(page.start, weekly: page.mode != 0, in: c)
+            let content = page == slide.to ? items : events(in: rows, external: outgoingEvents)
+            face(page, rows: rows, items: content)
+              .frame(width: g.size.width, height: g.size.height)
+              .clipped()
+              .transaction { if slide.moving { $0.animation = nil } }
+              .offset(x: slide.position(of: page, progress: progress) * g.size.width)
+              .accessibilityHidden(page != slide.to)
           }
-        }
+        }.clipped()
+          .allowsHitTesting(!slide.moving)
+          .transformPreference(BarFrames.self) { if slide.moving { $0 = [] } }
+          .transformPreference(WeekFrames.self) { if slide.moving { $0 = [:] } }
+          .onPreferenceChange(BarFrames.self) { nav.bars = $0 }
+          .onPreferenceChange(WeekFrames.self) { nav.weekFrames = $0 }
       }
-      .plannerArrival(nav.calendarMode, style: .fade)
     }
-    .environment(\.calendar, c)
-    .onAppear { resetTurn() }
-    .onChange(of: month) { _, _ in requestTurn() }
-    // Mount both faces at their starting positions before animating their transforms.
-    .onChange(of: turn?.id) { _, _ in animateTurn() }
-    .onChange(of: motion.enabled) { _, _ in resetTurn() }
-    .onChange(of: sundayFirst) { _, _ in resetTurn() }
-    .onChange(of: first) { nav.selection = []; nav.hoverDay = nil }
-    .onChange(of: nav.calendarMode) { resetTurn(); nav.selection = []; nav.hoverDay = nil }
     .onChange(of: items.map(\.item)) {
       if !nav.selection.isEmpty {
         nav.selection = nav.selection.filter { row in items.contains { $0.item == row.item } }
       }
     }
-    .onDisappear { resetTurn(); nav.selection = []; nav.hoverDay = nil }
   }
+
+  @ViewBuilder private func face(_ page: Face, rows: [Date], items: [Occurrence]) -> some View {
+    if page.mode == 2 {
+      WeekTimetable(first: page.start, items: items)
+    } else {
+      VStack(spacing: 0) {
+        HStack(spacing: 0) {
+          ForEach(Dates.weekdayLabels(from: rows[0], in: calendar, english: true), id: \.self) { name in
+            Text(name).font(.system(size: 10, weight: .semibold)).tracking(1.2)
+              .foregroundStyle(.secondary).padding(.leading, 9)
+              .frame(maxWidth: .infinity, alignment: .leading)
+          }
+        }.padding(.vertical, 7)
+        GeometryReader { g in
+          grid(rows, page: page, items: items, size: g.size)
+            .onChange(of: g.frame(in: .named("planner")), initial: true) { _, rect in
+              if page == target { nav.viewport = rect }
+            }
+        }
+      }
+    }
+  }
+
   private func events(in weeks: [Date], external: [Occurrence]) -> [Occurrence] {
     let last = Dates.add(7, to: weeks.last!)
     return apple.visible(store.data.entries).flatMap {
@@ -174,13 +157,13 @@ struct CalendarView: View {
     } + external
   }
 
-  private func grid(_ weeks: [Date], page: Date, items: [Occurrence], size bounds: CGSize) -> some View {
+  private func grid(_ weeks: [Date], page: Face, items: [Occurrence], size bounds: CGSize) -> some View {
     let height = max(bounds.height / Double(weeks.count), 30 + 3 * (size + 9))
     return ScrollViewReader { reader in
       ScrollView(.vertical) {
         VStack(spacing: 0) {
           ForEach(weeks, id: \.self) { week in
-            WeekRow(page: page, week: week, spans: Layout.lanes(items, week: week),
+            WeekRow(weekly: page.mode != 0, page: page.start, week: week, spans: Layout.lanes(items, week: week),
               width: bounds.width, height: height, font: size, limit: maxRows)
               .background {
                 GeometryReader { geometry in
@@ -192,8 +175,8 @@ struct CalendarView: View {
         }
       }.scrollBounceBehavior(.basedOnSize)
         .onChange(of: nav.jumpID, initial: true) { _, _ in
-          if let target = nav.markedDay, nav.weekly || page == month {
-            reader.scrollTo(Dates.week(target, in: calendar), anchor: .center)
+          if let marked = nav.markedDay, page == target {
+            reader.scrollTo(Dates.week(marked, in: calendar), anchor: .center)
           }
         }
     }
@@ -202,18 +185,6 @@ struct CalendarView: View {
   func shift(_ n: Int) {
     nav.date = Dates.local.date(
       byAdding: nav.weekly ? .weekOfYear : .month, value: n, to: nav.date)!
-  }
-}
-
-struct MonthTurn {
-  let id = UUID()
-  let from: Date
-  let to: Date
-  let external: [Occurrence]
-
-  func position(of page: Date, progress: CGFloat) -> CGFloat {
-    let direction: CGFloat = to > from ? 1 : -1
-    return direction * ((page == from ? 0 : 1) - progress)
   }
 }
 
@@ -254,6 +225,7 @@ struct WeekRow: View {
   @Environment(\.colorScheme) private var scheme
   @EnvironmentObject var store: Store
   @EnvironmentObject var nav: Navigation
+  let weekly: Bool
   let page: Date, week: Date, spans: [Span], width: CGFloat, height: CGFloat, font: CGFloat, limit: Int
   var body: some View {
     let cw = width / 7
@@ -275,7 +247,7 @@ struct WeekRow: View {
                 .foregroundStyle(
                   today
                     ? (scheme == .dark ? Color.black : Color.white)
-                    : (Dates.local.isDate(d, equalTo: page, toGranularity: .month) || nav.weekly
+                    : (Dates.local.isDate(d, equalTo: page, toGranularity: .month) || weekly
                       ? Color.primary : Color.secondary)
                 )
                 .padding(.horizontal, 5).frame(minHeight: 21).background(

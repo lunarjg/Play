@@ -182,32 +182,114 @@ struct PlannerMotion: DynamicProperty {
   }
 }
 
-// Animate the incoming content only. Keeping a single live page prevents old
-// calendars publishing stale hit targets or restarting a timer/scroll view.
-enum ArrivalStyle { case horizontal, vertical, fade, immediate }
+// Keep stable identities on both sides of a slide, including the frame
+// before motion starts and the frame after the outgoing view is removed.
+struct PageSlide<Key: Hashable> {
+  let from: Key
+  let to: Key
+  let direction: CGFloat
+  var moving: Bool { from != to }
+  var pages: [Key] { moving ? [from, to] : [to] }
 
-private struct PageArrival<Value: Comparable>: ViewModifier {
-  let value: Value
-  let style: ArrivalStyle
+  func position(of page: Key, progress: CGFloat) -> CGFloat {
+    moving ? direction * ((page == from ? 0 : 1) - progress) : 0
+  }
+}
+
+struct PageMotion<Key: Hashable, Content: View>: View {
+  let target: Key
+  let forward: (Key, Key) -> Bool
+  let duration: Double
+  let movingChanged: (Bool) -> Void
+  let content: (PageSlide<Key>, CGFloat) -> Content
+
+  init(target: Key, forward: @escaping (Key, Key) -> Bool, duration: Double = 0.28,
+    movingChanged: @escaping (Bool) -> Void = { _ in },
+    @ViewBuilder content: @escaping (PageSlide<Key>, CGFloat) -> Content
+  ) {
+    self.target = target
+    self.forward = forward
+    self.duration = duration
+    self.movingChanged = movingChanged
+    self.content = content
+  }
+
   var motion = PlannerMotion()
-  @LocalState private var direction: CGFloat = 1
-  @LocalState private var sequence = 0
+  @LocalState private var settled: Key?
+  @LocalState private var destination: Key?
+  @LocalState private var latest: Key?
+  @LocalState private var token: UUID?
+  @LocalState private var advancing = false
 
-  func body(content: Content) -> some View {
-    let horizontalShift: CGFloat = style == .horizontal ? direction * 14 : 0
-    let verticalShift: CGFloat = style == .vertical ? 7 : 0
-    let enabled = motion.enabled && style != .immediate
-    return content.keyframeAnimator(initialValue: CGFloat.zero, trigger: sequence) { view, amount in
-      let phase = enabled ? amount : 0
-      view.opacity(1 - Double(phase) * 0.38)
-        .offset(x: horizontalShift * phase, y: verticalShift * phase)
-    } keyframes: { _ in
-      LinearKeyframe(CGFloat(1), duration: 0.012)
-      CubicKeyframe(CGFloat.zero, duration: 0.20)
-    }.onChange(of: value) { old, new in
-      guard enabled else { return }
-      direction = new > old ? 1 : -1
-      sequence &+= 1
+  var body: some View {
+    let from = motion.enabled ? settled ?? target : target
+    let to = motion.enabled ? destination ?? from : target
+    let slide = PageSlide(from: from, to: to, direction: forward(from, to) ? 1 : -1)
+    content(slide, advancing ? 1 : 0)
+      .onAppear { reset() }
+      .onChange(of: target) { _, key in
+        guard motion.enabled else { reset(); return }
+        latest = key
+        if token == nil { start(key) }
+      }
+      .onChange(of: token) { _, id in
+        guard let id, let end = destination else { return }
+        withAnimation(.timingCurve(0.32, 0.04, 0.20, 1, duration: duration), completionCriteria: .removed) {
+          advancing = true
+        } completion: {
+          guard token == id else { return }
+          settled = end
+          advancing = false
+          destination = nil
+          token = nil
+          // Skip intermediate taps, and never mount a third live page.
+          if let latest, latest != end { start(latest) }
+          else { movingChanged(false) }
+        }
+      }
+      .onChange(of: motion.enabled) { reset() }
+      .onDisappear { reset() }
+  }
+
+  private func start(_ key: Key) {
+    guard let settled, settled != key else { reset(); return }
+    destination = key
+    token = UUID()
+    movingChanged(true)
+  }
+
+  private func reset() {
+    token = nil
+    advancing = false
+    settled = target
+    destination = nil
+    latest = target
+    movingChanged(false)
+  }
+}
+
+struct SlidingPages<Key: Hashable, Content: View>: View {
+  let selection: Key
+  let order: [Key]
+  var movingChanged: (Bool) -> Void = { _ in }
+  @ViewBuilder let content: (Key) -> Content
+
+  var body: some View {
+    PageMotion(target: selection, forward: { a, b in
+      (order.firstIndex(of: a) ?? 0) < (order.firstIndex(of: b) ?? 0)
+    }, movingChanged: movingChanged) { slide, progress in
+      GeometryReader { proxy in
+        ZStack(alignment: .topLeading) {
+          ForEach(slide.pages, id: \.self) { page in
+            content(page)
+              .frame(width: proxy.size.width, height: proxy.size.height, alignment: .top)
+              .clipped()
+              .transaction { if slide.moving { $0.animation = nil } }
+              .offset(x: slide.position(of: page, progress: progress) * proxy.size.width)
+              .accessibilityHidden(page != slide.to)
+          }
+        }.clipped().allowsHitTesting(!slide.moving)
+      }
     }
   }
 }
@@ -239,10 +321,6 @@ private struct CardHover: ViewModifier {
 }
 
 extension View {
-  func plannerArrival<Value: Comparable>(_ value: Value, style: ArrivalStyle = .vertical) -> some View {
-    modifier(PageArrival(value: value, style: style))
-  }
-
   func rollingNumber(_ value: Double) -> some View { modifier(RollingNumber(value: value)) }
   func cardHover() -> some View { modifier(CardHover()) }
 }

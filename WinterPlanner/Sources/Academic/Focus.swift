@@ -128,7 +128,7 @@ struct FocusView: View {
     let title = p.book?.title ?? p.title
     return HStack(spacing: 12) {
       Image(systemName: active ? "book.fill" : "book.closed.fill").font(.title2)
-        .plannerArrival(active ? 1 : 0).foregroundStyle(accent)
+        .contentTransition(motion.enabled ? .symbolEffect(.replace) : .identity).foregroundStyle(accent)
         .frame(width: 38, height: 48).background(accent.opacity(0.10), in: RoundedRectangle(cornerRadius: 7))
       VStack(alignment: .leading, spacing: 5) {
         Button { nav.present(.project(p)) } label: {

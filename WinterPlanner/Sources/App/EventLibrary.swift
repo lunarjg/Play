@@ -77,9 +77,9 @@ struct EventLibrary: View {
           }
         }.labelsHidden().pickerStyle(.segmented)
       }
-      VStack(spacing: 0) {
-        if trash { deletedList } else { searchList }
-      }.plannerArrival(trash ? 1 : 0, style: .horizontal)
+      SlidingPages(selection: trash, order: [false, true]) { deleted in
+        if deleted { deletedList } else { searchList }
+      }
       Text(footer)
         .font(.caption).foregroundStyle(.secondary)
     }.padding(18).frame(width: 580, height: 480)

@@ -19,52 +19,58 @@ struct ProjectsView: View {
           nav.present(.newProject(p))
         }
       }.padding([.horizontal, .top], 20)
-      let projects = store.data.projects.filter { $0.kind == kind }
-      ScrollView {
-        LazyVGrid(
-          columns: [GridItem(.adaptive(minimum: 300), spacing: 14)], alignment: .leading,
-          spacing: 14
-        ) {
-          ForEach(projects) { p in
-            Button {
-              nav.present(.project(p))
-            } label: {
-              VStack(alignment: .leading, spacing: 10) {
-                HStack {
-                  Image(systemName: kind == .study ? "book" : "function").foregroundStyle(accent)
-                  Spacer()
-                  Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
+      SlidingPages(selection: kind, order: ProjectKind.allCases) { selected in
+        projectGrid(selected)
+      }
+    }
+  }
+
+  private func projectGrid(_ kind: ProjectKind) -> some View {
+    let projects = store.data.projects.filter { $0.kind == kind }
+    return ScrollView {
+      LazyVGrid(
+        columns: [GridItem(.adaptive(minimum: 300), spacing: 14)], alignment: .leading,
+        spacing: 14
+      ) {
+        ForEach(projects) { p in
+          Button {
+            nav.present(.project(p))
+          } label: {
+            VStack(alignment: .leading, spacing: 10) {
+              HStack {
+                Image(systemName: kind == .study ? "book" : "function").foregroundStyle(accent)
+                Spacer()
+                Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
+              }
+              Text(p.title).font(.system(size: 20, weight: .medium, design: .serif))
+              if !p.goal.isEmpty { Text(p.goal).lineLimit(3).foregroundStyle(.secondary) }
+              if kind == .study && p.tracksChapters != false {
+                ProgressView(value: p.fraction).progressViewStyle(PlannerProgress())
+                if let b = p.book {
+                  Text(p.chapterName(p.currentChapter)).font(.caption).lineLimit(1)
+                  Text("\(b.author)  ·  goal \(p.baseline + 1)–\(p.target)")
+                    .font(.caption).foregroundStyle(.secondary)
+                } else {
+                  Text("Chapter \(p.currentChapter)  ·  target \(p.target)").font(.caption)
                 }
-                Text(p.title).font(.system(size: 20, weight: .medium, design: .serif))
-                if !p.goal.isEmpty { Text(p.goal).lineLimit(3).foregroundStyle(.secondary) }
-                if kind == .study && p.tracksChapters != false {
-                  ProgressView(value: p.fraction).progressViewStyle(PlannerProgress())
-                  if let b = p.book {
-                    Text(p.chapterName(p.currentChapter)).font(.caption).lineLimit(1)
-                    Text("\(b.author)  ·  goal \(p.baseline + 1)–\(p.target)")
-                      .font(.caption).foregroundStyle(.secondary)
-                  } else {
-                    Text("Chapter \(p.currentChapter)  ·  target \(p.target)").font(.caption)
-                  }
-                } else if kind == .research {
-                  Text(p.stage + "  ·  " + p.paper).font(.caption)
-                }
-                Divider()
-                let logged = duration(
-                  store.data.logs.filter { $0.projectID == p.id }.map(\.seconds).reduce(0, +))
-                Text("\(p.weekly,format:.number) h weekly goal  ·  \(logged) logged").font(.caption)
-              }.padding(16).frame(maxWidth: .infinity, alignment: .leading)
-                .background(.background.opacity(0.65), in: RoundedRectangle(cornerRadius: 10))
-                .overlay { RoundedRectangle(cornerRadius: 10).stroke(Ink.rule, lineWidth: 0.6) }
-            }.buttonStyle(.plain).cardHover()
-          }
-        }.padding(.horizontal, 20)
-        if projects.isEmpty {
-          ContentUnavailableView(
-            "No projects yet", systemImage: "books.vertical",
-            description: Text("Create a project to connect goals, events and study time."))
+              } else if kind == .research {
+                Text(p.stage + "  ·  " + p.paper).font(.caption)
+              }
+              Divider()
+              let logged = duration(
+                store.data.logs.filter { $0.projectID == p.id }.map(\.seconds).reduce(0, +))
+              Text("\(p.weekly,format:.number) h weekly goal  ·  \(logged) logged").font(.caption)
+            }.padding(16).frame(maxWidth: .infinity, alignment: .leading)
+              .background(.background.opacity(0.65), in: RoundedRectangle(cornerRadius: 10))
+              .overlay { RoundedRectangle(cornerRadius: 10).stroke(Ink.rule, lineWidth: 0.6) }
+          }.buttonStyle(.plain).cardHover()
         }
-      }.plannerArrival(kind == .study ? 0 : 1, style: .horizontal)
+      }.padding(.horizontal, 20)
+      if projects.isEmpty {
+        ContentUnavailableView(
+          "No projects yet", systemImage: "books.vertical",
+          description: Text("Create a project to connect goals, events and study time."))
+      }
     }
   }
 }

@@ -58,7 +58,9 @@ struct TodayView: View {
           }.frame(width: 260)
         }
       }.padding(.horizontal, 24).padding(.vertical, 14)
-        .onChange(of: day, initial: true) { _, value in apple.show(value, weekly: true) }
+        .onChange(of: day, initial: true) { _, value in
+          if nav.page == .today { apple.show(value, weekly: true) }
+        }
     }
   }
 

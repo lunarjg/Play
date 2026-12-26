@@ -10,7 +10,7 @@ struct WeekFrames: PreferenceKey {
 
 extension Navigation {
   func day(at point: CGPoint) -> Date? {
-    guard page == .calendar, calendarMode != 2, viewport.contains(point),
+    guard !pageMoving, page == .calendar, calendarMode != 2, viewport.contains(point),
       let (week, frame) = weekFrames.first(where: { $0.value.contains(point) }),
       frame.width > 0
     else { return nil }
@@ -283,7 +283,7 @@ struct BarFrames: PreferenceKey {
 
 extension Navigation {
   func bar(at point: CGPoint) -> CalendarBar? {
-    guard page == .calendar, calendarMode == 2 || viewport.contains(point) else { return nil }
+    guard !pageMoving, page == .calendar, calendarMode == 2 || viewport.contains(point) else { return nil }
     return bars.last { $0.rect.contains(point) }
   }
 }
