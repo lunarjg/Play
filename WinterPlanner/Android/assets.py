@@ -53,6 +53,12 @@ replace('<button class="primary">저장</button>', '<button class="primary">저�
 replace('<div class="row"><button class="primary">저장', (root/'event.html').read_text()+'<div class="row"><button class="primary">저장')
 replace('</form></section>\n<section id="focus"', '</form><details class="block"><summary>휴지통</summary><div id="deleted"></div></details></section>\n<section id="focus"')
 replace("window.addEventListener('online'",(root/'event.js').read_text()+'\n'+(root/'views.js').read_text()+"\nwindow.addEventListener('online'")
+replace('</nav>', '<button data-tab="stats">통계</button></nav>')
+replace('<section id="sync"',(root/'study.html').read_text()+'<section id="sync"')
+replace('<form id="manual">','<div id="shelf"></div><form id="manual">')
+replace('<div id="projects"></div>', '<button id="newProject">프로젝트 추가</button><div id="projects"></div>')
+replace("'시작';tick();","'시작';tick();renderStudy();")
+replace("</script></body>",(root/'study.js').read_text()+"\n</script></body>")
 for module in ["update"]:
     replace("</section>\n</main>",(root/(module+".html")).read_text()+"</section>\n</main>")
     replace("</script></body>",(root/(module+".js")).read_text()+"\n</script></body>")

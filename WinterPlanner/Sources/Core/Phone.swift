@@ -124,6 +124,34 @@ enum PhoneLink {
       }
     }
     switch op.action {
+    case "project", "target":
+      guard let title = op.title?.trimmingCharacters(in: .whitespacesAndNewlines), !title.isEmpty,
+        title.count <= 500, let hours = op.hours, hours.isFinite else { throw PlannerError("이름과 시간을 확인하세요.") }
+      let conflict = PlannerError("Mac에서 목표나 프로젝트가 변경되었습니다.")
+      if op.action == "target" {
+        guard (0.01...100000).contains(hours), let i = a.goals?.firstIndex(where: { $0.id == op.item }),
+          let old = a.goals?[i], old.metric == .focus, old.title == op.payload, old.hours == op.seconds
+        else { throw conflict }
+        a.goals?[i].hours = hours
+        a.goals?[i].title = title
+      } else {
+        guard (0...168).contains(hours) else { throw PlannerError("주간 목표는 0~168시간입니다.") }
+        if let id = op.item {
+          guard let i = a.projects.firstIndex(where: { $0.id == id }), a.projects[i].title == op.payload,
+            a.projects[i].weekly == op.seconds else { throw conflict }
+          a.projects[i].weekly = hours
+          a.projects[i].title = title
+        } else {
+          guard a.projects.count < 1500, !a.projects.contains(where: { $0.id == op.id }) else { throw conflict }
+          var project = Project()
+          project.id = op.id
+          project.title = title
+          project.kind = op.marked == true ? .research : .study
+          project.weekly = hours
+          project.tracksChapters = false
+          a.projects.append(project)
+        }
+      }
     case "schedule", "edit", "trash", "restore":
       var copy = a
       try calendarEdit(op, in: &copy)
@@ -252,8 +280,16 @@ enum PhoneLink {
         agenda.append(line)
       }
     }
+    // Aggregate locally. Do not upload individual study sessions or private notes.
+    var days: [String: Double] = [:], totals: [UUID: Double] = [:]
+    let firstDay = Dates.add(-29, to: today), tomorrow = Dates.add(1, to: today)
+    for log in a.logs where log.date >= firstDay && log.date < tomorrow {
+      days[civil(log.date,c), default: 0] += log.seconds
+      if let id = log.projectID { totals[id, default: 0] += log.seconds }
+    }
     let projects: [[String: Any]] = a.projects.map { book in
-      var row: [String: Any] = ["id": book.id.uuidString, "title": book.title, "kind": book.kind.rawValue]
+      var row: [String: Any] = ["id": book.id.uuidString, "title": book.title, "kind": book.kind.rawValue,
+        "weekly": book.weekly, "monthSeconds": totals[book.id] ?? 0]
       if book.kind == .study && book.tracksChapters != false {
         row["chapters"] = book.chapters; row["baseline"] = book.baseline
         row["target"] = book.target; row["done"] = book.done.sorted()
@@ -271,14 +307,14 @@ enum PhoneLink {
     }
     let goals: [[String: Any]] = (a.goals ?? []).map { goal in
       let (n, target) = goal.progress(a, now: now, in: c)
-      return ["title": goal.title, "current": n, "target": target, "metric": goal.metric.rawValue]
+      return ["id": goal.id.uuidString, "title": goal.title, "current": n, "target": target, "metric": goal.metric.rawValue]
     }
     let deleted: [[String: Any]] = try (a.trash ?? []).map {
       ["id": $0.id.uuidString, "title": $0.item.title, "stamp": try stamp($0.item, deleted: $0.deleted)]
     }
     let json: [String: Any] = ["kind": "mobile-snapshot", "format": 1, "pair": history.pair.uuidString, "receipts": history.receipts,
       "revision": history.revision ?? 0, "from": civil(lo, c), "until": civil(Dates.add(-1, to: hi), c), "zone": c.timeZone.identifier,
-      "mobileVersion": 15, "trash": deleted, "items": items, "agenda": agenda, "projects": projects, "goals": goals]
+      "mobileVersion": 15, "dailySeconds": days, "asOf": civil(today,c), "trash": deleted, "items": items, "agenda": agenda, "projects": projects, "goals": goals]
     let bytes = try JSONSerialization.data(withJSONObject: json, options: [.sortedKeys])
     guard bytes.count <= Files.limit else { throw PlannerError("Mobile snapshot exceeds 12 MB.") }
     return bytes
