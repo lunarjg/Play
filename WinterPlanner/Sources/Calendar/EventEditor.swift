@@ -152,7 +152,8 @@ struct EventEditor: View {
             store.data.logs.filter { $0.entryID == e.id }.reduce(0) { $0 + $1.seconds }))
       }.formStyle(.grouped).environment(\.timeZone, c.timeZone)
       if !e.allDay {
-        OverlapNotice(draft: e, original: occurrence)
+        OverlapNotice(draft: $e, original: occurrence)
+          .environment(\.timeZone, c.timeZone)
       }
       if !error.isEmpty { Text(error).foregroundStyle(.red).padding(.horizontal) }
       Divider()
@@ -210,20 +211,42 @@ struct EventEditor: View {
 private struct OverlapNotice: View {
   @EnvironmentObject private var store: Store
   @EnvironmentObject private var apple: AppleCalendar
-  let draft: Entry
+  @Binding var draft: Entry
   let original: Occurrence?
 
   @LocalState private var showing = false
+  @LocalState private var change: (before: DateInterval, after: DateInterval)?
+
+  private func setTime(_ slot: DateInterval) {
+    var updated = draft
+    updated.start = slot.start
+    updated.end = slot.end
+    draft = updated
+  }
 
   var body: some View {
     let hits = ScheduleOverlap.conflicts(for: draft, replacing: original,
       entries: apple.visible(store.data.entries), external: apple.events)
+    if let change, draft.start == change.after.start, draft.end == change.after.end,
+       draft.frequency == .none {
+      HStack {
+        Label("추천 시간 적용", systemImage: "clock")
+        Text(change.after.start, style: .time)
+        Text("–")
+        Text(change.after.end, style: .time)
+        Spacer()
+        Button("이전 시간으로") {
+          self.change = nil
+          setTime(change.before)
+        }
+      }.font(.callout).padding(.horizontal).padding(.vertical, 4)
+    }
     if let first = hits.first {
       Button { showing = true } label: {
         HStack {
           Label("겹침 \(hits.count)건", systemImage: "exclamationmark.triangle.fill")
             .foregroundStyle(.orange).fixedSize()
-          Text(first.time.formatted(date: .abbreviated, time: .shortened)).fixedSize()
+          Text(first.time, format: .dateTime.month().day().hour().minute()).fixedSize()
           Text(first.title).lineLimit(1)
           Spacer(minLength: 0)
           Image(systemName: "chevron.right")
@@ -241,12 +264,20 @@ private struct OverlapNotice: View {
               LazyVStack(alignment: .leading, spacing: 6) {
                 ForEach(hits.indices, id: \.self) { index in
                   Text(hits[index].title).lineLimit(2)
-                  Text(hits[index].time.formatted(date: .abbreviated, time: .shortened))
+                  Text(hits[index].time, format: .dateTime.year().month().day().hour().minute())
                     .font(.caption).foregroundStyle(.secondary)
                   Divider()
                 }
               }
             }.frame(height: min(240, CGFloat(hits.count) * 65))
+            if draft.frequency == .none {
+              AlternativeTimes(draft: draft, original: original) { slot in
+                guard let start = draft.start, let end = draft.end, end > start else { return }
+                showing = false
+                change = (DateInterval(start: start, end: end), slot)
+                setTime(slot)
+              }
+            }
             Text("외부 일정은 불러온 범위만 확인합니다. 겹쳐도 저장할 수 있습니다.")
               .font(.caption).foregroundStyle(.secondary)
           }.frame(width: 320).padding()
@@ -254,6 +285,56 @@ private struct OverlapNotice: View {
     } else if draft.frequency != .none {
       Text("반복 일정은 \(ScheduleOverlap.horizon)일간, 외부 일정은 불러온 범위에서만 겹침을 확인합니다.")
         .font(.caption).foregroundStyle(.secondary).padding(.horizontal).padding(.vertical, 4)
+    }
+  }
+}
+
+private struct AlternativeTimes: View {
+  @EnvironmentObject private var store: Store
+  @EnvironmentObject private var apple: AppleCalendar
+  let draft: Entry
+  let original: Occurrence?
+  let choose: (DateInterval) -> Void
+  @LocalState private var stale = false
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 6) {
+      Text("같은 날 빈 시간").font(.headline)
+      Text("08:00–23:00 · 선택한 시간은 저장 전에 되돌릴 수 있습니다.")
+        .font(.caption).foregroundStyle(.secondary)
+      if apple.loading {
+        ProgressView("외부 일정 확인 중…").controlSize(.small)
+      } else {
+        if stale {
+          Text("추천 시간이 변경되었습니다. 다시 선택하세요.").font(.caption).foregroundStyle(.orange)
+        }
+        TimelineView(.everyMinute) { _ in
+          let slots = ScheduleOverlap.alternatives(for: draft, replacing: original,
+            entries: apple.visible(store.data.entries), external: apple.events)
+          if slots.isEmpty {
+            Text("일정 길이에 맞는 남은 시간이 없습니다.").font(.callout).foregroundStyle(.secondary)
+          } else {
+            VStack(spacing: 5) {
+              ForEach(slots, id: \.start) { slot in
+                Button {
+                  // Recheck after a sync or a minute boundary while the popover was open.
+                  let current = ScheduleOverlap.alternatives(for: draft, replacing: original,
+                    entries: apple.visible(store.data.entries), external: apple.events)
+                  if !apple.loading && current.contains(slot) { choose(slot) } else { stale = true }
+                } label: {
+                  HStack {
+                    Text(slot.start, style: .time)
+                    Text("–")
+                    Text(slot.end, style: .time)
+                    Spacer()
+                    Text("적용")
+                  }.monospacedDigit().frame(maxWidth: .infinity).contentShape(Rectangle())
+                }.buttonStyle(.bordered)
+              }
+            }
+          }
+        }
+      }
     }
   }
 }
