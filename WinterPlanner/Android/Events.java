@@ -52,6 +52,7 @@ final class Events {
         Map<String,JSONObject> items=index(rows(snapshot,"items")), trash=index(rows(snapshot,"trash"));
         JSONObject legacy=local.optJSONObject("legacyDetails");
         if(legacy!=null&&snapshot.optInt("mobileVersion")<16)for(String id:items.keySet())if(legacy.has(id)&&!items.get(id).has("detailStamp"))details(items.get(id),legacy.optJSONObject(id));
+        Map<String,String> detached=new HashMap<>();
         Map<String,List<JSONObject>> previews=new LinkedHashMap<>();
         JSONArray ops=rows(local,"ops");
         JSONObject receipts=snapshot.optJSONObject("receipts");
@@ -62,7 +63,8 @@ final class Events {
             if(op==null||receipts!=null&&receipts.has(string(op,"id")))continue;
             String action=string(op,"action");
             String id=string(op,"item");
-            boolean fresh=action.equals("schedule")||action.equals("add");
+            boolean split=action.equals("detach");
+            boolean fresh=split||action.equals("schedule")||action.equals("add");
             if(fresh)id=string(op,"id");
             if(id.isEmpty())continue;
             JSONObject item=items.get(id);
@@ -133,6 +135,13 @@ final class Events {
                     }
                     if(!d.isNull("until"))item.put("until",d.getString("until"));
                 }
+                if(split){
+                    JSONObject original=items.get(op.getString("item"));
+                    if(original==null)continue;
+                    original.put("pending",true);
+                    detached.put(op.getString("item"),op.getString("day"));
+                    item.put("status",original.optString("status","Confirmed"));
+                }
                 items.put(id,item);
                 previews.put(id,expansion);
                 count+=expansion.size();
@@ -148,6 +157,13 @@ final class Events {
             JSONObject row=original.optJSONObject(i);
             if(row==null)continue;
             String id=string(row,"item");
+            if(detached.containsKey(id)&&items.containsKey(id)){
+                String start=row.optString("first");
+                if(!row.isNull("time"))try{
+                    start=dayAt(row.getDouble("time"),ZoneId.of(items.get(id).getString("eventZone")));
+                }catch(DateTimeException unknown){start="";}
+                if(detached.get(id).equals(start))continue;
+            }
             if(items.containsKey(id)&&!previews.containsKey(id))agenda.add(row);
         }
         for(List<JSONObject> expansion:previews.values())agenda.addAll(expansion);

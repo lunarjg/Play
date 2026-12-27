@@ -91,6 +91,22 @@ public class ProtocolTest {
             check(snap.getJSONArray("goals").length()==1);
             System.out.println("white task, countdown, checklist and category reset OK");
         }
+        if(snap.optInt("mobileVersion")>=18){
+            JSONArray items=snap.getJSONArray("items");JSONObject series=items.getJSONObject(1);
+            check("Weekly".equals(series.getString("frequency")));
+            JSONObject details=new JSONObject().put("task",false).put("countdown",false).put("priority","High")
+                .put("estimate",1).put("prior",series.getString("detailStamp"));
+            JSONObject data=new JSONObject().put("first","2027-01-13").put("allDay",true).put("zone","Asia/Seoul")
+                .put("frequency","None").put("stamp",series.getString("stamp")).put("details",details);
+            JSONObject edit=new JSONObject().put("id",id()).put("action","detach").put("item",series.getString("id"))
+                .put("title","보강").put("category","Coursework").put("day","2027-01-12").put("payload",data.toString());
+            local.getJSONArray("ops").put(edit);
+            snap=backend(args,Sync.merge(local,snap,q));local=Sync.receive(local,snap);
+            items=snap.getJSONArray("items");
+            check(items.length()==4&&items.getJSONObject(1).getJSONArray("excluded").getString(0).equals("2027-01-12"));
+            check("2027-01-13".equals(items.getJSONObject(3).getString("startDay"))&&"None".equals(items.getJSONObject(3).getString("frequency")));
+            System.out.println("single occurrence edit and replay OK");
+        }
         if(args.length>2){
             JSONObject book=new JSONObject(new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(args[2])),UTF_8))
                 .getJSONArray("books").getJSONObject(0);
@@ -113,6 +129,20 @@ public class ProtocolTest {
             check(pr.getString("id").equals(project)&&pr.getInt("baseline")==1&&pr.getJSONArray("done").getInt(0)==2);
             check(pr.getLong("monthSeconds")==1500);
             System.out.println("offline book, chapter and focus OK");
+            if(snap.optInt("mobileVersion")>=18){
+                JSONObject series=snap.getJSONArray("items").getJSONObject(1);
+                JSONObject data=new JSONObject().put("first","2027-01-20").put("allDay",true).put("frequency","None")
+                    .put("stamp",series.getString("stamp")).put("zone","Asia/Seoul")
+                    .put("details",new JSONObject().put("prior",series.getString("detailStamp")).put("priority","Normal")
+                        .put("estimate",0).put("task",false).put("countdown",false));
+                JSONObject bad=new JSONObject().put("action","detach").put("id",id()).put("item",series.getString("id"))
+                    .put("title","invalid").put("day","2027-01-20").put("category","Personal").put("payload",data.toString());
+                local.getJSONArray("ops").put(bad);
+                JSONObject rejected=backend(args,Sync.merge(local,snap,q));
+                check(Sync.receive(local,rejected).getJSONArray("rejected").length()==1);
+                check(rejected.getJSONArray("items").length()==4&&rejected.getJSONArray("items").getJSONObject(1).getJSONArray("excluded").length()==1);
+                System.out.println("invalid occurrence rejected atomically OK");
+            }
             if(snap.optInt("mobileVersion")>=17){
                 check(!pr.has("sharedNotes")&&pr.getLong("lifetime")==1500&&pr.getJSONObject("daily").length()==1);
                 String[] notes=Arrays.copyOf(args,4);notes[1]+=".notes";notes[3]="--notes";

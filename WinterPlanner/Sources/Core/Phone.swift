@@ -186,7 +186,7 @@ enum PhoneLink {
           a.projects.append(project)
         }
       }
-    case "schedule", "edit", "trash", "restore":
+    case "schedule", "edit", "trash", "restore", "detach":
       var copy = a
       try calendarEdit(op, in: &copy)
       try Files.validate(copy)
@@ -393,7 +393,7 @@ enum PhoneLink {
     }
     let json: [String: Any] = ["kind": "mobile-snapshot", "format": 1, "pair": history.pair.uuidString, "receipts": history.receipts,
       "revision": history.revision ?? 0, "from": civil(lo, c), "until": civil(Dates.add(-1, to: hi), c), "zone": c.timeZone.identifier,
-      "mobileVersion": 17, "categoryDays": byCategory, "historyStart": civil(historyStart,c), "dailySeconds": days, "asOf": civil(today,c), "trash": deleted, "items": items, "agenda": agenda, "projects": projects, "goals": goals]
+      "mobileVersion": 18, "categoryDays": byCategory, "historyStart": civil(historyStart,c), "dailySeconds": days, "asOf": civil(today,c), "trash": deleted, "items": items, "agenda": agenda, "projects": projects, "goals": goals]
     let bytes = try JSONSerialization.data(withJSONObject: json, options: [.sortedKeys])
     guard bytes.count <= Files.limit else { throw PlannerError("Mobile snapshot exceeds 12 MB.") }
     return bytes
@@ -513,7 +513,7 @@ extension PhoneLink {
       return
     }
     var e = Entry()
-    let index = a.entries.firstIndex { $0.id == op.item }
+    var index = a.entries.firstIndex { $0.id == op.item }
     if op.action == "schedule" {
       guard op.item == nil else { throw invalid }
       e.id = op.id
@@ -536,6 +536,23 @@ extension PhoneLink {
         let date = c.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2])),
         civil(date,c) == raw else { throw invalid }
       return date
+    }
+    if op.action == "detach" {
+      guard let i = index, let raw = op.day, e.frequency != .none, frequency == .none,
+        edit.first != nil, edit.until == nil, edit.metadataOnly != true, edit.excluded == nil,
+        let seriesZone = TimeZone(identifier: e.zone), try detailStamp(e) == edit.details?.prior,
+        !a.entries.contains(where: { $0.id == op.id }) else { throw conflict }
+      let series = Dates.calendar(seriesZone)
+      let target = Dates.civil(try day(raw), from: c, to: series)
+      guard civil(target,series) == raw, let occurrence = Layout.occurrences(
+        e, from: target, to: Dates.add(1, to: target, in: series), in: series,
+        firstMatch: { series.isDate($0.start, inSameDayAs: target) }).first else { throw conflict }
+      // Both mutations are applied to the same validated archive copy.
+      if a.entries[i].excludedDays == nil { a.entries[i].excludedDays = [] }
+      a.entries[i].excludedDays?.insert(series.startOfDay(for: target))
+      e = occurrence.detached()
+      e.id = op.id
+      index = nil
     }
     e.title = title
     e.category = category

@@ -12,7 +12,7 @@ final class Sync {
     private static final int LIMIT = 1000;
     private static final Pattern UUID_PATTERN = Pattern.compile("[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}");
     private static final Set<String> PLANNING = new HashSet<>(Arrays.asList("goalPlan","removeGoal","projectPlan","sharedNotes"));
-    private static final Set<String> ADVANCED = new HashSet<>(Arrays.asList("schedule","edit","trash","restore","project","target"));
+    private static final Set<String> ADVANCED = new HashSet<>(Arrays.asList("schedule","edit","detach","trash","restore","project","target"));
     private static final String HISTORY = "Mac 처리 내역이 달라졌습니다. 백업과 연결 파일을 확인하세요.";
 
     static JSONObject empty() {
@@ -85,6 +85,7 @@ final class Sync {
         if(prior==null)return;
         require(prior.getString("pair").equals(next.getString("pair")),"다른 플래너의 파일입니다.");
         require(prior.optLong("revision",0)<=next.optLong("revision",0),"기기보다 오래된 Mac 파일입니다.");
+        require(prior.optInt("mobileVersion")<18||next.optInt("mobileVersion")>=18,"Mac 2.9.3 이상에서 다시 동기화하세요.");
         require(prior.optInt("mobileVersion")<17||next.optInt("mobileVersion")>=17,"Mac 2.9.2 이상에서 다시 동기화하세요.");
         require(prior.optInt("mobileVersion")<16||next.optInt("mobileVersion")>=16,"Mac 2.9.1 이상에서 다시 동기화하세요.");
         require(prior.optInt("mobileVersion")<15||next.optInt("mobileVersion")>=15,"Mac 2.9.0 이상에서 다시 동기화하세요.");
@@ -113,8 +114,13 @@ final class Sync {
             int count=d.getJSONArray("values").length();
             require(uuid(op.opt("item"))&&uuid(d.opt("token"))&&(count==2||count==8)&&d.getJSONArray("prior").length()==count,bad);
         }
-        if(Arrays.asList("edit","schedule","trash","restore").contains(action)){
+        if(Arrays.asList("edit","schedule","detach","trash","restore").contains(action)){
             JSONObject d=new JSONObject(op.getString("payload"));
+            if(action.equals("detach")){
+                LocalDate.parse(op.getString("day"));
+                require(!d.optBoolean("metadataOnly")&&!d.isNull("first")&&"None".equals(d.optString("frequency"))
+                    &&d.getJSONObject("details").has("prior"),bad);
+            }
             if(action.equals("schedule"))require(op.isNull("item")&&!d.optBoolean("metadataOnly"),bad);
             else require(!op.isNull("item")&&d.opt("stamp") instanceof String&&!d.getString("stamp").isEmpty(),bad);
             if(action.equals("trash")||action.equals("restore"))return;
@@ -283,6 +289,8 @@ final class Sync {
         for(Map.Entry<String,JSONObject> entry:operations.entrySet()){
             if(receipts.has(entry.getKey()))continue;
             if(revoked(snapshot,entry.getValue()))continue;
+            require(snapshot.optInt("mobileVersion")>=18||!"detach".equals(entry.getValue().optString("action")),
+                "회차 수정은 Mac 2.9.3 이상에서 동기화하세요.");
             require(snapshot.optInt("mobileVersion")>=16||!PLANNING.contains(entry.getValue().getString("action")),
                 "목표·프로젝트 상세 편집을 전송하려면 Mac 2.9.1 이상에서 다시 동기화하세요.");
             require(snapshot.optInt("mobileVersion")>=15||!ADVANCED.contains(entry.getValue().getString("action")),

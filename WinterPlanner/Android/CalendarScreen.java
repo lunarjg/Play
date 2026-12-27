@@ -426,6 +426,10 @@ final class CalendarScreen {
                 &&!"None".equals(item.optString("frequency","None"))){
                 String date=exceptionDate(item,occurrence);
                 if(date!=null){
+                    if(p.snapshot().optInt("mobileVersion")>=18&&item.has("detailStamp")){
+                        names.add("이 회차만 수정 · "+date);
+                        tasks.add(()->safely(()->form(null,null,null,detachedDraft(item,occurrence,date))));
+                    }
                     names.add("이 회차만 제외 · "+date);tasks.add(()->exception(item,date,true));
                 }
                 JSONArray excluded=item.optJSONArray("excluded");
@@ -587,9 +591,17 @@ final class CalendarScreen {
     void editor(JSONObject item,LocalDate destination,Integer hour){
         safely(()->form(item,destination,hour,null));
     }
+    static JSONObject detachedDraft(JSONObject item,JSONObject occurrence,String date)throws Exception{
+        JSONObject draft=new JSONObject(item.toString()).put("frequency","None").put("singleDay",date)
+            .put("startDay",occurrence.getString("first")).put("lastDay",occurrence.getString("last"));
+        draft.remove("until");draft.remove("excluded");
+        if(!occurrence.isNull("time"))draft.put("begin",occurrence.getDouble("time")).put("finish",occurrence.getDouble("finish"));
+        return draft;
+    }
     private void form(JSONObject old,LocalDate destination,Integer hour,JSONObject draft)throws Exception{
         final boolean editing=old!=null;
         JSONObject source=editing?old:draft==null?new JSONObject():draft;
+        boolean single=draft!=null&&draft.has("singleDay");
         ZoneId zone=display;
         if(editing&&!source.isNull("eventZone")&&destination==null)try{zone=ZoneId.of(source.getString("eventZone"));}catch(Exception ignored){}
         final ZoneId z=zone;
@@ -624,6 +636,10 @@ final class CalendarScreen {
         Spinner frequency=spinner(dates,INTERVALS,pos(REPEATS,source.optString("frequency")));
         CheckBox limit=check("반복 종료일 지정",!source.isNull("until"));dates.addView(limit);
         TextView until=dateButton(LocalDate.parse(source.optString("until",from.plusMonths(1).toString())));dates.addView(until);
+        if(single){
+            undated.setVisibility(View.GONE);frequency.setVisibility(View.GONE);limit.setVisibility(View.GONE);
+            form.addView(p.label("이 회차만 별도 일정으로 저장합니다. 나머지 반복은 유지됩니다.",13,false));
+        }
         EventDetails details=new EventDetails(p,form,source);
         Runnable show=()->{
             details.countdown.setEnabled(!undated.isChecked()&&frequency.getSelectedItemPosition()==0);
@@ -636,7 +652,7 @@ final class CalendarScreen {
         });
         for(CheckBox b:new CheckBox[]{undated,all,limit})b.setOnClickListener(v->show.run());show.run();
         ScrollView sc=new ScrollView(p);sc.addView(form);
-        AlertDialog dialog=new AlertDialog.Builder(p).setTitle(editing?"일정 수정":"새 일정").setView(sc)
+        AlertDialog dialog=new AlertDialog.Builder(p).setTitle(single?"이 회차만 수정":editing?"일정 수정":"새 일정").setView(sc)
             .setNegativeButton("취소",null).setPositiveButton("저장",null).show();
         dialog.getButton(-1).setOnClickListener(v->safely(()->{
             String text=title.getText().toString().trim();
@@ -667,12 +683,19 @@ final class CalendarScreen {
                 &&val(data,"until").equals(val(source,"until"));
             if(meta&&timed)data.put("begin",source.getDouble("begin")).put("finish",source.getDouble("finish"));
             if(meta&&p.paired())data.put("metadataOnly",true);
-            data.put("details",details.values(editing,!none,repeat));
-            save(old,text,CATEGORIES[category.getSelectedItemPosition()],data,details.note.getText().toString());
+            data.put("details",details.values(editing||single,!none,repeat));
+            if(single){
+                JSONObject current=find(source.getString("id"));
+                if(current==null||!editable(current)||!current.optString("stamp").equals(source.getString("stamp"))
+                    ||!current.optString("detailStamp").equals(source.getString("detailStamp")))
+                    throw new Exception("반복 일정이 변경됐습니다. 다시 열어 주세요.");
+                data.put("stamp",source.getString("stamp"));
+            }
+            save(old,single?source:null,text,CATEGORIES[category.getSelectedItemPosition()],data,details.note.getText().toString());
             dialog.dismiss();
         }));
     }
-    private void save(JSONObject old,String title,String category,JSONObject d,String note)throws Exception{
+    private void save(JSONObject old,JSONObject series,String title,String category,JSONObject d,String note)throws Exception{
         boolean local=old!=null&&old.isNull("stamp");
         JSONObject op=new JSONObject().put("title",title).put("category",category);
         if(old!=null&&!local){
@@ -683,6 +706,7 @@ final class CalendarScreen {
                 throw new Exception("Mac 2.9.0 이상에서 다시 동기화하세요.");
             op.put("action","add").put("day",d.opt("first")).put("zone",d.optString("zone"));
         }else op.put("action",old==null||local?"schedule":"edit").put("payload",d.toString());
+        if(series!=null)op.put("action","detach").put("item",series.getString("id")).put("day",series.getString("singleDay"));
         if(!d.isNull("first"))p.day=d.getBoolean("allDay")?LocalDate.parse(d.getString("first")):instant(d,"begin",display).toLocalDate();
         if(local)checkLocal();
         if(!local&&p.local.getJSONArray("ops").length()>=1000)throw new Exception("먼저 동기화하세요.");
