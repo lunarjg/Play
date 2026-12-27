@@ -33,10 +33,24 @@ public final class Planner extends Activity {
     private String message="";
     private int picking;
     private LocalDate requestedDay;
-    int green=0xff196b54,ink=0xff182e29,muted=0xff536961,pale=0xffdef1e7,paper=0xffffffff;
-    private int canvas=0xfff3f6f3;
+    int green=0xff7ad2b1,ink=0xffefeff0,muted=0xffb1b1b6,pale,paper=0xff2c2c2e;
+    private int canvas=0xff212122;
+    boolean dark;
+    private int previous,settingsPage;
+    private final int[] accents={0xff7ad2b1,0xff83befa,0xffc6a5fd,0xffff968e,0xffffc06f};
+    private final int[] daylight={0xff196b54,0xff235ab3,0xff7544a4,0xffaf4141,0xff7a5724};
+    int blend(int a,int b,float ratio){
+        return Color.rgb((int)(Color.red(a)*(1-ratio)+Color.red(b)*ratio),
+            (int)(Color.green(a)*(1-ratio)+Color.green(b)*ratio),(int)(Color.blue(a)*(1-ratio)+Color.blue(b)*ratio));
+    }
+    private void palette(){
+        int selected=prefs.getInt("accent",daylight[0]);
+        for(int i=0;i<daylight.length;i++)if(selected==daylight[i])green=dark?accents[i]:daylight[i];
+        pale=blend(paper,green,dark?.18f:.12f);
+    }
     LinearLayout body,nav,header;
     ScrollView scroll;
+    Glass.Layer backdrop;
     CalendarScreen calendar;
     private final Runnable periodic=new Runnable(){
         public void run(){
@@ -47,28 +61,55 @@ public final class Planner extends Activity {
     };
 
     @Override public void onCreate(Bundle state){
+        dark=getSharedPreferences("links",MODE_PRIVATE).getBoolean("dark",true);
+        if(!dark){
+            setTheme(android.R.style.Theme_Material_Light_NoActionBar);
+            canvas=0xfff5f5f7;paper=Color.WHITE;ink=0xff202124;muted=0xff626269;
+        }
         super.onCreate(state);
+        if(!dark)getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        getWindow().setStatusBarColor(canvas);getWindow().setNavigationBarColor(canvas);
         prefs=getSharedPreferences("links",MODE_PRIVATE);
         store=new AtomicFile(new File(getNoBackupFilesDir(),"native-planner.json"));
         if(store.getBaseFile().exists()||new File(store.getBaseFile()+".bak").exists()){
             try {local=new JSONObject(new String(store.readFully(),UTF_8));}
-            catch(Exception e){blocked=true;message="저장 파일을 읽지 못해 쓰기를 중단했습니다. 기존 앱을 삭제하지 마세요.";tab=4;}
+            catch(Exception e){blocked=true;message="저장 파일을 읽지 못해 쓰기를 중단했습니다. 기존 앱을 삭제하지 마세요.";tab=4;settingsPage=2;}
         }
         committed=local.toString();
         mode=prefs.getInt("view",0);
-        green=prefs.getInt("accent",green);
+        palette();
+        if(state!=null&&!blocked){
+            day=LocalDate.parse(state.getString("day"));tab=state.getInt("page");previous=state.getInt("previous");settingsPage=state.getInt("settingsPage");
+        }
         calendar=new CalendarScreen(this);
-        LinearLayout root=column();
+        FrameLayout root=new FrameLayout(this){
+            @Override protected void onMeasure(int width,int height){
+                measureChild(backdrop,width,height);
+                if(scroll.getPaddingTop()!=backdrop.getMeasuredHeight())
+                    scroll.setPadding(0,backdrop.getMeasuredHeight(),0,0);
+                super.onMeasure(width,height);
+            }
+        };
+        backdrop=new Glass.Layer(this);
         root.setBackgroundColor(canvas);
         root.setOnApplyWindowInsetsListener((v,i)->{
             v.setPadding(i.getSystemWindowInsetLeft(),i.getSystemWindowInsetTop(),
                          i.getSystemWindowInsetRight(),i.getSystemWindowInsetBottom());return i;
         });
-        header=row();header.setPadding(dp(18),dp(10),dp(14),dp(6));root.addView(header);
+        nav=new Glass.Tabs(this);nav.setPadding(dp(4),0,dp(4),0);nav.setBackground(glass());
+        HorizontalScrollView strip=new HorizontalScrollView(this);strip.setFillViewport(true);
+        strip.setHorizontalScrollBarEnabled(false);strip.addView(nav);
+        LinearLayout.LayoutParams bar=new LinearLayout.LayoutParams(-1,-2);bar.setMargins(dp(8),dp(8),dp(8),0);
+        backdrop.addView(strip,bar);
+        header=row();header.setPadding(dp(12),dp(8),dp(12),dp(5));backdrop.addView(header);
         scroll=new ScrollView(this);scroll.setFillViewport(true);
         body=column();body.setPadding(dp(12),0,dp(12),dp(28));scroll.addView(body);
-        root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-        nav=row();nav.setPadding(dp(5),dp(6),dp(5),dp(7));nav.setBackgroundColor(paper);root.addView(nav);
+        scroll.setClipToPadding(false);scroll.setVerticalScrollBarEnabled(false);
+        scroll.setOnScrollChangeListener((v,x,y,ox,oy)->backdrop.refresh());
+        root.addView(scroll,new FrameLayout.LayoutParams(-1,-1));
+        root.addView(backdrop,new FrameLayout.LayoutParams(-1,-2));
+        backdrop.setClickable(true);
+
         setContentView(root);
         render();route(getIntent());
         if(prefs.getBoolean("checkDaily",true)&&System.currentTimeMillis()-prefs.getLong("checked",0)>86400000L)
@@ -92,13 +133,31 @@ public final class Planner extends Activity {
     }
     @Override protected void onPause(){active=false;handler.removeCallbacks(periodic);super.onPause();}
     @Override protected void onDestroy(){handler.removeCallbacksAndMessages(null);io.shutdown();updates.shutdown();super.onDestroy();}
-    @Override public void onBackPressed(){if(tab!=0)go(0);else super.onBackPressed();}
+    @Override protected void onSaveInstanceState(Bundle out){
+        super.onSaveInstanceState(out);out.putString("day",day.toString());out.putInt("page",tab);out.putInt("previous",previous);out.putInt("settingsPage",settingsPage);
+    }
+    @Override public void onBackPressed(){if(tab!=0)go(tab==4?previous:0);else super.onBackPressed();}
+    Glass glass(){return new Glass(this,Glass.BAR);}
+    void segmented(LinearLayout group){
+        group.setBackground(new Glass(this,Glass.SEGMENT));
+        group.setPadding(dp(2),dp(1),dp(2),dp(1));
+    }
+    TextView segment(String text,boolean active,Runnable action){
+        TextView t=button(text,action);
+        t.setTextColor(active?green:muted);t.setSelected(active);
+        t.setBackground(active?glass():null);t.setMinHeight(dp(42));return t;
+    }
     int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
-    LinearLayout column(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.VERTICAL);return l;}
+    LinearLayout column(){
+        LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.VERTICAL);return l;
+    }
     LinearLayout row(){LinearLayout l=new LinearLayout(this);l.setGravity(Gravity.CENTER_VERTICAL);return l;}
     GradientDrawable rounded(int c,int r){GradientDrawable g=new GradientDrawable();g.setColor(c);g.setCornerRadius(dp(r));return g;}
     LinearLayout card(){
-        LinearLayout c=column();c.setPadding(dp(14),dp(12),dp(14),dp(12));c.setBackground(rounded(paper,19));
+        LinearLayout c=column();
+        android.graphics.drawable.GradientDrawable gap=rounded(Color.TRANSPARENT,0);gap.setSize(1,dp(5));
+        c.setDividerDrawable(gap);c.setShowDividers(LinearLayout.SHOW_DIVIDER_MIDDLE);
+        c.setPadding(dp(14),dp(12),dp(14),dp(12));c.setBackground(rounded(paper,19));
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(10);body.addView(c,lp);return c;
     }
     TextView label(String text,int size,boolean bold){
@@ -107,11 +166,11 @@ public final class Planner extends Activity {
     }
     TextView button(String text,Runnable task){
         TextView t=label(text,14,true);t.setGravity(Gravity.CENTER);t.setTextColor(green);
-        t.setBackground(rounded(pale,14));t.setMinHeight(dp(44));t.setPadding(dp(8),dp(6),dp(8),dp(6));
+        t.setBackground(rounded(blend(paper,ink,.065f),12));t.setMinHeight(dp(48));t.setMinWidth(dp(48));t.setPadding(dp(8),dp(6),dp(8),dp(6));
         t.setFocusable(true);t.setOnClickListener(v->task.run());return t;
     }
     TextView primary(String text,Runnable task){
-        TextView t=button(text,task);t.setTextColor(Color.WHITE);t.setBackground(rounded(green,16));return t;
+        TextView t=button(text,task);t.setTextColor(dark?0xff101714:Color.WHITE);t.setBackground(new Glass(this,Glass.PRIMARY));return t;
     }
     EditText input(String hint,String value){
         EditText e=new EditText(this);e.setSingleLine();e.setTextColor(ink);e.setHintTextColor(muted);
@@ -123,24 +182,76 @@ public final class Planner extends Activity {
     JSONObject snapshot(){JSONObject s=local.optJSONObject("snapshot");return s==null?new JSONObject():s;}
     boolean paired(){return local.optJSONObject("snapshot")!=null;}
     boolean automatic(){return local.optBoolean("automatic")&&prefs.contains("mac")&&prefs.contains("phone");}
-    void go(int n){tab=n;render();scroll.scrollTo(0,0);}
+    private static final int[] pages={0,5,6,2,7,1,3};
+    private int order(int page){for(int i=0;i<pages.length;i++)if(page==pages[i])return i;return pages.length;}
+    void go(int n){
+        if(n==4&&tab!=4){previous=tab;settingsPage=blocked?2:0;}
+        int old=tab;tab=n;render();scroll.scrollTo(0,0);
+        if(old!=n)slide(order(n)>order(old)?1:-1);
+    }
+    void slide(int direction){
+        if(!android.animation.ValueAnimator.areAnimatorsEnabled())return;
+        body.animate().cancel();body.setTranslationX(direction*dp(14));
+        body.animate().translationX(0).setDuration(210).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+    }
+    void icon(TextView t,int resource,boolean top){
+        android.graphics.drawable.Drawable d=getDrawable(resource).mutate();d.setTint(t.getCurrentTextColor());
+        t.setCompoundDrawablesWithIntrinsicBounds(top?null:d,top?d:null,null,null);t.setCompoundDrawablePadding(dp(3));
+    }
+    private void tool(LinearLayout bar,int image,String title,Runnable action){
+        TextView t=button("",action);t.setBackgroundColor(Color.TRANSPARENT);t.setTextColor(ink);
+        t.setContentDescription(title);t.setTooltipText(title);t.setPadding(dp(13),0,dp(13),0);
+        icon(t,image,false);bar.addView(t,dp(48),dp(48));
+    }
+    private void toolbar(){
+        String[] names={"달력","오늘","계획","목표","프로젝트","Focus","통계"};
+
+        int[] icons={R.drawable.ic_calendar,R.drawable.ic_sun,R.drawable.ic_plans,R.drawable.ic_goals,
+            R.drawable.ic_books,R.drawable.ic_focus,R.drawable.ic_stats};
+        boolean narrow=getResources().getConfiguration().screenWidthDp<680;
+        String title="설정";
+        for(int i=0;i<pages.length;i++){
+            int n=pages[i];
+            LinearLayout target=row();target.setGravity(Gravity.CENTER);
+            target.setMinimumHeight(dp(48));target.setMinimumWidth(dp(narrow?44:86));
+            target.setFocusable(true);target.setContentDescription(names[i]);target.setTooltipText(names[i]);
+            target.setOnClickListener(v->go(n));
+            if(n==tab){title=names[i];target.setSelected(true);
+                target.post(()->target.requestRectangleOnScreen(new Rect(0,0,target.getWidth(),target.getHeight())));}
+            ImageView glyph=new ImageView(this);glyph.setImageResource(icons[i]);glyph.setColorFilter(n==tab?green:ink);
+            target.addView(glyph,dp(21),dp(21));
+            TextView caption=label(names[i],narrow?11:14,true);caption.setTextColor(n==tab?green:ink);
+            caption.setPadding(dp(narrow?1:5),dp(2),dp(1),0);caption.setGravity(Gravity.CENTER);
+            caption.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            if(!narrow)target.addView(caption);
+            nav.addView(target,new LinearLayout.LayoutParams(-2,-2,1));
+        }
+        TextView heading=label(title,25,true);heading.setSingleLine();heading.setAutoSizeTextTypeUniformWithConfiguration(12,25,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+        if(tab==5){
+            // The Today title and date share a baseline in the content, as on Mac.
+            header.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);header.setContentDescription("오늘");
+        }else{
+            header.setContentDescription(null);header.setGravity(Gravity.CENTER_VERTICAL);weight(header,heading);
+        }
+        if(tab==4){header.addView(button("완료",()->go(previous)));return;}
+        TextView add=primary("＋ 새 일정",()->calendar.editor(null,tab==5?LocalDate.now():day,null));
+        add.setPadding(dp(13),0,dp(13),0);header.addView(add);
+        LinearLayout actions=row();actions.setBackground(glass());actions.setElevation(dp(3));
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,-2);lp.leftMargin=dp(7);header.addView(actions,lp);
+        tool(actions,R.drawable.ic_bolt,"빠른 입력과 템플릿",calendar::quick);
+        tool(actions,R.drawable.ic_search,"일정 검색",calendar::search);
+        tool(actions,R.drawable.ic_gear,"설정",()->go(4));
+        if(prefs.contains("available"))((TextView)actions.getChildAt(2)).getCompoundDrawables()[0].setTint(green);
+    }
     void render(){
         if(isDestroyed())return;
-        body.removeAllViews();nav.removeAllViews();header.removeAllViews();
-        String[] names={"일정","집중","목표","통계","연결"};
-        TextView title=label(tab==0?"Winter Planner":names[tab],23,true);weight(header,title);
-        int pending=local.optJSONArray("ops")==null?0:local.optJSONArray("ops").length();
-        if(pending>0)header.addView(button(pending+"건 대기",()->go(4)));
-        if(tab==0)header.addView(primary("＋ 일정",()->calendar.editor(null,day,null)));
-        for(int i=0;i<names.length;i++){
-            final int n=i;
-            TextView t=button(names[i]+(n==4&&prefs.contains("available")?" •":""),()->go(n));
-            if(i!=tab){t.setBackgroundColor(paper);t.setTextColor(muted);}else t.setSelected(true);
-            weight(nav,t);
-        }
+        backdrop.refresh();body.removeAllViews();nav.removeAllViews();header.removeAllViews();toolbar();
         try{
+            projection=Events.project(local,tab==5?LocalDate.now():day);calendar.index();
             if(tab==4)settings();
-            else if(tab==0){projection=Events.project(local,day);calendar.render();}
+            else if(tab==0)calendar.render();
+            else if(tab==5)calendar.today();
+            else if(tab==6)calendar.plans();
             else Study.render(this,tab);
         }catch(Exception e){body.addView(label("화면을 여는 중 오류가 발생했습니다. "+e.getMessage(),14,false));}
     }
@@ -179,8 +290,18 @@ public final class Planner extends Activity {
         c.setOnClickListener(v->task.run());parent.addView(c);
     }
     private void settings() throws Exception {
+        if(blocked)body.addView(label(message,15,true));
+        LinearLayout sections=row();segmented(sections);body.addView(sections);
+        String[] names={"일반","데이터","연동","업데이트"};
+        for(int i=0;i<names.length;i++){
+            int n=i;
+            TextView label=segment(names[n],n==settingsPage,()->{settingsPage=n;render();scroll.scrollTo(0,0);});
+            label.setTextSize(13);label.setPadding(0,dp(4),0,dp(4));
+            weight(sections,label);
+        }
+        if(settingsPage==2){
         LinearLayout link=card();
-        link.addView(label("Mac 동기화",19,true));
+        link.addView(label("Mac 동기화 · "+local.getJSONArray("ops").length()+"건 대기",19,true));
         link.addView(label(paired()?"연결된 일정 · "+snapshot().optString("zone"):"Mac 없이도 일정을 만들 수 있습니다. 처음 연결하면 로컬 변경도 함께 보냅니다.",14,false));
         link.addView(label(busy?"동기화 중…":message,14,false));
         link.addView(button((prefs.contains("mac")?"✓ ":"① ")+"WinterPlanner-Mac.json",()->pick("mac",null)));
@@ -199,10 +320,12 @@ public final class Planner extends Activity {
             for(int i=Math.max(0,rejected.length()-5);i<rejected.length();i++)
                 link.addView(label(rejected.getJSONObject(i).optString("reason"),13,false));
         }
+        }else if(settingsPage==1){
         LinearLayout file=card();file.addView(label("파일 교환 · 복구",18,true));
         file.addView(button("Mac 일정 또는 이전 세션 가져오기",()->pick("import",null)));
         file.addView(button("Android 변경 파일 저장",()->backup(false)));
         file.addView(button("세션 백업",()->backup(true)));
+        }else if(settingsPage==0){
         LinearLayout widget=card();widget.addView(label("홈 화면 위젯",18,true));
         LinearLayout buttons=row();widget.addView(buttons);
         weight(buttons,button("오늘 추가",()->pin("agenda")));weight(buttons,button("월간 추가",()->pin("month")));
@@ -210,14 +333,20 @@ public final class Planner extends Activity {
             prefs.edit().putBoolean("hide",!prefs.getBoolean("hide",false)).apply();refreshWidgets();
         });
         LinearLayout colors=card();colors.addView(label("강조 색상",18,true));LinearLayout swatch=row();colors.addView(swatch);
-        for(int color:new int[]{0xff196b54,0xff235ab3,0xff7544a4,0xffaf4141,0xff7a5724}){
-            TextView t=primary(color==green?"✓":"",()->{green=color;prefs.edit().putInt("accent",color).apply();render();});
+        toggle(colors,"다크 모드",dark,()->{prefs.edit().putBoolean("dark",!dark).apply();recreate();});
+        toggle(colors,"월요일부터 한 주 시작",prefs.getBoolean("monday",false),()->prefs.edit().putBoolean("monday",!prefs.getBoolean("monday",false)).apply());
+        for(int idx=0;idx<daylight.length;idx++){
+            int value=daylight[idx],color=dark?accents[idx]:value;
+
+            TextView t=primary(color==green?"✓":"",()->{prefs.edit().putInt("accent",value).apply();palette();render();});
             t.setBackground(rounded(color,22));t.setContentDescription("강조 색상 "+Integer.toHexString(color));weight(swatch,t);
         }
+        }else{
         LinearLayout updates=card();updates.addView(label("Android "+getPackageManager().getPackageInfo(getPackageName(),0).versionName,18,true));
         toggle(updates,"하루 한 번 확인 및 다운로드",prefs.getBoolean("checkDaily",true),()->prefs.edit().putBoolean("checkDaily",!prefs.getBoolean("checkDaily",true)).apply());
         updates.addView(button(checking?"확인 중…":"업데이트 확인",()->update(false,false)));
         if(prefs.contains("available"))updates.addView(primary(prefs.getString("available","")+" 설치",()->update(true,false)));
+        }
     }
     private void pin(String mode){
         refreshWidgets();

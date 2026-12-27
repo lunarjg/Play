@@ -36,12 +36,12 @@ final class CalendarScreen {
     }
     private void choose(LocalDate d){
         if(d.getYear()<1900||d.getYear()>2200){p.toast("1900~2200년 사이의 날짜를 선택하세요.");return;}
-        p.day=d;p.render();
+        int direction=d.compareTo(p.day);p.day=d;p.render();if(direction!=0)p.slide(Integer.signum(direction));
     }
     private void date(LocalDate d,java.util.function.Consumer<LocalDate> changed){
         new DatePickerDialog(p,(v,y,m,n)->changed.accept(LocalDate.of(y,m+1,n)),d.getYear(),d.getMonthValue()-1,d.getDayOfMonth()).show();
     }
-    private void index()throws Exception{
+    void index()throws Exception{
         items.clear();days.clear();
         try{display=ZoneId.of(p.snapshot().getString("zone"));}catch(Exception e){display=ZoneId.systemDefault();}
         JSONArray list=p.projection.getJSONArray("items"),agenda=p.projection.getJSONArray("agenda");
@@ -60,47 +60,80 @@ final class CalendarScreen {
     }
     private List<JSONObject> events(LocalDate d){return days.getOrDefault(d,Collections.emptyList());}
     void render()throws Exception{
-        index();
-        LinearLayout controls=p.row();p.body.addView(controls);
+
+        LinearLayout controls=p.row();p.segmented(controls);p.body.addView(controls);
         String[] names={"월간","주간","시간표"};
         for(int i=0;i<3;i++){
             final int n=i;
-            Runnable change=()->{p.mode=n;p.prefs.edit().putInt("view",n).apply();p.render();};
-            p.weight(controls,n==p.mode?p.primary(names[n],change):p.button(names[n],change));
+            Runnable change=()->{int delta=n-p.mode;p.mode=n;p.prefs.edit().putInt("view",n).apply();p.render();p.slide(Integer.signum(delta));};
+            p.weight(controls,p.segment(names[n],n==p.mode,change));
         }
-        LinearLayout box=p.card(),header=p.row();box.addView(header);
+        LinearLayout box=p.card(),header=p.row();box.setShowDividers(0);box.setPadding(p.dp(3),p.dp(6),p.dp(3),p.dp(6));box.addView(header);
         p.weight(header,p.label(p.day.format(DateTimeFormatter.ofPattern("yyyy년 M월",Locale.KOREAN)),20,true));
-        header.addView(p.button("‹",()->choose(p.mode==0?p.day.minusMonths(1):p.day.minusWeeks(1))));
-        header.addView(p.button("오늘",()->choose(LocalDate.now())));
-        header.addView(p.button("›",()->choose(p.mode==0?p.day.plusMonths(1):p.day.plusWeeks(1))));
-        LinearLayout labels=p.row();box.addView(labels);
-        for(char c:"일월화수목금토".toCharArray()){
-            TextView t=p.label(String.valueOf(c),12,true);t.setGravity(Gravity.CENTER);t.setTextColor(c=='일'?0xffb74444:p.muted);p.weight(labels,t);
+        LinearLayout jump=p.row();jump.setBackground(p.glass());header.addView(jump);
+        TextView prev=p.button("‹",()->choose(p.mode==0?p.day.minusMonths(1):p.day.minusWeeks(1)));
+        prev.setTextSize(24);prev.setContentDescription("이전");prev.setBackgroundColor(Color.TRANSPARENT);jump.addView(prev);
+        TextView now=p.button("오늘",()->choose(LocalDate.now()));now.setBackgroundColor(Color.TRANSPARENT);now.setTextColor(p.ink);jump.addView(now);
+        TextView next=p.button("›",()->choose(p.mode==0?p.day.plusMonths(1):p.day.plusWeeks(1)));
+        next.setTextSize(24);next.setContentDescription("다음");next.setBackgroundColor(Color.TRANSPARENT);jump.addView(next);
+        box.setBackgroundColor(Color.TRANSPARENT);
+        LinearLayout labels=p.row();labels.setPadding(0,p.dp(10),0,p.dp(4));box.addView(labels);
+        boolean monday=p.prefs.getBoolean("monday",false);
+        for(char c:(monday?"월화수목금토일":"일월화수목금토").toCharArray()){
+            TextView t=p.label(String.valueOf(c),12,true);t.setGravity(Gravity.CENTER);t.setTextColor(c=='일'?red():p.muted);p.weight(labels,t);
         }
         LocalDate base=p.mode==0?p.day.withDayOfMonth(1):p.day;
-        LocalDate first=base.minusDays(base.getDayOfWeek().getValue()%7);
-        int weeks=p.mode==0?(p.day.lengthOfMonth()+base.getDayOfWeek().getValue()%7+6)/7:1;
+        int offset=(base.getDayOfWeek().getValue()-(monday?1:0))%7;
+        LocalDate first=base.minusDays(offset);
+        int weeks=p.mode==0?(p.day.lengthOfMonth()+offset+6)/7:1;
         for(int w=0;w<weeks;w++){
+            View divider=new View(p);divider.setBackgroundColor(p.blend(p.paper,p.muted,.12f));
+            box.addView(divider,-1,p.dp(1));
             LinearLayout r=p.row();box.addView(r);
             for(int i=0;i<7;i++){
                 LocalDate d=first.plusDays(w*7+i);
                 int count=events(d).size();
-                TextView cell=p.label(String.valueOf(d.getDayOfMonth())+(count>0?"\n•":"\n "),14,true);
-                cell.setGravity(Gravity.CENTER);cell.setPadding(0,0,0,0);cell.setMinHeight(p.dp(43));
+                LinearLayout cell=p.column();cell.setGravity(Gravity.CENTER_HORIZONTAL);
+                cell.setMinimumHeight(p.dp(p.mode==0?76:48));cell.setPadding(0,p.dp(3),0,0);
+                TextView number=p.label(String.valueOf(d.getDayOfMonth()),13,true);
+                number.setGravity(Gravity.CENTER);number.setPadding(0,0,0,0);cell.addView(number,p.dp(27),p.dp(26));
+                if(d.equals(p.day))cell.setBackground(p.rounded(p.pale,10));
+                if(d.equals(LocalDate.now())){
+                    number.setBackground(p.rounded(p.green,14));number.setTextColor(p.dark?Color.BLACK:Color.WHITE);
+                }else if(p.mode==0&&d.getMonth()!=p.day.getMonth())number.setTextColor(p.muted);
+                else if(d.getDayOfWeek()==DayOfWeek.SUNDAY)number.setTextColor(red());
                 cell.setContentDescription(d+" 일정 "+count+"개");
-                if(d.equals(p.day)){cell.setBackground(p.rounded(p.green,13));cell.setTextColor(Color.WHITE);}
-                else if(d.equals(LocalDate.now()))cell.setBackground(p.rounded(p.pale,13));
-                else if(p.mode==0&&d.getMonth()!=p.day.getMonth())cell.setTextColor(0xff9ca9a4);
-                else if(i==0)cell.setTextColor(0xffb74444);
+                if(p.mode==0){
+                    for(int j=0;j<Math.min(count,2);j++){
+                        JSONObject item=items.get(events(d).get(j).optString("item"));
+                        boolean extra=j==1&&count>2;
+                        TextView chip=p.label(extra?"+"+(count-1):item.optString("title"),11,true);
+                        chip.setSingleLine();chip.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                        chip.setPadding(p.dp(2),p.dp(1),p.dp(1),p.dp(1));
+                        int tint=color(item);
+                        if(!extra){
+                            chip.setBackground(p.rounded(p.blend(p.paper,tint,.24f),4));
+                            chip.setTextColor(p.blend(p.ink,tint,.5f));chip.setOnClickListener(v->{choose(d);actions(item);});drag(chip,item);
+                        }
+                        cell.addView(chip);
+                    }
+                }
                 cell.setOnClickListener(v->choose(d));cell.setOnLongClickListener(v->{editor(null,d,null);return true;});
-                drop(cell,d,null);p.weight(r,cell);
+                drop(cell,d,null);r.addView(cell,new LinearLayout.LayoutParams(0,-2,1));
             }
         }
         if(p.mode==1)week(box,first);
         if(p.mode==2)table(box,first);
         LinearLayout line=p.row();p.body.addView(line);
         p.weight(line,p.button(p.day.format(DateTimeFormatter.ofPattern("M월 d일 EEEE",Locale.KOREAN)),()->date(p.day,this::choose)));
-        line.addView(p.button("검색",this::search));line.addView(p.button("휴지통",this::trash));
+        TextView trash=p.button("휴지통",this::trash);trash.setBackground(p.glass());p.icon(trash,R.drawable.ic_trash,false);line.addView(trash,0);
+        trash.setOnDragListener((v,e)->{
+            if(!(e.getLocalState() instanceof JSONObject))return false;
+            if(e.getAction()==DragEvent.ACTION_DRAG_ENTERED)trash.setTextColor(red());
+            if(e.getAction()==DragEvent.ACTION_DRAG_EXITED||e.getAction()==DragEvent.ACTION_DRAG_ENDED)trash.setTextColor(p.green);
+            if(e.getAction()==DragEvent.ACTION_DROP)confirmTrash((JSONObject)e.getLocalState());
+            return true;
+        });
         LinearLayout agenda=p.card();
         if(!display.equals(ZoneId.systemDefault())&&!display.getRules().equals(ZoneId.systemDefault().getRules()))
             agenda.addView(p.label("달력 시간대 · "+display,13,false));
@@ -112,15 +145,66 @@ final class CalendarScreen {
             itemRow(agenda,items.get(a.getString("item")),time(a,p.day));
         }
         p.body.addView(p.button("삼성 · Google 캘린더에서 복제",p::device));
-        LinearLayout plans=p.card();plans.addView(p.label("날짜 미정",17,true));
-        n=0;
-        for(JSONObject item:items.values())if(item.isNull("startDay")&&n++<60)itemRow(plans,item,"미정");
-        plans.addView(p.button("＋ 미정 계획",()->editor(null,null,null)));
-        if(!p.paired())p.body.addView(p.button("Mac 일정 연결 · 백업 가져오기",()->p.go(4)));
+    }
+    private int red(){return p.dark?0xffff8982:0xffb33736;}
+    private int color(JSONObject item){
+        String hex=item.optString("color");
+        if(hex.matches("[0-9a-fA-F]{6}"))return Color.parseColor("#"+hex);
+        int[] colors={p.green,0xff9b9af5,0xff77bffb,0xff63c6c3,0xffc599e1,0xffefb762,red(),0xff68abdf,0xffec94bb};
+        return colors[pos(CATEGORIES,item.optString("category"))];
+    }
+    void today()throws Exception{
+        LocalDate now=LocalDate.now();
+        LinearLayout top=p.row();p.body.addView(top);
+        top.addView(p.label("오늘",25,true));
+        TextView date=p.label(now.format(DateTimeFormatter.ofPattern("M월 d일 EEEE",Locale.KOREAN)),14,false);
+        date.setTextColor(p.muted);p.weight(top,date);
+        top.addView(p.button("달력에서 보기",()->{p.day=now;p.go(0);}));
+        LinearLayout events=p.card();events.setBackgroundColor(Color.TRANSPARENT);events.setPadding(0,p.dp(4),0,0);
+        List<JSONObject> rows=new ArrayList<>();
+        for(JSONObject a:events(now))if(!"Cancelled".equals(items.get(a.getString("item")).optString("status")))rows.add(a);
+        events.addView(p.label("일정 · "+rows.size(),17,true));
+        for(JSONObject a:rows){
+            JSONObject item=items.get(a.getString("item"));
+            itemRow(events,item,time(a,now));
+            long epoch=Instant.now().getEpochSecond();
+            if(!a.isNull("time")&&a.optLong("time")<=epoch&&epoch<a.optLong("finish")&&!"Completed".equals(item.optString("status"))){
+                LinearLayout row=(LinearLayout)events.getChildAt(events.getChildCount()-1);
+                TextView status=p.label("진행 중",12,true);status.setTextColor(p.green);row.addView(status,row.getChildCount()-1);
+            }
+        }
+        if(rows.isEmpty()){
+            events.addView(p.label("오늘 일정이 없습니다",16,false));
+            events.addView(p.button("일정 추가",()->editor(null,now,null)));
+        }
+        Study.summary(p);
+        deadlines(true);
+    }
+    private boolean due;
+    void plans(){
+        LinearLayout controls=p.row();p.segmented(controls);p.body.addView(controls);
+        p.weight(controls,p.segment("날짜 미정",!due,()->{due=false;p.render();}));
+        p.weight(controls,p.segment("마감",due,()->{due=true;p.render();}));
+        if(due){deadlines(false);return;}
+        LinearLayout plans=p.card();plans.addView(p.button("＋ 미정 계획",()->editor(null,null,null)));
+        for(JSONObject item:items.values())if(item.isNull("startDay"))itemRow(plans,item,"미정");
+        if(plans.getChildCount()==1)plans.addView(p.label("날짜 미정인 계획이 없습니다.",15,false));
+    }
+    private void deadlines(boolean today){
+        LinearLayout box=p.card();box.addView(p.label(today?"오늘까지 마감":"마감 일정",17,true));
+        for(JSONObject item:items.values()){
+            if(!"Deadline".equals(item.optString("category"))||item.isNull("startDay")||
+                Arrays.asList("Cancelled","Completed").contains(item.optString("status")))continue;
+            LocalDate date=LocalDate.parse(item.optString("lastDay",item.optString("startDay")));
+            if(!today||!date.isAfter(LocalDate.now()))itemRow(box,item,date.toString().substring(5));
+        }
+        if(box.getChildCount()==1)box.addView(p.label("남은 마감 일정이 없습니다.",14,false));
     }
     private void week(LinearLayout box,LocalDate first){
         for(int i=0;i<7;i++){
             LocalDate d=first.plusDays(i);
+            View divider=new View(p);divider.setBackgroundColor(p.blend(p.paper,p.muted,.12f));
+            box.addView(divider,-1,p.dp(1));
             LinearLayout r=p.row();box.addView(r);drop(r,d,null);
             r.addView(p.button(d.format(DateTimeFormatter.ofPattern("MM.dd")),()->choose(d)));
             LinearLayout col=p.column();p.weight(r,col);
@@ -141,7 +225,7 @@ final class CalendarScreen {
             for(int j=0;j<7;j++){
                 LocalDate d=first.plusDays(j);
                 Integer hour=h<0?null:h;
-                LinearLayout col=p.column();col.setMinimumHeight(p.dp(42));col.setBackgroundColor(h%2==0?0xfff1f5f1:p.paper);
+                LinearLayout col=p.column();col.setMinimumHeight(p.dp(42));col.setBackgroundColor(h%2==0?p.pale:p.paper);
                 col.setOnClickListener(v->editor(null,d,hour));drop(col,d,hour);p.weight(r,col);
                 for(JSONObject a:events(d)){
                     if(a.isNull("time")!=(h<0))continue;
@@ -158,14 +242,16 @@ final class CalendarScreen {
         sv.post(()->sv.scrollTo(0,p.dp(8*46)));
     }
     private void itemRow(LinearLayout group,JSONObject item,String at){
-        LinearLayout r=p.row();group.addView(r);
-        TextView left=p.label(at,13,true);left.setTextColor(p.green);r.addView(left,p.dp(59),-2);
+        View divider=new View(p);divider.setBackgroundColor(p.blend(p.paper,p.ink,.10f));group.addView(divider,-1,p.dp(1));
+        LinearLayout r=p.row();group.addView(r);r.setMinimumHeight(p.dp(54));
+        View stripe=new View(p);stripe.setBackground(p.rounded(color(item),2));
+        TextView left=p.label(at,13,true);left.setTextColor(p.muted);r.addView(left,p.dp(59),-2);r.addView(stripe,p.dp(4),p.dp(30));
         LinearLayout col=p.column();p.weight(r,col);
-        TextView title=p.label(item.optString("title"),16,true);col.addView(title);
+        TextView title=p.label(item.optString("title"),16,p.tab!=5);col.addView(title);
         if("Completed".equals(item.optString("status")))title.setPaintFlags(title.getPaintFlags()|Paint.STRIKE_THRU_TEXT_FLAG);
         TextView meta=p.label(category(item)+(item.optBoolean("pending")?(p.paired()?" · 동기화 대기":" · 기기 저장"):"")
             +("None".equals(item.optString("frequency","None"))?"":" · 반복"),12,false);
-        meta.setTextColor(p.muted);col.addView(meta);
+        meta.setTextColor(p.muted);if(p.tab!=5||p.paired()&&item.optBoolean("pending"))col.addView(meta);
         r.addView(p.label("›",21,false));r.setOnClickListener(v->actions(item));drag(r,item);
     }
     private boolean editable(JSONObject item){
@@ -188,7 +274,7 @@ final class CalendarScreen {
             return true;
         });
     }
-    private void search(){
+    void search(){
         LinearLayout wrap=p.column();EditText query=p.input("제목 또는 분류","");wrap.addView(query);
         ListView list=new ListView(p);wrap.addView(list);
         List<JSONObject> hits=new ArrayList<>();
@@ -205,7 +291,7 @@ final class CalendarScreen {
             public void beforeTextChanged(CharSequence s,int start,int count,int after){}
             public void onTextChanged(CharSequence s,int start,int before,int count){}
         });
-        list.setOnItemClickListener((a,v,i,l)->{dialog.dismiss();JSONObject x=hits.get(i);if(!x.isNull("startDay"))choose(LocalDate.parse(x.optString("startDay")));actions(x);});
+        list.setOnItemClickListener((a,v,i,l)->{dialog.dismiss();JSONObject x=hits.get(i);if(!x.isNull("startDay")){p.day=LocalDate.parse(x.optString("startDay"));p.go(0);}actions(x);});
         filter.run();dialog.show();
     }
     private void actions(JSONObject item){
@@ -220,8 +306,7 @@ final class CalendarScreen {
                     p.enqueue(op);
                 }));
             }
-            names.add("휴지통으로 이동");tasks.add(()->new AlertDialog.Builder(p).setTitle("휴지통으로 이동할까요?")
-                .setMessage(item.optString("title")).setNegativeButton("취소",null).setPositiveButton("이동",(d,i)->safely(()->remove(item))).show());
+            names.add("휴지통으로 이동");tasks.add(()->confirmTrash(item));
         }
         if(item.has("startDay")&&"None".equals(item.optString("frequency"))){
             names.add("기기 캘린더에 저장");tasks.add(()->safely(()->p.startActivity(DeviceCalendar.draft(item.toString()))));
@@ -230,6 +315,10 @@ final class CalendarScreen {
         String scope="None".equals(item.optString("frequency","None"))?"":" · 전체 반복";
         new AlertDialog.Builder(p).setTitle(item.optString("title")+scope)
             .setNegativeButton("닫기",null).setItems(names.toArray(new String[0]),(d,i)->tasks.get(i).run()).show();
+    }
+    private void confirmTrash(JSONObject item){
+        new AlertDialog.Builder(p).setTitle("휴지통으로 이동할까요?").setMessage(item.optString("title"))
+            .setNegativeButton("취소",null).setPositiveButton("이동",(d,i)->safely(()->remove(item))).show();
     }
     private void remove(JSONObject item)throws Exception{
         if(p.paired()){queueTrash(item,"trash");return;}
@@ -288,16 +377,44 @@ final class CalendarScreen {
     private CheckBox check(String label,boolean on){
         CheckBox b=new CheckBox(p);b.setText(label);b.setChecked(on);b.setTextColor(p.ink);return b;
     }
-    void editor(JSONObject item,LocalDate destination,Integer hour){
-        safely(()->form(item,destination,hour));
+    void quick(){
+        LinearLayout box=p.column();box.setPadding(p.dp(20),0,p.dp(20),0);
+        TextView base=dateButton(p.tab==5?LocalDate.now():p.day);box.addView(base);
+        EditText text=p.input("매주 월요일 14:00~16:00 수학 공부","");box.addView(text);
+        box.addView(p.label("시간 생략 시 종일 · 날짜 생략 시 기준일",13,false));
+        String last=p.prefs.getString("template","");
+        if(!last.isEmpty())box.addView(p.button("템플릿 · "+last,()->text.setText(last)));
+        CheckBox remember=check("템플릿으로 저장",false);box.addView(remember);
+        AlertDialog dlg=new AlertDialog.Builder(p).setTitle("빠른 입력").setView(box).setNegativeButton("취소",null)
+            .setPositiveButton("초안 열기",null).show();
+        dlg.getButton(-1).setOnClickListener(v->safely(()->{
+            String raw=text.getText().toString().trim();
+            java.util.regex.Matcher m=java.util.regex.Pattern.compile("^(매주 *)?(?:([월화수목금토일])요일 *)?(?:([0-9]{1,2}:[0-9]{2})(?: *[~-] *([0-9]{1,2}:[0-9]{2}))? +)?(.+)$").matcher(raw);
+            if(!m.matches())throw new Exception("일정 제목을 입력하세요.");
+            LocalDate d=LocalDate.parse(base.getText());
+            if(m.group(2)!=null)d=d.with(java.time.temporal.TemporalAdjusters.nextOrSame(DayOfWeek.of(1+"월화수목금토일".indexOf(m.group(2)))));
+            JSONObject draft=new JSONObject().put("title",m.group(5)).put("frequency",m.group(1)==null?"None":"Weekly");
+            if(m.group(3)!=null){
+                DateTimeFormatter fmt=DateTimeFormatter.ofPattern("H:mm").withResolverStyle(java.time.format.ResolverStyle.STRICT);
+                ZonedDateTime start=d.atTime(LocalTime.parse(m.group(3),fmt)).atZone(display);
+                ZonedDateTime end=m.group(4)==null?start.plusHours(1):d.atTime(LocalTime.parse(m.group(4),fmt)).atZone(display);
+                if(!end.isAfter(start))end=end.plusDays(1);
+                draft.put("allDay",false).put("begin",start.toEpochSecond()).put("finish",end.toEpochSecond());
+            }
+            if(remember.isChecked())p.prefs.edit().putString("template",raw).apply();
+            form(null,d,null,draft);dlg.dismiss();
+        }));
     }
-    private void form(JSONObject old,LocalDate destination,Integer hour)throws Exception{
+    void editor(JSONObject item,LocalDate destination,Integer hour){
+        safely(()->form(item,destination,hour,null));
+    }
+    private void form(JSONObject old,LocalDate destination,Integer hour,JSONObject draft)throws Exception{
         final boolean editing=old!=null;
-        JSONObject source=editing?old:new JSONObject();
+        JSONObject source=editing?old:draft==null?new JSONObject():draft;
         ZoneId zone=display;
         if(editing&&!source.isNull("eventZone")&&destination==null)try{zone=ZoneId.of(source.getString("eventZone"));}catch(Exception ignored){}
         final ZoneId z=zone;
-        boolean timed=editing&&!source.optBoolean("allDay",true)&&!source.isNull("begin");
+        boolean timed=(editing||draft!=null)&&!source.optBoolean("allDay",true)&&!source.isNull("begin");
         LocalDate original=timed?instant(source,"begin",z).toLocalDate():LocalDate.parse(source.optString("startDay",p.day.toString()));
         LocalDate endDate=timed?instant(source,"finish",z).toLocalDate():LocalDate.parse(source.optString("lastDay",original.toString()));
         LocalTime initial=hour!=null?LocalTime.of(hour,0):timed?instant(source,"begin",z).toLocalTime():LocalTime.of(9,0);

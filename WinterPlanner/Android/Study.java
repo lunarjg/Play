@@ -26,12 +26,47 @@ final class Study {
     }
     static void render(Planner p,int tab) throws Exception {
         Study s=new Study(p);
-        if(!s.snapshot.has("pair")){
-            p.card().addView(p.label("기기에 저장됩니다. Mac 연결 후 동기화하세요.",14,false));
-        }
         if(tab==1)s.focus();
-        else if(tab==2)s.goals();
+        else if(tab==2||tab==7)s.goals(tab==7);
         else s.stats();
+    }
+    private static long seconds(Planner p,LocalDate day){
+        JSONObject daily=p.snapshot().optJSONObject("dailySeconds");
+        long total=daily==null?0:daily.optLong(day.toString(),0);
+        JSONArray ops=array(p.local,"ops");
+        for(int i=0;i<ops.length();i++){
+            JSONObject op=ops.optJSONObject(i);
+            if("focus".equals(op.optString("action"))&&day.equals(Instant.ofEpochSecond(op.optLong("time")).atZone(ZoneId.systemDefault()).toLocalDate()))
+                total+=op.optLong("seconds");
+        }
+        return total;
+    }
+    static void summary(Planner p){
+        LinearLayout card=p.card();card.setBackground(p.rounded(p.blend(p.paper,p.green,.07f),19));
+        TextView title=p.label("오늘 집중 시간",16,true);p.icon(title,R.drawable.ic_focus,false);card.addView(title);
+        TextView time=p.label(duration(seconds(p,LocalDate.now())),36,true);card.addView(time);
+        JSONObject clock=p.local.optJSONObject("clock");
+        if(clock!=null){
+            card.addView(p.label(clock.optString("title","집중"),14,false));
+            Runnable tick=new Runnable(){
+                public void run(){
+                    LocalDate day=LocalDate.now();long now=System.currentTimeMillis()/1000;
+                    long midnight=day.atStartOfDay(ZoneId.systemDefault()).toEpochSecond();
+                    long total=seconds(p,day);
+                    JSONArray parts=array(clock,"parts");
+                    for(int i=0;i<parts.length();i++){
+                        JSONObject part=parts.optJSONObject(i);
+                        if(part!=null&&part.optLong("time")>=midnight)total+=part.optLong("seconds");
+                    }
+                    if(!clock.isNull("since"))total+=Math.max(0,now-Math.max(midnight,clock.optLong("since")/1000));
+                    time.setText(duration(total));
+                    if(time.isAttachedToWindow()&&!clock.isNull("since"))time.postDelayed(this,1000);
+                }
+            };
+            time.post(tick);
+        }
+        TextView open=p.primary(clock==null?"책장에서 공부 시작":"Focus 타이머 보기",()->p.go(1));
+        open.setPadding(p.dp(16),0,p.dp(16),0);card.addView(open,-2,-2);
     }
     private static JSONArray array(JSONObject obj,String key){
         JSONArray a=obj.optJSONArray(key);
@@ -117,14 +152,14 @@ final class Study {
                 if(running&&timer.isAttachedToWindow())timer.postDelayed(this,1000);
             }
         };
-        timer.post(tick);
+        tick.run();if(running&&!timer.isAttachedToWindow())timer.post(tick);
         Spinner picker=projectPicker(card,"일반 집중");
-        if(clock==null)button(card,"집중 시작",()->start(projects.optJSONObject(picker.getSelectedItemPosition()-1)));
+        if(clock==null)card.addView(p.primary("집중 시작",()->attempt(()->start(projects.optJSONObject(picker.getSelectedItemPosition()-1)))));
         else{
             for(int i=0;i<projects.length();i++)if(projects.getJSONObject(i).optString("id").equals(clock.optString("project")))picker.setSelection(i+1);
             picker.setEnabled(false);
             button(card,running?"일시정지":"계속하기",()->updateClock(clock,false));
-            button(card,"종료하고 기록",()->updateClock(clock,true));
+            card.addView(p.primary("종료 및 저장",()->attempt(()->updateClock(clock,true))));
             button(card,"타이머 삭제",()->new AlertDialog.Builder(p).setMessage("진행 중인 공부 시간을 버릴까요?")
                 .setNegativeButton("취소",null).setPositiveButton("버리기",(d,i)->attempt(()->{
                     if(p.local.optJSONObject("clock")!=clock)return;
@@ -148,9 +183,15 @@ final class Study {
         LinearLayout shelf=p.card();shelf.addView(p.label("책장에서 공부 시작",18,true));
         for(int i=0;i<projects.length();i++){
             JSONObject pr=projects.getJSONObject(i);
-            if("Study".equals(pr.optString("kind")))button(shelf,name(pr)+" · 공부 시작",()->start(pr));
+            if("Study".equals(pr.optString("kind"))){
+                LinearLayout row=p.row();shelf.addView(row);
+                TextView name=p.label(name(pr),16,true);p.icon(name,R.drawable.ic_books,false);p.weight(row,name);
+                row.addView(p.primary("공부 시작",()->attempt(()->start(pr))));
+            }
         }
-        if(shelf.getChildCount()==1)shelf.addView(p.label("목표 탭에서 교재나 프로젝트를 연결하세요.",14,false));
+        if(shelf.getChildCount()==1)shelf.addView(p.label("첫 책을 추가해 보세요.",14,false));
+        button(shelf,"교재 검색",this::catalog);
+        if(advanced||!snapshot.has("pair"))button(shelf,"직접 입력",()->edit("project",null));
     }
     private void start(JSONObject project) throws Exception {
         if(!p.local.isNull("clock"))return;
@@ -228,19 +269,21 @@ final class Study {
         bar.setProgressTintList(ColorStateList.valueOf(p.green));bar.setMax(1000);
         bar.setProgress(total>0?(int)Math.min(1000,current*1000/total):0);box.addView(bar);
     }
-    private void goals() throws Exception {
+    private void goals(boolean projectPage) throws Exception {
         LinearLayout top=p.card();
-        button(top,"집중 목표 추가",()->edit("goal",null));
+        if(!projectPage)top.addView(p.primary("＋ 집중 목표 추가",()->edit("goal",null)));
+        else{
         if(advanced||!snapshot.has("pair"))button(top,"프로젝트 추가",()->edit("project",null));
         button(top,"교재 검색 및 연결",this::catalog);
+        }
         for(int i=0;i<ops.length();i++){
             JSONObject op=ops.getJSONObject(i);
             String action=op.optString("action");
-            if(Arrays.asList("link","project","goal","target").contains(action))
+            if((projectPage?Arrays.asList("link","project"):Arrays.asList("goal","target")).contains(action))
                 top.addView(p.label("Mac 확인 대기 · "+op.optString("title"),14,false));
         }
         JSONArray goals=array(snapshot,"goals");
-        for(int i=0;i<goals.length();i++){
+        for(int i=0;!projectPage&&i<goals.length();i++){
             JSONObject g=goals.getJSONObject(i);
             LinearLayout box=p.card();box.addView(p.label(g.optString("title"),17,true));
             boolean focus="Focus time".equals(g.optString("metric"));
@@ -248,6 +291,10 @@ final class Study {
             box.addView(p.label(number(current)+" / "+number(target)+(focus?"시간":"개"),15,false));
             progress(box,current,target);
             if(advanced&&focus&&!pending(g))button(box,"목표 수정",()->edit("target",g));
+        }
+        if(!projectPage){
+            if(goals.length()==0)top.addView(p.label("첫 집중 목표를 설정해 보세요.",15,false));
+            return;
         }
         for(int i=0;i<projects.length();i++){
             JSONObject pr=projects.getJSONObject(i);
@@ -350,23 +397,21 @@ final class Study {
     }
     private void stats() throws Exception {
         LinearLayout card=p.card();
-        if(!advanced){card.addView(p.label("Mac 2.9.0 이상에서 동기화하면 통계가 표시됩니다.",16,true));return;}
-        LocalDate day=LocalDate.parse(snapshot.getString("asOf"));
-        JSONObject daily=snapshot.optJSONObject("dailySeconds");
-        if(daily==null)daily=new JSONObject();
-        card.addView(p.label(day+" 기준 · Mac 저장 기록",14,false));
+        LocalDate day=LocalDate.now();
+        card.addView(p.label(day+" 기준 · 저장한 집중 시간",14,false));
         long total=0,high=1;
         for(int i=0;i<30;i++){
-            long seconds=daily.optLong(day.minusDays(i).toString(),0);
+            long seconds=seconds(p,day.minusDays(i));
             total+=seconds;if(i<7)high=Math.max(high,seconds);
             if(i==0||i==6||i==29)card.addView(p.label((i==0?"오늘":"최근 "+(i+1)+"일")+"   "+duration(total),18,true));
         }
         LinearLayout chart=p.card();
         chart.addView(p.label("최근 7일",18,true));
         for(int i=6;i>=0;i--){
-            String date=day.minusDays(i).toString();long seconds=daily.optLong(date,0);
+            String date=day.minusDays(i).toString();long seconds=seconds(p,day.minusDays(i));
             chart.addView(p.label(date.substring(5)+"   "+duration(seconds),14,false));progress(chart,seconds,high);
         }
+        if(!advanced)return;
         LinearLayout breakdown=p.card();breakdown.addView(p.label("프로젝트별 · 최근 30일",18,true));
         for(int i=0;i<projects.length();i++){
             JSONObject pr=projects.getJSONObject(i);

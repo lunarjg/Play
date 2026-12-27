@@ -12,7 +12,7 @@ import java.time.*;
 import org.json.*;
 
 @RunWith(RobolectricTestRunner.class)
-@Config(manifest=Config.NONE,sdk={26,34,35})
+@Config(sdk={26,34,35})
 public class NativeTest {
     private String text(View v){
         if(v instanceof TextView)return ((TextView)v).getText().toString()+" ";
@@ -38,12 +38,31 @@ public class NativeTest {
         dialog.getButton(-1).performClick();
         assertTrue(text(p.body),text(p.body).contains("수학 공부"));
         assertEquals(1,p.local.getJSONArray("ops").length());
-        for(int i=0;i<5;i++){
+        assertEquals(7,p.nav.getChildCount());
+        for(int i=0;i<7;i++){
+            String[] pages={"달력","오늘","계획","목표","프로젝트","Focus","통계"};
+            assertEquals(pages[i],p.nav.getChildAt(i).getContentDescription());
             p.nav.getChildAt(i).performClick();
+            assertTrue(text(p.header),text(p.header).contains(pages[i])||text(p.body).contains(pages[i]));
+            if(i==1)assertTrue(text(p.body).contains("오늘 집중 시간"));
             String body=text(p.body);
             assertFalse(body,body.contains("오류가 발생"));
             assertFalse(body,body.trim().isEmpty());
         }
+        p.go(4);
+        for(int i=0;i<4;i++){
+            ((LinearLayout)p.body.getChildAt(0)).getChildAt(i).performClick();
+            assertFalse(text(p.body),text(p.body).contains("오류가 발생"));
+        }
+        p.onBackPressed();assertEquals(3,p.tab);
+        p.calendar.quick();
+        AlertDialog quick=ShadowAlertDialog.getLatestAlertDialog();
+        input(quick.getWindow().getDecorView()).setText("매주 월요일 14:00~16:00 미적분");
+        quick.getButton(-1).performClick();
+        AlertDialog draft=ShadowAlertDialog.getLatestAlertDialog();
+        assertEquals("미적분",input(draft.getWindow().getDecorView()).getText().toString());
+        assertTrue(text(draft.getWindow().getDecorView()).contains("14:00"));
+        draft.dismiss();
         Planner q=Robolectric.buildActivity(Planner.class).setup().get();
         assertTrue(text(q.body),text(q.body).contains("수학 공부"));
         for(int i=0;i<3;i++){
