@@ -387,7 +387,13 @@ final class Study {
             JSONObject op=new JSONObject().put("action","link").put("title",b.getString("title"))
                 .put("book",b.getString("id")).put("stages",stages.length()).put("from",from)
                 .put("through",to).put("finished",from>1&&finished.isChecked());
-            int i=project.getSelectedItemPosition();if(i>0)op.put("project",ids.get(i));
+            int i=project.getSelectedItemPosition();
+            if(i>0){
+                JSONObject active=p.local.optJSONObject("clock");
+                if(active!=null&&ids.get(i).equals(active.optString("project"))&&!b.getString("id").equals(active.optString("book")))
+                    throw new Exception("교재를 바꾸기 전에 이 프로젝트의 집중 기록을 종료하고 저장하세요.");
+                op.put("project",ids.get(i));
+            }
             p.enqueue(op);
         });
     }

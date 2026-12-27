@@ -228,12 +228,30 @@ final class CalendarScreen {
         }
         if(!seen.isEmpty())p.body.addView(strip);
     }
-    private boolean due;
+    private int planPage;
+    JSONObject find(String id){return items.get(id);}
+    private void reminders(){
+        LinearLayout box=p.card();
+        List<String> ids=Alerts.ids(p);
+        box.addView(p.label("휴대폰 알림 · "+ids.size(),18,true));
+        for(String id:ids){
+            JSONObject item=find(id);if(item==null)continue;
+            LinearLayout row=p.row();box.addView(row);LinearLayout text=p.column();p.weight(row,text);
+            text.addView(p.label(item.optString("title"),16,true));text.addView(p.label(Alerts.label(p,id),14,false));
+            text.setOnClickListener(v->{p.day=LocalDate.parse(item.optString("startDay"));p.go(0);});
+            row.addView(p.button("변경",()->Alerts.pick(p,item)));
+        }
+        if(ids.isEmpty())box.addView(p.label("달력에서 단일 일정을 누른 뒤 ‘휴대폰 알림’을 선택하세요.",15,false));
+        box.addView(p.button("달력에서 선택",()->p.go(0)));
+        box.addView(p.label("이 기기에서만 울립니다. 절전 모드에서는 알림이 늦을 수 있습니다.",13,false));
+    }
     void plans(){
         LinearLayout controls=p.row();p.segmented(controls);p.body.addView(controls);
-        p.weight(controls,p.segment("날짜 미정",!due,()->{due=false;p.render();}));
-        p.weight(controls,p.segment("마감",due,()->{due=true;p.render();}));
-        if(due){deadlines(false);return;}
+        p.weight(controls,p.segment("날짜 미정",planPage==0,()->{planPage=0;p.render();}));
+        p.weight(controls,p.segment("마감",planPage==1,()->{planPage=1;p.render();}));
+        p.weight(controls,p.segment("미리 알림",planPage==2,()->{planPage=2;p.render();}));
+        if(planPage==2){reminders();return;}
+        if(planPage==1){deadlines(false);return;}
         LinearLayout plans=p.card();plans.addView(p.button("＋ 미정 계획",()->editor(null,null,null)));
         for(JSONObject item:items.values())if(item.isNull("startDay"))itemRow(plans,item,"미정");
         if(plans.getChildCount()==1)plans.addView(p.label("날짜 미정인 계획이 없습니다.",15,false));
@@ -300,6 +318,9 @@ final class CalendarScreen {
         TextView meta=p.label(category(item)+(item.optBoolean("pending")?(p.paired()?" · 동기화 대기":" · 기기 저장"):"")
             +("None".equals(item.optString("frequency","None"))?"":" · 반복"),12,false);
         meta.setTextColor(p.muted);if(p.tab!=5||p.paired()&&item.optBoolean("pending"))col.addView(meta);
+        if(Alerts.has(p,item.optString("id"))){
+            TextView badge=p.label("알림",11,true);badge.setTextColor(p.green);r.addView(badge);
+        }
         r.addView(p.label("›",21,false));r.setOnClickListener(v->actions(item));drag(r,item);
     }
     private boolean editable(JSONObject item){
@@ -355,6 +376,11 @@ final class CalendarScreen {
                 }));
             }
             names.add("휴지통으로 이동");tasks.add(()->confirmTrash(item));
+        }
+        if(Alerts.eligible(item)){
+            String id=item.optString("id");
+            names.add(Alerts.has(p,id)?"알림 변경 · "+Alerts.label(p,id):"휴대폰 알림");
+            tasks.add(()->Alerts.pick(p,item));
         }
         names.add("다른 날짜에 복제");tasks.add(()->date(p.day,d->safely(()->{
             JSONObject draft=new JSONObject(item.toString());

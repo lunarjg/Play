@@ -27,7 +27,9 @@ public final class Planner extends Activity {
     private AtomicFile store;
     JSONObject local=Sync.empty(), projection=new JSONObject();
     LocalDate day=LocalDate.now();
-    int tab,mode;
+    int tab,mode,alertLead;
+    String alertId;
+    private boolean restoreAlarms=true;
     private boolean active,busy,again,blocked,checking;
     private String action,export,committed;
     private String message="";
@@ -79,7 +81,7 @@ public final class Planner extends Activity {
         mode=prefs.getInt("view",0);
         palette();
         if(state!=null&&!blocked){
-            day=LocalDate.parse(state.getString("day"));tab=state.getInt("page");previous=state.getInt("previous");settingsPage=state.getInt("settingsPage");
+            day=LocalDate.parse(state.getString("day"));tab=state.getInt("page");alertId=state.getString("alertId");alertLead=state.getInt("alertLead");previous=state.getInt("previous");settingsPage=state.getInt("settingsPage");
         }
         calendar=new CalendarScreen(this);
         FrameLayout root=new FrameLayout(this){
@@ -134,7 +136,7 @@ public final class Planner extends Activity {
     @Override protected void onPause(){active=false;handler.removeCallbacks(periodic);super.onPause();}
     @Override protected void onDestroy(){handler.removeCallbacksAndMessages(null);io.shutdown();updates.shutdown();super.onDestroy();}
     @Override protected void onSaveInstanceState(Bundle out){
-        super.onSaveInstanceState(out);out.putString("day",day.toString());out.putInt("page",tab);out.putInt("previous",previous);out.putInt("settingsPage",settingsPage);
+        super.onSaveInstanceState(out);out.putString("alertId",alertId);out.putInt("alertLead",alertLead);out.putString("day",day.toString());out.putInt("page",tab);out.putInt("previous",previous);out.putInt("settingsPage",settingsPage);
     }
     @Override public void onBackPressed(){if(tab!=0)go(tab==4?previous:0);else super.onBackPressed();}
     Glass glass(){return new Glass(this,Glass.BAR);}
@@ -248,6 +250,7 @@ public final class Planner extends Activity {
         backdrop.refresh();body.removeAllViews();nav.removeAllViews();header.removeAllViews();toolbar();
         try{
             projection=Events.project(local,tab==5?LocalDate.now():day);calendar.index();
+            if(!blocked){Alerts.reconcile(this,restoreAlarms);restoreAlarms=false;}
             if(tab==4)settings();
             else if(tab==0)calendar.render();
             else if(tab==5)calendar.today();
@@ -329,7 +332,7 @@ public final class Planner extends Activity {
         LinearLayout widget=card();widget.addView(label("홈 화면 위젯",18,true));
         LinearLayout buttons=row();widget.addView(buttons);
         weight(buttons,button("오늘 추가",()->pin("agenda")));weight(buttons,button("월간 추가",()->pin("month")));
-        toggle(widget,"위젯에서 일정 제목 숨기기",prefs.getBoolean("hide",false),()->{
+        toggle(widget,"위젯과 알림에서 일정 제목 숨기기",prefs.getBoolean("hide",false),()->{
             prefs.edit().putBoolean("hide",!prefs.getBoolean("hide",false)).apply();refreshWidgets();
         });
         LinearLayout colors=card();colors.addView(label("강조 색상",18,true));LinearLayout swatch=row();colors.addView(swatch);
@@ -553,6 +556,7 @@ public final class Planner extends Activity {
     }
     @Override public void onRequestPermissionsResult(int code,String[] names,int[] grants){
         super.onRequestPermissionsResult(code,names,grants);
+        Alerts.permission(this,code);
         if(code==2&&requestedDay!=null){
             if(grants.length>0&&grants[0]==0)loadDevice();else toast("기기 캘린더 읽기 권한이 필요합니다.");
         }

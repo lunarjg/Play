@@ -27,6 +27,50 @@ public class NativeTest {
         }
         return null;
     }
+    @Test public void offlineStudyAndReminders()throws Exception{
+        Application app=RuntimeEnvironment.getApplication();
+        app.getSharedPreferences("links",0).edit().putBoolean("checkDaily",false).commit();
+        Planner p=Robolectric.buildActivity(Planner.class).setup().get();
+        p.enqueue(new JSONObject().put("action","link").put("book","leon").put("title","선형대수")
+            .put("stages",6).put("from",2).put("through",5));
+        p.go(1);assertTrue(text(p.body),text(p.body).contains("선형대수"));
+        p.go(7);assertTrue(text(p.body),text(p.body).contains("0 / 4장"));
+        LocalDate tomorrow=LocalDate.now().plusDays(1);
+        JSONObject op=new JSONObject().put("action","add").put("title","제출").put("category","Deadline")
+            .put("day",tomorrow.toString()).put("zone",ZoneId.systemDefault().getId());
+        p.enqueue(op);p.go(5);
+        assertTrue(text(p.body),text(p.body).contains("D−1"));
+        String id=op.getString("id");
+        JSONObject item=p.calendar.find(id);
+        assertTrue(Alerts.eligible(item));
+        long when=Alerts.trigger(item,0,ZoneId.systemDefault());
+        assertEquals(tomorrow.atTime(9,0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(),when);
+        Alerts.put(p,item,0,when);
+        String before=Alerts.label(p,id);
+        assertTrue(before.endsWith("09:00"));
+        op.put("day",tomorrow.plusDays(1).toString());p.persist();
+        assertNotEquals(before,Alerts.label(p,id));
+        p.go(6);((LinearLayout)p.body.getChildAt(0)).getChildAt(2).performClick();
+        assertTrue(text(p.body),text(p.body).contains("제출"));
+        p.enqueue(new JSONObject().put("action","complete").put("item",id).put("before","Confirmed"));
+        assertFalse(Alerts.has(p,id));
+        JSONObject timed=new JSONObject().put("startDay",tomorrow.toString()).put("allDay",false).put("begin",2000000000);
+        assertEquals(1999999400000L,Alerts.trigger(timed,10,ZoneId.of("Asia/Seoul")));
+        JSONObject rule=new JSONObject().put("when",when).put("lead",1440).put("all",false);
+        assertTrue(Alerts.expires(rule,ZoneId.systemDefault())>when+90*60000L);
+        assertFalse(Alerts.eligible(timed.put("frequency","Weekly")));
+        // Missed lead time during shutdown, event still in the future. Deliver once on boot.
+        timed.put("frequency","None").put("id","late").put("title","회의");
+        Alerts.put(p,timed,1440,System.currentTimeMillis()-90*60000L);
+        Alerts receiver=new Alerts();
+        receiver.onReceive(p,new android.content.Intent(android.content.Intent.ACTION_BOOT_COMPLETED));
+        assertFalse(Alerts.has(p,"late"));
+        NotificationManager nm=p.getSystemService(NotificationManager.class);
+        assertEquals(1,nm.getActiveNotifications().length);
+        assertEquals("회의",nm.getActiveNotifications()[0].getNotification().extras.getString(Notification.EXTRA_TITLE));
+        receiver.onReceive(p,new android.content.Intent(android.content.Intent.ACTION_BOOT_COMPLETED));
+        assertEquals(1,nm.getActiveNotifications().length);
+    }
     @Test public void nativeScreens()throws Exception{
         Application app=RuntimeEnvironment.getApplication();
         app.getSharedPreferences("links",0).edit().putBoolean("checkDaily",false).commit();

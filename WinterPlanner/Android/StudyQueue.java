@@ -57,7 +57,7 @@ final class StudyQueue {
         Map<String,JSONObject> map=new LinkedHashMap<>();
         if(rows!=null)for(int i=0;i<rows.length();i++){
             JSONObject row=rows.getJSONObject(i);
-            map.put(row.getString("id"),new JSONObject(row.toString()));
+            map.put(row.optString("id","legacy-"+i),new JSONObject(row.toString()));
         }
         return map;
     }
