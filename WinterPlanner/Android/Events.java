@@ -51,7 +51,7 @@ final class Events {
         ZoneId display=zone(string(snapshot,"zone"));
         Map<String,JSONObject> items=index(rows(snapshot,"items")), trash=index(rows(snapshot,"trash"));
         JSONObject legacy=local.optJSONObject("legacyDetails");
-        if(legacy!=null)for(String id:items.keySet())if(legacy.has(id))details(items.get(id),legacy.optJSONObject(id));
+        if(legacy!=null&&snapshot.optInt("mobileVersion")<16)for(String id:items.keySet())if(legacy.has(id)&&!items.get(id).has("detailStamp"))details(items.get(id),legacy.optJSONObject(id));
         Map<String,List<JSONObject>> previews=new LinkedHashMap<>();
         JSONArray ops=rows(local,"ops");
         JSONObject receipts=snapshot.optJSONObject("receipts");

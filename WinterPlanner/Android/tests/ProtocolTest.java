@@ -50,6 +50,21 @@ public class ProtocolTest {
             System.out.println(action+" OK");
         }
         if(snap.optInt("mobileVersion")>=16){
+            for(boolean skip:new boolean[]{true,false}){
+                JSONArray items=snap.getJSONArray("items");
+                JSONObject series=items.getJSONObject(0);
+                if(!"공부".equals(series.optString("title")))series=items.getJSONObject(1);
+                local.getJSONArray("ops").put(Sync.exceptionEdit(series,"2027-01-12",skip).put("id",id()));
+                q=Sync.merge(local,snap,q);
+                snap=backend(args,q);
+                local=Sync.receive(local,snap);
+                check(local.getJSONArray("rejected").length()==0);
+                items=snap.getJSONArray("items");
+                series=items.getJSONObject(0);
+                if(!"공부".equals(series.optString("title")))series=items.getJSONObject(1);
+                check(skip?series.getJSONArray("excluded").getString(0).equals("2027-01-12"):series.isNull("excluded"));
+            }
+            System.out.println("recurrence skip/restore OK");
             String task=id(),goal=id();
             JSONObject details=new JSONObject().put("task",true).put("countdown",true).put("priority","High")
                 .put("estimate",3.5).put("color","FFFFFF");

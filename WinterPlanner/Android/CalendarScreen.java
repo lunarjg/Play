@@ -26,7 +26,7 @@ final class CalendarScreen {
     private void safely(Action a){try{a.run();}catch(Exception e){p.problem(e);}}
     private static String val(JSONObject o,String key){return o.isNull(key)?"":o.optString(key);}
     private static int pos(String[] values,String text){return Math.max(0,Arrays.asList(values).indexOf(text));}
-    private String category(JSONObject item){return NAMES[pos(CATEGORIES,item.optString("category"))];}
+    String category(JSONObject item){return NAMES[pos(CATEGORIES,item.optString("category"))];}
     private static ZonedDateTime instant(JSONObject o,String key,ZoneId zone){
         return Instant.ofEpochMilli(Math.round(o.optDouble(key,0)*1000)).atZone(zone);
     }
@@ -134,7 +134,8 @@ final class CalendarScreen {
                 cell.setContentDescription(d+" 일정 "+count+"개");
                 if(p.mode==0){
                     for(int j=0;j<Math.min(count,rows);j++){
-                        JSONObject item=items.get(events(d).get(j).optString("item"));
+                        JSONObject a=events(d).get(j);
+                        JSONObject item=items.get(a.optString("item"));
                         boolean extra=j==rows-1&&count>rows&&rows>1;
                         TextView chip=p.label(extra?"+"+(count-j):item.optString("title"),font-3,true);
                         chip.setSingleLine();chip.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -142,7 +143,7 @@ final class CalendarScreen {
                         int tint=color(item);
                         if(!extra){
                             chip.setBackground(p.rounded(p.blend(p.paper,tint,.24f),4));
-                            chip.setTextColor(p.blend(p.ink,Appearance.display(tint,p.dark),.5f));chip.setOnClickListener(v->{choose(d);actions(item);});drag(chip,item);
+                            chip.setTextColor(p.blend(p.ink,Appearance.display(tint,p.dark),.5f));chip.setOnClickListener(v->{choose(d);actions(item,a);});drag(chip,item);
                         }
                         cell.addView(chip);
                     }
@@ -171,7 +172,7 @@ final class CalendarScreen {
         int n=0;
         for(JSONObject a:entries){
             if(++n>100){agenda.addView(p.label("100건까지 표시합니다. 검색으로 더 찾아보세요.",13,false));break;}
-            itemRow(agenda,items.get(a.getString("item")),time(a,p.day));
+            itemRow(agenda,items.get(a.getString("item")),time(a,p.day),a);
         }
         p.body.addView(p.button("삼성 · Google 캘린더에서 복제",p::device));
     }
@@ -199,7 +200,7 @@ final class CalendarScreen {
         events.addView(p.label("일정 · "+rows.size(),17,true));
         for(JSONObject a:rows){
             JSONObject item=items.get(a.getString("item"));
-            itemRow(events,item,time(a,now));
+            itemRow(events,item,time(a,now),a);
             long epoch=Instant.now().getEpochSecond();
             if(!a.isNull("time")&&a.optLong("time")<=epoch&&epoch<a.optLong("finish")&&!"Completed".equals(item.optString("status"))){
                 LinearLayout row=(LinearLayout)events.getChildAt(events.getChildCount()-1);
@@ -250,7 +251,7 @@ final class CalendarScreen {
         tasks.sort(Comparator.comparing(x->x.optString("startDay","9999")));
         for(JSONObject item:tasks){
             LinearLayout row=p.row();box.addView(row);
-            CheckBox check=new CheckBox(p);boolean done="Completed".equals(item.optString("status"));check.setChecked(done);
+            CheckBox check=p.checkbox();boolean done="Completed".equals(item.optString("status"));check.setChecked(done);
             check.setContentDescription(item.optString("title"));check.setEnabled(editable(item));row.addView(check);
             check.setOnClickListener(v->safely(()->p.enqueue(new JSONObject().put("action",done?"reopen":"complete")
                 .put("item",item.getString("id")).put("before",item.getString("status")))));
@@ -311,7 +312,7 @@ final class CalendarScreen {
             for(JSONObject a:events(d)){
                 JSONObject item=items.get(a.optString("item"));
                 TextView t=p.label(time(a,d)+"   "+item.optString("title"),p.prefs.getInt("type",14),false);t.setTextColor(Appearance.display(color(item),p.dark));
-                t.setOnClickListener(v->actions(item));drag(t,item);col.addView(t);
+                t.setOnClickListener(v->actions(item,a));drag(t,item);col.addView(t);
             }
         }
     }
@@ -335,13 +336,14 @@ final class CalendarScreen {
                     }
                     JSONObject item=items.get(a.optString("item"));
                     TextView t=p.label(item.optString("title"),p.prefs.getInt("type",14)-3,true);t.setMaxLines(2);t.setBackground(p.rounded(p.blend(p.paper,color(item),.22f),5));
-                    t.setOnClickListener(v->actions(item));drag(t,item);col.addView(t);
+                    t.setOnClickListener(v->actions(item,a));drag(t,item);col.addView(t);
                 }
             }
         }
         sv.post(()->sv.scrollTo(0,p.dp(8*46)));
     }
-    private void itemRow(LinearLayout group,JSONObject item,String at){
+    private void itemRow(LinearLayout group,JSONObject item,String at){itemRow(group,item,at,null);}
+    private void itemRow(LinearLayout group,JSONObject item,String at,JSONObject occurrence){
         View divider=new View(p);divider.setBackgroundColor(p.blend(p.paper,p.ink,.10f));group.addView(divider,-1,p.dp(1));
         LinearLayout r=p.row();group.addView(r);r.setMinimumHeight(p.dp(54));
         View stripe=new View(p);stripe.setBackground(p.rounded(color(item),2));
@@ -358,7 +360,7 @@ final class CalendarScreen {
         if(Alerts.has(p,item.optString("id"))){
             TextView badge=p.label("알림",11,true);badge.setTextColor(p.green);r.addView(badge);
         }
-        r.addView(p.label("›",21,false));r.setOnClickListener(v->actions(item));drag(r,item);
+        r.addView(p.label("›",21,false));r.setOnClickListener(v->actions(item,occurrence));drag(r,item);
     }
     boolean editable(JSONObject item){
         return !p.paired()||(!item.optBoolean("pending")&&item.has("stamp"));
@@ -400,9 +402,42 @@ final class CalendarScreen {
         list.setOnItemClickListener((a,v,i,l)->{dialog.dismiss();JSONObject x=hits.get(i);if(!x.isNull("startDay")){p.day=LocalDate.parse(x.optString("startDay"));p.go(0);}actions(x);});
         filter.run();dialog.show();
     }
-    private void actions(JSONObject item){
+    private void actions(JSONObject item){actions(item,null);}
+    static String exceptionDate(JSONObject item,JSONObject occurrence){
+        if(occurrence==null)return null;
+        if(occurrence.isNull("time"))return occurrence.optString("first",null);
+        try{
+            return instant(occurrence,"time",ZoneId.of(item.optString("eventZone"))).toLocalDate().toString();
+        }catch(DateTimeException unknownZone){
+            // A device-zone fallback could exclude the wrong day.
+            return null;
+        }
+    }
+    private void exception(JSONObject item,String day,boolean skip){
+        safely(()->{
+            p.enqueue(Sync.exceptionEdit(item,day,skip));
+            p.toast("Mac 동기화 후 달력에 반영됩니다.");
+        });
+    }
+    private void actions(JSONObject item,JSONObject occurrence){
         ArrayList<String> names=new ArrayList<>();List<Runnable> tasks=new ArrayList<>();
         if(editable(item)){
+            if(p.paired()&&p.snapshot().optInt("mobileVersion")>=16&&item.has("eventZone")
+                &&!"None".equals(item.optString("frequency","None"))){
+                String date=exceptionDate(item,occurrence);
+                if(date!=null){
+                    names.add("이 회차만 제외 · "+date);tasks.add(()->exception(item,date,true));
+                }
+                JSONArray excluded=item.optJSONArray("excluded");
+                if(excluded!=null&&excluded.length()>0){
+                    names.add("제외한 회차 복원");tasks.add(()->{
+                        String[] dates=new String[excluded.length()];
+                        for(int i=0;i<dates.length;i++)dates[i]=excluded.optString(i);
+                        new AlertDialog.Builder(p).setTitle("복원할 회차").setItems(dates,(dialog,i)->exception(item,dates[i],false))
+                            .setNegativeButton("취소",null).show();
+                    });
+                }
+            }
             names.add("수정");tasks.add(()->editor(item,null,null));
             if(!"Cancelled".equals(item.optString("status"))){
                 boolean done="Completed".equals(item.optString("status"));
@@ -491,7 +526,7 @@ final class CalendarScreen {
         return t;
     }
     private CheckBox check(String label,boolean on){
-        CheckBox b=new CheckBox(p);b.setText(label);b.setChecked(on);b.setTextColor(p.ink);return b;
+        CheckBox b=p.checkbox();b.setText(label);b.setChecked(on);b.setTextColor(p.ink);return b;
     }
     List<String> templates(){
         List<String> rows=new ArrayList<>();

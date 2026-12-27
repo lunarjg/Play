@@ -27,6 +27,58 @@ public class NativeTest {
         }
         return null;
     }
+    private View button(View v,String title){
+        if(title.contentEquals(v.getContentDescription()==null?"":v.getContentDescription()))return v;
+        if(v instanceof TextView&&title.contentEquals(((TextView)v).getText()))return v;
+        if(v instanceof ViewGroup)for(int i=0;i<((ViewGroup)v).getChildCount();i++){
+            View hit=button(((ViewGroup)v).getChildAt(i),title);if(hit!=null)return hit;
+        }
+        return null;
+    }
+    @Test public void migrationAndSeriesZone()throws Exception{
+        JSONObject item=new JSONObject().put("id","event").put("color","FFFFFF").put("task",true)
+            .put("eventZone","Unknown/Zone");
+        JSONObject occurrence=new JSONObject().put("time",Instant.parse("2027-01-01T23:30:00Z").getEpochSecond());
+        assertNull(CalendarScreen.exceptionDate(item,occurrence));
+        item.put("eventZone","Asia/Seoul");
+        assertEquals("2027-01-02",CalendarScreen.exceptionDate(item,occurrence));
+        JSONObject snapshot=new JSONObject().put("mobileVersion",15).put("items",new JSONArray().put(item));
+        JSONObject local=Sync.empty().put("snapshot",snapshot).put("legacyDetails",
+            new JSONObject().put("event",new JSONObject().put("color","000000").put("task",false)));
+        assertEquals("000000",Events.project(local,LocalDate.now()).getJSONArray("items").getJSONObject(0).getString("color"));
+        snapshot.put("mobileVersion",16);item.put("detailStamp","current");
+        JSONObject current=Events.project(local,LocalDate.now()).getJSONArray("items").getJSONObject(0);
+        assertEquals("FFFFFF",current.getString("color"));assertTrue(current.getBoolean("task"));
+    }
+    @Test public void colorsAndIntervals()throws Exception{
+        Application app=RuntimeEnvironment.getApplication();
+        app.getSharedPreferences("links",0).edit().putBoolean("checkDaily",false).putBoolean("dark",true).commit();
+        Planner p=Robolectric.buildActivity(Planner.class).setup().get();
+        p.go(4);
+        for(String name:Appearance.names)assertNotNull(name,button(p.body,name));
+        button(p.body,"흰색").performClick();
+        assertEquals(0xffffffff,p.green);
+        assertEquals(0xffffffff,Appearance.selected(p.prefs));
+        assertTrue(android.graphics.Color.luminance(Appearance.display(0xffffffff,false))<=.135);
+        assertEquals(0xff8accad,Appearance.display(0xff21614d,true));
+        p.go(0);p.calendar.editor(null,p.day,null);
+        AlertDialog edit=ShadowAlertDialog.getLatestAlertDialog();View root=edit.getWindow().getDecorView();
+        input(root).setText("하얀색 과제");button(root,"할 일로 관리").performClick();
+        button(root,"오늘 화면에 D-Day 표시").performClick();
+        button(root,"일정 색상 · 분류 기본색").performClick();
+        AlertDialog picker=ShadowAlertDialog.getLatestAlertDialog();
+        button(picker.getWindow().getDecorView(),"흰색").performClick();picker.getButton(-1).performClick();
+        edit.getButton(-1).performClick();JSONObject row=p.projection.getJSONArray("items").getJSONObject(0);
+        assertEquals(0xffffffff,p.calendar.color(row));assertTrue(row.getBoolean("task"));
+        p.go(5);assertTrue(text(p.body),text(p.body).contains("D-Day"));
+        p.prefs.edit().putBoolean("dark",false).commit();
+        Planner light=Robolectric.buildActivity(Planner.class).setup().get();assertFalse(light.dark);
+        assertEquals(0xffffffff,light.calendar.color(light.projection.getJSONArray("items").getJSONObject(0)));
+        JSONObject clock=new JSONObject().put("interval",25).put("since",1000000L).put("elapsed",300);
+        assertEquals(2200L,Study.focusEnd(clock));assertEquals(299,Study.restRemaining(clock,2201));
+        clock.put("interval",50).put("round",300);
+        assertEquals(4000L,Study.focusEnd(clock));assertEquals(599,Study.restRemaining(clock,4001));
+    }
     @Test public void offlineStudyAndReminders()throws Exception{
         Application app=RuntimeEnvironment.getApplication();
         app.getSharedPreferences("links",0).edit().putBoolean("checkDaily",false).commit();
@@ -96,7 +148,7 @@ public class NativeTest {
             assertFalse(body,body.trim().isEmpty());
         }
         p.go(4);
-        for(int i=0;i<4;i++){
+        for(int i=0;i<5;i++){
             ((LinearLayout)p.body.getChildAt(0)).getChildAt(i).performClick();
             assertFalse(text(p.body),text(p.body).contains("오류가 발생"));
         }

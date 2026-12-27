@@ -289,8 +289,20 @@ public final class Planner extends Activity {
             }
         });
     }
+    CheckBox checkbox(){
+        CheckBox c=new CheckBox(this);
+        c.setButtonTintList(new android.content.res.ColorStateList(
+            new int[][]{{android.R.attr.state_checked},{}},new int[]{green,muted}));
+        return c;
+    }
+    SeekBar slider(){
+        SeekBar bar=new SeekBar(this);
+        android.content.res.ColorStateList tint=android.content.res.ColorStateList.valueOf(green);
+        bar.setThumbTintList(tint);bar.setProgressTintList(tint);
+        return bar;
+    }
     void toggle(LinearLayout parent,String name,boolean checked,Runnable task){
-        CheckBox c=new CheckBox(this);c.setText(name);c.setTextColor(ink);c.setChecked(checked);
+        CheckBox c=checkbox();c.setText(name);c.setTextColor(ink);c.setChecked(checked);
         c.setOnClickListener(v->task.run());parent.addView(c);
     }
     private void settings() throws Exception {

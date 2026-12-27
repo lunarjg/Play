@@ -1,7 +1,6 @@
 package io.github.lunarjg.winterplanner;
 
 import android.graphics.Color;
-import android.view.*;
 import android.widget.*;
 import java.util.*;
 import org.json.*;
@@ -47,7 +46,7 @@ final class EventDetails {
             box.addView(p.label("추가 속성을 Mac과 공유하려면 Mac 2.9.1 이상에서 동기화하세요.",13,false));
     }
     private CheckBox check(LinearLayout box,String title,boolean value){
-        CheckBox c=new CheckBox(p);c.setText(title);c.setTextColor(p.ink);c.setChecked(value);box.addView(c);return c;
+        CheckBox c=p.checkbox();c.setText(title);c.setTextColor(p.ink);c.setChecked(value);box.addView(c);return c;
     }
     private Spinner picker(LinearLayout box,String title,List<String> labels,int index){
         box.addView(p.label(title,14,true));Spinner picker=new Spinner(p);

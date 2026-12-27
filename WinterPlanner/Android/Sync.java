@@ -85,6 +85,7 @@ final class Sync {
         if(prior==null)return;
         require(prior.getString("pair").equals(next.getString("pair")),"다른 플래너의 파일입니다.");
         require(prior.optLong("revision",0)<=next.optLong("revision",0),"기기보다 오래된 Mac 파일입니다.");
+        require(prior.optInt("mobileVersion")<16||next.optInt("mobileVersion")>=16,"Mac 2.9.1 이상에서 다시 동기화하세요.");
         require(prior.optInt("mobileVersion")<15||next.optInt("mobileVersion")>=15,"Mac 2.9.0 이상에서 다시 동기화하세요.");
         JSONObject old=prior.getJSONObject("receipts"), now=next.getJSONObject("receipts");
         for(Iterator<String> it=old.keys();it.hasNext();){
@@ -294,5 +295,16 @@ final class Sync {
         if(!id.isEmpty()&&(known.contains(id)||receipts.has(id)||discarded.contains(id)))return;
         if(!next.isNull("clock"))require(same(next.get("clock"),clock),"진행 중인 타이머를 먼저 종료하세요.");
         next.put("clock",clock);
+    }
+
+    static JSONObject exceptionEdit(JSONObject item,String day,boolean skip)throws org.json.JSONException{
+        JSONArray old=item.optJSONArray("excluded"),days=new JSONArray();
+        if(old!=null)for(int i=0;i<old.length();i++)if(!day.equals(old.getString(i)))days.put(old.getString(i));
+        if(skip)days.put(day);
+        JSONObject data=new JSONObject().put("stamp",item.getString("stamp")).put("metadataOnly",true)
+            .put("zone",item.getString("eventZone")).put("frequency",item.getString("frequency"))
+            .put("allDay",item.getBoolean("allDay")).put("excluded",days);
+        return new JSONObject().put("item",item.getString("id")).put("title",item.getString("title"))
+            .put("category",item.getString("category")).put("action","edit").put("payload",data.toString());
     }
 }

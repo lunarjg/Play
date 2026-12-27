@@ -72,7 +72,7 @@ final class Appearance {
         };
         for(int i=0;i<3;i++){
             LinearLayout line=p.row();box.addView(line);line.addView(p.label(new String[]{"R","G","B"}[i],14,true));
-            SeekBar bar=new SeekBar(p);sliders[i]=bar;bar.setMax(255);bar.setMinimumHeight(p.dp(42));p.weight(line,bar);
+            SeekBar bar=p.slider();sliders[i]=bar;bar.setMax(255);bar.setMinimumHeight(p.dp(42));p.weight(line,bar);
             bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
                 public void onStartTrackingTouch(SeekBar v){}
                 public void onStopTrackingTouch(SeekBar v){}
@@ -136,7 +136,7 @@ final class Appearance {
     private void range(LinearLayout box,String title,String key,int min,int max,int initial){
         int n=prefs.getInt(key,initial);
         TextView label=p.label(title+"   "+n,15,true);box.addView(label);
-        SeekBar slider=new SeekBar(p);slider.setMax(max-min);slider.setProgress(n-min);slider.setMinimumHeight(p.dp(40));box.addView(slider);
+        SeekBar slider=p.slider();slider.setMax(max-min);slider.setProgress(n-min);slider.setMinimumHeight(p.dp(40));box.addView(slider);
         slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
             public void onStartTrackingTouch(SeekBar v){}
             public void onStopTrackingTouch(SeekBar v){}
@@ -149,7 +149,7 @@ final class Appearance {
     LocalDate last(){return LocalDate.parse(prefs.getString("last",first().plusDays(29).toString()));}
     void period(){
         LinearLayout box=p.card();box.addView(p.label("기간 설정",20,true));
-        CheckBox show=new CheckBox(p);show.setText("기간 표시");show.setChecked(prefs.getBoolean("period",false));box.addView(show);
+        CheckBox show=p.checkbox();show.setText("기간 표시");show.setChecked(prefs.getBoolean("period",false));box.addView(show);
         EditText name=p.input("예: 여름 방학, 1학기",prefs.getString("periodName","내 기간"));box.addView(name);
         TextView a=p.calendar.dateButton(first()),b=p.calendar.dateButton(last());
         box.addView(p.label("시작일",14,false));box.addView(a);box.addView(p.label("종료일",14,false));box.addView(b);
