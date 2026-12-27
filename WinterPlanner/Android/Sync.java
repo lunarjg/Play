@@ -225,12 +225,24 @@ final class Sync {
         }
         if(drafts.length()>0)next.put("noteDrafts",drafts);
         next.put("snapshot",snapshot==null?JSONObject.NULL:snapshot).put("ops",pending).put("rejected",rejected);
-        for(String key:new String[]{"legacyDetails","deviceNotes","projectNotes"}){
+        for(String key:new String[]{"legacyDetails","deviceNotes","projectNotes","reviewedChanges"}){
             JSONObject extras=local.optJSONObject(key)==null?new JSONObject():copy(local.getJSONObject(key));
             if(session!=null&&session.optJSONObject(key)!=null){
                 JSONObject restored=session.getJSONObject(key);
                 for(Iterator<String> it=restored.keys();it.hasNext();){
-                    String id=it.next();if(!extras.has(id))extras.put(id,restored.get(id));
+                    String id=it.next();
+                    if(key.equals("reviewedChanges")){
+                        String previous=extras.optString(id),incoming=restored.getString(id);
+                        require(uuid(id)&&(incoming.isEmpty()||incoming.equals("seen")||
+                            incoming.startsWith("copy/")&&uuid(incoming.substring(5))),"변경 확인 이력이 올바르지 않습니다.");
+                        // Never reactivate a draft already saved on either side.
+                        if(incoming.startsWith("copy/")){
+                            require(!previous.startsWith("copy/")||previous.equals(incoming),
+                                "같은 변경을 두 기기에서 각각 복구했습니다. 중복을 막기 위해 세션 병합을 중단합니다.");
+                            extras.put(id,incoming);
+                        }
+                    }
+                    if(!extras.has(id))extras.put(id,restored.get(id));
                 }
             }
             if(key.equals("legacyDetails")&&snapshot!=null)for(JSONObject op:operations.values()){

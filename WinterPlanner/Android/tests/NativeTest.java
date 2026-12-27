@@ -35,6 +35,68 @@ public class NativeTest {
         }
         return null;
     }
+    private String uuid(){return java.util.UUID.randomUUID().toString().toUpperCase(java.util.Locale.ROOT);}
+    @Test public void reviewRejectedChange()throws Exception{
+        Application app=RuntimeEnvironment.getApplication();
+        app.getSharedPreferences("links",0).edit().putBoolean("checkDaily",false).commit();
+        Planner p=Robolectric.buildActivity(Planner.class).setup().get();
+        String original=uuid(),editID=uuid(),date=LocalDate.now().toString();
+        JSONObject item=new JSONObject().put("id",original).put("title","Mac 원본").put("category","Personal")
+            .put("frequency","None").put("allDay",true).put("startDay",date).put("stamp","new").put("status","Confirmed");
+        JSONObject details=new JSONObject().put("task",true).put("priority","High").put("color","FFFFFF").put("estimate",2);
+        JSONObject d=new JSONObject().put("allDay",true).put("first",date).put("last",date).put("zone","Asia/Seoul")
+            .put("frequency","None").put("stamp","old").put("details",details);
+        JSONObject op=new JSONObject().put("id",editID).put("item",original).put("action","edit").put("title","휴대폰 초안")
+            .put("category","Personal").put("payload",d.toString());
+        JSONObject snap=new JSONObject().put("mobileVersion",18).put("format",1).put("kind","mobile-snapshot")
+            .put("pair",uuid()).put("asOf",date).put("dailySeconds",new JSONObject()).put("zone","Asia/Seoul")
+            .put("receipts",new JSONObject().put(editID,"원본 변경")).put("items",new JSONArray().put(item));
+        for(String key:new String[]{"trash","projects","goals","agenda"})snap.put(key,new JSONArray());
+        JSONObject local=Sync.empty().put("deviceNotes",new JSONObject().put(original,"기기 전용"));
+        local.getJSONArray("ops").put(op);
+        p.local=Sync.receive(local,snap);
+        assertEquals(1,ChangeReview.unread(p.local));
+        p.go(4);button(p.body,"연동").performClick();
+        button(p.body,"확인할 변경 · 1").performClick();
+        ShadowAlertDialog.getLatestAlertDialog().getListView().performItemClick(null,0,0);
+        AlertDialog review=ShadowAlertDialog.getLatestAlertDialog();
+        String content=text(review.getWindow().getDecorView());
+        assertTrue(content,content.contains("휴대폰 초안")&&content.contains("Mac 원본"));
+        review.getButton(-1).performClick();
+        Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+        AlertDialog edit=ShadowAlertDialog.getLatestAlertDialog();
+        assertEquals("휴대폰 초안",input(edit.getWindow().getDecorView()).getText().toString());
+        edit.getButton(-2).performClick();
+        Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+        assertEquals(0,p.local.getJSONArray("ops").length());assertEquals(1,ChangeReview.unread(p.local));
+        p.calendar.recover(ChangeReview.draft(p.local,op));
+        ShadowAlertDialog.getLatestAlertDialog().getButton(-1).performClick();
+        assertEquals(0,ChangeReview.unread(p.local));
+        JSONObject copy=p.local.getJSONArray("ops").getJSONObject(0);
+        assertEquals("schedule",copy.getString("action"));assertFalse(copy.has("item"));
+        assertNotEquals(editID,copy.getString("id"));
+        assertFalse(copy.toString().contains("기기 전용"));
+        assertEquals("기기 전용",p.local.getJSONObject("deviceNotes").getString(copy.getString("id")));
+        assertEquals("Mac 원본",p.calendar.find(original).getString("title"));
+        assertEquals("FFFFFF",new JSONObject(copy.getString("payload")).getJSONObject("details").getString("color"));
+        JSONObject backup=new JSONObject(p.local.toString()).put("kind","mobile-session").put("format",1);
+        JSONObject prior=Sync.receive(local,snap);
+        for(String state:new String[]{"seen",""}){
+            ChangeReview.mark(prior,editID,state);
+            JSONObject merged=Sync.restore(prior,backup);
+            assertEquals("copy/"+copy.getString("id"),ChangeReview.state(merged,editID));
+            assertEquals(1,merged.getJSONArray("ops").length());
+        }
+        ChangeReview.mark(prior,editID,"copy/"+uuid());
+        try{Sync.restore(prior,backup);fail("duplicate recovery accepted");}catch(IllegalArgumentException expected){}
+        JSONObject restored=Sync.restore(Sync.restore(Sync.empty(),backup),backup);
+        assertEquals(0,ChangeReview.unread(restored));
+        assertEquals(1,restored.getJSONArray("ops").length());assertEquals(1,restored.getJSONArray("rejected").length());
+        JSONObject outgoing=Sync.merge(restored,snap,new JSONObject().put("kind","empty").put("format",1));
+        assertEquals(1,outgoing.getJSONArray("operations").length());
+        assertFalse(outgoing.toString().contains("기기 전용"));
+        assertFalse(outgoing.toString().contains(editID));
+    }
     @Test public void icsSelectionAndStats()throws Exception{
         String file="BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nSUMMARY:연구\\,\r\n 모임\r\nDTSTART;VALUE=DATE:20270301\r\nDTEND;VALUE=DATE:20270303\r\nDESCRIPTION:private\r\nEND:VEVENT\r\n"
             +"BEGIN:VEVENT\nDTSTART:20270301T230000Z\nDTEND;TZID=Asia/Seoul:20270302T093000\nBEGIN:VALARM\nSUMMARY:alarm\nEND:VALARM\nEND:VEVENT\n"

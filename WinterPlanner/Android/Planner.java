@@ -270,6 +270,7 @@ public final class Planner extends Activity {
         ops.put(op);persist();
     }
     void persist() throws Exception {save();render();if(automatic())sync(false);}
+    void saveReview()throws Exception{save();render();}
     private void save() throws Exception {
         try{
             if(blocked)throw new IOException("저장 파일 오류로 변경할 수 없습니다.");
@@ -326,6 +327,9 @@ public final class Planner extends Activity {
             label.setTextSize(12);label.setPadding(0,dp(4),0,dp(4));
             weight(sections,label);
         }
+        int needsReview=ChangeReview.unread(local);
+        if(settingsPage!=2&&needsReview>0)
+            body.addView(button("동기화 확인 필요 · "+needsReview+"건",()->{settingsPage=2;render();scroll.scrollTo(0,0);}));
         if(settingsPage==4){appearance.period();}
         else if(settingsPage==2){
         LinearLayout link=card();
@@ -356,12 +360,12 @@ public final class Planner extends Activity {
                 new AlertDialog.Builder(this).setTitle("기기에 보관한 변경 · 길게 눌러 복사").setView(scroll).setPositiveButton("닫기",null).show();
             }));
         }
-        JSONArray rejected=local.optJSONArray("rejected");
-        if(rejected!=null&&rejected.length()>0){
-            link.addView(label("Mac에서 받지 못한 변경 "+rejected.length()+"건",16,true));
-            for(int i=Math.max(0,rejected.length()-5);i<rejected.length();i++)
-                link.addView(label(rejected.getJSONObject(i).optString("reason"),13,false));
-        }
+        ChangeReview review=new ChangeReview(this);
+        int pending=local.getJSONArray("ops").length(),unread=needsReview;
+        int reviewed=local.getJSONArray("rejected").length()-unread;
+        if(pending>0)link.addView(button("대기 내역 · "+pending,()->review.list(true,false)));
+        if(unread>0)link.addView(primary("확인할 변경 · "+unread,()->review.list(false,false)));
+        if(reviewed>0)link.addView(button("확인한 변경 · "+reviewed,()->review.list(false,true)));
         }else if(settingsPage==1){
         LinearLayout file=card();file.addView(label("파일 교환 · 복구",18,true));
         file.addView(button("ICS 일정 가져오기",()->pick("ics",null)));
@@ -538,11 +542,12 @@ public final class Planner extends Activity {
                 local=Sync.restore(local,doc);
                 if(synced)local.put("lastCheck",System.currentTimeMillis());
                 save();
-                int n=local.optJSONArray("rejected").length();
                 if(local.has("noteDrafts"))message+=" · 연동에서 미반영 공유 노트를 확인하세요.";
-                if(n>0)message+=" · 거절된 변경 "+n+"건";
             }catch(Exception e){message="기존 데이터 유지 · "+e.getMessage();}
-            if(manual)toast(message);
+            if(manual){
+                int n=ChangeReview.unread(local);
+                toast(message+(n>0?" · 확인할 변경 "+n+"건":""));
+            }
             if(tab==4||doc!=null)render();
             if(again){again=false;if(automatic())sync(false);}
         });

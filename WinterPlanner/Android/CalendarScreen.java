@@ -615,12 +615,22 @@ final class CalendarScreen {
         if(!occurrence.isNull("time"))draft.put("begin",occurrence.getDouble("time")).put("finish",occurrence.getDouble("finish"));
         return draft;
     }
+    void showRecovered(String id){
+        safely(()->{
+            JSONObject current=find(id);
+            if(current==null){p.toast("일정이 변경되었습니다.");return;}
+            if(!current.isNull("startDay")){p.day=LocalDate.parse(current.getString("startDay"));p.go(0);}
+            actions(current);
+        });
+    }
+    void recover(JSONObject draft){safely(()->form(null,null,null,draft));}
     private void form(JSONObject old,LocalDate destination,Integer hour,JSONObject draft)throws Exception{
         final boolean editing=old!=null;
         JSONObject source=editing?old:draft==null?new JSONObject():draft;
+        String recovery=draft==null?"":draft.optString("reviewID");
         boolean single=draft!=null&&draft.has("singleDay");
         ZoneId zone=display;
-        if(editing&&!source.isNull("eventZone")&&destination==null)try{zone=ZoneId.of(source.getString("eventZone"));}catch(Exception ignored){}
+        if((editing||!recovery.isEmpty())&&!source.isNull("eventZone")&&destination==null)try{zone=ZoneId.of(source.getString("eventZone"));}catch(Exception ignored){}
         final ZoneId z=zone;
         boolean timed=(editing||draft!=null)&&!source.optBoolean("allDay",true)&&!source.isNull("begin");
         LocalDate original=timed?instant(source,"begin",z).toLocalDate():LocalDate.parse(source.optString("startDay",p.day.toString()));
@@ -669,7 +679,7 @@ final class CalendarScreen {
         });
         for(CheckBox b:new CheckBox[]{undated,all,limit})b.setOnClickListener(v->show.run());show.run();
         ScrollView sc=new ScrollView(p);sc.addView(form);
-        AlertDialog dialog=new AlertDialog.Builder(p).setTitle(single?"이 회차만 수정":editing?"일정 수정":"새 일정").setView(sc)
+        AlertDialog dialog=new AlertDialog.Builder(p).setTitle(!recovery.isEmpty()?"새 일정으로 복구":single?"이 회차만 수정":editing?"일정 수정":"새 일정").setView(sc)
             .setNegativeButton("취소",null).setPositiveButton("저장",null).show();
         dialog.getButton(-1).setOnClickListener(v->safely(()->{
             String text=title.getText().toString().trim();
@@ -708,11 +718,11 @@ final class CalendarScreen {
                     throw new Exception("반복 일정이 변경됐습니다. 다시 열어 주세요.");
                 data.put("stamp",source.getString("stamp"));
             }
-            save(old,single?source:null,text,CATEGORIES[category.getSelectedItemPosition()],data,details.note.getText().toString());
+            save(old,single?source:null,recovery,text,CATEGORIES[category.getSelectedItemPosition()],data,details.note.getText().toString());
             dialog.dismiss();
         }));
     }
-    private void save(JSONObject old,JSONObject series,String title,String category,JSONObject d,String note)throws Exception{
+    private void save(JSONObject old,JSONObject series,String recovery,String title,String category,JSONObject d,String note)throws Exception{
         boolean local=old!=null&&old.isNull("stamp");
         JSONObject op=new JSONObject().put("title",title).put("category",category);
         if(old!=null&&!local){
@@ -728,6 +738,10 @@ final class CalendarScreen {
         if(local)checkLocal();
         if(!local&&p.local.getJSONArray("ops").length()>=1000)throw new Exception("먼저 동기화하세요.");
         if(old==null)op.put("id",UUID.randomUUID().toString().toUpperCase(Locale.ROOT));
+        if(!recovery.isEmpty()){
+            if(ChangeReview.state(p.local,recovery).startsWith("copy/"))throw new Exception("이미 새 일정으로 저장했습니다.");
+            ChangeReview.mark(p.local,recovery,"copy/"+op.getString("id"));
+        }
         String noteId=old==null?op.getString("id"):old.getString("id");
         JSONObject notes=p.local.optJSONObject("deviceNotes");
         if(notes==null)notes=new JSONObject();
