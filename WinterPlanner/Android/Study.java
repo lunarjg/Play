@@ -14,14 +14,15 @@ import org.json.*;
 final class Study {
     private final Planner p;
     private final JSONObject snapshot;
-    private final JSONArray projects,ops;
+    private final JSONArray projects,goals,ops;
     private final boolean advanced;
     private interface Action { void run() throws Exception; }
     private Study(Planner p) throws Exception {
         this.p=p;
         snapshot=p.snapshot();
-        projects=array(snapshot,"projects");
         ops=array(p.local,"ops");
+        StudyQueue queue=new StudyQueue(snapshot,ops,LocalDate.now());
+        projects=queue.projects;goals=queue.goals;
         advanced=snapshot.optInt("mobileVersion")>=15;
     }
     static void render(Planner p,int tab) throws Exception {
@@ -276,13 +277,6 @@ final class Study {
         if(advanced||!snapshot.has("pair"))button(top,"프로젝트 추가",()->edit("project",null));
         button(top,"교재 검색 및 연결",this::catalog);
         }
-        for(int i=0;i<ops.length();i++){
-            JSONObject op=ops.getJSONObject(i);
-            String action=op.optString("action");
-            if((projectPage?Arrays.asList("link","project"):Arrays.asList("goal","target")).contains(action))
-                top.addView(p.label("Mac 확인 대기 · "+op.optString("title"),14,false));
-        }
-        JSONArray goals=array(snapshot,"goals");
         for(int i=0;!projectPage&&i<goals.length();i++){
             JSONObject g=goals.getJSONObject(i);
             LinearLayout box=p.card();box.addView(p.label(g.optString("title"),17,true));
@@ -290,7 +284,8 @@ final class Study {
             double current=g.optDouble("current",0),target=g.optDouble("target",0);
             box.addView(p.label(number(current)+" / "+number(target)+(focus?"시간":"개"),15,false));
             progress(box,current,target);
-            if(advanced&&focus&&!pending(g))button(box,"목표 수정",()->edit("target",g));
+            if(g.optBoolean("pending"))box.addView(p.label("Mac 확인 대기",13,false));
+            else if(advanced&&focus&&!pending(g))button(box,"목표 수정",()->edit("target",g));
         }
         if(!projectPage){
             if(goals.length()==0)top.addView(p.label("첫 집중 목표를 설정해 보세요.",15,false));
@@ -301,7 +296,8 @@ final class Study {
             LinearLayout box=p.card();box.addView(p.label(pr.optString("title"),18,true));
             if(pr.has("book"))box.addView(p.label(name(pr),15,false));
             box.addView(p.label(("Study".equals(pr.optString("kind"))?"학습":"연구")+" · 주간 목표 "+number(pr.optDouble("weekly",0))+"시간",14,false));
-            if(advanced&&!pending(pr))button(box,"프로젝트 수정",()->edit("project",pr));
+            if(pr.optBoolean("pending"))box.addView(p.label("Mac 확인 대기",13,false));
+            else if(advanced&&!pending(pr))button(box,"프로젝트 수정",()->edit("project",pr));
             int baseline=pr.optInt("baseline"),last=pr.optInt("chapters"),target=pr.optInt("target");
             if(last<=baseline||last>1000)continue;
             Set<Integer> done=new HashSet<>();
@@ -405,17 +401,24 @@ final class Study {
             total+=seconds;if(i<7)high=Math.max(high,seconds);
             if(i==0||i==6||i==29)card.addView(p.label((i==0?"오늘":"최근 "+(i+1)+"일")+"   "+duration(total),18,true));
         }
+        int streak=0;
+        while(streak<30&&seconds(p,day.minusDays(streak))>0)streak++;
+        card.addView(p.label("오늘까지 연속 공부  "+streak+(streak==30?"일 이상":"일"),15,true));
         LinearLayout chart=p.card();
         chart.addView(p.label("최근 7일",18,true));
         for(int i=6;i>=0;i--){
             String date=day.minusDays(i).toString();long seconds=seconds(p,day.minusDays(i));
             chart.addView(p.label(date.substring(5)+"   "+duration(seconds),14,false));progress(chart,seconds,high);
         }
-        if(!advanced)return;
+        if(projects.length()==0)return;
         LinearLayout breakdown=p.card();breakdown.addView(p.label("프로젝트별 · 최근 30일",18,true));
-        for(int i=0;i<projects.length();i++){
-            JSONObject pr=projects.getJSONObject(i);
+        List<JSONObject> rows=new ArrayList<>();
+        for(int i=0;i<projects.length();i++)rows.add(projects.getJSONObject(i));
+        rows.sort((a,b)->Long.compare(b.optLong("monthSeconds"),a.optLong("monthSeconds")));
+        long maximum=Math.max(1,rows.get(0).optLong("monthSeconds"));
+        for(JSONObject pr:rows){
             breakdown.addView(p.label(pr.optString("title")+"   "+duration(pr.optLong("monthSeconds",0)),15,false));
+            progress(breakdown,pr.optLong("monthSeconds",0),maximum);
         }
     }
 }

@@ -49,5 +49,28 @@ public class ProtocolTest {
             check(snap.getJSONArray("items").length()==(action.equals("trash")?1:2));
             System.out.println(action+" OK");
         }
+        if(args.length>2){
+            JSONObject book=new JSONObject(new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(args[2])),UTF_8))
+                .getJSONArray("books").getJSONObject(0);
+            String project=id();
+            JSONArray ops=local.getJSONArray("ops");
+            ops.put(new JSONObject().put("action","link").put("id",project).put("book",book.getString("id"))
+                .put("title",book.getString("title")).put("from",2).put("through",3).put("finished",false)
+                .put("stages",book.getJSONArray("stages").length()));
+            ops.put(new JSONObject().put("action","chapter").put("id",id()).put("project",project)
+                .put("chapter",2).put("book",book.getString("id")).put("marked",true));
+            ops.put(new JSONObject().put("action","focus").put("id",id()).put("project",project)
+                .put("book",book.getString("id")).put("seconds",1500).put("time",1799107200L));
+            StudyQueue queue=new StudyQueue(snap,ops,java.time.LocalDate.parse("2027-01-05"));
+            check(queue.projects.length()==1&&queue.projects.getJSONObject(0).getLong("monthSeconds")==1500);
+            check(snap.getJSONArray("projects").length()==0);
+            snap=backend(args,Sync.merge(local,snap,q));
+            local=Sync.receive(local,snap);
+            check(local.getJSONArray("ops").length()==0&&local.getJSONArray("rejected").length()==0);
+            JSONObject pr=snap.getJSONArray("projects").getJSONObject(0);
+            check(pr.getString("id").equals(project)&&pr.getInt("baseline")==1&&pr.getJSONArray("done").getInt(0)==2);
+            check(pr.getLong("monthSeconds")==1500);
+            System.out.println("offline book, chapter and focus OK");
+        }
     }
 }

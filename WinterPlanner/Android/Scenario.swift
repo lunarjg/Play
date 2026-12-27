@@ -1,6 +1,6 @@
 import Foundation
 
-// Disposable integration test backend for the APK page.
+// Disposable integration test backend for the Android app.
 @main
 struct Scenario {
   static func main() throws {
@@ -23,9 +23,10 @@ struct Scenario {
     let data = FileHandle.standardInput.readDataToEndOfFile()
     if !data.isEmpty {
       let q = try JSONDecoder().decode(PhoneQueue.self, from: data)
+      let catalog = try CommandLine.arguments.count > 2 ? Catalog.decode(Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[2]))) : nil
       var restored = a
-      try PhoneLink.merge(q, into: &a, catalog: nil)
-      try PhoneLink.merge(q, into: &a, catalog: nil)
+      try PhoneLink.merge(q, into: &a, catalog: catalog)
+      try PhoneLink.merge(q, into: &a, catalog: catalog)
       try PhoneLink.reconcile(a, into: &restored)
       precondition(restored.entries == a.entries)
       let next = (a.phone?.revision ?? 0) + 1
