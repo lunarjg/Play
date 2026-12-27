@@ -113,6 +113,22 @@ public class ProtocolTest {
             check(pr.getString("id").equals(project)&&pr.getInt("baseline")==1&&pr.getJSONArray("done").getInt(0)==2);
             check(pr.getLong("monthSeconds")==1500);
             System.out.println("offline book, chapter and focus OK");
+            if(snap.optInt("mobileVersion")>=17){
+                check(!pr.has("sharedNotes")&&pr.getLong("lifetime")==1500&&pr.getJSONObject("daily").length()==1);
+                String[] notes=Arrays.copyOf(args,4);notes[1]+=".notes";notes[3]="--notes";
+                JSONObject first=backend(notes,null),research=first.getJSONArray("projects").getJSONObject(0);
+                JSONArray values=new JSONArray(research.getJSONArray("sharedNotes").toString()).put(1,"new").put(5,"idea");
+                JSONObject session=Sync.receive(Sync.empty(),first);
+                session.getJSONArray("ops").put(Sync.noteEdit(research,values).put("id",id()));
+                JSONObject updated=backend(notes,Sync.merge(session,first,new JSONObject().put("format",1).put("kind","empty")));
+                check(updated.getJSONArray("projects").getJSONObject(0).getJSONArray("sharedNotes").toString().equals(values.toString()));
+                session=Sync.receive(session,updated);
+                session.getJSONArray("ops").put(Sync.noteEdit(research,values.put(1,"stale")).put("id",id()));
+                JSONObject conflict=backend(notes,Sync.merge(session,updated,new JSONObject().put("format",1).put("kind","empty")));
+                check(Sync.receive(session,conflict).getJSONArray("rejected").length()==1);
+                check("new".equals(conflict.getJSONArray("projects").getJSONObject(0).getJSONArray("sharedNotes").getString(1)));
+                System.out.println("shared research notes, stale edit and private default OK");
+            }
         }
     }
 }

@@ -16,7 +16,11 @@ final class StudyQueue {
             JSONObject op=ops.getJSONObject(i);
             String action=op.optString("action"),id=op.optString("id");
             if(id.isEmpty())continue;
-            if("goalPlan".equals(action)){
+            if("sharedNotes".equals(action)){
+                JSONObject pr=books.get(op.optString("item")),d=new JSONObject(op.getString("payload"));
+                if(pr!=null&&d.getString("token").equals(pr.optString("notesToken")))
+                    pr.put("sharedNotes",d.getJSONArray("values")).put("notesPending",true);
+            }else if("goalPlan".equals(action)){
                 JSONObject d=new JSONObject(op.getString("payload"));String key=op.optString("item",id);
                 JSONObject g=new JSONObject().put("title",op.getString("title")).put("id",key).put("pending",true)
                     .put("current",0).put("start",d.opt("start")).put("due",d.opt("due")).put("project",op.opt("project"));

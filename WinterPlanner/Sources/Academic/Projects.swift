@@ -153,6 +153,11 @@ struct ProjectEditor: View {
           TextField("Manuscript / submission status", text: $p.paper)
         }
         TextField("Notes", text: $p.notes, axis: .vertical).lineLimit(2...8)
+        Toggle("Android와 프로젝트 노트 공유", isOn: Binding(
+          get: { p.mobileNotesID != nil },
+          set: { p.mobileNotesID = $0 ? UUID() : nil }))
+        Text("목표·메모와 연구 세부 내용이 동기화 폴더에 저장됩니다. 공유를 꺼도 기존 사본과 백업은 남습니다.")
+          .font(.caption).foregroundStyle(.secondary)
       }.formStyle(.grouped)
       HStack {
         Text(error).foregroundStyle(.red)

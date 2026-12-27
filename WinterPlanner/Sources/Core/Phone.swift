@@ -124,6 +124,23 @@ enum PhoneLink {
       }
     }
     switch op.action {
+    case "sharedNotes":
+      struct Edit: Decodable { let token: UUID; let prior, values: [String] }
+      let edit = try JSONDecoder().decode(Edit.self, from: Data((op.payload ?? "").utf8))
+      guard let i = a.projects.firstIndex(where: { $0.id == op.item }),
+        a.projects[i].mobileNotesID == edit.token, noteFields(a.projects[i]) == edit.prior,
+        edit.values.count == edit.prior.count, edit.values.allSatisfy({ $0.utf8.count <= 100000 })
+      else { throw PlannerError("공유 설정이나 노트가 변경됐습니다. 최신 내용을 확인하세요.") }
+      var p = a.projects[i]
+      p.goal = edit.values[0]; p.notes = edit.values[1]
+      if p.kind != .study {
+        p.progress = edit.values[2]; p.weeklyGoal = edit.values[3]; p.questions = edit.values[4]
+        p.ideas = edit.values[5]; p.stage = edit.values[6]; p.paper = edit.values[7]
+      }
+      var copy = a
+      copy.projects[i] = p
+      try Files.validate(copy)
+      a = copy
     case "goalPlan", "removeGoal", "projectPlan":
       var copy = a
       try planningEdit(op, in: &copy)
@@ -258,6 +275,10 @@ enum PhoneLink {
     }
   }
 
+  private static func noteFields(_ p: Project) -> [String] {
+    [p.goal, p.notes] + (p.kind == .study ? [] : [p.progress, p.weeklyGoal, p.questions, p.ideas, p.stage, p.paper])
+  }
+
   static func snapshot(_ a: Archive, now: Date = Date()) throws -> Data {
     guard let history = a.phone else { throw PlannerError("Enable mobile sharing first.") }
     let c = Dates.local
@@ -301,14 +322,31 @@ enum PhoneLink {
     // Aggregate locally. Do not upload individual study sessions or private notes.
     var days: [String: Double] = [:], totals: [UUID: Double] = [:]
     let firstDay = Dates.add(-29, to: today), tomorrow = Dates.add(1, to: today)
-    for log in a.logs where log.date >= firstDay && log.date < tomorrow {
+    let historyStart = Dates.add(-119, to: today)
+    var byProject: [UUID: [String: Double]] = [:], byCategory: [String: [String: Double]] = [:]
+    var lifetime: [UUID: Double] = [:]
+    var categories: [UUID: String] = [:]
+    for entry in a.entries { categories[entry.id] = entry.category.rawValue }
+    for log in a.logs where log.date < tomorrow {
+      if let id = log.projectID { lifetime[id, default: 0] += log.seconds }
+      guard log.date >= historyStart else { continue }
+      let day = civil(log.date, c)
+      let category = log.entryID.flatMap { categories[$0] } ?? "Other"
+      byCategory[category, default: [:]][day, default: 0] += log.seconds
+      if let id = log.projectID { byProject[id, default: [:]][day, default: 0] += log.seconds }
       days[civil(log.date,c), default: 0] += log.seconds
-      if let id = log.projectID { totals[id, default: 0] += log.seconds }
+      if log.date >= firstDay, let id = log.projectID { totals[id, default: 0] += log.seconds }
     }
     let projects: [[String: Any]] = a.projects.map { book in
       var row: [String: Any] = ["id": book.id.uuidString, "title": book.title, "kind": book.kind.rawValue,
         "weekly": book.weekly, "monthSeconds": totals[book.id] ?? 0]
       row["planStamp"] = planStamp(book)
+      row["daily"] = byProject[book.id] ?? [:]
+      row["lifetime"] = lifetime[book.id] ?? 0
+      if let token = book.mobileNotesID {
+        row["notesToken"] = token.uuidString
+        row["sharedNotes"] = noteFields(book)
+      }
       row["estimate"] = book.estimate
       if let due = book.due { row["due"] = civil(due,c) }
       if book.kind == .study && book.tracksChapters != false {
@@ -341,7 +379,7 @@ enum PhoneLink {
     }
     let json: [String: Any] = ["kind": "mobile-snapshot", "format": 1, "pair": history.pair.uuidString, "receipts": history.receipts,
       "revision": history.revision ?? 0, "from": civil(lo, c), "until": civil(Dates.add(-1, to: hi), c), "zone": c.timeZone.identifier,
-      "mobileVersion": 16, "dailySeconds": days, "asOf": civil(today,c), "trash": deleted, "items": items, "agenda": agenda, "projects": projects, "goals": goals]
+      "mobileVersion": 17, "categoryDays": byCategory, "historyStart": civil(historyStart,c), "dailySeconds": days, "asOf": civil(today,c), "trash": deleted, "items": items, "agenda": agenda, "projects": projects, "goals": goals]
     let bytes = try JSONSerialization.data(withJSONObject: json, options: [.sortedKeys])
     guard bytes.count <= Files.limit else { throw PlannerError("Mobile snapshot exceeds 12 MB.") }
     return bytes

@@ -19,6 +19,12 @@ struct Scenario {
       var goal = Goal()
       goal.title = "집중하기"
       a.goals = [goal]
+      if CommandLine.arguments.last == "--notes" {
+        var project = Project()
+        project.title = "Research"; project.kind = .research
+        project.notes = "original"; project.mobileNotesID = UUID()
+        a.projects = [project]
+      }
     }
     let data = FileHandle.standardInput.readDataToEndOfFile()
     if !data.isEmpty {
@@ -29,6 +35,7 @@ struct Scenario {
       try PhoneLink.merge(q, into: &a, catalog: catalog)
       try PhoneLink.reconcile(a, into: &restored)
       precondition(restored.entries == a.entries)
+      if CommandLine.arguments.last == "--notes" { precondition(restored.projects == a.projects) }
       let next = (a.phone?.revision ?? 0) + 1
       a.phone?.revision = next
     }

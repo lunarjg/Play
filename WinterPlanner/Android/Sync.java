@@ -11,7 +11,7 @@ import org.json.JSONObject;
 final class Sync {
     private static final int LIMIT = 1000;
     private static final Pattern UUID_PATTERN = Pattern.compile("[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}");
-    private static final Set<String> PLANNING = new HashSet<>(Arrays.asList("goalPlan","removeGoal","projectPlan"));
+    private static final Set<String> PLANNING = new HashSet<>(Arrays.asList("goalPlan","removeGoal","projectPlan","sharedNotes"));
     private static final Set<String> ADVANCED = new HashSet<>(Arrays.asList("schedule","edit","trash","restore","project","target"));
     private static final String HISTORY = "Mac 처리 내역이 달라졌습니다. 백업과 연결 파일을 확인하세요.";
 
@@ -85,6 +85,7 @@ final class Sync {
         if(prior==null)return;
         require(prior.getString("pair").equals(next.getString("pair")),"다른 플래너의 파일입니다.");
         require(prior.optLong("revision",0)<=next.optLong("revision",0),"기기보다 오래된 Mac 파일입니다.");
+        require(prior.optInt("mobileVersion")<17||next.optInt("mobileVersion")>=17,"Mac 2.9.2 이상에서 다시 동기화하세요.");
         require(prior.optInt("mobileVersion")<16||next.optInt("mobileVersion")>=16,"Mac 2.9.1 이상에서 다시 동기화하세요.");
         require(prior.optInt("mobileVersion")<15||next.optInt("mobileVersion")>=15,"Mac 2.9.0 이상에서 다시 동기화하세요.");
         JSONObject old=prior.getJSONObject("receipts"), now=next.getJSONObject("receipts");
@@ -107,6 +108,11 @@ final class Sync {
         if(!op.isNull("before"))require(Arrays.asList("Confirmed","Tentative","Unscheduled","Completed","Cancelled").contains(op.opt("before")),bad);
         if(!op.isNull("category"))require(Arrays.asList("Coursework","Study Group","Self Study","Research",
             "Academic Event","Deadline","Travel","Personal","Rest").contains(op.opt("category")),bad);
+        if("sharedNotes".equals(action)){
+            JSONObject d=new JSONObject(op.getString("payload"));
+            int count=d.getJSONArray("values").length();
+            require(uuid(op.opt("item"))&&uuid(d.opt("token"))&&(count==2||count==8)&&d.getJSONArray("prior").length()==count,bad);
+        }
         if(Arrays.asList("edit","schedule","trash","restore").contains(action)){
             JSONObject d=new JSONObject(op.getString("payload"));
             if(action.equals("schedule"))require(op.isNull("item")&&!d.optBoolean("metadataOnly"),bad);
@@ -252,6 +258,8 @@ final class Sync {
         JSONArray pending=new JSONArray();
         for(Map.Entry<String,JSONObject> entry:operations.entrySet()){
             if(receipts.has(entry.getKey()))continue;
+            require(snapshot.optInt("mobileVersion")>=17||!"sharedNotes".equals(entry.getValue().optString("action")),
+                "공유 노트는 Mac 2.9.2 이상이 필요합니다.");
             require(snapshot.optInt("mobileVersion")>=16||!PLANNING.contains(entry.getValue().getString("action")),
                 "목표·프로젝트 상세 편집을 전송하려면 Mac 2.9.1 이상에서 다시 동기화하세요.");
             require(snapshot.optInt("mobileVersion")>=15||!ADVANCED.contains(entry.getValue().getString("action")),
@@ -306,5 +314,11 @@ final class Sync {
             .put("allDay",item.getBoolean("allDay")).put("excluded",days);
         return new JSONObject().put("item",item.getString("id")).put("title",item.getString("title"))
             .put("category",item.getString("category")).put("action","edit").put("payload",data.toString());
+    }
+
+    static JSONObject noteEdit(JSONObject project,JSONArray values)throws Exception{
+        JSONObject data=new JSONObject().put("prior",project.getJSONArray("sharedNotes"))
+            .put("values",values).put("token",project.getString("notesToken"));
+        return new JSONObject().put("action","sharedNotes").put("item",project.getString("id")).put("payload",data.toString());
     }
 }

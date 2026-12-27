@@ -374,6 +374,26 @@ final class Study {
             p.enqueue(op.put("payload",d.toString()));
         });
     }
+    private void sharedNotes(JSONObject pr)throws Exception{
+        LinearLayout form=form();JSONArray old=pr.getJSONArray("sharedNotes");
+        String[] labels={"목표","메모","현재 진도","주간 목표","미해결 문제","아이디어","연구 상태","논문·투고 상태"};
+        EditText[] inputs=new EditText[old.length()];
+        form.addView(p.label("Mac과 동기화 폴더에 공유합니다. 개인 메모는 별도로 보관됩니다.",13,false));
+        for(int i=0;i<old.length();i++){
+            inputs[i]=input(form,labels[i],old.getString(i),false);
+            inputs[i].setSingleLine(false);inputs[i].setMaxLines(8);
+            inputs[i].setEnabled(!pr.optBoolean("notesPending"));
+        }
+        dialog("공유 노트 · "+pr.optString("title"),form,()->{
+            JSONArray values=new JSONArray();
+            for(EditText input:inputs){
+                String value=input.getText().toString();
+                if(value.getBytes(java.nio.charset.StandardCharsets.UTF_8).length>100000)throw new Exception("항목별 100 KB까지 저장할 수 있습니다.");
+                values.put(value);
+            }
+            if(!pr.optBoolean("notesPending")&&!old.toString().equals(values.toString()))p.enqueue(Sync.noteEdit(pr,values));
+        });
+    }
     private void projectDetails(JSONObject pr)throws Exception{
         String id=pr.getString("id");LinearLayout form=form();
         boolean shared=pr.has("planStamp")&&!pr.optBoolean("pending");
@@ -475,7 +495,9 @@ final class Study {
             if(filter!=0&&filter!=("Study".equals(pr.optString("kind"))?1:2))continue;
             LinearLayout box=p.card();box.addView(p.label(pr.optString("title"),18,true));
             if(pr.has("due"))box.addView(p.label("마감 · "+pr.optString("due"),14,false));
-            button(box,"프로젝트 상세 · 메모",()->projectDetails(pr));
+            button(box,"프로젝트 상세 · 개인 메모",()->projectDetails(pr));
+            if(pr.has("sharedNotes")&&pr.has("notesToken"))
+                button(box,pr.optBoolean("notesPending")?"공유 노트 · 전송 대기":"Mac 공유 노트",()->sharedNotes(pr));
             if(pr.has("book"))box.addView(p.label(name(pr),15,false));
             box.addView(p.label(("Study".equals(pr.optString("kind"))?"학습":"연구")+" · 주간 목표 "+number(pr.optDouble("weekly",0))+"시간",14,false));
             if(pr.optBoolean("pending"))box.addView(p.label("Mac 확인 대기",13,false));
