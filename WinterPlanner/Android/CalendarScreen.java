@@ -195,7 +195,7 @@ final class CalendarScreen {
         upcoming(now);
         LinearLayout events=p.card();events.setBackgroundColor(Color.TRANSPARENT);events.setPadding(0,p.dp(4),0,0);
         List<JSONObject> rows=new ArrayList<>();
-        for(JSONObject a:events(now))if(!"Cancelled".equals(items.get(a.getString("item")).optString("status")))rows.add(a);
+        for(JSONObject a:events(now))if(!items.get(a.getString("item")).optBoolean("task")&&!"Cancelled".equals(items.get(a.getString("item")).optString("status")))rows.add(a);
         events.addView(p.label("일정 · "+rows.size(),17,true));
         for(JSONObject a:rows){
             JSONObject item=items.get(a.getString("item"));
@@ -211,28 +211,56 @@ final class CalendarScreen {
             events.addView(p.button("일정 추가",()->editor(null,now,null)));
         }
         Study.summary(p);
+        tasks(true);
         deadlines(true);
     }
     private void upcoming(LocalDate now){
         HorizontalScrollView strip=new HorizontalScrollView(p);
         LinearLayout row=p.row();strip.addView(row);strip.setHorizontalScrollBarEnabled(false);
-        Set<String> seen=new HashSet<>();
-        for(int offset=1;offset<=30&&seen.size()<10;offset++){
-            LocalDate d=now.plusDays(offset);
-            for(JSONObject a:events(d)){
-                JSONObject item=items.get(a.optString("item"));
-                if(!d.toString().equals(a.optString("first"))||!"Deadline".equals(item.optString("category"))||
-                    Arrays.asList("Completed","Cancelled").contains(item.optString("status"))||!seen.add(item.optString("id")))continue;
-                TextView chip=p.button("D−"+offset+"   "+item.optString("title"),()->{p.day=d;p.go(0);});
-                chip.setBackground(p.glass());chip.setMaxWidth(p.dp(230));chip.setSingleLine();
-                chip.setEllipsize(android.text.TextUtils.TruncateAt.END);chip.setPadding(p.dp(14),0,p.dp(14),0);
-                LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,-2);lp.rightMargin=p.dp(6);row.addView(chip,lp);
-                if(seen.size()==10)break;
-            }
+        List<JSONObject> upcoming=new ArrayList<>();
+        for(JSONObject item:items.values()){
+            if(!Alerts.eligible(item))continue;
+            LocalDate d=LocalDate.parse(item.optString("startDay"));
+            if(!d.isBefore(now)&&(item.optBoolean("countdown")||(!item.has("countdown")&&
+                "Deadline".equals(item.optString("category"))&&!d.isAfter(now.plusDays(30)))))upcoming.add(item);
         }
-        if(!seen.isEmpty())p.body.addView(strip);
+        upcoming.sort(Comparator.comparing(x->x.optString("startDay")));
+        for(JSONObject item:upcoming){
+            LocalDate d=LocalDate.parse(item.optString("startDay"));long offset=ChronoUnit.DAYS.between(now,d);
+            TextView chip=p.button((offset==0?"D-Day":"D−"+offset)+"   "+item.optString("title"),()->{p.day=d;p.go(0);});
+            chip.setBackground(p.glass());chip.setMaxWidth(p.dp(230));chip.setSingleLine();
+            chip.setEllipsize(android.text.TextUtils.TruncateAt.END);chip.setPadding(p.dp(14),0,p.dp(14),0);
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,p.dp(48));lp.rightMargin=p.dp(6);row.addView(chip,lp);
+        }
+        if(!upcoming.isEmpty())p.body.addView(strip);
     }
     private int planPage;
+    boolean completedTasks;
+    private void tasks(boolean today){
+        LinearLayout box=p.card();LinearLayout head=p.row();box.addView(head);p.weight(head,p.label("할 일",18,true));
+        head.addView(p.button("＋ 추가",()->safely(()->form(null,today?LocalDate.now():null,null,new JSONObject().put("task",true)))));
+        if(!today)box.addView(p.button(completedTasks?"완료 숨기기":"완료 보기",()->{completedTasks=!completedTasks;p.render();}));
+        List<JSONObject> tasks=new ArrayList<>();
+        for(JSONObject item:items.values()){
+            if(!item.optBoolean("task")||"Cancelled".equals(item.optString("status")))continue;
+            if((today||!completedTasks)&&"Completed".equals(item.optString("status")))continue;
+            if(today&&!item.isNull("startDay")&&LocalDate.parse(item.optString("startDay")).isAfter(LocalDate.now()))continue;
+            tasks.add(item);
+        }
+        tasks.sort(Comparator.comparing(x->x.optString("startDay","9999")));
+        for(JSONObject item:tasks){
+            LinearLayout row=p.row();box.addView(row);
+            CheckBox check=new CheckBox(p);boolean done="Completed".equals(item.optString("status"));check.setChecked(done);
+            check.setContentDescription(item.optString("title"));check.setEnabled(editable(item));row.addView(check);
+            check.setOnClickListener(v->safely(()->p.enqueue(new JSONObject().put("action",done?"reopen":"complete")
+                .put("item",item.getString("id")).put("before",item.getString("status")))));
+            String day=item.optString("startDay","미정");
+            if(!done&&!item.isNull("startDay")&&LocalDate.parse(day).isBefore(LocalDate.now()))day="기한 지남 · "+day;
+            TextView label=p.label(item.optString("title")+"  ·  "+day,14,false);label.setMinHeight(p.dp(48));label.setGravity(Gravity.CENTER_VERTICAL);
+            label.setOnClickListener(v->actions(item));p.weight(row,label);
+        }
+        if(tasks.isEmpty())box.addView(p.label("남은 할 일이 없습니다.",14,false));
+    }
     JSONObject find(String id){return items.get(id);}
     private void reminders(){
         LinearLayout box=p.card();
@@ -254,10 +282,12 @@ final class CalendarScreen {
         p.weight(controls,p.segment("날짜 미정",planPage==0,()->{planPage=0;p.render();}));
         p.weight(controls,p.segment("마감",planPage==1,()->{planPage=1;p.render();}));
         p.weight(controls,p.segment("미리 알림",planPage==2,()->{planPage=2;p.render();}));
+        p.weight(controls,p.segment("할 일",planPage==3,()->{planPage=3;p.render();}));
+        if(planPage==3){tasks(false);return;}
         if(planPage==2){reminders();return;}
         if(planPage==1){deadlines(false);return;}
         LinearLayout plans=p.card();plans.addView(p.button("＋ 미정 계획",()->editor(null,null,null)));
-        for(JSONObject item:items.values())if(item.isNull("startDay"))itemRow(plans,item,"미정");
+        for(JSONObject item:items.values())if(item.isNull("startDay")&&!item.optBoolean("task"))itemRow(plans,item,"미정");
         if(plans.getChildCount()==1)plans.addView(p.label("날짜 미정인 계획이 없습니다.",15,false));
     }
     private void deadlines(boolean today){
@@ -319,15 +349,18 @@ final class CalendarScreen {
         LinearLayout col=p.column();p.weight(r,col);
         TextView title=p.label(item.optString("title"),16,p.tab!=5);col.addView(title);
         if("Completed".equals(item.optString("status")))title.setPaintFlags(title.getPaintFlags()|Paint.STRIKE_THRU_TEXT_FLAG);
-        TextView meta=p.label(category(item)+(item.optBoolean("pending")?(p.paired()?" · 동기화 대기":" · 기기 저장"):"")
+        TextView meta=p.label((item.optBoolean("task")?"할 일 · ":"")+("High".equals(item.optString("priority"))?"중요 · ":"")+category(item)+(item.optBoolean("pending")?(p.paired()?" · 동기화 대기":" · 기기 저장"):"")
             +("None".equals(item.optString("frequency","None"))?"":" · 반복"),12,false);
         meta.setTextColor(p.muted);if(p.tab!=5||p.paired()&&item.optBoolean("pending"))col.addView(meta);
+        if(!item.optString("deviceNote").isEmpty()){
+            TextView note=p.label(item.optString("deviceNote"),13,false);note.setMaxLines(2);note.setTextColor(p.muted);col.addView(note);
+        }
         if(Alerts.has(p,item.optString("id"))){
             TextView badge=p.label("알림",11,true);badge.setTextColor(p.green);r.addView(badge);
         }
         r.addView(p.label("›",21,false));r.setOnClickListener(v->actions(item));drag(r,item);
     }
-    private boolean editable(JSONObject item){
+    boolean editable(JSONObject item){
         return !p.paired()||(!item.optBoolean("pending")&&item.has("stamp"));
     }
     private void drag(View v,JSONObject item){
@@ -354,7 +387,7 @@ final class CalendarScreen {
         AlertDialog dialog=new AlertDialog.Builder(p).setTitle("일정 검색").setView(wrap).setNegativeButton("닫기",null).create();
         Runnable filter=()->{
             hits.clear();List<String> labels=new ArrayList<>();String needle=query.getText().toString().trim().toLowerCase(Locale.ROOT);
-            for(JSONObject x:items.values())if((x.optString("title")+" "+category(x)).toLowerCase(Locale.ROOT).contains(needle)){
+            for(JSONObject x:items.values())if((x.optString("title")+" "+category(x)+" "+x.optString("deviceNote")).toLowerCase(Locale.ROOT).contains(needle)){
                 hits.add(x);labels.add(x.optString("title")+" · "+x.optString("startDay","미정"));
             }
             list.setAdapter(new ArrayAdapter<>(p,android.R.layout.simple_list_item_1,labels));
@@ -556,10 +589,16 @@ final class CalendarScreen {
         Spinner frequency=spinner(dates,INTERVALS,pos(REPEATS,source.optString("frequency")));
         CheckBox limit=check("반복 종료일 지정",!source.isNull("until"));dates.addView(limit);
         TextView until=dateButton(LocalDate.parse(source.optString("until",from.plusMonths(1).toString())));dates.addView(until);
+        EventDetails details=new EventDetails(p,form,source);
         Runnable show=()->{
+            details.countdown.setEnabled(!undated.isChecked()&&frequency.getSelectedItemPosition()==0);
             dates.setVisibility(undated.isChecked()?View.GONE:View.VISIBLE);all.setEnabled(!undated.isChecked());
             times.setVisibility(all.isChecked()?View.GONE:View.VISIBLE);until.setVisibility(limit.isChecked()?View.VISIBLE:View.GONE);
         };
+        frequency.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener(){
+            public void onItemSelected(AdapterView<?> a,View v,int n,long id){show.run();}
+            public void onNothingSelected(AdapterView<?> a){}
+        });
         for(CheckBox b:new CheckBox[]{undated,all,limit})b.setOnClickListener(v->show.run());show.run();
         ScrollView sc=new ScrollView(p);sc.addView(form);
         AlertDialog dialog=new AlertDialog.Builder(p).setTitle(editing?"일정 수정":"새 일정").setView(sc)
@@ -593,11 +632,15 @@ final class CalendarScreen {
                 &&val(data,"until").equals(val(source,"until"));
             if(meta&&timed)data.put("begin",source.getDouble("begin")).put("finish",source.getDouble("finish"));
             if(meta&&p.paired())data.put("metadataOnly",true);
-            save(old,text,CATEGORIES[category.getSelectedItemPosition()],data);
+            data.put("details",details.values(editing,!none,repeat));
+            save(old,text,CATEGORIES[category.getSelectedItemPosition()],data,details.note.getText().toString());
             dialog.dismiss();
         }));
     }
     private void save(JSONObject old,String title,String category,JSONObject d)throws Exception{
+        save(old,title,category,d,"");
+    }
+    private void save(JSONObject old,String title,String category,JSONObject d,String note)throws Exception{
         boolean local=old!=null&&old.isNull("stamp");
         JSONObject op=new JSONObject().put("title",title).put("category",category);
         if(old!=null&&!local){
@@ -609,8 +652,15 @@ final class CalendarScreen {
             op.put("action","add").put("day",d.opt("first")).put("zone",d.optString("zone"));
         }else op.put("action",old==null||local?"schedule":"edit").put("payload",d.toString());
         if(!d.isNull("first"))p.day=d.getBoolean("allDay")?LocalDate.parse(d.getString("first")):instant(d,"begin",display).toLocalDate();
+        if(local)checkLocal();
+        if(!local&&p.local.getJSONArray("ops").length()>=1000)throw new Exception("먼저 동기화하세요.");
+        if(old==null)op.put("id",UUID.randomUUID().toString().toUpperCase(Locale.ROOT));
+        String noteId=old==null?op.getString("id"):old.getString("id");
+        JSONObject notes=p.local.optJSONObject("deviceNotes");
+        if(notes==null)notes=new JSONObject();
+        if(note.isEmpty())notes.remove(noteId);else notes.put(noteId,note);
+        p.local.put("deviceNotes",notes);
         if(local){
-            checkLocal();
             JSONArray ops=p.local.getJSONArray("ops");
             for(int i=0;i<ops.length();i++)if(old.getString("id").equals(ops.getJSONObject(i).optString("id"))){
                 String id=old.getString("id");

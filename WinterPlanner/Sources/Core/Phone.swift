@@ -124,6 +124,11 @@ enum PhoneLink {
       }
     }
     switch op.action {
+    case "goalPlan", "removeGoal", "projectPlan":
+      var copy = a
+      try planningEdit(op, in: &copy)
+      try Files.validate(copy)
+      a = copy
     case "project", "target":
       guard let title = op.title?.trimmingCharacters(in: .whitespacesAndNewlines), !title.isEmpty,
         title.count <= 500, let hours = op.hours, hours.isFinite else { throw PlannerError("이름과 시간을 확인하세요.") }
@@ -243,11 +248,12 @@ enum PhoneLink {
       guard let sec = op.seconds, sec.isFinite, (1...86400).contains(sec),
         let time = op.time, time.isFinite, (-2_000_000_000...7_000_000_000).contains(time),
         op.project.map({ id in a.projects.contains { $0.id == id } }) ?? true,
+        op.item.map({ id in a.entries.contains { $0.id == id } }) ?? true,
         a.logs.count < 80000, !a.logs.contains(where: { $0.id == op.id })
       else { throw PlannerError("Check the focus duration and linked project.") }
       let book = a.projects.first { $0.id == op.project && $0.kind == .study }?.book
       a.logs.append(WorkLog(id: op.id, date: Date(timeIntervalSince1970: time), seconds: sec,
-        projectID: op.project, studyBook: book.map(StudyBook.init)))
+        projectID: op.project, entryID: op.item, studyBook: book.map(StudyBook.init)))
     default: throw PlannerError("Unknown mobile edit. Update the planner.")
     }
   }
@@ -265,6 +271,17 @@ enum PhoneLink {
       if let before = e.beforeCompletion { row["restoreStatus"] = before.rawValue }
       if let start = e.start { row["startDay"] = civil(start, e.allDay ? Dates.calendar(TimeZone(identifier: e.zone) ?? .current) : c) }
       row["stamp"] = try stamp(e)
+      row["detailStamp"] = try detailStamp(e)
+      row["explicitColor"] = e.color != nil
+      row["task"] = e.isTask == true
+      row["countdown"] = e.countdown == true
+      row["priority"] = e.priority.rawValue
+      row["estimate"] = e.estimate
+      if let project = e.projectID { row["project"] = project.uuidString }
+      if let days = e.excludedDays {
+        let series = Dates.calendar(TimeZone(identifier: e.zone) ?? c.timeZone)
+        row["excluded"] = days.sorted().map { civil($0, series) }
+      }
       row["allDay"] = e.start == nil || e.allDay
       row["eventZone"] = e.zone
       if let end = e.end {
@@ -291,6 +308,9 @@ enum PhoneLink {
     let projects: [[String: Any]] = a.projects.map { book in
       var row: [String: Any] = ["id": book.id.uuidString, "title": book.title, "kind": book.kind.rawValue,
         "weekly": book.weekly, "monthSeconds": totals[book.id] ?? 0]
+      row["planStamp"] = planStamp(book)
+      row["estimate"] = book.estimate
+      if let due = book.due { row["due"] = civil(due,c) }
       if book.kind == .study && book.tracksChapters != false {
         row["chapters"] = book.chapters; row["baseline"] = book.baseline
         row["target"] = book.target; row["done"] = book.done.sorted()
@@ -308,14 +328,20 @@ enum PhoneLink {
     }
     let goals: [[String: Any]] = (a.goals ?? []).map { goal in
       let (n, target) = goal.progress(a, now: now, in: c)
-      return ["id": goal.id.uuidString, "title": goal.title, "current": n, "target": target, "metric": goal.metric.rawValue]
+      var row: [String: Any] = ["id": goal.id.uuidString, "title": goal.title, "current": n, "target": target,
+        "metric": goal.metric.rawValue, "start": civil(goal.start,c)]
+      row["planStamp"] = planStamp(goal)
+      if let due = goal.due { row["due"] = civil(due,c) }
+      if let project = goal.projectID { row["project"] = project.uuidString }
+      if goal.metric == .checklist { row["steps"] = goal.steps.map { $0.uuidString }.sorted() }
+      return row
     }
     let deleted: [[String: Any]] = try (a.trash ?? []).map {
       ["id": $0.id.uuidString, "title": $0.item.title, "stamp": try deletionStamp($0)]
     }
     let json: [String: Any] = ["kind": "mobile-snapshot", "format": 1, "pair": history.pair.uuidString, "receipts": history.receipts,
       "revision": history.revision ?? 0, "from": civil(lo, c), "until": civil(Dates.add(-1, to: hi), c), "zone": c.timeZone.identifier,
-      "mobileVersion": 15, "dailySeconds": days, "asOf": civil(today,c), "trash": deleted, "items": items, "agenda": agenda, "projects": projects, "goals": goals]
+      "mobileVersion": 16, "dailySeconds": days, "asOf": civil(today,c), "trash": deleted, "items": items, "agenda": agenda, "projects": projects, "goals": goals]
     let bytes = try JSONSerialization.data(withJSONObject: json, options: [.sortedKeys])
     guard bytes.count <= Files.limit else { throw PlannerError("Mobile snapshot exceeds 12 MB.") }
     return bytes
@@ -325,11 +351,89 @@ enum PhoneLink {
 // The mobile protocol only exposes editable calendar fields. Notes, alerts and
 // other private metadata stay on the Mac when an event is edited.
 extension PhoneLink {
+  private static func planStamp(_ goal: Goal) -> String {
+    let values = [goal.title, goal.metric.rawValue, String(goal.hours), goal.projectID?.uuidString ?? "",
+      String(goal.start.timeIntervalSince1970), String(describing: goal.due?.timeIntervalSince1970)]
+    return String(decoding: (try? JSONEncoder().encode(values + goal.steps.map { $0.uuidString }.sorted())) ?? Data(), as: UTF8.self)
+  }
+  private static func planStamp(_ project: Project) -> String {
+    let fields = [project.title, String(project.weekly), String(project.estimate),
+      String(describing: project.due?.timeIntervalSince1970), project.book?.id ?? ""]
+    return String(decoding: (try? JSONEncoder().encode(fields)) ?? Data(), as: UTF8.self)
+  }
+  private struct PlanEdit: Decodable {
+    let stamp, start, due: String?
+    let steps: [UUID]?
+    let estimate: Double?
+    let detach: Bool?
+  }
+  private static func planningEdit(_ op: PhoneOperation, in a: inout Archive) throws {
+    let edit = try JSONDecoder().decode(PlanEdit.self, from: Data((op.payload ?? "").utf8))
+    let conflict = PlannerError("목표나 프로젝트가 변경되었습니다. 먼저 동기화하세요.")
+    func date(_ raw: String) throws -> Date {
+      let bits = raw.split(separator: "-").compactMap { Int($0) }
+      guard bits.count == 3, (1900...2200).contains(bits[0]), (1...12).contains(bits[1]), (1...31).contains(bits[2]),
+        let result = Dates.local.date(from: DateComponents(year:bits[0],month:bits[1],day:bits[2])),
+        civil(result,Dates.local) == raw else { throw conflict }
+      return result
+    }
+    if op.action == "projectPlan" {
+      guard let i = a.projects.firstIndex(where: { $0.id == op.item }), planStamp(a.projects[i]) == edit.stamp,
+        let estimate = edit.estimate else { throw conflict }
+      if edit.detach == true {
+        guard a.clock?.projectID != op.item else { throw PlannerError("먼저 집중 기록을 저장하세요.") }
+        a.projects[i].book = nil
+      }
+      a.projects[i].estimate = estimate
+      a.projects[i].due = try edit.due.map(date)
+      return
+    }
+    var goals = a.goals ?? []
+    let index = goals.firstIndex { $0.id == (op.item ?? op.id) }
+    if let index {
+      guard op.item != nil, planStamp(goals[index]) == edit.stamp else { throw conflict }
+    } else if op.item != nil { throw conflict }
+    if op.action == "removeGoal" {
+      guard let index else { throw conflict }
+      goals.remove(at:index); a.goals = goals; return
+    }
+    guard let title = op.title, let start = edit.start else { throw conflict }
+    var goal = Goal()
+    goal.id = op.item ?? op.id; goal.title = title; goal.start = try date(start)
+    goal.due = try edit.due.map(date)
+    if let steps = edit.steps {
+      guard !steps.isEmpty else { throw conflict }
+      goal.metric = .checklist; goal.steps = Set(steps)
+    } else {
+      guard let hours = op.hours else { throw conflict }
+      goal.hours = hours; goal.projectID = op.project
+    }
+    if let index { goals[index] = goal } else { goals.append(goal) }
+    a.goals = goals
+  }
+
   private struct CalendarEdit: Decodable {
     let stamp: String?
+    let details: Details?
+    let excluded: [String]?
+    struct Details: Decodable {
+      let prior: String?
+      let task, countdown: Bool
+      let color: String?
+      let priority: Priority
+      let estimate: Double
+      let project: UUID?
+    }
     let first, last, until, frequency, zone: String?
     let begin, finish: Double?
     let allDay, metadataOnly: Bool?
+  }
+
+  // Older Android edits have no details block and must preserve the Mac-only fields.
+  private static func detailStamp(_ e: Entry) throws -> String {
+    let fields = [e.color ?? "", e.priority.rawValue, String(e.estimate), e.projectID?.uuidString ?? "",
+      String(e.isTask == true), String(e.countdown == true)]
+    return String(decoding: try JSONEncoder().encode(fields), as: UTF8.self)
   }
 
   private static func deletionStamp(_ row: DeletedEntry) throws -> String {
@@ -383,6 +487,20 @@ extension PhoneLink {
     }
     e.title = title
     e.category = category
+    if let details = edit.details {
+      if index != nil, try detailStamp(e) != details.prior { throw conflict }
+      e.isTask = details.task
+      e.countdown = details.countdown && edit.first != nil && frequency == .none
+      e.color = details.color
+      e.priority = details.priority
+      e.estimate = details.estimate
+      e.projectID = details.project
+    }
+    if let excluded = edit.excluded {
+      guard let index, e.frequency != .none, edit.metadataOnly == true, e.zone == zone.identifier,
+        excluded.count <= 10000, a.entries[index].frequency == frequency else { throw invalid }
+      e.excludedDays = excluded.isEmpty ? nil : Set(try excluded.map(day))
+    }
     if edit.metadataOnly == true, let index {
       a.entries[index] = e
       return

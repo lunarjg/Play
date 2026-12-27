@@ -270,21 +270,150 @@ final class Study {
         bar.setProgressTintList(ColorStateList.valueOf(p.green));bar.setMax(1000);
         bar.setProgress(total>0?(int)Math.min(1000,current*1000/total):0);box.addView(bar);
     }
+    private CheckBox option(LinearLayout box,String name,boolean checked){
+        CheckBox check=new CheckBox(p);check.setText(name);check.setChecked(checked);box.addView(check);return check;
+    }
+    private void goalEditor(JSONObject old,boolean checklist)throws Exception{
+        LinearLayout form=form();
+        EditText title=input(form,"목표 이름",old==null?"":old.optString("title"),false);
+        EditText hours=checklist?null:input(form,"목표 시간",old==null?"3":number(old.optDouble("target",3)),true);
+        Spinner project=checklist?null:projectPicker(form,"전체 프로젝트");
+        if(project!=null&&old!=null)for(int i=0;i<projects.length();i++)
+            if(projects.getJSONObject(i).getString("id").equals(old.optString("project")))project.setSelection(i+1);
+        form.addView(p.label("집계 시작일",14,true));
+        TextView start=p.calendar.dateButton(old==null?LocalDate.now():LocalDate.parse(old.getString("start")));form.addView(start);
+        CheckBox limited=option(form,"마감일 지정",old!=null&&old.has("due"));
+        TextView due=p.calendar.dateButton(limited.isChecked()?LocalDate.parse(old.optString("due")):LocalDate.now().plusDays(30));
+        form.addView(due);due.setVisibility(limited.isChecked()?View.VISIBLE:View.GONE);
+        limited.setOnCheckedChangeListener((b,on)->due.setVisibility(on?View.VISIBLE:View.GONE));
+        Set<String> steps=new LinkedHashSet<>();
+        if(checklist){
+            JSONArray selected=old==null?new JSONArray():array(old,"steps");
+            for(int i=0;i<selected.length();i++)steps.add(selected.getString(i));
+            JSONArray entries=p.projection.getJSONArray("items");
+            if(entries.length()==0)throw new Exception("먼저 일정이나 할 일을 추가하세요.");
+            String[] labels=new String[entries.length()];boolean[] flags=new boolean[labels.length];
+            for(int i=0;i<labels.length;i++){
+                JSONObject item=entries.getJSONObject(i);labels[i]=item.optString("title")+" · "+item.optString("startDay","미정");
+                flags[i]=steps.contains(item.getString("id"));
+            }
+            TextView select=p.button("항목 선택 · "+steps.size(),()->{});form.addView(select);
+            select.setOnClickListener(v->new AlertDialog.Builder(p).setTitle("일정과 할 일")
+                .setMultiChoiceItems(labels,flags,(d,i,on)->{
+                    String id=entries.optJSONObject(i).optString("id");
+                    if(on)steps.add(id);else steps.remove(id);select.setText("항목 선택 · "+steps.size());
+                }).setPositiveButton("완료",null).show());
+        }
+        dialog(checklist?"체크리스트 목표":"집중 목표",form,()->{
+            String name=title.getText().toString().trim();
+            if(name.isEmpty()||name.length()>500)throw new Exception("이름을 확인하세요.");
+            JSONObject d=new JSONObject().put("start",start.getText().toString());
+            JSONObject op=new JSONObject().put("action","goalPlan").put("title",name);
+            if(limited.isChecked()){
+                if(LocalDate.parse(due.getText()).isBefore(LocalDate.parse(start.getText())))throw new Exception("마감일을 확인하세요.");
+                d.put("due",due.getText().toString());
+            }
+            if(old!=null){op.put("item",old.getString("id"));d.put("stamp",old.getString("planStamp"));}
+            if(checklist){
+                if(steps.isEmpty()||steps.size()>500)throw new Exception("항목을 1~500개 선택하세요.");
+                d.put("steps",new JSONArray(steps));
+            }else{
+                op.put("hours",value(hours,.01,100000));int i=project.getSelectedItemPosition();
+                if(i>0)op.put("project",projects.getJSONObject(i-1).getString("id"));
+            }
+            p.enqueue(op.put("payload",d.toString()));
+        });
+    }
+    private void projectDetails(JSONObject pr)throws Exception{
+        String id=pr.getString("id");LinearLayout form=form();
+        boolean shared=pr.has("planStamp")&&!pr.optBoolean("pending");
+        EditText estimate=shared?input(form,"예상 총 시간",number(pr.optDouble("estimate",0)),true):null;
+        CheckBox limited=shared?option(form,"마감일 지정",pr.has("due")):null;
+        TextView due=p.calendar.dateButton(pr.has("due")?LocalDate.parse(pr.getString("due")):LocalDate.now().plusDays(30));
+        if(shared){
+            form.addView(due);due.setVisibility(limited.isChecked()?View.VISIBLE:View.GONE);
+            limited.setOnCheckedChangeListener((b,on)->due.setVisibility(on?View.VISIBLE:View.GONE));
+        }
+        CheckBox detach=shared&&pr.has("book")?option(form,"교재 연결 해제 · 기존 진도 유지",false):null;
+        JSONObject all=p.local.optJSONObject("projectNotes");
+        JSONObject prev=all==null?null:all.optJSONObject(id);
+        String[] fields="Study".equals(pr.optString("kind"))?new String[]{"목표","메모"}:
+            new String[]{"목표","현재 진도","주간 목표","미해결 문제","아이디어","연구 상태","논문·투고 상태","메모"};
+        EditText[] values=new EditText[fields.length];
+        form.addView(p.label("아래 내용은 이 기기와 세션 백업에만 저장됩니다.",13,false));
+        for(int i=0;i<fields.length;i++){
+            values[i]=input(form,fields[i],prev==null?"":prev.optString(fields[i]),false);
+            values[i].setSingleLine(false);values[i].setMaxLines(5);
+        }
+        dialog(pr.optString("title"),form,()->{
+            JSONObject op=null;
+            if(shared){
+                boolean unlink=detach!=null&&detach.isChecked();double hours=value(estimate,0,1000000);
+                JSONObject clock=p.local.optJSONObject("clock");
+                if(unlink&&clock!=null&&id.equals(clock.optString("project")))throw new Exception("먼저 집중 기록을 저장하세요.");
+                String date=limited.isChecked()?due.getText().toString():"";
+                if(unlink||hours!=pr.optDouble("estimate",0)||!date.equals(pr.optString("due"))){
+                    JSONObject d=new JSONObject().put("estimate",hours).put("stamp",pr.getString("planStamp")).put("detach",unlink);
+                    if(!date.isEmpty())d.put("due",date);
+                    op=new JSONObject().put("action","projectPlan").put("item",id).put("payload",d.toString());
+                }
+            }
+            if(op!=null&&p.local.getJSONArray("ops").length()>=1000)throw new Exception("먼저 동기화하세요.");
+            JSONObject notes=new JSONObject();
+            for(int i=0;i<fields.length;i++)notes.put(fields[i],values[i].getText().toString());
+            JSONObject map=p.local.optJSONObject("projectNotes");if(map==null)map=new JSONObject();
+            p.local.put("projectNotes",map.put(id,notes));
+            if(op==null)p.persist();else p.enqueue(op);
+        });
+    }
     private void goals(boolean projectPage) throws Exception {
         LinearLayout top=p.card();
-        if(!projectPage)top.addView(p.primary("＋ 집중 목표 추가",()->edit("goal",null)));
+        boolean modern=snapshot.optInt("mobileVersion")>=16;
+        int filter=p.prefs.getInt("projectFilter",0);
+        if(!projectPage){
+            if(modern||!p.paired()){
+                button(top,"＋ 집중 목표 추가",()->goalEditor(null,false));
+                button(top,"＋ 체크리스트 목표",()->goalEditor(null,true));
+            }else{
+                button(top,"＋ 집중 목표 추가",()->edit("goal",null));
+                top.addView(p.label("체크리스트는 Mac 2.9.1 이상에서 연동됩니다.",13,false));
+            }
+        }
         else{
         if(advanced||!snapshot.has("pair"))button(top,"프로젝트 추가",()->edit("project",null));
         button(top,"교재 검색 및 연결",this::catalog);
+        LinearLayout modes=p.row();top.addView(modes);p.segmented(modes);
+        for(int i=0;i<3;i++){int n=i;p.weight(modes,p.segment(new String[]{"전체","학습","연구"}[n],filter==n,()->{
+            p.prefs.edit().putInt("projectFilter",n).apply();p.render();
+        }));}
         }
         for(int i=0;!projectPage&&i<goals.length();i++){
             JSONObject g=goals.getJSONObject(i);
             LinearLayout box=p.card();box.addView(p.label(g.optString("title"),17,true));
             boolean focus="Focus time".equals(g.optString("metric"));
             double current=g.optDouble("current",0),target=g.optDouble("target",0);
+            if(g.has("due"))box.addView(p.label("마감 · "+g.optString("due"),14,false));
+            if(!focus&&g.has("steps")){
+                JSONArray steps=g.getJSONArray("steps");current=0;target=steps.length();
+                for(int j=0;j<steps.length();j++){
+                    JSONObject item=p.calendar.find(steps.getString(j));if(item==null)continue;
+                    boolean done="Completed".equals(item.optString("status"));if(done)current++;
+                    CheckBox check=option(box,item.optString("title"),done);
+                    check.setEnabled(p.calendar.editable(item)&&!"Cancelled".equals(item.optString("status")));
+                    check.setOnClickListener(v->attempt(()->p.enqueue(new JSONObject().put("action",done?"reopen":"complete")
+                        .put("item",item.getString("id")).put("before",item.getString("status")))));
+                }
+            }
             box.addView(p.label(number(current)+" / "+number(target)+(focus?"시간":"개"),15,false));
             progress(box,current,target);
             if(g.optBoolean("pending"))box.addView(p.label("Mac 확인 대기",13,false));
+            else if(g.has("planStamp")){
+                button(box,"목표 수정",()->goalEditor(g,!focus));
+                button(box,"목표 삭제",()->new AlertDialog.Builder(p).setTitle("목표만 삭제할까요?")
+                    .setMessage("연결된 일정과 집중 기록은 유지됩니다.").setNegativeButton("취소",null)
+                    .setPositiveButton("삭제",(d,n)->attempt(()->p.enqueue(new JSONObject().put("action","removeGoal")
+                        .put("item",g.getString("id")).put("payload",new JSONObject().put("stamp",g.getString("planStamp")).toString())))).show());
+            }
             else if(advanced&&focus&&!pending(g))button(box,"목표 수정",()->edit("target",g));
         }
         if(!projectPage){
@@ -293,7 +422,10 @@ final class Study {
         }
         for(int i=0;i<projects.length();i++){
             JSONObject pr=projects.getJSONObject(i);
+            if(filter!=0&&filter!=("Study".equals(pr.optString("kind"))?1:2))continue;
             LinearLayout box=p.card();box.addView(p.label(pr.optString("title"),18,true));
+            if(pr.has("due"))box.addView(p.label("마감 · "+pr.optString("due"),14,false));
+            button(box,"프로젝트 상세 · 메모",()->projectDetails(pr));
             if(pr.has("book"))box.addView(p.label(name(pr),15,false));
             box.addView(p.label(("Study".equals(pr.optString("kind"))?"학습":"연구")+" · 주간 목표 "+number(pr.optDouble("weekly",0))+"시간",14,false));
             if(pr.optBoolean("pending"))box.addView(p.label("Mac 확인 대기",13,false));

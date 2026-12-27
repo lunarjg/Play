@@ -49,6 +49,33 @@ public class ProtocolTest {
             check(snap.getJSONArray("items").length()==(action.equals("trash")?1:2));
             System.out.println(action+" OK");
         }
+        if(snap.optInt("mobileVersion")>=16){
+            String task=id(),goal=id();
+            JSONObject details=new JSONObject().put("task",true).put("countdown",true).put("priority","High")
+                .put("estimate",3.5).put("color","FFFFFF");
+            JSONObject d=new JSONObject().put("allDay",true).put("frequency","None").put("zone","Asia/Seoul")
+                .put("first","2027-01-06").put("details",details);
+            JSONObject op=new JSONObject().put("id",task).put("action","schedule").put("title","하얀색 할 일")
+                .put("category","Personal").put("payload",d.toString());
+            local.getJSONArray("ops").put(op).put(new JSONObject().put("action","goalPlan").put("id",goal).put("title","체크리스트")
+                .put("payload",new JSONObject().put("start","2027-01-01").put("due","2027-01-10").put("steps",new JSONArray().put(task)).toString()));
+            q=Sync.merge(local,snap,q);snap=backend(args,q);local=Sync.receive(local,snap);
+            check(local.getJSONArray("rejected").length()==0);
+            JSONObject row=snap.getJSONArray("items").getJSONObject(2);
+            check(row.getBoolean("task")&&row.getBoolean("countdown")&&row.getBoolean("explicitColor")
+                &&"FFFFFF".equals(row.getString("color"))&&row.getDouble("estimate")==3.5);
+            JSONObject g=snap.getJSONArray("goals").getJSONObject(1);
+            check(task.equals(g.getJSONArray("steps").getString(0))&&"2027-01-10".equals(g.getString("due")));
+            details.remove("color");details.put("prior",row.getString("detailStamp"));
+            d.put("stamp",row.getString("stamp")).put("metadataOnly",true);
+            local.getJSONArray("ops").put(op.put("id",id()).put("action","edit").put("item",task).put("payload",d.toString()))
+                .put(new JSONObject().put("id",id()).put("action","removeGoal").put("item",goal)
+                    .put("payload",new JSONObject().put("stamp",g.getString("planStamp")).toString()));
+            q=Sync.merge(local,snap,q);snap=backend(args,q);local=Sync.receive(local,snap);
+            check(local.getJSONArray("rejected").length()==0&&!snap.getJSONArray("items").getJSONObject(2).getBoolean("explicitColor"));
+            check(snap.getJSONArray("goals").length()==1);
+            System.out.println("white task, countdown, checklist and category reset OK");
+        }
         if(args.length>2){
             JSONObject book=new JSONObject(new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(args[2])),UTF_8))
                 .getJSONArray("books").getJSONObject(0);

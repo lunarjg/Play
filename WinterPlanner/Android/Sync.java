@@ -11,6 +11,7 @@ import org.json.JSONObject;
 final class Sync {
     private static final int LIMIT = 1000;
     private static final Pattern UUID_PATTERN = Pattern.compile("[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}");
+    private static final Set<String> PLANNING = new HashSet<>(Arrays.asList("goalPlan","removeGoal","projectPlan"));
     private static final Set<String> ADVANCED = new HashSet<>(Arrays.asList("schedule","edit","trash","restore","project","target"));
     private static final String HISTORY = "Mac 처리 내역이 달라졌습니다. 백업과 연결 파일을 확인하세요.";
 
@@ -95,7 +96,7 @@ final class Sync {
     private static void validateOp(JSONObject op) throws Exception {
         String bad="변경 파일 형식이 올바르지 않습니다.";
         String action=op.getString("action");
-        require(uuid(op.opt("id"))&&(ADVANCED.contains(action)||
+        require(uuid(op.opt("id"))&&(PLANNING.contains(action)||ADVANCED.contains(action)||
             Arrays.asList("add","complete","reopen","focus","goal","chapter","link").contains(action)),bad);
         for(String key:new String[]{"project","item"})if(!op.isNull(key))require(uuid(op.opt(key)),bad);
         for(String key:new String[]{"time","seconds","hours"})if(!op.isNull(key))require(number(op.opt(key)),bad);
@@ -187,6 +188,24 @@ final class Sync {
             String key=it.next(); next.put(key,local.get(key));
         }
         next.put("snapshot",snapshot==null?JSONObject.NULL:snapshot).put("ops",pending).put("rejected",rejected);
+        for(String key:new String[]{"legacyDetails","deviceNotes","projectNotes"}){
+            JSONObject extras=local.optJSONObject(key)==null?new JSONObject():copy(local.getJSONObject(key));
+            if(session!=null&&session.optJSONObject(key)!=null){
+                JSONObject restored=session.getJSONObject(key);
+                for(Iterator<String> it=restored.keys();it.hasNext();){
+                    String id=it.next();if(!extras.has(id))extras.put(id,restored.get(id));
+                }
+            }
+            if(key.equals("legacyDetails")&&snapshot!=null)for(JSONObject op:operations.values()){
+                String action=op.optString("action");
+                if(!"".equals(receipts.opt(op.optString("id")))||!("schedule".equals(action)||"edit".equals(action)))continue;
+                JSONObject d=new JSONObject(op.getString("payload")).optJSONObject("details");
+                if(d==null)continue;
+                String id=op.optString("item",op.getString("id"));
+                if(snapshot.optInt("mobileVersion")<16)extras.put(id,d);else extras.remove(id);
+            }
+            if(extras.length()>0||local.has(key))next.put(key,extras);
+        }
         if(session!=null){
             Set<String> known=new HashSet<>(operations.keySet());
             JSONArray bin=new JSONArray();
@@ -232,6 +251,8 @@ final class Sync {
         JSONArray pending=new JSONArray();
         for(Map.Entry<String,JSONObject> entry:operations.entrySet()){
             if(receipts.has(entry.getKey()))continue;
+            require(snapshot.optInt("mobileVersion")>=16||!PLANNING.contains(entry.getValue().getString("action")),
+                "목표·프로젝트 상세 편집을 전송하려면 Mac 2.9.1 이상에서 다시 동기화하세요.");
             require(snapshot.optInt("mobileVersion")>=15||!ADVANCED.contains(entry.getValue().getString("action")),
                 "Mac 앱을 2.9.0 이상으로 업데이트하고 다시 동기화하세요.");
             pending.put(entry.getValue());

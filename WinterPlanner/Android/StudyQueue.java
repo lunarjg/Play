@@ -16,7 +16,21 @@ final class StudyQueue {
             JSONObject op=ops.getJSONObject(i);
             String action=op.optString("action"),id=op.optString("id");
             if(id.isEmpty())continue;
-            if("project".equals(action)){
+            if("goalPlan".equals(action)){
+                JSONObject d=new JSONObject(op.getString("payload"));String key=op.optString("item",id);
+                JSONObject g=new JSONObject().put("title",op.getString("title")).put("id",key).put("pending",true)
+                    .put("current",0).put("start",d.opt("start")).put("due",d.opt("due")).put("project",op.opt("project"));
+                if(d.has("steps"))g.put("metric","Checklist").put("steps",d.getJSONArray("steps")).put("target",d.getJSONArray("steps").length());
+                else g.put("metric","Focus time").put("target",op.optDouble("hours",0));
+                targets.put(key,g);
+            }else if("removeGoal".equals(action))targets.remove(op.optString("item"));
+            else if("projectPlan".equals(action)){
+                JSONObject d=new JSONObject(op.getString("payload")),pr=books.get(op.optString("item"));
+                if(pr!=null){
+                    pr.put("estimate",d.opt("estimate")).put("due",d.opt("due")).put("pending",true);
+                    if(d.optBoolean("detach")){pr.remove("book");pr.remove("chapterTitles");pr.remove("chapterLabels");}
+                }
+            }else if("project".equals(action)){
                 String key=op.optString("item",id);
                 JSONObject pr=books.get(key);
                 if(pr==null&&op.isNull("item")){

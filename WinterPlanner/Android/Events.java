@@ -40,11 +40,18 @@ final class Events {
         return a;
     }
 
+    private static void details(JSONObject item,JSONObject d)throws JSONException{
+        if(d==null)return;
+        for(String k:new String[]{"task","priority","estimate","project","countdown","color"})item.put(k,d.opt(k));
+        item.put("explicitColor",!d.isNull("color"));
+    }
     static JSONObject project(JSONObject local,LocalDate selected) throws Exception {
         JSONObject snapshot=local.optJSONObject("snapshot");
         if(snapshot==null)snapshot=new JSONObject();
         ZoneId display=zone(string(snapshot,"zone"));
         Map<String,JSONObject> items=index(rows(snapshot,"items")), trash=index(rows(snapshot,"trash"));
+        JSONObject legacy=local.optJSONObject("legacyDetails");
+        if(legacy!=null)for(String id:items.keySet())if(legacy.has(id))details(items.get(id),legacy.optJSONObject(id));
         Map<String,List<JSONObject>> previews=new LinkedHashMap<>();
         JSONArray ops=rows(local,"ops");
         JSONObject receipts=snapshot.optJSONObject("receipts");
@@ -95,6 +102,7 @@ final class Events {
                     if(!day.isEmpty())d.put("first",day).put("last",day);
                 } else d=new JSONObject(op.getString("payload"));
                 if(!d.isNull("first")&&d.isNull("last"))d.put("last",d.getString("first"));
+                details(item,d.optJSONObject("details"));
                 if(!fresh&&d.optBoolean("metadataOnly")){
                     // Never regenerate a series for a title edit: the Mac knows its excluded dates.
                     item.put("title",op.getString("title")).put("category",op.getString("category")).put("pending",true);
@@ -132,6 +140,8 @@ final class Events {
                 // Preserve the original queue for error reporting and backup.
             }
         }
+        JSONObject notes=local.optJSONObject("deviceNotes");
+        if(notes!=null)for(String id:items.keySet())if(notes.has(id))items.get(id).put("deviceNote",notes.optString(id));
         JSONArray original=rows(snapshot,"agenda");
         List<JSONObject> agenda=new ArrayList<>();
         for(int i=0;i<original.length();i++){
@@ -235,7 +245,7 @@ final class Events {
                 String label=a.isNull("time")?"종일":!date.equals(first)?"계속":
                     time.format(Instant.ofEpochMilli(Math.round(a.getDouble("time")*1000)));
                 String title=item.optString("title","").replaceAll("\\s+"," ");
-                lines.put(label+"  "+title.substring(0,title.offsetByCodePoints(0,Math.min(60,title.codePointCount(0,title.length())))));
+                lines.put(label+"  "+(item.optBoolean("task")?"☐ ":"")+title.substring(0,title.offsetByCodePoints(0,Math.min(60,title.codePointCount(0,title.length())))));
             }
         }
         long checked=local.optLong("lastCheck",0);
