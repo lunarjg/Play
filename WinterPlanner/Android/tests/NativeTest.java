@@ -32,6 +32,8 @@ public class NativeTest {
         app.getSharedPreferences("links",0).edit().putBoolean("checkDaily",false).commit();
         Planner p=Robolectric.buildActivity(Planner.class).setup().get();
         assertTrue(text(p.body),text(p.body).contains("오늘"));
+        LocalDate initial=p.day;p.calendar.shift(1);assertEquals(initial.plusMonths(1),p.day);p.day=initial;p.render();
+        p.prefs.edit().putString("template","기존 템플릿").commit();assertEquals("기존 템플릿",p.calendar.templates().get(0));
         p.calendar.editor(null,p.day,null);
         AlertDialog dialog=ShadowAlertDialog.getLatestAlertDialog();
         input(dialog.getWindow().getDecorView()).setText("수학 공부");

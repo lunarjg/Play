@@ -48,7 +48,7 @@ final class CalendarScreen {
         for(int i=0;i<list.length();i++){
             JSONObject item=list.getJSONObject(i);items.put(item.getString("id"),item);
         }
-        LocalDate start=p.day.withDayOfMonth(1).minusDays(7),end=start.plusDays(49);
+        LocalDate start=(p.tab==5?LocalDate.now():p.day).withDayOfMonth(1).minusDays(7),end=start.plusDays(p.tab==5?70:49);
         for(int i=0;i<agenda.length();i++){
             JSONObject a=agenda.getJSONObject(i);
             if(!items.containsKey(a.optString("item")))continue;
@@ -59,6 +59,34 @@ final class CalendarScreen {
         }
     }
     private List<JSONObject> events(LocalDate d){return days.getOrDefault(d,Collections.emptyList());}
+    void shift(int delta){
+        choose(p.mode==0?p.day.plusMonths(delta):p.day.plusWeeks(delta));
+    }
+    // Intercept only deliberate horizontal swipes. Leave vertical scrolling and long-press drag to children.
+    private LinearLayout page(){
+        LinearLayout box=new LinearLayout(p){
+            float x,y;long down;
+            boolean vertical;
+            @Override public boolean onInterceptTouchEvent(MotionEvent e){
+                if(e.getActionMasked()==MotionEvent.ACTION_DOWN){
+                    x=e.getX();y=e.getY();down=e.getEventTime();vertical=false;
+                }
+                if(e.getActionMasked()!=MotionEvent.ACTION_MOVE||e.getPointerCount()!=1)return false;
+                float dx=Math.abs(e.getX()-x),dy=Math.abs(e.getY()-y);
+                if(dy>p.dp(12)&&dy>dx)vertical=true;
+                return !vertical&&e.getEventTime()-down<ViewConfiguration.getLongPressTimeout()&&dx>p.dp(28)&&dx>dy*2;
+            }
+            @Override public boolean onTouchEvent(MotionEvent e){
+                if(e.getActionMasked()==MotionEvent.ACTION_UP){
+                    float dx=e.getX()-x;
+                    if(!vertical&&Math.abs(dx)>p.dp(56)&&Math.abs(dx)>2*Math.abs(e.getY()-y)&&e.getEventTime()-down<800)
+                        post(()->shift(dx<0?1:-1));
+                }
+                return true;
+            }
+        };
+        box.setOrientation(LinearLayout.VERTICAL);p.body.addView(box);return box;
+    }
     void render()throws Exception{
 
         LinearLayout controls=p.row();p.segmented(controls);p.body.addView(controls);
@@ -68,13 +96,13 @@ final class CalendarScreen {
             Runnable change=()->{int delta=n-p.mode;p.mode=n;p.prefs.edit().putInt("view",n).apply();p.render();p.slide(Integer.signum(delta));};
             p.weight(controls,p.segment(names[n],n==p.mode,change));
         }
-        LinearLayout box=p.card(),header=p.row();box.setShowDividers(0);box.setPadding(p.dp(3),p.dp(6),p.dp(3),p.dp(6));box.addView(header);
+        LinearLayout box=page(),header=p.row();box.setPadding(p.dp(3),p.dp(6),p.dp(3),p.dp(6));box.addView(header);
         p.weight(header,p.label(p.day.format(DateTimeFormatter.ofPattern("yyyy년 M월",Locale.KOREAN)),20,true));
         LinearLayout jump=p.row();jump.setBackground(p.glass());header.addView(jump);
-        TextView prev=p.button("‹",()->choose(p.mode==0?p.day.minusMonths(1):p.day.minusWeeks(1)));
+        TextView prev=p.button("‹",()->shift(-1));
         prev.setTextSize(24);prev.setContentDescription("이전");prev.setBackgroundColor(Color.TRANSPARENT);jump.addView(prev);
         TextView now=p.button("오늘",()->choose(LocalDate.now()));now.setBackgroundColor(Color.TRANSPARENT);now.setTextColor(p.ink);jump.addView(now);
-        TextView next=p.button("›",()->choose(p.mode==0?p.day.plusMonths(1):p.day.plusWeeks(1)));
+        TextView next=p.button("›",()->shift(1));
         next.setTextSize(24);next.setContentDescription("다음");next.setBackgroundColor(Color.TRANSPARENT);jump.addView(next);
         box.setBackgroundColor(Color.TRANSPARENT);
         LinearLayout labels=p.row();labels.setPadding(0,p.dp(10),0,p.dp(4));box.addView(labels);
@@ -160,6 +188,7 @@ final class CalendarScreen {
         TextView date=p.label(now.format(DateTimeFormatter.ofPattern("M월 d일 EEEE",Locale.KOREAN)),14,false);
         date.setTextColor(p.muted);p.weight(top,date);
         top.addView(p.button("달력에서 보기",()->{p.day=now;p.go(0);}));
+        upcoming(now);
         LinearLayout events=p.card();events.setBackgroundColor(Color.TRANSPARENT);events.setPadding(0,p.dp(4),0,0);
         List<JSONObject> rows=new ArrayList<>();
         for(JSONObject a:events(now))if(!"Cancelled".equals(items.get(a.getString("item")).optString("status")))rows.add(a);
@@ -179,6 +208,25 @@ final class CalendarScreen {
         }
         Study.summary(p);
         deadlines(true);
+    }
+    private void upcoming(LocalDate now){
+        HorizontalScrollView strip=new HorizontalScrollView(p);
+        LinearLayout row=p.row();strip.addView(row);strip.setHorizontalScrollBarEnabled(false);
+        Set<String> seen=new HashSet<>();
+        for(int offset=1;offset<=30&&seen.size()<10;offset++){
+            LocalDate d=now.plusDays(offset);
+            for(JSONObject a:events(d)){
+                JSONObject item=items.get(a.optString("item"));
+                if(!d.toString().equals(a.optString("first"))||!"Deadline".equals(item.optString("category"))||
+                    Arrays.asList("Completed","Cancelled").contains(item.optString("status"))||!seen.add(item.optString("id")))continue;
+                TextView chip=p.button("D−"+offset+"   "+item.optString("title"),()->{p.day=d;p.go(0);});
+                chip.setBackground(p.glass());chip.setMaxWidth(p.dp(230));chip.setSingleLine();
+                chip.setEllipsize(android.text.TextUtils.TruncateAt.END);chip.setPadding(p.dp(14),0,p.dp(14),0);
+                LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,-2);lp.rightMargin=p.dp(6);row.addView(chip,lp);
+                if(seen.size()==10)break;
+            }
+        }
+        if(!seen.isEmpty())p.body.addView(strip);
     }
     private boolean due;
     void plans(){
@@ -308,6 +356,11 @@ final class CalendarScreen {
             }
             names.add("휴지통으로 이동");tasks.add(()->confirmTrash(item));
         }
+        names.add("다른 날짜에 복제");tasks.add(()->date(p.day,d->safely(()->{
+            JSONObject draft=new JSONObject(item.toString());
+            draft.put("frequency","None");draft.remove("until");
+            form(null,d,null,draft);
+        })));
         if(item.has("startDay")&&"None".equals(item.optString("frequency"))){
             names.add("기기 캘린더에 저장");tasks.add(()->safely(()->p.startActivity(DeviceCalendar.draft(item.toString()))));
         }
@@ -377,13 +430,37 @@ final class CalendarScreen {
     private CheckBox check(String label,boolean on){
         CheckBox b=new CheckBox(p);b.setText(label);b.setChecked(on);b.setTextColor(p.ink);return b;
     }
+    List<String> templates(){
+        List<String> rows=new ArrayList<>();
+        try{
+            JSONArray stored=new JSONArray(p.prefs.getString("templates","[]"));
+            for(int i=0;i<stored.length();i++)rows.add(stored.getString(i));
+        }catch(Exception ignored){}
+        String old=p.prefs.getString("template","");
+        if(!old.isEmpty()&&!rows.contains(old))rows.add(old);
+        return rows;
+    }
+    private void saveTemplates(List<String> rows){
+        p.prefs.edit().remove("template").putString("templates",new JSONArray(rows).toString()).apply();
+    }
     void quick(){
         LinearLayout box=p.column();box.setPadding(p.dp(20),0,p.dp(20),0);
         TextView base=dateButton(p.tab==5?LocalDate.now():p.day);box.addView(base);
         EditText text=p.input("매주 월요일 14:00~16:00 수학 공부","");box.addView(text);
         box.addView(p.label("시간 생략 시 종일 · 날짜 생략 시 기준일",13,false));
-        String last=p.prefs.getString("template","");
-        if(!last.isEmpty())box.addView(p.button("템플릿 · "+last,()->text.setText(last)));
+        List<String> saved=templates();
+        if(!saved.isEmpty()){
+            TextView library=p.button("저장한 템플릿 · "+saved.size(),()->{});
+            box.addView(library);
+            library.setOnClickListener(v->new AlertDialog.Builder(p).setTitle("템플릿 선택")
+                .setItems(saved.toArray(new String[0]),(d,i)->text.setText(saved.get(i)))
+                .setNeutralButton("삭제",(d,i)->new AlertDialog.Builder(p).setTitle("삭제할 템플릿 선택")
+                    .setItems(saved.toArray(new String[0]),(dialog,n)->{
+                        saved.remove(n);saveTemplates(saved);
+                        library.setText("저장한 템플릿 · "+saved.size());
+                        if(saved.isEmpty())library.setVisibility(View.GONE);
+                    }).show()).show());
+        }
         CheckBox remember=check("템플릿으로 저장",false);box.addView(remember);
         AlertDialog dlg=new AlertDialog.Builder(p).setTitle("빠른 입력").setView(box).setNegativeButton("취소",null)
             .setPositiveButton("초안 열기",null).show();
@@ -401,7 +478,11 @@ final class CalendarScreen {
                 if(!end.isAfter(start))end=end.plusDays(1);
                 draft.put("allDay",false).put("begin",start.toEpochSecond()).put("finish",end.toEpochSecond());
             }
-            if(remember.isChecked())p.prefs.edit().putString("template",raw).apply();
+            if(remember.isChecked()){
+                if(raw.length()>550)throw new Exception("템플릿이 너무 깁니다.");
+                if(saved.size()>=30&&!saved.contains(raw))throw new Exception("템플릿은 30개까지 저장할 수 있습니다.");
+                saved.remove(raw);saved.add(0,raw);saveTemplates(saved);
+            }
             form(null,d,null,draft);dlg.dismiss();
         }));
     }
