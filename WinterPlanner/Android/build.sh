@@ -12,7 +12,7 @@ trap 'rm -rf "$tmp"' EXIT
 mkdir "$tmp"/{assets,classes,dex}
 cp -R res "$tmp/res"
 python3 widget_layout.py "$tmp/res"
-python3 assets.py "$tmp/assets/index.html"
+cp ../Resources/catalog.json "$tmp/assets/catalog.json"
 "$tools/aapt2" compile --dir "$tmp/res" -o "$tmp/res.zip"
 "$tools/aapt2" link --java "$tmp/gen" -I "$platform" --manifest AndroidManifest.xml -A "$tmp/assets" -o "$tmp/base.apk" "$tmp/res.zip"
 if [[ -n ${ECJ:-} ]]; then
