@@ -16,6 +16,7 @@ public abstract class Widgets extends AppWidgetProvider {
     public static final class Agenda extends Widgets {}
     public static final class Month extends Widgets {}
     static final String OPEN="io.github.lunarjg.winterplanner.WIDGET.";
+    private static final int[] WEEK={R.id.weekday0,R.id.weekday1,R.id.weekday2,R.id.weekday3,R.id.weekday4,R.id.weekday5,R.id.weekday6};
     private static final int[] ROWS={R.id.row0,R.id.row1,R.id.row2,R.id.row3,R.id.row4,R.id.row5};
     private static final int[] DAYS={
         R.id.day0,R.id.day1,R.id.day2,R.id.day3,R.id.day4,R.id.day5,R.id.day6,
@@ -73,6 +74,10 @@ public abstract class Widgets extends AppWidgetProvider {
         boolean linked=data.optBoolean("linked");
         String pattern=month?"yyyy년 M월":"M월 d일 EEEE";
         RemoteViews v=new RemoteViews(c.getPackageName(),month?R.layout.month:R.layout.agenda);
+        SharedPreferences settings=c.getSharedPreferences("links",0);
+        int accent=Appearance.display(Appearance.selected(settings),true);
+        v.setTextColor(R.id.headline,accent);v.setTextColor(R.id.footer,accent);
+        v.setInt(R.id.plus,"setBackgroundColor",accent);
         v.setTextViewText(R.id.headline,today.format(DateTimeFormatter.ofPattern(pattern,Locale.KOREAN)));
         v.setOnClickPendingIntent(R.id.panel,open(c,"today"));
         v.setOnClickPendingIntent(R.id.plus,open(c,"add"));
@@ -81,7 +86,10 @@ public abstract class Widgets extends AppWidgetProvider {
         if(days==null)days=new JSONObject();
         if(month){
             if(linked&&!days.has(today.toString()))footer="앱에서 일정을 새로고침하세요";
-            int start=today.withDayOfMonth(1).getDayOfWeek().getValue()%7;
+            int offset=settings.getBoolean("monday",false)?1:0;
+            for(int i=0;i<7;i++)v.setTextViewText(WEEK[i],String.valueOf("일월화수목금토".charAt((i+offset)%7)));
+            boolean roomy=m.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT,0)>=335;
+            int start=(today.withDayOfMonth(1).getDayOfWeek().getValue()-offset)%7;
             for(int i=0;i<42;i++){
                 int day=i-start+1,cell=DAYS[i];
                 boolean inside=day>=1&&day<=today.lengthOfMonth();
@@ -91,10 +99,13 @@ public abstract class Widgets extends AppWidgetProvider {
                 boolean selected=date.equals(today);
                 JSONObject row=days.optJSONObject(date.toString());
                 int n=row==null?0:row.optInt("count");
-                v.setTextViewText(cell,day+(n>0?"·":""));
+                JSONArray lines=row==null?null:row.optJSONArray("lines");
+                boolean detail=roomy&&lines!=null&&lines.length()>0&&!settings.getBoolean("hide",false);
+                String title=detail?lines.optString(0).replaceFirst("^.*?  ",""):"";
+                v.setTextViewText(cell,day+(detail?"\n"+title:n>0?"·":""));
                 v.setContentDescription(cell,day+"일"+(row==null?"":", 일정 "+n+"건"));
-                v.setTextColor(cell,Color.parseColor(selected?"#123C2C":n>0?"#AFFBD3":i%7==0?"#FFBFB6":"#FFFFFF"));
-                v.setInt(cell,"setBackgroundResource",selected?R.drawable.widget_today:0);
+                v.setTextColor(cell,selected?Color.BLACK:n>0?accent:(i+offset)%7==0?0xffffbfb6:Color.WHITE);
+                v.setInt(cell,"setBackgroundColor",selected?accent:Color.TRANSPARENT);
                 v.setOnClickPendingIntent(cell,open(c,date.toString()));
             }
         }else{

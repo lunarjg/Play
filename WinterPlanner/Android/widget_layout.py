@@ -18,7 +18,7 @@ for mode in ['month','agenda']:
         for row in range(7):
             layout.append('<LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">')
             for col in range(7):
-                detail=f'android:id="@+id/day{7*(row-1)+col}"' if row else f'android:text="{"일월화수목금토"[col]}" android:textColor="#A8C8BC" android:textSize="11sp"'
+                detail=f'android:id="@+id/day{7*(row-1)+col}"' if row else f'android:id="@+id/weekday{col}" android:text="{"일월화수목금토"[col]}" android:textColor="#A8C8BC" android:textSize="11sp"'
                 layout.append(f'<TextView style="@style/DayCell" {detail}/>')
             layout.append('</LinearLayout>')
     else:

@@ -99,7 +99,7 @@ final class Glass extends Drawable {
             float x=selected.getLeft()+selected.getWidth()*.5f;
             int w=selected.getWidth(),h=Math.min(selected.getHeight(),p.dp(36));
             selection.setBounds(0,0,w,h);
-            if(position<0||changed||!android.animation.ValueAnimator.areAnimatorsEnabled()){
+            if(position<0||changed||!p.motion()){
                 if(animator!=null)animator.cancel();position=end=x;
             }else if(x!=end){
                 if(animator!=null)animator.cancel();

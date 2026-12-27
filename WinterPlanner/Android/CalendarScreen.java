@@ -15,8 +15,8 @@ final class CalendarScreen {
     private final Planner p;
     private final Map<String,JSONObject> items=new LinkedHashMap<>();
     private final Map<LocalDate,List<JSONObject>> days=new HashMap<>();
-    private static final String[] CATEGORIES={"Personal","Coursework","Study Group","Self Study","Research","Academic Event","Deadline","Travel","Rest"};
-    private static final String[] NAMES={"개인","수업","스터디","자율 학습","연구","학술 행사","마감","여행","휴식"};
+    static final String[] CATEGORIES={"Personal","Coursework","Study Group","Self Study","Research","Academic Event","Deadline","Travel","Rest"};
+    static final String[] NAMES={"개인","수업","스터디","자율 학습","연구","학술 행사","마감","여행","휴식"};
     private static final String[] REPEATS={"None","Daily","Weekly","Monthly","Yearly"};
     private static final String[] INTERVALS={"반복 안 함","매일","매주","매월","매년"};
     private static final DateTimeFormatter TIME=DateTimeFormatter.ofPattern("HH:mm");
@@ -114,6 +114,7 @@ final class CalendarScreen {
         int offset=(base.getDayOfWeek().getValue()-(monday?1:0))%7;
         LocalDate first=base.minusDays(offset);
         int weeks=p.mode==0?(p.day.lengthOfMonth()+offset+6)/7:1;
+        int font=p.prefs.getInt("type",14),rows=p.prefs.getInt("rows",2);
         for(int w=0;w<weeks;w++){
             View divider=new View(p);divider.setBackgroundColor(p.blend(p.paper,p.muted,.12f));
             box.addView(divider,-1,p.dp(1));
@@ -123,7 +124,7 @@ final class CalendarScreen {
                 int count=events(d).size();
                 LinearLayout cell=p.column();cell.setGravity(Gravity.CENTER_HORIZONTAL);
                 cell.setMinimumHeight(p.dp(p.mode==0?76:48));cell.setPadding(0,p.dp(3),0,0);
-                TextView number=p.label(String.valueOf(d.getDayOfMonth()),13,true);
+                TextView number=p.label(String.valueOf(d.getDayOfMonth()),font,true);
                 number.setGravity(Gravity.CENTER);number.setPadding(0,0,0,0);cell.addView(number,p.dp(27),p.dp(26));
                 if(d.equals(p.day))cell.setBackground(p.rounded(p.pale,10));
                 if(d.equals(LocalDate.now())){
@@ -132,16 +133,16 @@ final class CalendarScreen {
                 else if(d.getDayOfWeek()==DayOfWeek.SUNDAY)number.setTextColor(red());
                 cell.setContentDescription(d+" 일정 "+count+"개");
                 if(p.mode==0){
-                    for(int j=0;j<Math.min(count,2);j++){
+                    for(int j=0;j<Math.min(count,rows);j++){
                         JSONObject item=items.get(events(d).get(j).optString("item"));
-                        boolean extra=j==1&&count>2;
-                        TextView chip=p.label(extra?"+"+(count-1):item.optString("title"),11,true);
+                        boolean extra=j==rows-1&&count>rows&&rows>1;
+                        TextView chip=p.label(extra?"+"+(count-j):item.optString("title"),font-3,true);
                         chip.setSingleLine();chip.setEllipsize(android.text.TextUtils.TruncateAt.END);
                         chip.setPadding(p.dp(2),p.dp(1),p.dp(1),p.dp(1));
                         int tint=color(item);
                         if(!extra){
                             chip.setBackground(p.rounded(p.blend(p.paper,tint,.24f),4));
-                            chip.setTextColor(p.blend(p.ink,tint,.5f));chip.setOnClickListener(v->{choose(d);actions(item);});drag(chip,item);
+                            chip.setTextColor(p.blend(p.ink,Appearance.display(tint,p.dark),.5f));chip.setOnClickListener(v->{choose(d);actions(item);});drag(chip,item);
                         }
                         cell.addView(chip);
                     }
@@ -175,11 +176,14 @@ final class CalendarScreen {
         p.body.addView(p.button("삼성 · Google 캘린더에서 복제",p::device));
     }
     private int red(){return p.dark?0xffff8982:0xffb33736;}
-    private int color(JSONObject item){
+    int color(JSONObject item){
+        String category=item.optString("category","Personal");
+        String key="category."+category;
+        int fallback=Appearance.categories[pos(CATEGORIES,category)];
+        if(item.has("customColor"))return item.optInt("customColor",fallback);
+        if(p.prefs.contains(key)&&!item.optBoolean("explicitColor"))return p.prefs.getInt(key,fallback);
         String hex=item.optString("color");
-        if(hex.matches("[0-9a-fA-F]{6}"))return Color.parseColor("#"+hex);
-        int[] colors={p.green,0xff9b9af5,0xff77bffb,0xff63c6c3,0xffc599e1,0xffefb762,red(),0xff68abdf,0xffec94bb};
-        return colors[pos(CATEGORIES,item.optString("category"))];
+        return hex.matches("[0-9a-fA-F]{6}")?Color.parseColor("#"+hex):fallback;
     }
     void today()throws Exception{
         LocalDate now=LocalDate.now();
@@ -276,7 +280,7 @@ final class CalendarScreen {
             LinearLayout col=p.column();p.weight(r,col);
             for(JSONObject a:events(d)){
                 JSONObject item=items.get(a.optString("item"));
-                TextView t=p.label(time(a,d)+"   "+item.optString("title"),14,false);
+                TextView t=p.label(time(a,d)+"   "+item.optString("title"),p.prefs.getInt("type",14),false);t.setTextColor(Appearance.display(color(item),p.dark));
                 t.setOnClickListener(v->actions(item));drag(t,item);col.addView(t);
             }
         }
@@ -300,7 +304,7 @@ final class CalendarScreen {
                         if(a.optDouble("time")>=lower+3600||a.optDouble("finish",a.optDouble("time")+60)<=lower)continue;
                     }
                     JSONObject item=items.get(a.optString("item"));
-                    TextView t=p.label(item.optString("title"),11,true);t.setMaxLines(2);t.setBackground(p.rounded(p.pale,5));
+                    TextView t=p.label(item.optString("title"),p.prefs.getInt("type",14)-3,true);t.setMaxLines(2);t.setBackground(p.rounded(p.blend(p.paper,color(item),.22f),5));
                     t.setOnClickListener(v->actions(item));drag(t,item);col.addView(t);
                 }
             }
@@ -443,7 +447,7 @@ final class CalendarScreen {
         Spinner s=new Spinner(p);s.setAdapter(new ArrayAdapter<>(p,android.R.layout.simple_spinner_dropdown_item,options));
         s.setSelection(index);parent.addView(s);return s;
     }
-    private TextView dateButton(LocalDate d){
+    TextView dateButton(LocalDate d){
         TextView t=p.button(d.toString(),()->{});
         t.setOnClickListener(v->date(LocalDate.parse(t.getText()),x->t.setText(x.toString())));return t;
     }
