@@ -1319,6 +1319,29 @@ import Foundation
           .write(to: URL(fileURLWithPath: path))
       }
     }
+    do {
+      var live = Archive()
+      live.phone = PhoneHistory()
+      var project = Project()
+      let token = UUID()
+      project.title = "Notes"; project.mobileNotesID = token
+      live.projects = [project]
+      var prior = live
+      let key = live.phone!.pair
+      var edits: [PhoneOperation] = []
+      var previous = ""
+      for i in 0..<16 {
+        let value = String(repeating: "a", count: 95000) + String(i)
+        let body: [String: Any] = ["token": token.uuidString, "prior": ["", previous], "values": ["", value]]
+        let data = try JSONSerialization.data(withJSONObject: body)
+        edits.append(PhoneOperation(id: UUID(), action: "sharedNotes", item: project.id, payload: String(decoding: data, as: UTF8.self)))
+        previous = value
+      }
+      try PhoneLink.merge(PhoneQueue(pair: key, operations: edits), into: &live)
+      try check(live.phone!.receipts.count == 16 && live.projects[0].notes == previous, "Keep newest shared note and every receipt")
+      try check(try Files.encode(live).count < 3 * 1024 * 1024, "Bound note replay storage")
+      try check(rejects { try PhoneLink.reconcile(live, into: &prior) }, "Reject incomplete note replay")
+    }
     let output = try PhoneLink.snapshot(phoneData, now: d(2027,1,15))
     let projection = try JSONSerialization.jsonObject(with: output) as! [String:Any]
     try check(projection["pair"] as? String == pair.uuidString && projection["xp"] == nil && projection["level"] == nil && projection["logs"] == nil && projection["clock"] == nil, "Projection contains receipts and excludes raw focus history")

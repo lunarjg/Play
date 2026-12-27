@@ -35,6 +35,23 @@ public class NativeTest {
         }
         return null;
     }
+    @Test public void icsSelectionAndStats()throws Exception{
+        String file="BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nSUMMARY:연구\\,\r\n 모임\r\nDTSTART;VALUE=DATE:20270301\r\nDTEND;VALUE=DATE:20270303\r\nDESCRIPTION:private\r\nEND:VEVENT\r\n"
+            +"BEGIN:VEVENT\nDTSTART:20270301T230000Z\nDTEND;TZID=Asia/Seoul:20270302T093000\nBEGIN:VALARM\nSUMMARY:alarm\nEND:VALARM\nEND:VEVENT\n"
+            +"BEGIN:VEVENT\nDTSTART:20270301\nRRULE:FREQ=DAILY\nEND:VEVENT\nEND:VCALENDAR\n"
+            +"BEGIN:VCALENDAR\nBEGIN:VEVENT\nDTSTART:20270301\nEND:VEVENT\nMETHOD:CANCEL\nEND:VCALENDAR";
+        ICalendar data=new ICalendar(file.getBytes("UTF-8"),ZoneId.of("Asia/Seoul"));
+        assertEquals(2,data.rows.length());assertEquals(2,data.skipped);
+        assertEquals("연구,모임",data.rows.getJSONObject(0).getString("title"));
+        assertEquals("2027-03-02",data.rows.getJSONObject(0).getString("last"));
+        JSONObject timed=data.rows.getJSONObject(1);
+        assertEquals("2027-03-02",timed.getString("first"));assertEquals(5400,timed.getLong("finish")-timed.getLong("begin"));
+        JSONObject notes=new JSONObject();
+        JSONArray result=CalendarScreen.copies(data.rows,new boolean[]{true,false},java.util.Collections.emptyList(),false,notes);
+        assertFalse(result.toString().contains("private"));assertEquals("private",notes.getString(result.getJSONObject(0).getString("id")));
+        JSONObject days=new JSONObject().put("2028-02-29",80).put("2028-03-01",17);
+        assertEquals(80,Study.sum(days,LocalDate.parse("2028-02-01"),LocalDate.parse("2028-03-01")));
+    }
     @Test public void copySelection()throws Exception{
         JSONObject day=new JSONObject().put("title","A").put("first","2027-01-01").put("last","2027-01-01")
             .put("allDay",true).put("begin",1234).put("finish",1235);

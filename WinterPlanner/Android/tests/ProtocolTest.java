@@ -120,7 +120,13 @@ public class ProtocolTest {
                 JSONArray values=new JSONArray(research.getJSONArray("sharedNotes").toString()).put(1,"new").put(5,"idea");
                 JSONObject session=Sync.receive(Sync.empty(),first);
                 session.getJSONArray("ops").put(Sync.noteEdit(research,values).put("id",id()));
-                JSONObject updated=backend(notes,Sync.merge(session,first,new JSONObject().put("format",1).put("kind","empty")));
+                JSONObject outgoing=Sync.merge(session,first,new JSONObject().put("format",1).put("kind","empty"));
+                JSONObject disabled=new JSONObject(first.toString());
+                disabled.getJSONArray("projects").getJSONObject(0).remove("notesToken");
+                check(Sync.merge(session,disabled,outgoing).getJSONArray("operations").length()==0);
+                JSONObject held=Sync.receive(session,disabled);
+                check(held.getJSONArray("ops").length()==0&&held.getJSONObject("noteDrafts").length()==1);
+                JSONObject updated=backend(notes,outgoing);
                 check(updated.getJSONArray("projects").getJSONObject(0).getJSONArray("sharedNotes").toString().equals(values.toString()));
                 session=Sync.receive(session,updated);
                 session.getJSONArray("ops").put(Sync.noteEdit(research,values.put(1,"stale")).put("id",id()));

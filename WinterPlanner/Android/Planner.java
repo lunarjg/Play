@@ -306,6 +306,12 @@ public final class Planner extends Activity {
         CheckBox c=checkbox();c.setText(name);c.setTextColor(ink);c.setChecked(checked);
         c.setOnClickListener(v->task.run());parent.addView(c);
     }
+    private static java.util.List<String> valuesToList(JSONArray values){
+        String[] names={"목표","메모","현재 진도","주간 목표","미해결 문제","아이디어","연구 상태","논문·투고 상태"};
+        java.util.List<String> lines=new java.util.ArrayList<>();
+        for(int i=0;i<Math.min(names.length,values.length());i++)lines.add(names[i]+" · "+values.optString(i));
+        return lines;
+    }
     private void settings() throws Exception {
         if(blocked)body.addView(label(message,15,true));
         LinearLayout sections=row();segmented(sections);body.addView(sections);
@@ -333,6 +339,20 @@ public final class Planner extends Activity {
             if(busy){toast("동기화 완료 후 다시 시도하세요.");return;}
             try{release("mac");release("phone");local.put("automatic",false);message="기기 데이터는 유지됩니다.";persist();}catch(Exception e){problem(e);}
         }));
+        JSONObject drafts=local.optJSONObject("noteDrafts");
+        if(drafts!=null&&drafts.length()>0){
+            link.addView(button("미반영 공유 노트 보기 · "+drafts.length(),()->{
+                ScrollView scroll=new ScrollView(this);LinearLayout list=column();scroll.addView(list);
+                for(java.util.Iterator<String> keys=drafts.keys();keys.hasNext();){
+                    JSONArray values=drafts.optJSONArray(keys.next());
+                    if(values==null)continue;
+                    TextView text=label(android.text.TextUtils.join("\n",valuesToList(values)),14,false);
+                    text.setTextIsSelectable(true);list.addView(text);
+                    list.addView(label("────────────",12,false));
+                }
+                new AlertDialog.Builder(this).setTitle("기기에 보관한 변경 · 길게 눌러 복사").setView(scroll).setPositiveButton("닫기",null).show();
+            }));
+        }
         JSONArray rejected=local.optJSONArray("rejected");
         if(rejected!=null&&rejected.length()>0){
             link.addView(label("Mac에서 받지 못한 변경 "+rejected.length()+"건",16,true));
@@ -341,6 +361,7 @@ public final class Planner extends Activity {
         }
         }else if(settingsPage==1){
         LinearLayout file=card();file.addView(label("파일 교환 · 복구",18,true));
+        file.addView(button("ICS 일정 가져오기",()->pick("ics",null)));
         file.addView(button("Mac 일정 또는 이전 세션 가져오기",()->pick("import",null)));
         file.addView(button("Android 변경 파일 저장",()->backup(false)));
         file.addView(button("세션 백업",()->backup(true)));
@@ -475,6 +496,16 @@ public final class Planner extends Activity {
         busy=true;
         io.execute(()->{
             try{
+                if("ics".equals(operation)){
+                    ICalendar parsed=new ICalendar(read(uri),java.time.ZoneId.systemDefault());
+                    runOnUiThread(()->{
+                        busy=false;
+                        if(isDestroyed()||isFinishing())return;
+                        if(parsed.rows.length()==0){toast("반복·취소·지원하지 않는 일정 "+parsed.skipped+"건을 제외했습니다.");return;}
+                        calendar.external(parsed.rows,parsed.skipped);
+                    });
+                    return;
+                }
                 if("save".equals(operation)){
                     if(uri.toString().equals(prefs.getString("mac",null))||uri.toString().equals(prefs.getString("phone",null)))
                         throw new IOException("연결 중인 파일을 덮어쓸 수 없습니다.");
@@ -505,6 +536,7 @@ public final class Planner extends Activity {
                 if(synced)local.put("lastCheck",System.currentTimeMillis());
                 save();
                 int n=local.optJSONArray("rejected").length();
+                if(local.has("noteDrafts"))message+=" · 연동에서 미반영 공유 노트를 확인하세요.";
                 if(n>0)message+=" · 거절된 변경 "+n+"건";
             }catch(Exception e){message="기존 데이터 유지 · "+e.getMessage();}
             if(manual)toast(message);

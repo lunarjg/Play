@@ -168,6 +168,16 @@ final class Sync {
         return apply(local,snapshot,null);
     }
 
+    static boolean revoked(JSONObject snapshot,JSONObject op)throws Exception{
+        if(!"sharedNotes".equals(op.optString("action")))return false;
+        JSONArray projects=snapshot==null?null:snapshot.optJSONArray("projects");
+        String token=new JSONObject(op.getString("payload")).getString("token");
+        if(projects!=null)for(int i=0;i<projects.length();i++){
+            JSONObject project=projects.getJSONObject(i);
+            if(project.getString("id").equals(op.getString("item"))&&token.equals(project.optString("notesToken")))return false;
+        }
+        return true;
+    }
     private static JSONObject apply(JSONObject local,JSONObject snapshot,JSONObject session) throws Exception {
         JSONObject receipts=snapshot==null?new JSONObject():snapshot.getJSONObject("receipts");
         Map<String,JSONObject> operations=new LinkedHashMap<>();
@@ -182,9 +192,22 @@ final class Sync {
                 insert(operations,op);
             }
         }
+        JSONObject drafts=new JSONObject();
+        for(JSONObject source:new JSONObject[]{session,local}){
+            JSONObject data=source==null?null:source.optJSONObject("noteDrafts");
+            if(data!=null)for(Iterator<String> keys=data.keys();keys.hasNext();){
+                String key=keys.next();drafts.put(key,data.getJSONArray(key));
+            }
+        }
         JSONArray pending=new JSONArray(),rejected=new JSONArray();
         for(Map.Entry<String,JSONObject> entry:operations.entrySet()){
             String id=entry.getKey();
+            JSONObject op=entry.getValue();
+            if("sharedNotes".equals(op.optString("action"))&&
+                (receipts.has(id)?!receipts.getString(id).isEmpty():revoked(snapshot,op))){
+                drafts.put(id,new JSONObject(op.getString("payload")).getJSONArray("values"));
+                if(!receipts.has(id))continue;
+            }
             if(!receipts.has(id))pending.put(entry.getValue());
             else if(!receipts.getString(id).isEmpty())
                 rejected.put(new JSONObject().put("op",entry.getValue()).put("reason",receipts.getString(id)));
@@ -194,6 +217,7 @@ final class Sync {
         for(Iterator<String> it=local.keys();it.hasNext();){
             String key=it.next(); next.put(key,local.get(key));
         }
+        if(drafts.length()>0)next.put("noteDrafts",drafts);
         next.put("snapshot",snapshot==null?JSONObject.NULL:snapshot).put("ops",pending).put("rejected",rejected);
         for(String key:new String[]{"legacyDetails","deviceNotes","projectNotes"}){
             JSONObject extras=local.optJSONObject(key)==null?new JSONObject():copy(local.getJSONObject(key));
@@ -258,8 +282,7 @@ final class Sync {
         JSONArray pending=new JSONArray();
         for(Map.Entry<String,JSONObject> entry:operations.entrySet()){
             if(receipts.has(entry.getKey()))continue;
-            require(snapshot.optInt("mobileVersion")>=17||!"sharedNotes".equals(entry.getValue().optString("action")),
-                "공유 노트는 Mac 2.9.2 이상이 필요합니다.");
+            if(revoked(snapshot,entry.getValue()))continue;
             require(snapshot.optInt("mobileVersion")>=16||!PLANNING.contains(entry.getValue().getString("action")),
                 "목표·프로젝트 상세 편집을 전송하려면 Mac 2.9.1 이상에서 다시 동기화하세요.");
             require(snapshot.optInt("mobileVersion")>=15||!ADVANCED.contains(entry.getValue().getString("action")),

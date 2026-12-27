@@ -672,9 +672,6 @@ final class CalendarScreen {
             dialog.dismiss();
         }));
     }
-    private void save(JSONObject old,String title,String category,JSONObject d)throws Exception{
-        save(old,title,category,d,"");
-    }
     private void save(JSONObject old,String title,String category,JSONObject d,String note)throws Exception{
         boolean local=old!=null&&old.isNull("stamp");
         JSONObject op=new JSONObject().put("title",title).put("category",category);
@@ -716,6 +713,9 @@ final class CalendarScreen {
         return Arrays.asList(title,all,start,end);
     }
     static JSONArray copies(JSONArray rows,boolean[] selected,Collection<JSONObject> existing,boolean duplicates)throws Exception{
+        return copies(rows,selected,existing,duplicates,null);
+    }
+    static JSONArray copies(JSONArray rows,boolean[] selected,Collection<JSONObject> existing,boolean duplicates,JSONObject notes)throws Exception{
         Set<List<Object>> seen=new HashSet<>();
         for(JSONObject item:existing){
             boolean all=item.optBoolean("allDay");
@@ -733,22 +733,27 @@ final class CalendarScreen {
                 .put("allDay",all).put("zone",ZoneId.systemDefault().getId()).put("frequency","None");
             if(!all)data.put("begin",begin).put("finish",finish).put("last",instant(data,"finish",ZoneId.systemDefault()).toLocalDate().toString());
             if(!seen.add(identity(title,all,all?data.getString("first"):begin,all?data.getString("last"):finish))&&!duplicates)continue;
-            batch.put(new JSONObject().put("id",UUID.randomUUID().toString().toUpperCase(Locale.ROOT))
+            String id=UUID.randomUUID().toString().toUpperCase(Locale.ROOT);
+            if(notes!=null&&!e.optString("note").isEmpty())notes.put(id,e.getString("note"));
+            batch.put(new JSONObject().put("id",id)
                 .put("action","schedule").put("title",title).put("category","Personal").put("payload",data.toString()));
         }
         return batch;
     }
-    private void importCopies(JSONArray rows,boolean[] selected,boolean duplicates){
+    private void importCopies(JSONArray rows,boolean[] selected,boolean duplicates,boolean includeNotes){
         safely(()->{
             if(p.paired()&&p.snapshot().optInt("mobileVersion")<15)throw new Exception("Mac 2.9.0 이상에서 다시 동기화하세요.");
-            JSONArray batch=copies(rows,selected,items.values(),duplicates),ops=p.local.getJSONArray("ops");
+            JSONObject notes=includeNotes?new JSONObject(p.local.optString("deviceNotes","{}")):null;
+            JSONArray batch=copies(rows,selected,items.values(),duplicates,notes),ops=p.local.getJSONArray("ops");
             if(batch.length()==0){p.toast("새로 복제할 일정이 없습니다.");return;}
             if(ops.length()+batch.length()>1000)throw new Exception("먼저 동기화하거나 선택한 일정을 줄여 주세요.");
+            if(notes!=null)p.local.put("deviceNotes",notes);
             for(int i=0;i<batch.length();i++)ops.put(batch.getJSONObject(i));
             p.persist();p.toast(batch.length()+"개 일정을 복제했습니다.");
         });
     }
-    void external(JSONArray rows){
+    void external(JSONArray rows){external(rows,-1);}
+    void external(JSONArray rows,int skipped){
         if(rows.length()==0){p.toast("이번 달 기기에 표시되는 일정이 없습니다.");return;}
         String[] labels=new String[rows.length()];boolean[] selected=new boolean[rows.length()];
         for(int i=0;i<labels.length;i++){
@@ -756,7 +761,8 @@ final class CalendarScreen {
             String at=e.optBoolean("allDay")?"종일":instant(e,"begin",ZoneId.systemDefault()).format(TIME);
             labels[i]=e.optString("first")+" "+at+" · "+e.optString("calendar")+"\n"+e.optString("title");
         }
-        new AlertDialog.Builder(p).setTitle("복제할 회차 선택").setMultiChoiceItems(labels,selected,(dialog,i,on)->selected[i]=on)
+        String heading=skipped<0?"복제할 회차 선택":"ICS "+rows.length()+"건 · 제외 "+skipped+"건";
+        new AlertDialog.Builder(p).setTitle(heading).setMultiChoiceItems(labels,selected,(dialog,i,on)->selected[i]=on)
             .setNegativeButton("취소",null).setPositiveButton("다음",(dialog,which)->safely(()->{
                 int count=0;for(boolean yes:selected)if(yes)count++;
                 if(count==0){p.toast("일정을 선택하세요.");return;}
@@ -764,8 +770,13 @@ final class CalendarScreen {
                 AlertDialog.Builder confirm=new AlertDialog.Builder(p).setTitle(count+"개 회차를 복제할까요?")
                     .setMessage("새 일정 "+fresh+"개 · 제목과 시간이 같은 일정 "+(count-fresh)+"개\n원본은 유지하고 각각 독립된 개인 일정으로 저장합니다.")
                     .setNegativeButton("취소",null);
-                if(fresh>0)confirm.setPositiveButton("새 일정만 복제",(x,y)->importCopies(rows,selected,false));
-                if(count>fresh)confirm.setNeutralButton("중복 포함 복제",(x,y)->importCopies(rows,selected,true));
+                CheckBox notes=p.checkbox();
+                if(skipped>=0){
+                    notes.setText("설명을 기기 개인 메모로 가져오기");
+                    confirm.setView(notes);
+                }
+                if(fresh>0)confirm.setPositiveButton("새 일정만 복제",(x,y)->importCopies(rows,selected,false,notes.isChecked()));
+                if(count>fresh)confirm.setNeutralButton("중복 포함 복제",(x,y)->importCopies(rows,selected,true,notes.isChecked()));
                 confirm.show();
             })).show();
     }

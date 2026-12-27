@@ -66,8 +66,20 @@ enum PhoneLink {
         history.receipts[op.id.uuidString] = String(error.localizedDescription.prefix(500))
       }
     }
-    if let recent = history.recent, recent.count > 1000 {
-      history.recent = Array(recent.suffix(1000))
+    if let recent = history.recent {
+      // Bound replay bodies independently of receipts. Reconcile fails closed
+      // when a backup needs a body that is no longer available.
+      var budget = 2 * 1024 * 1024
+      var keep: [PhoneOperation] = []
+      let encoder = JSONEncoder()
+      for edit in recent.suffix(1000).reversed() {
+        if edit.action == "sharedNotes" {
+          budget -= try encoder.encode(edit).count
+          if budget < 0 { continue }
+        }
+        keep.append(edit)
+      }
+      history.recent = Array(keep.reversed())
     }
     a.phone = history
   }
