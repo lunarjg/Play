@@ -712,27 +712,61 @@ final class CalendarScreen {
         }
         p.enqueue(op);
     }
-    void external(JSONArray rows){
-        if(rows.length()==0){p.toast("이번 달 기기에 표시되는 일정이 없습니다.");return;}
-        String[] labels=new String[rows.length()];
-        for(int i=0;i<labels.length;i++){
-            JSONObject e=rows.optJSONObject(i);labels[i]=e.optString("first")+" · "+e.optString("calendar")+"\n"+e.optString("title");
+    private static List<Object> identity(String title,boolean all,Object start,Object end){
+        return Arrays.asList(title,all,start,end);
+    }
+    static JSONArray copies(JSONArray rows,boolean[] selected,Collection<JSONObject> existing,boolean duplicates)throws Exception{
+        Set<List<Object>> seen=new HashSet<>();
+        for(JSONObject item:existing){
+            boolean all=item.optBoolean("allDay");
+            seen.add(identity(item.optString("title"),all,all?item.optString("startDay"):item.optDouble("begin"),
+                all?item.optString("lastDay"):item.optDouble("finish")));
         }
-        new AlertDialog.Builder(p).setTitle("복제할 회차 선택").setItems(labels,(dialog,i)->safely(()->{
+        JSONArray batch=new JSONArray();
+        for(int i=0;i<selected.length;i++)if(selected[i]){
             JSONObject e=rows.getJSONObject(i);boolean all=e.getBoolean("allDay");
+            String title=e.getString("title").trim();
+            if(title.isEmpty()||title.length()>500)throw new Exception("제목은 1~500자여야 합니다.");
             double begin=e.getDouble("begin"),finish=e.getDouble("finish");
             if(!all&&finish<=begin)finish=begin+1800;
             JSONObject data=new JSONObject().put("first",e.getString("first")).put("last",e.getString("last"))
                 .put("allDay",all).put("zone",ZoneId.systemDefault().getId()).put("frequency","None");
             if(!all)data.put("begin",begin).put("finish",finish).put("last",instant(data,"finish",ZoneId.systemDefault()).toLocalDate().toString());
-            boolean duplicate=false;
-            for(JSONObject item:items.values())if(item.optString("title").equals(e.getString("title"))&&item.optBoolean("allDay")==all){
-                if(all?val(data,"first").equals(val(item,"startDay"))&&val(data,"last").equals(val(item,"lastDay")):
-                    begin==item.optDouble("begin")&&finish==item.optDouble("finish"))duplicate=true;
-            }
-            new AlertDialog.Builder(p).setTitle(duplicate?"같은 일정이 있습니다. 다시 복제할까요?":"플래너로 복제할까요?")
-                .setMessage(labels[i]).setPositiveButton("복제",(x,y)->safely(()->save(null,e.getString("title"),"Personal",data)))
-                .setNegativeButton("취소",null).show();
-        })).show();
+            if(!seen.add(identity(title,all,all?data.getString("first"):begin,all?data.getString("last"):finish))&&!duplicates)continue;
+            batch.put(new JSONObject().put("id",UUID.randomUUID().toString().toUpperCase(Locale.ROOT))
+                .put("action","schedule").put("title",title).put("category","Personal").put("payload",data.toString()));
+        }
+        return batch;
+    }
+    private void importCopies(JSONArray rows,boolean[] selected,boolean duplicates){
+        safely(()->{
+            if(p.paired()&&p.snapshot().optInt("mobileVersion")<15)throw new Exception("Mac 2.9.0 이상에서 다시 동기화하세요.");
+            JSONArray batch=copies(rows,selected,items.values(),duplicates),ops=p.local.getJSONArray("ops");
+            if(batch.length()==0){p.toast("새로 복제할 일정이 없습니다.");return;}
+            if(ops.length()+batch.length()>1000)throw new Exception("먼저 동기화하거나 선택한 일정을 줄여 주세요.");
+            for(int i=0;i<batch.length();i++)ops.put(batch.getJSONObject(i));
+            p.persist();p.toast(batch.length()+"개 일정을 복제했습니다.");
+        });
+    }
+    void external(JSONArray rows){
+        if(rows.length()==0){p.toast("이번 달 기기에 표시되는 일정이 없습니다.");return;}
+        String[] labels=new String[rows.length()];boolean[] selected=new boolean[rows.length()];
+        for(int i=0;i<labels.length;i++){
+            JSONObject e=rows.optJSONObject(i);
+            String at=e.optBoolean("allDay")?"종일":instant(e,"begin",ZoneId.systemDefault()).format(TIME);
+            labels[i]=e.optString("first")+" "+at+" · "+e.optString("calendar")+"\n"+e.optString("title");
+        }
+        new AlertDialog.Builder(p).setTitle("복제할 회차 선택").setMultiChoiceItems(labels,selected,(dialog,i,on)->selected[i]=on)
+            .setNegativeButton("취소",null).setPositiveButton("다음",(dialog,which)->safely(()->{
+                int count=0;for(boolean yes:selected)if(yes)count++;
+                if(count==0){p.toast("일정을 선택하세요.");return;}
+                int fresh=copies(rows,selected,items.values(),false).length();
+                AlertDialog.Builder confirm=new AlertDialog.Builder(p).setTitle(count+"개 회차를 복제할까요?")
+                    .setMessage("새 일정 "+fresh+"개 · 제목과 시간이 같은 일정 "+(count-fresh)+"개\n원본은 유지하고 각각 독립된 개인 일정으로 저장합니다.")
+                    .setNegativeButton("취소",null);
+                if(fresh>0)confirm.setPositiveButton("새 일정만 복제",(x,y)->importCopies(rows,selected,false));
+                if(count>fresh)confirm.setNeutralButton("중복 포함 복제",(x,y)->importCopies(rows,selected,true));
+                confirm.show();
+            })).show();
     }
 }

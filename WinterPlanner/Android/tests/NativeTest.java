@@ -35,6 +35,16 @@ public class NativeTest {
         }
         return null;
     }
+    @Test public void copySelection()throws Exception{
+        JSONObject day=new JSONObject().put("title","A").put("first","2027-01-01").put("last","2027-01-01")
+            .put("allDay",true).put("begin",1234).put("finish",1235);
+        JSONObject timed=new JSONObject(day.toString()).put("allDay",false);
+        JSONArray rows=new JSONArray().put(day).put(timed).put(day).put(timed);
+        boolean[] checked={true,true,true,false};
+        java.util.List<JSONObject> existing=java.util.Collections.singletonList(timed);
+        assertEquals(1,CalendarScreen.copies(rows,checked,existing,false).length());
+        assertEquals(3,CalendarScreen.copies(rows,checked,existing,true).length());
+    }
     @Test public void migrationAndSeriesZone()throws Exception{
         JSONObject item=new JSONObject().put("id","event").put("color","FFFFFF").put("task",true)
             .put("eventZone","Unknown/Zone");
