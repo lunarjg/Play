@@ -337,12 +337,14 @@ enum PhoneLink {
       days[civil(log.date,c), default: 0] += log.seconds
       if log.date >= firstDay, let id = log.projectID { totals[id, default: 0] += log.seconds }
     }
+    let progress = StudyProgress(a, now: now, in: c)
     let projects: [[String: Any]] = a.projects.map { book in
       var row: [String: Any] = ["id": book.id.uuidString, "title": book.title, "kind": book.kind.rawValue,
         "weekly": book.weekly, "monthSeconds": totals[book.id] ?? 0]
       row["planStamp"] = planStamp(book)
       row["daily"] = byProject[book.id] ?? [:]
       row["lifetime"] = lifetime[book.id] ?? 0
+      if let forecast = progress.forecast(book) { row["forecast"] = civil(forecast, c) }
       if let token = book.mobileNotesID {
         row["notesToken"] = token.uuidString
         row["sharedNotes"] = noteFields(book)

@@ -27,6 +27,7 @@ public final class Planner extends Activity {
     private AtomicFile store;
     JSONObject local=Sync.empty(), projection=new JSONObject();
     LocalDate day=LocalDate.now();
+    LocalDate statsDay;
     int tab,mode,alertLead;
     String alertId;
     private boolean restoreAlarms=true;

@@ -601,7 +601,68 @@ final class Study {
             p.enqueue(op);
         });
     }
+    static long sum(JSONObject days,LocalDate from,LocalDate until){
+        long total=0;
+        if(days!=null)for(LocalDate d=from;d.isBefore(until);d=d.plusDays(1))total+=days.optLong(d.toString());
+        return total;
+    }
+    private void periods()throws Exception{
+        LocalDate today=LocalDate.now(),date=p.statsDay==null?today:p.statsDay;
+        LocalDate asOf=LocalDate.parse(snapshot.optString("asOf",today.toString()));
+        LocalDate earliest=LocalDate.parse(snapshot.optString("historyStart",asOf.minusDays(p.paired()?29:119).toString()));
+        boolean monday=p.prefs.getBoolean("monday",false);
+        LocalDate week=date.minusDays((date.getDayOfWeek().getValue()+(monday?6:0))%7);
+        LocalDate month=date.withDayOfMonth(1),end=month.plusMonths(1);
+        LinearLayout box=p.card(),buttons=p.row();box.addView(buttons);
+        p.weight(buttons,p.button("기준일  "+date,()->p.calendar.date(date,next->{
+            if(next.isBefore(earliest)||next.isAfter(today)){p.toast(earliest+" ~ "+today+" 사이를 선택하세요.");return;}
+            p.statsDay=next;p.render();
+        })));
+        buttons.addView(p.button("오늘",()->{p.statsDay=null;p.render();}));
+        if(p.paired())box.addView(p.label("Mac 집계 "+earliest+" ~ "+asOf+" · 전송 대기 기록 포함",12,false));
+        if(week.isBefore(earliest)||month.isBefore(earliest))box.addView(p.label("조회 범위에 있는 날짜만 합산했습니다.",13,false));
+        JSONObject daily=snapshot.optJSONObject("dailySeconds"),cats=snapshot.optJSONObject("categoryDays");
+        Map<String,Long> projectTime=new LinkedHashMap<>(),categoryTime=new LinkedHashMap<>();
+        long weekly=sum(daily,week,week.plusDays(7)),monthly=sum(daily,month,end);
+        if(cats!=null)for(Iterator<String> keys=cats.keys();keys.hasNext();){
+            String key=keys.next();categoryTime.put(key,sum(cats.optJSONObject(key),month,end));
+        }
+        for(int i=0;i<projects.length();i++){
+            JSONObject pr=projects.getJSONObject(i);projectTime.put(pr.getString("id"),sum(pr.optJSONObject("daily"),month,end));
+        }
+        ZoneId zone;
+        try{zone=ZoneId.of(snapshot.optString("zone"));}catch(DateTimeException e){zone=ZoneId.systemDefault();}
+        for(int i=0;i<ops.length();i++){
+            JSONObject op=ops.getJSONObject(i);if(!"focus".equals(op.optString("action")))continue;
+            LocalDate when=Instant.ofEpochSecond(op.getLong("time")).atZone(zone).toLocalDate();
+            long seconds=op.getLong("seconds");
+            if(!when.isBefore(week)&&when.isBefore(week.plusDays(7)))weekly+=seconds;
+            if(when.isBefore(month)||!when.isBefore(end))continue;
+            monthly+=seconds;
+            String id=op.optString("project");
+            projectTime.put(id,projectTime.getOrDefault(id,0L)+seconds);
+            JSONObject item=p.calendar.find(op.optString("item"));
+            String cat=item==null?"Other":item.optString("category","Other");
+            categoryTime.put(cat,categoryTime.getOrDefault(cat,0L)+seconds);
+        }
+        box.addView(p.label(week.toString().substring(5)+" 시작 주   "+duration(weekly),17,true));
+        box.addView(p.label(month.getMonthValue()+"월 합계   "+duration(monthly),17,true));
+        if(p.paired()&&cats==null){box.addView(p.label("분류별 집계는 Mac 2.9.2에서 동기화하세요.",13,false));return;}
+        for(String key:categoryTime.keySet()){
+            long value=categoryTime.get(key);if(value<=0)continue;
+            int i=Arrays.asList(CalendarScreen.CATEGORIES).indexOf(key);
+            box.addView(p.label((i<0?"미분류":CalendarScreen.NAMES[i])+"   "+duration(value),14,false));
+            progress(box,value,monthly);
+        }
+        if(projects.length()>0)box.addView(p.label("월간 프로젝트별 집중 시간",16,true));
+        for(int i=0;i<projects.length();i++){
+            JSONObject pr=projects.getJSONObject(i);
+            box.addView(p.label(pr.optString("title")+"   "+duration(projectTime.get(pr.getString("id"))),14,false));
+            if(pr.has("forecast"))box.addView(p.label("완독 예상 "+pr.optString("forecast")+" · Mac 최근 14일 기준",13,false));
+        }
+    }
     private void stats() throws Exception {
+        periods();
         LinearLayout card=p.card();
         LocalDate day=LocalDate.now();
         card.addView(p.label(day+" 기준 · 저장한 집중 시간",14,false));

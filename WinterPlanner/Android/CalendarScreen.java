@@ -38,7 +38,7 @@ final class CalendarScreen {
         if(d.getYear()<1900||d.getYear()>2200){p.toast("1900~2200년 사이의 날짜를 선택하세요.");return;}
         int direction=d.compareTo(p.day);p.day=d;p.render();if(direction!=0)p.slide(Integer.signum(direction));
     }
-    private void date(LocalDate d,java.util.function.Consumer<LocalDate> changed){
+    void date(LocalDate d,java.util.function.Consumer<LocalDate> changed){
         new DatePickerDialog(p,(v,y,m,n)->changed.accept(LocalDate.of(y,m+1,n)),d.getYear(),d.getMonthValue()-1,d.getDayOfMonth()).show();
     }
     void index()throws Exception{
