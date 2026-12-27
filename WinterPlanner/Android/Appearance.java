@@ -101,7 +101,7 @@ final class Appearance {
     }
     private void theme(boolean dark){
         if(p.dark==dark)return;
-        prefs.edit().putBoolean("dark",dark).apply();p.recreate();
+        prefs.edit().putBoolean("dark",dark).apply();Widgets.refresh(p);p.recreate();
     }
     void settings(){
         LinearLayout colors=p.card();colors.addView(p.label("화면 모드",17,true));

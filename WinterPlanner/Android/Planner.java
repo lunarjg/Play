@@ -115,6 +115,7 @@ public final class Planner extends Activity {
 
         setContentView(root);
         render();route(getIntent());
+        if(!blocked&&getSharedPreferences("widget",MODE_PRIVATE).contains("agenda"))refreshWidgets();
         if(prefs.getBoolean("checkDaily",true)&&System.currentTimeMillis()-prefs.getLong("checked",0)>86400000L)
             update(false,true);
     }
@@ -124,10 +125,12 @@ public final class Planner extends Activity {
         if(a==null||!a.startsWith(Widgets.OPEN))return;
         String s=a.substring(Widgets.OPEN.length());
         try{
-            LocalDate date=s.equals("add")||s.equals("today")?LocalDate.now():LocalDate.parse(s);
+            String[] parts=s.split("/",-1);
+            LocalDate date=s.equals("add")||s.equals("today")?LocalDate.now():LocalDate.parse(parts[0]);
             if(date.getYear()<1900||date.getYear()>2200)return;
             day=date;go(0);
             if(s.equals("add"))calendar.editor(null,day,null);
+            if(parts.length==3&&!prefs.getBoolean("hide",false))calendar.openRow(date,parts[1],parts[2]);
         }catch(Exception e){toast("날짜를 확인하세요.");}
         i.setAction(Intent.ACTION_MAIN);
     }

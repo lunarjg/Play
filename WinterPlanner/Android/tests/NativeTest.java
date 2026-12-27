@@ -150,6 +150,57 @@ public class NativeTest {
         receiver.onReceive(p,new android.content.Intent(android.content.Intent.ACTION_BOOT_COMPLETED));
         assertEquals(1,nm.getActiveNotifications().length);
     }
+    @Test public void daylightSavingOccurrence()throws Exception{
+        ZoneId zone=ZoneId.of("America/New_York");
+        double begin=Instant.parse("2027-11-07T05:50:34Z").getEpochSecond()+.25;
+        double end=Instant.parse("2027-11-07T06:10:11Z").getEpochSecond();
+        JSONObject prior=new JSONObject().put("begin",begin).put("finish",end);
+        assertEquals(begin,CalendarScreen.endpoint(prior,"begin",zone,LocalDateTime.parse("2027-11-07T01:50")),0);
+        assertEquals(end,CalendarScreen.endpoint(prior,"finish",zone,LocalDateTime.parse("2027-11-07T01:10")),0);
+        JSONObject first=new JSONObject().put("first","2027-03-14").put("time",Instant.parse("2027-03-13T15:30:00Z").getEpochSecond());
+        JSONObject next=new JSONObject().put("first","2027-03-14").put("time",Instant.parse("2027-03-14T14:30:00Z").getEpochSecond());
+        assertNotEquals(Events.occurrenceKey(first),Events.occurrenceKey(next));
+    }
+    @Test public void widgetOccurrence()throws Exception{
+        Application app=RuntimeEnvironment.getApplication();
+        app.getSharedPreferences("links",0).edit().putBoolean("checkDaily",false).putBoolean("dark",false).commit();
+        Planner p=Robolectric.buildActivity(Planner.class).setup().get();
+        String date=p.day.toString(),id=java.util.UUID.randomUUID().toString().toUpperCase(java.util.Locale.ROOT);
+        JSONObject item=new JSONObject().put("id",id).put("title","주간 회의").put("category","Personal")
+            .put("allDay",true).put("frequency","Weekly").put("stamp","original").put("detailStamp","details")
+            .put("eventZone","Asia/Seoul").put("status","Confirmed").put("startDay",p.day.minusWeeks(1).toString());
+        JSONObject row=new JSONObject().put("item",id).put("first",date).put("last",date);
+        JSONObject snap=new JSONObject().put("mobileVersion",18).put("items",new JSONArray().put(item))
+            .put("agenda",new JSONArray().put(row)).put("zone",ZoneId.systemDefault().getId());
+        p.local=Sync.empty().put("snapshot",snap);p.render();
+        JSONObject widget=Events.widget(p.local,p.projection,false);
+        String route=widget.getJSONObject("days").getJSONObject(date).getJSONArray("routes").getString(0);
+        assertEquals(date+"/"+id+"/"+date,route);
+        assertFalse(Events.widget(p.local,p.projection,true).toString().contains(id));
+        Widgets.save(p,widget.toString());
+        android.appwidget.AppWidgetManager manager=android.appwidget.AppWidgetManager.getInstance(p);
+        for(boolean dark:new boolean[]{false,true}){
+            p.prefs.edit().putBoolean("dark",dark).commit();
+            RemoteViews view=Widgets.views(p,manager,100,false);
+            assertEquals(dark?R.layout.agenda:R.layout.agenda_light,view.getLayoutId());
+            assertTrue(text(view.apply(p,new FrameLayout(p))).contains("주간 회의"));
+            assertNotNull(Widgets.views(p,manager,100,true).apply(p,new FrameLayout(p)));
+        }
+        p.prefs.edit().putBoolean("hide",true).commit();
+        assertFalse(text(Widgets.views(p,manager,100,false).apply(p,new FrameLayout(p))).contains("주간 회의"));
+        p.prefs.edit().putBoolean("hide",false).commit();
+        p.onNewIntent(new android.content.Intent().setAction(Widgets.OPEN+route));
+        AlertDialog actions=ShadowAlertDialog.getLatestAlertDialog();
+        assertTrue(actions.getListView().getItemAtPosition(0).toString().startsWith("이 회차만 수정"));
+        actions.getListView().performItemClick(null,0,0);
+        AlertDialog edit=ShadowAlertDialog.getLatestAlertDialog();
+        input(edit.getWindow().getDecorView()).setText("변경 회의");edit.getButton(-1).performClick();
+        JSONObject op=p.local.getJSONArray("ops").getJSONObject(0);
+        assertEquals("detach",op.getString("action"));assertEquals(date,op.getString("day"));
+        assertEquals(1,p.projection.getJSONArray("agenda").length());
+        assertEquals("변경 회의",p.calendar.find(op.getString("id")).getString("title"));
+        assertTrue(p.calendar.find(id).getBoolean("pending"));
+    }
     @Test public void nativeScreens()throws Exception{
         Application app=RuntimeEnvironment.getApplication();
         app.getSharedPreferences("links",0).edit().putBoolean("checkDaily",false).commit();

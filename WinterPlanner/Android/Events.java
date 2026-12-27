@@ -225,6 +225,9 @@ final class Events {
         return result;
     }
 
+    static String occurrenceKey(JSONObject row){
+        return row.isNull("time")?row.optString("first"):"t"+Double.toString(row.optDouble("time"));
+    }
     static JSONObject widget(JSONObject local,JSONObject projection,boolean hide) throws Exception {
         JSONObject snapshot=local.optJSONObject("snapshot");
         if(snapshot==null)snapshot=new JSONObject();
@@ -236,7 +239,7 @@ final class Events {
         for(LocalDate d=start;d.isBefore(end);d=d.plusDays(1)){
             String key=d.toString();
             if(key.compareTo(lo)<0||!hi.isEmpty()&&key.compareTo(hi)>0)continue;
-            days.put(key,new JSONObject().put("count",0).put("lines",new JSONArray()));
+            days.put(key,new JSONObject().put("count",0).put("lines",new JSONArray()).put("routes",new JSONArray()));
             dates.add(key);
         }
         Map<String,JSONObject> items=new HashMap<>();
@@ -261,6 +264,7 @@ final class Events {
                 String label=a.isNull("time")?"종일":!date.equals(first)?"계속":
                     time.format(Instant.ofEpochMilli(Math.round(a.getDouble("time")*1000)));
                 String title=item.optString("title","").replaceAll("\\s+"," ");
+                day.getJSONArray("routes").put(date+"/"+item.getString("id")+"/"+occurrenceKey(a));
                 lines.put(label+"  "+(item.optBoolean("task")?"☐ ":"")+title.substring(0,title.offsetByCodePoints(0,Math.min(60,title.codePointCount(0,title.length())))));
             }
         }

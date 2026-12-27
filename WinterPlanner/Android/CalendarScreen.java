@@ -402,6 +402,15 @@ final class CalendarScreen {
         list.setOnItemClickListener((a,v,i,l)->{dialog.dismiss();JSONObject x=hits.get(i);if(!x.isNull("startDay")){p.day=LocalDate.parse(x.optString("startDay"));p.go(0);}actions(x);});
         filter.run();dialog.show();
     }
+    void openRow(LocalDate day,String id,String key){
+        JSONObject item=find(id);
+        if(item!=null)for(JSONObject row:events(day)){
+            if(id.equals(row.optString("item"))&&key.equals(Events.occurrenceKey(row))){
+                actions(item,row);return;
+            }
+        }
+        p.toast("일정이 변경되었습니다. 달력에서 확인하세요.");
+    }
     private void actions(JSONObject item){actions(item,null);}
     static String exceptionDate(JSONObject item,JSONObject occurrence){
         if(occurrence==null)return null;
@@ -522,6 +531,14 @@ final class CalendarScreen {
     TextView dateButton(LocalDate d){
         TextView t=p.button(d.toString(),()->{});
         t.setOnClickListener(v->date(LocalDate.parse(t.getText()),x->t.setText(x.toString())));return t;
+    }
+    static double endpoint(JSONObject original,String key,ZoneId zone,LocalDateTime value)throws Exception{
+        if(original!=null&&!original.isNull(key)){
+            ZonedDateTime prior=instant(original,key,zone);
+            if(prior.toLocalDateTime().withSecond(0).withNano(0).equals(value))return original.getDouble(key);
+        }
+        if(zone.getRules().getValidOffsets(value).size()!=1)throw new Exception("서머타임 전환 시각은 다른 시간으로 지정하세요.");
+        return value.atZone(zone).toEpochSecond();
     }
     private TextView timeButton(LocalTime time){
         TextView t=p.button(time.format(TIME),()->{});
@@ -666,8 +683,8 @@ final class CalendarScreen {
                 data.put("first",a.toString()).put("last",b.toString());
                 if(!allDay){
                     LocalDateTime l=a.atTime(LocalTime.parse(t1.getText())),h=b.atTime(LocalTime.parse(t2.getText()));
-                    if(z.getRules().getValidOffsets(l).isEmpty()||z.getRules().getValidOffsets(h).isEmpty())throw new Exception("서머타임 전환 시각을 확인하세요.");
-                    long begin=l.atZone(z).toEpochSecond(),last=h.atZone(z).toEpochSecond();
+                    JSONObject prior=timed&&destination==null?source:null;
+                    double begin=endpoint(prior,"begin",z,l),last=endpoint(prior,"finish",z,h);
                     if(begin>=last)throw new Exception("종료 시각이 시작 시각보다 늦어야 합니다.");
                     data.put("begin",begin).put("finish",last);
                 }

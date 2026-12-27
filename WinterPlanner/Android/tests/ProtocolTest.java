@@ -142,6 +142,26 @@ public class ProtocolTest {
                 check(Sync.receive(local,rejected).getJSONArray("rejected").length()==1);
                 check(rejected.getJSONArray("items").length()==4&&rejected.getJSONArray("items").getJSONObject(1).getJSONArray("excluded").length()==1);
                 System.out.println("invalid occurrence rejected atomically OK");
+                JSONObject session=Sync.receive(local,rejected);
+                JSONObject empty=new JSONObject().put("format",1).put("kind","empty");
+                double t=java.time.Instant.parse("2027-03-07T15:30:23Z").getEpochSecond()+0.25;
+                JSONObject timed=new JSONObject().put("frequency","Weekly").put("allDay",false).put("zone","America/New_York")
+                    .put("first","2027-03-07").put("last","2027-03-07").put("begin",t).put("finish",t+3600);
+                session.getJSONArray("ops").put(new JSONObject().put("id",id()).put("action","schedule")
+                    .put("title","DST").put("category","Personal").put("payload",timed.toString()));
+                JSONObject before=backend(args,Sync.merge(session,rejected,empty));
+                session=Sync.receive(session,before);
+                JSONObject original=before.getJSONArray("items").getJSONObject(4);
+                double start=t+7*86400-3600;
+                timed.put("frequency","None").put("zone","Asia/Seoul").put("first","2027-03-14").put("last","2027-03-15")
+                    .put("begin",start).put("finish",start+3600).put("stamp",original.getString("stamp"))
+                    .put("details",data.getJSONObject("details").put("prior",original.getString("detailStamp")));
+                session.getJSONArray("ops").put(new JSONObject().put("id",id()).put("action","detach").put("item",original.getString("id"))
+                    .put("title","DST changed").put("category","Personal").put("day","2027-03-14").put("payload",timed.toString()));
+                JSONObject after=backend(args,Sync.merge(session,before,empty));
+                check(after.getJSONArray("items").getJSONObject(5).getDouble("begin")==start);
+                check("2027-03-14".equals(after.getJSONArray("items").getJSONObject(4).getJSONArray("excluded").getString(0)));
+                System.out.println("DST and overnight timed occurrence OK");
             }
             if(snap.optInt("mobileVersion")>=17){
                 check(!pr.has("sharedNotes")&&pr.getLong("lifetime")==1500&&pr.getJSONObject("daily").length()==1);

@@ -28,6 +28,7 @@ for mode in ['month','agenda']:
         android:layout_width="match_parent" android:textSize="11sp" android:text="앱에서 일정 불러오기"/>
         </LinearLayout>''')
     (folder/(mode+'.xml')).write_text('\n'.join(layout))
+    (folder/(mode+'_light.xml')).write_text('\n'.join(layout).replace('@drawable/widget_panel"', '@drawable/widget_panel_light"'))
     preview='\n'.join(layout).replace('앱에서 일정 불러오기','Winter Planner')
     if mode=='month':
         preview=preview.replace('android:text="Winter Planner"', 'android:text="12월"')

@@ -67,15 +67,23 @@ public abstract class Widgets extends AppWidgetProvider {
         else super.onReceive(c,intent);
     }
     private static void draw(Context c,AppWidgetManager m,int id,boolean month){
+        m.updateAppWidget(id,views(c,m,id,month));
+    }
+    static RemoteViews views(Context c,AppWidgetManager m,int id,boolean month){
         JSONObject data;
         try {data=new JSONObject(cache(c).getString("agenda","{}"));}
         catch(JSONException e){data=new JSONObject();}
         LocalDate today=LocalDate.now();
         boolean linked=data.optBoolean("linked");
         String pattern=month?"yyyy년 M월":"M월 d일 EEEE";
-        RemoteViews v=new RemoteViews(c.getPackageName(),month?R.layout.month:R.layout.agenda);
+
         SharedPreferences settings=c.getSharedPreferences("links",0);
-        int accent=Appearance.display(Appearance.selected(settings),true);
+        boolean dark=settings.getBoolean("dark",true),hide=settings.getBoolean("hide",false);
+        RemoteViews v=new RemoteViews(c.getPackageName(),month?(dark?R.layout.month:R.layout.month_light)
+            :(dark?R.layout.agenda:R.layout.agenda_light));
+        int ink=dark?0xfff5f5f7:0xff202124,contrast=dark?Color.BLACK:Color.WHITE;
+        int accent=Appearance.display(Appearance.selected(settings),dark);
+        v.setTextColor(R.id.plus,contrast);
         v.setTextColor(R.id.headline,accent);v.setTextColor(R.id.footer,accent);
         v.setInt(R.id.plus,"setBackgroundColor",accent);
         v.setTextViewText(R.id.headline,today.format(DateTimeFormatter.ofPattern(pattern,Locale.KOREAN)));
@@ -87,7 +95,10 @@ public abstract class Widgets extends AppWidgetProvider {
         if(month){
             if(linked&&!days.has(today.toString()))footer="앱에서 일정을 새로고침하세요";
             int offset=settings.getBoolean("monday",false)?1:0;
-            for(int i=0;i<7;i++)v.setTextViewText(WEEK[i],String.valueOf("일월화수목금토".charAt((i+offset)%7)));
+            for(int i=0;i<7;i++){
+                v.setTextViewText(WEEK[i],String.valueOf("일월화수목금토".charAt((i+offset)%7)));
+                v.setTextColor(WEEK[i],dark?0xffc6c6cc:0xff55555a);
+            }
             boolean roomy=m.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT,0)>=335;
             int start=(today.withDayOfMonth(1).getDayOfWeek().getValue()-offset)%7;
             for(int i=0;i<42;i++){
@@ -104,13 +115,14 @@ public abstract class Widgets extends AppWidgetProvider {
                 String title=detail?lines.optString(0).replaceFirst("^.*?  ",""):"";
                 v.setTextViewText(cell,day+(detail?"\n"+title:n>0?"·":""));
                 v.setContentDescription(cell,day+"일"+(row==null?"":", 일정 "+n+"건"));
-                v.setTextColor(cell,selected?Color.BLACK:n>0?accent:(i+offset)%7==0?0xffffbfb6:Color.WHITE);
+                v.setTextColor(cell,selected?contrast:n>0?accent:(i+offset)%7==0?(dark?0xffffbfb6:0xffba2727):ink);
                 v.setInt(cell,"setBackgroundColor",selected?accent:Color.TRANSPARENT);
                 v.setOnClickPendingIntent(cell,open(c,date.toString()));
             }
         }else{
             JSONObject info=days.optJSONObject(today.toString());
-            JSONArray lines=info==null?null:info.optJSONArray("lines");
+            JSONArray lines=info==null||hide?null:info.optJSONArray("lines");
+            JSONArray routes=info==null||hide?null:info.optJSONArray("routes");
             int count=info==null?0:info.optInt("count");
             int height=m.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT,140);
             float font=Math.max(1f,c.getResources().getConfiguration().fontScale);
@@ -122,10 +134,12 @@ public abstract class Widgets extends AppWidgetProvider {
                     count==0?"오늘은 예정된 일정이 없습니다":count+"건 · 제목 숨김";
                 v.setViewVisibility(ROWS[i],text.isEmpty()?View.GONE:View.VISIBLE);
                 v.setTextViewText(ROWS[i],text);
+                v.setTextColor(ROWS[i],ink);
+                v.setOnClickPendingIntent(ROWS[i],open(c,i<visible&&routes!=null?routes.optString(i,"today"):"today"));
             }
             if(count>visible&&visible>0)footer="외 "+(count-visible)+"건 · "+footer;
         }
         v.setTextViewText(R.id.footer,footer);
-        m.updateAppWidget(id,v);
+        return v;
     }
 }
